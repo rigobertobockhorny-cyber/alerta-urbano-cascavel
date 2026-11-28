@@ -1,5 +1,5 @@
-// Service Worker - Alerta Pet Brasil v3.13.19 (Pílulas de Status, Feed Compacto Facebook & Terroso Profundo)
-const CACHE_NAME = 'alerta-pet-brasil-v31319';
+// Service Worker - Alerta Pet Brasil v3.13.20 (Zero Verde Residual, Base 100% Areia Nobre, Nav Bar Preta Opaca)
+const CACHE_NAME = 'alerta-pet-brasil-v31320';
 
 const COLD_START_HTML = `<!DOCTYPE html>
 <html lang="pt-BR">
