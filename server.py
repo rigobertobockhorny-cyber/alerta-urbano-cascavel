@@ -700,6 +700,7 @@ def index():
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     resp.headers["Pragma"] = "no-cache"
     resp.headers["Expires"] = "0"
+    resp.headers["Clear-Site-Data"] = '"cache"'
     return resp
 
 
