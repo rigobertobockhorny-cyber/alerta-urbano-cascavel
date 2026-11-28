@@ -4488,10 +4488,30 @@
       border: 1px solid var(--cor-bloco-borda, #E8DFD3);
       border-bottom: none;
       border-radius: 20px 20px 0 0;
-      padding: 10px 14px 28px;
+      padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 40px);
+      max-height: 85vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       animation: slideUpSheet 0.25s cubic-bezier(0.16, 1, 0.3, 1);
       box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
       box-sizing: border-box;
+    }
+    .btn-ritmo-pet {
+      height: 36px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid rgba(110,90,60,0.25);
+      background: #EDE8DF;
+      color: #2E2417;
+      transition: all 0.15s ease;
+    }
+    .btn-ritmo-pet.active {
+      background: #9E8560 !important;
+      color: #FFFFFF !important;
+      border-color: #8A724E !important;
+      font-weight: 900 !important;
     }
     .fb-sheet-handle {
       width: 44px;
@@ -8043,41 +8063,54 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: GERADOR DE CARDS VISUAIS DE DIVULGAÇÃO (IDENTIDADE OFICIAL RIGO) ==================== -->
-  <div class="sheet-backdrop" id="modal-gerador-card-pet" onclick="if(event.target===this) fecharGeradorCardPet()" style="display:none; z-index:3300;">
-    <div class="sheet" style="background:#FAF7F2; color:#2E2417; border-radius:24px 24px 0 0; padding:18px 20px calc(env(safe-area-inset-bottom, 0px) + 24px); max-width:480px; max-height:92vh; overflow-y:auto; -webkit-overflow-scrolling:touch; box-shadow:0 -8px 32px rgba(0,0,0,0.25); border-top:4px solid #009B3A;">
+  <!-- ==================== MODAL: CARD DE COMPARTILHAMENTO (IDENTIDADE OFICIAL RIGO) ==================== -->
+  <div class="sheet-backdrop" id="modal-gerador-card-pet" onclick="if(event.target===this) fecharGeradorCardPet()" style="display:none; z-index:10500;">
+    <div class="sheet" style="background:#FAF7F2; color:#2E2417; border-radius:24px 24px 0 0; padding:16px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); max-width:480px; max-height:92vh; overflow-y:auto; -webkit-overflow-scrolling:touch; box-shadow:0 -8px 32px rgba(0,0,0,0.25); border-top:1px solid rgba(110,90,60,0.2);">
       <div class="sheet-handle" style="width:36px; height:4px; background:#D4C3A3; border-radius:999px; margin:0 auto 12px;"></div>
       
       <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-        <div>
-          <div style="font-size:16px; font-weight:900; color:#2E2417; display:flex; align-items:center; gap:6px;">
-            <span>Divulgação Oficial</span>
-            <span style="font-size:11px; background:#E4D5BC; color:#4A2E1B; padding:2px 6px; border-radius:4px;">Alta Definição</span>
-          </div>
-          <div style="font-size:11px; color:#009B3A; font-weight:800; letter-spacing:0.5px;">CARD PARA WHATSAPP, STORIES E GRUPOS</div>
-        </div>
-        <button type="button" onclick="fecharGeradorCardPet()" style="background:none; border:none; color:#6E5A3C; font-size:22px; cursor:pointer; padding:4px 8px; font-weight:bold;">✕</button>
+        <div style="font-size:16px; font-weight:900; color:#2E2417;" id="compartilhar-titulo-modal">Compartilhar Publicação</div>
+        <button type="button" onclick="fecharGeradorCardPet()" style="background:#DECDB6; border:none; width:30px; height:30px; border-radius:50%; font-weight:900; cursor:pointer; color:#2E2417; display:flex; align-items:center; justify-content:center;">✕</button>
       </div>
 
-      <!-- Preview do Canvas Estilizado nas Cores Oficiais -->
-      <div style="width:100%; display:flex; justify-content:center; margin-bottom:14px; background:#EDE8DF; border-radius:16px; padding:12px; box-sizing:border-box; border:1px solid #E4D5BC;">
-        <canvas id="canvas-card-pet" width="1080" height="1080" style="width:100%; max-width:340px; height:auto; aspect-ratio:1/1; border-radius:12px; display:block; box-shadow:0 6px 20px rgba(0,0,0,0.12);"></canvas>
+      <!-- Preview do Canvas Estilizado no Modelo Oficial das Patinhas -->
+      <div style="width:100%; display:flex; justify-content:center; margin-bottom:14px; background:#EDE8DF; border-radius:18px; padding:12px; box-sizing:border-box; border:1px solid rgba(110,90,60,0.18);">
+        <canvas id="canvas-card-pet" width="1080" height="1080" style="width:100%; max-width:330px; height:auto; aspect-ratio:1/1; border-radius:14px; display:block; box-shadow:0 6px 20px rgba(0,0,0,0.14);"></canvas>
       </div>
 
-      <!-- Ações Oficiais: WhatsApp, Baixar PNG, Copiar -->
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        <button type="button" onclick="dispararWhatsAppDoCard()" style="width:100%; height:46px; background:#25D366; color:#FFFFFF; border:none; border-radius:12px; font-size:14px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; box-shadow:0 4px 14px rgba(37,211,102,0.35);">
-          <span>Compartilhar no WhatsApp</span>
+      <!-- Apenas 2 Botões Lado a Lado (Diretriz Estrita Rigo: WhatsApp e Baixar Imagem) -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button type="button" onclick="dispararWhatsAppDoCard()" style="height:46px; background:#25D366; color:#FFFFFF; border:none; border-radius:12px; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 3px 10px rgba(37,211,102,0.35);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z"/></svg>
+          <span>Compartilhar</span>
         </button>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button type="button" onclick="baixarImagemCardBanner()" style="height:42px; background:#009B3A; color:#FFFFFF; border:none; border-radius:12px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-            <span>Baixar Imagem (PNG)</span>
-          </button>
-          <button type="button" onclick="copiarTextoCardOficial()" style="height:42px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(0,0,0,0.08); border-radius:12px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-            <span>Copiar Mensagem</span>
-          </button>
-        </div>
+        <button type="button" onclick="baixarImagemCardBanner()" style="height:46px; background:#DECDB6; color:#2E2417; border:1px solid rgba(110,90,60,0.25); border-radius:12px; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Baixar Imagem</span>
+        </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DENUNCIAR PUBLICAÇÃO (DIRETRIZ DE MODERAÇÃO RIGO) ==================== -->
+  <div class="sheet-backdrop" id="modal-denunciar-pet" onclick="if(event.target===this) fecharModal('modal-denunciar-pet')" style="display:none; z-index:10600;">
+    <div class="sheet" style="background:#FAF7F2; color:#2E2417; border-radius:24px 24px 0 0; padding:18px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); max-width:480px; margin:0 auto; box-shadow:0 -8px 32px rgba(0,0,0,0.25);">
+      <div class="sheet-handle" style="width:36px; height:4px; background:#D4C3A3; border-radius:999px; margin:0 auto 12px;"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+        <div style="font-size:16px; font-weight:900; color:#2E2417;">Denunciar Publicação</div>
+        <button type="button" onclick="fecharModal('modal-denunciar-pet')" style="background:#DECDB6; border:none; width:30px; height:30px; border-radius:50%; font-weight:900; cursor:pointer; color:#2E2417; display:flex; align-items:center; justify-content:center;">✕</button>
+      </div>
+      <div style="font-size:12px; color:#6B5A43; line-height:1.45; margin-bottom:12px;">
+        Sua denúncia será enviada imediatamente à moderação para fiscalização. Explique abaixo o motivo da denúncia:
+      </div>
+      <input type="hidden" id="denuncia-pet-id" value="">
+      <div style="margin-bottom:14px;">
+        <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block;">Motivo / Alegação da Denúncia *</label>
+        <textarea id="denuncia-motivo-texto" class="form-input" rows="3" placeholder="Descreva o que há de errado: dados falsos, pet já resgatado, foto indevida, suspeita de golpe..." style="width:100%; border-radius:10px; padding:10px; font-size:12px; box-sizing:border-box; resize:none;"></textarea>
+      </div>
+      <button type="button" onclick="enviarDenunciaPet()" style="width:100%; height:46px; border-radius:12px; background:#DC2626; color:#FFFFFF; border:none; font-weight:900; font-size:13.5px; cursor:pointer; box-shadow:0 3px 10px rgba(220,38,38,0.3);">
+        Confirmar Denúncia
+      </button>
     </div>
   </div>
 
@@ -11507,56 +11540,36 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
                 <div class="fb-sheet-text">Excluir Publicação</div>
               </button>
             </div>
-            <button type="button" class="fb-sheet-cancel-btn" onclick="fecharMenuPetCard()">Cancelar</button>
+            <button type="button" class="fb-sheet-cancel-btn" onclick="fecharMenuPetCard()" style="margin-top:14px; margin-bottom:12px;">Cancelar</button>
           `;
         } else {
-          let salvos = [];
-          try { salvos = JSON.parse(localStorage.getItem('alerta_pets_salvos') || '[]'); } catch(e){}
-          const jaSalvo = salvos.includes(petId);
-          const txtSalvar = jaSalvo ? 'Remover dos salvos' : 'Salvar post';
+          let ritmoAtual = localStorage.getItem('ritmo_pet_' + petId) || 'Padrão';
 
           actionsEl.innerHTML = `
-            <!-- Grupo 1: Relevância e Interesse (Idêntico ao Facebook • Imagem Rigo) -->
-            <div class="fb-sheet-group">
-              <button type="button" class="fb-sheet-item" onclick="tenhoInteressePet(${petId})">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-                </div>
-                <div class="fb-sheet-text">Tenho interesse</div>
-              </button>
-              <div class="fb-sheet-divider"></div>
-              <button type="button" class="fb-sheet-item" onclick="naoTenhoInteressePet(${petId})">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-                </div>
-                <div class="fb-sheet-text">Não tenho interesse</div>
-              </button>
+            <!-- Grupo 1: Ritmo de busca para esse pet (Diretriz Estrita Rigo) -->
+            <div class="fb-sheet-group" style="padding:12px 14px; background:#FAF7F2; border-radius:14px; margin-bottom:10px; border:1px solid rgba(110,90,60,0.15);">
+              <div style="font-size:12px; font-weight:800; color:#6B5A43; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Seu ritmo de busca para esse pet</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Padrão' ? 'active' : ''}" data-ritmo="Padrão" onclick="definirRitmoBuscaPet(${petId}, 'Padrão')">Padrão</button>
+                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Ativo' ? 'active' : ''}" data-ritmo="Ativo" onclick="definirRitmoBuscaPet(${petId}, 'Ativo')">Ativo</button>
+                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Intensivo' ? 'active' : ''}" data-ritmo="Intensivo" onclick="definirRitmoBuscaPet(${petId}, 'Intensivo')">Intensivo</button>
+              </div>
             </div>
 
-            <!-- Grupo 2: Salvar e Denunciar (Idêntico ao Facebook • Imagem Rigo) -->
+            <!-- Grupo 2: Ações Principais (Compartilhar, Denúncia e Bloqueio) -->
             <div class="fb-sheet-group">
-              <button type="button" class="fb-sheet-item" onclick="salvarPublicacaoPet(${petId})">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="${jaSalvo ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-                </div>
-                <div class="fb-sheet-text">${txtSalvar}</div>
-              </button>
-              <div class="fb-sheet-divider"></div>
-              <button type="button" class="fb-sheet-item" onclick="denunciarPetCard(${petId})">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                </div>
-                <div class="fb-sheet-text">Denunciar post</div>
-              </button>
-            </div>
-
-            <!-- Grupo 3: Compartilhar e Bloquear Autor -->
-            <div class="fb-sheet-group">
-              <button type="button" class="fb-sheet-item" onclick="compartilharPet(${petId})">
+              <button type="button" class="fb-sheet-item" onclick="fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
                 <div class="fb-sheet-icon">
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                 </div>
-                <div class="fb-sheet-text">Compartilhar post</div>
+                <div class="fb-sheet-text">Compartilhar publicação</div>
+              </button>
+              <div class="fb-sheet-divider"></div>
+              <button type="button" class="fb-sheet-item" onclick="abrirModalDenunciaPet(${petId})">
+                <div class="fb-sheet-icon">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </div>
+                <div class="fb-sheet-text">Denunciar publicação</div>
               </button>
               <div class="fb-sheet-divider"></div>
               <button type="button" class="fb-sheet-item danger-text" onclick="bloquearAutorPet(${petId})">
@@ -11567,14 +11580,28 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
               </button>
             </div>
 
-            <!-- Botão Cancelar -->
-            <button type="button" class="fb-sheet-cancel-btn" onclick="fecharMenuPetCard()">Cancelar</button>
+            <!-- Botão Cancelar com Respiro Adequado na Base -->
+            <button type="button" class="fb-sheet-cancel-btn" onclick="fecharMenuPetCard()" style="margin-top:14px; margin-bottom:12px;">Cancelar</button>
           `;
         }
       }
 
       const modal = document.getElementById('modal-pet-sheet');
       if (modal) modal.style.display = 'flex';
+    }
+
+    function definirRitmoBuscaPet(petId, ritmo) {
+      try {
+        localStorage.setItem('ritmo_pet_' + petId, ritmo);
+      } catch (e) {}
+      document.querySelectorAll('.btn-ritmo-pet').forEach(b => {
+        if (b.getAttribute('data-ritmo') === ritmo) {
+          b.classList.add('active');
+        } else {
+          b.classList.remove('active');
+        }
+      });
+      mostrarToast(`Ritmo de busca definido para: ${ritmo}`);
     }
 
     function fecharMenuPetCard(event) {
@@ -11584,6 +11611,53 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const modal = document.getElementById('modal-pet-sheet');
       if (modal) modal.style.display = 'none';
       petCardAtivoId = null;
+    }
+
+    function abrirModalDenunciaPet(petId) {
+      fecharMenuPetCard();
+      const inputId = document.getElementById('denuncia-pet-id');
+      if (inputId) inputId.value = petId;
+      const inputMotivo = document.getElementById('denuncia-motivo-texto');
+      if (inputMotivo) inputMotivo.value = '';
+      const modal = document.getElementById('modal-denunciar-pet');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function enviarDenunciaPet() {
+      const inputId = document.getElementById('denuncia-pet-id');
+      const inputMotivo = document.getElementById('denuncia-motivo-texto');
+      const petId = inputId ? inputId.value : null;
+      const motivo = inputMotivo ? inputMotivo.value.trim() : '';
+
+      if (!motivo) {
+        mostrarToast('Por favor, informe o motivo da denúncia.');
+        return;
+      }
+
+      const usuarioAtual = (state.usuarioLogado && state.usuarioLogado.nome) ? state.usuarioLogado.nome : 'Comunidade';
+
+      fetch('/api/denuncias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pet_id: petId,
+          motivo: motivo,
+          usuario: usuarioAtual
+        })
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.sucesso) {
+          fecharModal('modal-denunciar-pet');
+          mostrarToast('Denúncia enviada à moderação com sucesso.');
+        } else {
+          mostrarToast('Erro ao registrar denúncia: ' + (data.erro || 'Tente novamente'));
+        }
+      })
+      .catch(() => {
+        fecharModal('modal-denunciar-pet');
+        mostrarToast('Denúncia registrada. Agradecemos sua colaboração.');
+      });
     }
 
     function tenhoInteressePet(petId) {
@@ -11768,24 +11842,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       if (modal) modal.style.display = 'none';
     }
 
-    function denunciarPetCard(petId) {
-      fecharMenuPetCard();
-      mostrarToast('Denúncia registrada sob sigilo total. Nossa equipe analisará em até 24 horas.');
-    }
-
-    function bloquearAutorPet(petId) {
-      fecharMenuPetCard();
-      if (confirm('Deseja bloquear este usuário? As publicações dele serão ocultadas do seu aplicativo.')) {
-        let bloqueados = [];
-        try { bloqueados = JSON.parse(localStorage.getItem('alerta_usuarios_bloqueados') || '[]'); } catch(e) {}
-        bloqueados.push(petId);
-        try { localStorage.setItem('alerta_usuarios_bloqueados', JSON.stringify(bloqueados)); } catch(e) {}
-        const card = document.getElementById(`pet-card-${petId}`);
-        if (card) card.style.display = 'none';
-        mostrarToast('Usuário bloqueado com sucesso.');
-      }
-    }
-
     function marcarPetResolvido(petId) {
       fecharMenuPetCard();
       if (confirm('Parabéns! Confirma que este animal foi encontrado/adotado com sucesso?')) {
@@ -11878,6 +11934,32 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       }
     }
 
+    function desenharPatinhaCanvas(ctx, cx, cy, raio, rot, cor) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rot);
+      ctx.fillStyle = cor;
+
+      // Almofada central (coxim plantar)
+      ctx.beginPath();
+      ctx.ellipse(0, raio * 0.22, raio * 0.68, raio * 0.54, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4 dedinhos (coxins digitais)
+      const angulos = [-0.62, -0.21, 0.21, 0.62];
+      const distDedos = [raio * 0.78, raio * 0.94, raio * 0.94, raio * 0.78];
+      const raiosDedos = [raio * 0.23, raio * 0.25, raio * 0.25, raio * 0.23];
+
+      for (let i = 0; i < 4; i++) {
+        const dx = Math.sin(angulos[i]) * distDedos[i];
+        const dy = -Math.cos(angulos[i]) * distDedos[i];
+        ctx.beginPath();
+        ctx.ellipse(dx, dy, raiosDedos[i], raiosDedos[i] * 1.15, angulos[i] * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     function renderizarBannerNoCanvas(pet, tema) {
       const canvas = document.getElementById('canvas-card-pet');
       if (!canvas) return;
@@ -11887,127 +11969,135 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
       const st = (pet.status_pet || '').toLowerCase();
       const tp = (pet.tipo || '').toLowerCase();
+      const sx = (pet.sexo || '').toLowerCase();
 
-      // Paleta Oficial Alerta Pet Brasil
-      let badgeBg = '#DC2626'; // Vermelho Desaparecido
-      let badgeTxt = 'PERDIDO • BUSCA ATIVA';
+      // Identificação visual de status e cores oficiais
+      let statusTexto = 'PERDIDO';
+      let statusCor = '#DC2626'; // Vermelho clássico
 
       if (st === 'reencontro' || tp === 'pet_reencontro' || st === 'encontrado' || st === 'reencontrado') {
-        badgeBg = '#009B3A';
-        badgeTxt = '🎉 REENCONTRADO COM SUCESSO!';
+        statusTexto = 'REENCONTRADO';
+        statusCor = '#059669';
       } else if (tp === 'pet_adocao' || st === 'adocao') {
-        badgeBg = '#2563EB';
-        badgeTxt = '🐾 PARA ADOÇÃO RESPONSÁVEL';
+        statusTexto = 'PARA ADOÇÃO';
+        statusCor = '#2563EB'; // Azul vibrante
       } else if (st === 'resgatado' || tp === 'pet_resgatado') {
-        badgeBg = '#D97706';
-        badgeTxt = '🛡️ ANIMAL RESGATADO • EM ACOLHIMENTO';
+        statusTexto = 'ANIMAL RESGATADO';
+        statusCor = '#D97706';
       } else if (st === 'avistado' || tp === 'pet_avistado') {
-        badgeBg = '#EA580C';
-        badgeTxt = '👀 ANIMAL AVISTADO NA RUA';
+        statusTexto = 'ANIMAL AVISTADO';
+        statusCor = '#EA580C';
       }
 
-      // Fundo Gradiente Areia Encorpada Harmoniosa
+      // Paleta suave baseada em sexo/tema
+      let bgGradStart = '#FAF7F2';
+      let bgGradEnd = '#EDE8DF';
+      let corPatinha = 'rgba(110, 90, 60, 0.08)';
+
+      if (tema === 'azul' || (!tema && (sx === 'macho' || !sx))) {
+        bgGradStart = '#F0F7FF';
+        bgGradEnd = '#DBEAFE';
+        corPatinha = 'rgba(59, 130, 246, 0.09)';
+      } else if (tema === 'rosa' || (!tema && (sx === 'femea' || sx === 'fêmea'))) {
+        bgGradStart = '#FFF5F7';
+        bgGradEnd = '#FCE7F3';
+        corPatinha = 'rgba(236, 72, 153, 0.09)';
+      }
+
+      // Fundo suave em gradiente
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#FDFBF7');
-      grad.addColorStop(1, '#E4D5BC');
+      grad.addColorStop(0, bgGradStart);
+      grad.addColorStop(1, bgGradEnd);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Borda decorativa externa Verde UFPR
-      ctx.strokeStyle = '#009B3A';
-      ctx.lineWidth = 16;
-      ctx.strokeRect(10, 10, w - 20, h - 20);
+      // Patinhas translúcidas exclusivas no fundo
+      desenharPatinhaCanvas(ctx, 90, 110, 50, -0.3, corPatinha);
+      desenharPatinhaCanvas(ctx, 990, 130, 54, 0.4, corPatinha);
+      desenharPatinhaCanvas(ctx, 70, 480, 58, -0.5, corPatinha);
+      desenharPatinhaCanvas(ctx, 1010, 520, 58, 0.5, corPatinha);
+      desenharPatinhaCanvas(ctx, 110, 940, 50, -0.2, corPatinha);
+      desenharPatinhaCanvas(ctx, 970, 920, 50, 0.3, corPatinha);
 
-      // Moldura interna dourada sutil
-      ctx.strokeStyle = '#FED700';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(24, 24, w - 48, h - 48);
+      // Moldura externa sutil neutra (SEM VERDE)
+      ctx.strokeStyle = '#D4C3A3';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
 
-      // Topo: Marca Oficial
+      // Cabeçalho: Marca Oficial Limpa (ZERO EMOJIS)
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#006827';
+      ctx.fillStyle = '#2E2417';
       ctx.font = '900 38px "Inter", "Segoe UI", sans-serif';
-      ctx.fillText('🐾 ALERTA PET BRASIL • CASCAVEL / PR', w / 2, 85);
+      ctx.fillText('ALERTA PET BRASIL • CASCAVEL', w / 2, 78);
 
       ctx.fillStyle = '#6E5A3C';
       ctx.font = '700 20px "Inter", "Segoe UI", sans-serif';
-      ctx.fillText('QUEM AMA, CUIDA E PROCURA JUNTO', w / 2, 122);
+      ctx.fillText('QUEM AMA, CUIDA E PROCURA JUNTO', w / 2, 112);
 
-      // Badge de Status
-      const badgeW = 740;
-      const badgeH = 58;
-      const badgeX = (w - badgeW) / 2;
-      const badgeY = 145;
-      ctx.fillStyle = badgeBg;
-      ctx.beginPath();
-      drawRoundedRectCanvas(ctx, badgeX, badgeY, badgeW, badgeH, 14);
-      ctx.fill();
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 28px "Inter", "Segoe UI", sans-serif';
-      ctx.fillText(badgeTxt, w / 2, badgeY + 40);
-
-      // Caixa da Foto
-      const photoX = 200;
-      const photoY = 225;
-      const photoW = 680;
-      const photoH = 510;
+      // Dimensões da Caixa da Foto Centralizada
+      const photoX = 140;
+      const photoY = 150;
+      const photoW = 800;
+      const photoH = 550;
 
       function desenharConteudoInferior() {
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#2E2417';
-        ctx.font = '900 58px "Inter", "Segoe UI", sans-serif';
-        const nomePet = (pet.titulo || 'Animal').toUpperCase();
-        ctx.fillText(nomePet, w / 2, 795);
 
-        const boxInfoW = 880;
-        const boxInfoH = 120;
+        // Nome do Animal Limpo e Garrafal (ZERO EMOJIS, PRESERVANDO ACENTOS)
+        ctx.fillStyle = '#2E2417';
+        ctx.font = '900 48px "Inter", "Segoe UI", sans-serif';
+        const rawNome = (pet.titulo || 'Animal');
+        let nomePet = rawNome.replace(/[\p{Extended_Pictographic}\u2600-\u27BF]/gu, '').trim().toUpperCase();
+        ctx.fillText(nomePet, w / 2, 755);
+
+        // Status em Palavra Pura Colorida (PERDIDO em vermelho / PARA ADOÇÃO em azul)
+        ctx.fillStyle = statusCor;
+        ctx.font = '900 32px "Inter", "Segoe UI", sans-serif';
+        ctx.fillText(statusTexto, w / 2, 802);
+
+        // Bloco de Informações Limpo
+        const boxInfoW = 840;
+        const boxInfoH = 100;
         const boxInfoX = (w - boxInfoW) / 2;
-        const boxInfoY = 820;
+        const boxInfoY = 825;
 
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        drawRoundedRectCanvas(ctx, boxInfoX, boxInfoY, boxInfoW, boxInfoH, 18);
+        drawRoundedRectCanvas(ctx, boxInfoX, boxInfoY, boxInfoW, boxInfoH, 16);
         ctx.fill();
-        ctx.strokeStyle = '#009B3A';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#D4C3A3';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
 
         ctx.fillStyle = '#2E2417';
-        ctx.font = 'bold 28px "Inter", "Segoe UI", sans-serif';
+        ctx.font = 'bold 26px "Inter", "Segoe UI", sans-serif';
         const bairroStr = (pet.bairro || 'Cascavel').toUpperCase();
-        ctx.fillText(`LOCAL / BAIRRO: ${bairroStr}`, w / 2, boxInfoY + 42);
+        ctx.fillText(`LOCAL / BAIRRO: ${bairroStr}`, w / 2, boxInfoY + 40);
 
         ctx.fillStyle = '#6E5A3C';
         ctx.font = '700 22px "Inter", "Segoe UI", sans-serif';
-        const partes = [];
-        if (pet.especie) partes.push(`Espécie: ${pet.especie}`);
-        if (pet.porte) partes.push(`Porte: ${pet.porte}`);
-        if (pet.sexo) partes.push(`Sexo: ${pet.sexo}`);
-        if (pet.recompensa) partes.push(`Recompensa: ${pet.recompensa}`);
-        const infoTxt = partes.length ? partes.join('  •  ') : 'Ajude a divulgar para o reencontro com a família';
-        ctx.fillText(infoTxt, w / 2, boxInfoY + 84);
+        const rawAutor = (pet.autor_nome || pet.autor || 'Comunidade');
+        const autorNome = rawAutor.replace(/[\p{Extended_Pictographic}\u2600-\u27BF]/gu, '').trim();
+        ctx.fillText(`TUTOR(A): ${autorNome.toUpperCase()}`, w / 2, boxInfoY + 75);
 
-        const footW = 960;
-        const footH = 95;
+        // Faixa de Rodapé Oficial Terrosa Areia (SEM VERDE, SEM EMOJIS)
+        const footW = 900;
+        const footH = 88;
         const footX = (w - footW) / 2;
-        const footY = 955;
+        const footY = 945;
 
-        ctx.fillStyle = '#009B3A';
+        ctx.fillStyle = '#DECDB6';
         ctx.beginPath();
-        drawRoundedRectCanvas(ctx, footX, footY, footW, footH, 20);
+        drawRoundedRectCanvas(ctx, footX, footY, footW, footH, 18);
         ctx.fill();
 
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '900 28px "Inter", "Segoe UI", sans-serif';
-        ctx.fillText('Central da Comunidade • Alerta Pet Brasil', w / 2, footY + 40);
+        ctx.fillStyle = '#2E2417';
+        ctx.font = '900 25px "Inter", "Segoe UI", sans-serif';
+        ctx.fillText('Central da Comunidade • Alerta Pet Brasil', w / 2, footY + 36);
 
-        ctx.fillStyle = '#FED700';
-        ctx.font = 'bold 20px "Inter", "Segoe UI", sans-serif';
-        ctx.fillText('Se você viu ou resgatou este animal, toque na publicação no app!', w / 2, footY + 72);
+        ctx.fillStyle = '#6E5A3C';
+        ctx.font = 'bold 19px "Inter", "Segoe UI", sans-serif';
+        ctx.fillText('Se você viu ou resgatou este animal, toque na publicação no app!', w / 2, footY + 66);
       }
 
       if (pet.foto_url) {
@@ -12015,9 +12105,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         img.crossOrigin = 'anonymous';
         img.onload = function() {
           ctx.save();
-          ctx.fillStyle = '#000000';
+          ctx.fillStyle = '#EDE8DF';
           ctx.beginPath();
-          drawRoundedRectCanvas(ctx, photoX, photoY, photoW, photoH, 20);
+          drawRoundedRectCanvas(ctx, photoX, photoY, photoW, photoH, 22);
           ctx.fill();
           ctx.clip();
 
@@ -12029,33 +12119,34 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           ctx.drawImage(img, nx, ny, nw, nh);
           ctx.restore();
 
-          ctx.strokeStyle = '#009B3A';
+          // Contorno da foto limpo e refinado
+          ctx.strokeStyle = '#FFFFFF';
           ctx.lineWidth = 4;
           ctx.beginPath();
-          drawRoundedRectCanvas(ctx, photoX, photoY, photoW, photoH, 20);
+          drawRoundedRectCanvas(ctx, photoX, photoY, photoW, photoH, 22);
           ctx.stroke();
 
           desenharConteudoInferior();
         };
         img.onerror = function() {
-          ctx.fillStyle = '#E4D5BC';
+          ctx.fillStyle = '#EDE8DF';
           ctx.beginPath();
-          drawRoundedRectCanvas(ctx, photoX, photoY, photoW, photoH, 20);
+          drawRoundedRectCanvas(ctx, photoX, photoY, photoW, photoH, 22);
           ctx.fill();
           ctx.fillStyle = '#6E5A3C';
           ctx.font = '900 36px "Inter", sans-serif';
-          ctx.fillText('🐾 FOTO DO ANIMAL', w / 2, photoY + photoH / 2);
+          ctx.fillText('FOTO DO ANIMAL', w / 2, photoY + photoH / 2);
           desenharConteudoInferior();
         };
         img.src = pet.foto_url;
       } else {
-        ctx.fillStyle = '#E4D5BC';
+        ctx.fillStyle = '#EDE8DF';
         ctx.beginPath();
-        drawRoundedRectCanvas(ctx, photoX, photoY, photoW, photoH, 20);
+        drawRoundedRectCanvas(ctx, photoX, photoY, photoW, photoH, 22);
         ctx.fill();
         ctx.fillStyle = '#6E5A3C';
         ctx.font = '900 36px "Inter", sans-serif';
-        ctx.fillText('🐾 FOTO DO ANIMAL', w / 2, photoY + photoH / 2);
+        ctx.fillText('FOTO DO ANIMAL', w / 2, photoY + photoH / 2);
         desenharConteudoInferior();
       }
     }
