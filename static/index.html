@@ -551,69 +551,79 @@
       object-fit: cover;
       display: block;
     }
-    /* Pílula Oficial de Status nos Mini Cards (PERDIDO / ADOÇÃO • Diretriz Estrita Rigo) */
+    /* Mini Cards: Rosto dos animais 100% LIMPO sem pílulas cobrindo (Diretriz Estrita Rigo) */
     .stories-reel-badge {
-      position: absolute;
-      top: 6px;
-      left: 6px;
-      padding: 2.5px 7px;
-      border-radius: 10px;
-      font-size: 8.5px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      color: #FFFFFF !important;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
-      z-index: 3;
-      pointer-events: none;
-      display: inline-flex !important;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-    }
-    .stories-reel-badge.badge-perdido {
-      background: #DC2626 !important;
-    }
-    .stories-reel-badge.badge-adocao {
-      background: #0284C7 !important;
-    }
-    .stories-reel-badge.badge-reencontro {
-      background: #059669 !important;
+      display: none !important;
     }
     .stories-reel-grad {
       position: absolute;
       bottom: 0;
       left: 0;
       width: 100%;
-      padding: 24px 8px 7px;
-      background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.62) 60%, transparent 100%);
+      padding: 30px 8px 6px;
+      background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.68) 55%, transparent 100%);
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
       box-sizing: border-box;
+      pointer-events: none;
     }
     .stories-reel-nome {
       font-size: 13px;
       font-weight: 900;
       color: #FFFFFF;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      line-height: 1.15;
+    }
+    .stories-reel-bairro {
+      font-size: 10px;
+      font-weight: 700;
+      color: #E4D5BC;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.15;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.85);
+    }
+    .stories-reel-status {
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+      margin-top: 1px;
+    }
+    .status-txt-perdido {
+      color: #FF4D4D !important; /* Vermelho vivo sem fundo de pílula */
+    }
+    .status-txt-adocao {
+      color: #38B6FF !important; /* Azul vivo sem fundo de pílula */
+    }
+    .status-txt-resgatado {
+      color: #34D399 !important; /* Verde vivo sem fundo de pílula */
     }
     .stories-reel-sub {
-      font-size: 9.5px;
-      font-weight: 800;
-      color: #F7F4EE;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: block;
+      display: none !important;
     }
     .stories-reel-loc {
-      color: #F7F4EE;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      display: none !important;
+    }
+
+    /* Blocos Grandes de Animais no Feed (Status em Palavra Colorida sem Pílula • Rigo) */
+    .pet-card-status-badge {
+      display: none !important;
+    }
+    .pet-card-status-text {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      line-height: 1.2;
     }
 
     /* ==================== FEED DE BLOCOS DE ANIMAIS (ESTILO FACEBOOK) ==================== */
@@ -9848,16 +9858,17 @@
         if (pets.length) {
           const cardsHtml = pets.map(p => {
             let badgeText = 'PERDIDO';
-            let badgeClass = 'badge-perdido';
+            let statusText = 'Perdido';
+            let statusClass = 'status-txt-perdido';
             if (p.tipo === 'pet_adocao' || p.status_pet === 'adocao') {
-              badgeText = 'ADOÇÃO';
-              badgeClass = 'badge-adocao';
+              statusText = 'Adoção';
+              statusClass = 'status-txt-adocao';
             } else if (p.tipo === 'pet_resgatado' || p.status_pet === 'resgatado') {
-              badgeText = 'RESGATADO';
-              badgeClass = 'badge-reencontro';
+              statusText = 'Resgatado';
+              statusClass = 'status-txt-resgatado';
             } else if (p.tipo === 'pet_reencontro' || p.status_pet === 'reencontro' || p.status_pet === 'encontrado') {
-              badgeText = 'REENCONTRO';
-              badgeClass = 'badge-reencontro';
+              statusText = 'Reencontro';
+              statusClass = 'status-txt-resgatado';
             }
             const fotoUrl = p.foto_url || '/static/darkplanner_pets/cachorra_02_caramelo.jpg';
             const rawTitulo = p.titulo || 'Pet';
@@ -9867,12 +9878,10 @@
             return `
               <div class="stories-reel-card" onclick="abrirDetalheById(${p.id})">
                 <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
-                <span class="stories-reel-badge ${badgeClass}">${badgeText}</span>
                 <div class="stories-reel-grad">
                   <div class="stories-reel-nome">${escapeHtml(nomeAnimal)}</div>
-                  <div class="stories-reel-sub">
-                    <span class="stories-reel-loc">${escapeHtml(subTexto)}</span>
-                  </div>
+                  <div class="stories-reel-bairro">${escapeHtml(subTexto)}</div>
+                  <div class="stories-reel-status ${statusClass}">${statusText}</div>
                 </div>
               </div>
             `;
@@ -11294,21 +11303,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         petNomeExibicao = 'Animal Avistado';
       }
 
-      // Regra Rigo: Pílulas Oficiais (PERDIDO / ADOÇÃO / REENCONTRO)
-      let statusPillLabel = 'PERDIDO';
-      let statusPillClass = 'perdido';
+      // Regra Rigo: Status em Palavra Colorida sem Pílula (PERDIDO / ADOÇÃO / REENCONTRO)
+      let statusWordLabel = 'PERDIDO';
+      let statusWordClass = 'status-txt-perdido';
       if (ehAdocao) {
-        statusPillLabel = 'ADOÇÃO';
-        statusPillClass = 'adocao';
+        statusWordLabel = 'ADOÇÃO';
+        statusWordClass = 'status-txt-adocao';
       } else if (ehReencontro) {
-        statusPillLabel = 'REENCONTRO';
-        statusPillClass = 'reencontro';
+        statusWordLabel = 'REENCONTRO';
+        statusWordClass = 'status-txt-resgatado';
       } else if (ehResgate) {
-        statusPillLabel = 'RESGATADO';
-        statusPillClass = 'avistado';
+        statusWordLabel = 'RESGATADO';
+        statusWordClass = 'status-txt-resgatado';
       } else if (av) {
-        statusPillLabel = 'AVISTADO';
-        statusPillClass = 'avistado';
+        statusWordLabel = 'AVISTADO';
+        statusWordClass = 'status-txt-resgatado';
       }
 
       // Foto estilo Facebook com preenchimento limpo e sem tarjas pretas
@@ -11414,11 +11423,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           <!-- Mídia com Fundo Preto de Letterbox -->
           ${mediaHtml}
 
-          <!-- Conteúdo: Nome do Pet e Descrição com Pílula de Status Oficial (Rigo) -->
+          <!-- Conteúdo: Nome do Pet e Descrição com Palavra Colorida de Status (SEM PÍLULA • Diretriz Rigo) -->
           <div class="pet-card-content" style="position:relative; z-index:2;" ${acaoCardClick}>
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
               <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
-              <span class="pet-card-status-badge badge-${statusPillClass}">${statusPillLabel}</span>
+              <span class="pet-card-status-text ${statusWordClass}">${statusWordLabel}</span>
             </div>
             <div class="pet-card-desc">${escapeHtml(descLimpa)}</div>
           </div>
