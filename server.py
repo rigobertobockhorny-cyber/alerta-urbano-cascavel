@@ -88,73 +88,7 @@ def get_db():
     return conn
 
 
-def @app.route("/api/denuncias", methods=["GET", "POST"])
-def gerenciar_denuncias_publicacoes():
-    """
-    Registra e lista denúncias de publicações no Alerta Pet Brasil
-    para fiscalização imediata pela moderação/mesa do Rigo.
-    """
-    arquivo_denuncias = os.path.join(os.path.dirname(__file__), "denuncias_moderacao.json")
-    if request.method == "POST":
-        try:
-            data = request.get_json(force=True) or {}
-            pet_id = int(data.get("pet_id", 0))
-            motivo = str(data.get("motivo", "")).strip()[:1000]
-            autor_nome = str(data.get("autor_nome", "Anônimo")).strip()[:100]
-            autor_tipo = str(data.get("autor_tipo", "Tutor")).strip()[:30]
-            if not pet_id or not motivo:
-                return jsonify({"status": "error", "message": "ID do animal e motivo são obrigatórios."}), 400
-            
-            # Buscar dados do pet denunciado
-            conn = get_db_connection()
-            cur = conn.cursor()
-            cur.execute("SELECT id, titulo, autor_nome, bairro FROM ocorrencias WHERE id = ?", (pet_id,))
-            row = cur.fetchone()
-            conn.close()
-            pet_titulo = row["titulo"] if row else f"Pet #{pet_id}"
-            pet_autor = row["autor_nome"] if row else "Desconhecido"
-            pet_bairro = row["bairro"] if row else "Cascavel"
-
-            registro = {
-                "id": int(time.time() * 1000),
-                "pet_id": pet_id,
-                "pet_titulo": pet_titulo,
-                "pet_autor": pet_autor,
-                "pet_bairro": pet_bairro,
-                "motivo": motivo,
-                "denunciante_nome": autor_nome,
-                "denunciante_tipo": autor_tipo,
-                "data_hora": datetime.now().strftime("%d/%m/%Y %H:%M"),
-                "status": "pendente"
-            }
-
-            lista = []
-            if os.path.exists(arquivo_denuncias):
-                try:
-                    with open(arquivo_denuncias, "r", encoding="utf-8") as f:
-                        lista = json.load(f)
-                except Exception:
-                    lista = []
-            lista.insert(0, registro)
-            with open(arquivo_denuncias, "w", encoding="utf-8") as f:
-                json.dump(lista, f, ensure_ascii=False, indent=2)
-
-            return jsonify({"status": "ok", "message": "Denúncia registrada com sucesso para análise da moderação."})
-        except Exception as e:
-            return jsonify({"status": "error", "message": str(e)}), 500
-    else:
-        # GET: Retorna denúncias para a mesa
-        if os.path.exists(arquivo_denuncias):
-            try:
-                with open(arquivo_denuncias, "r", encoding="utf-8") as f:
-                    lista = json.load(f)
-                return jsonify({"status": "ok", "denuncias": lista})
-            except Exception:
-                pass
-        return jsonify({"status": "ok", "denuncias": []})
-
-
-init_db():
+def init_db():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("PRAGMA journal_mode=WAL;")
@@ -1608,6 +1542,44 @@ def detalhe_protetor(identificador):
     """, (identificador, int(identificador) if identificador.isdigit() else -1))
     row = cur.fetchone()
     if not row:
+        # Busca no banco de alertas pelo autor_token, id do alerta ou autor_nome para tutores comunitários
+        cur.execute("""
+            SELECT id, autor_token, autor_nome, contato, bairro, cidade, created_at
+            FROM alertas
+            WHERE autor_token = ? OR id = ? OR autor_nome = ?
+            ORDER BY id DESC LIMIT 1
+        """, (identificador, int(identificador) if identificador.isdigit() else -1, identificador))
+        alerta_row = cur.fetchone()
+        if alerta_row:
+            al_dict = dict(alerta_row)
+            t_nome = al_dict.get("autor_nome") or "Tutor em Cascavel"
+            t_token = al_dict.get("autor_token") or identificador
+            protetor = {
+                "id": al_dict.get("id"),
+                "autor_token": t_token,
+                "nome": t_nome,
+                "whatsapp": al_dict.get("contato") or "",
+                "bairro": al_dict.get("bairro") or "Cascavel",
+                "cidade": al_dict.get("cidade") or "Cascavel",
+                "foto_url": "",
+                "tipo_perfil": "tutor",
+                "bio": f"Tutor(a) e participante ativo da comunidade Alerta Pet Brasil em {al_dict.get('bairro', 'Cascavel')}.",
+                "instagram": "",
+                "chave_pix": "",
+                "total_resgates": 1,
+                "verificado": 0
+            }
+            cur.execute("""
+                SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at, lat, lng
+                FROM alertas
+                WHERE (autor_token = ? OR autor_nome = ?) AND ativo = 1 AND pilar = 'pet'
+                ORDER BY id DESC
+            """, (t_token, t_nome))
+            protetor["animais"] = [dict(a) for a in cur.fetchall()]
+            protetor["total_adocao"] = sum(1 for a in protetor["animais"] if a.get("tipo") == "pet_adocao")
+            protetor["total_historico_resgates"] = max(1, len(protetor["animais"]))
+            conn.close()
+            return jsonify({"protetor": protetor})
         conn.close()
         return jsonify({"error": "Protetor não encontrado."}), 404
     
@@ -3571,9 +3543,9 @@ def gerenciar_denuncias_publicacoes():
                 return jsonify({"status": "error", "message": "ID do animal e motivo são obrigatórios."}), 400
             
             # Buscar dados do pet denunciado
-            conn = get_db_connection()
+            conn = get_db()
             cur = conn.cursor()
-            cur.execute("SELECT id, titulo, autor_nome, bairro FROM ocorrencias WHERE id = ?", (pet_id,))
+            cur.execute("SELECT id, titulo, autor_nome, bairro FROM alertas WHERE id = ?", (pet_id,))
             row = cur.fetchone()
             conn.close()
             pet_titulo = row["titulo"] if row else f"Pet #{pet_id}"
