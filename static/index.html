@@ -690,6 +690,10 @@
     .status-txt-resgatado {
       color: #34D399 !important; /* Verde vivo sem fundo de pílula */
     }
+    .status-txt-encontrado {
+      color: #10B981 !important; /* Verde Esmeralda Oficial Encontrado / Adotado */
+      font-weight: 900 !important;
+    }
     .stories-reel-sub {
       display: none !important;
     }
@@ -10286,6 +10290,20 @@
         // Filtro regional de Cascavel conforme determinação do Rigo
         const cid = (a.cidade || '').toLowerCase();
         if (cid && !cid.includes('cascavel')) return false;
+
+        // DIRETRIZ SUPREMA RIGO: Animal encontrado/adotado só fica até 24 horas (1 dia) na Aba Início
+        const ehResolvido = a.status_pet === 'reencontro' || a.status_pet === 'reencontrado' || 
+                            a.status_pet === 'encontrado' || a.tipo === 'pet_reencontro' || 
+                            a.status_pet === 'adotado' || a.tipo === 'pet_adotado';
+        if (ehResolvido) {
+          const dataResolucao = a.data_reencontro || a.updated_at || a.created_at;
+          if (dataResolucao) {
+            const horasDesde = (Date.now() - new Date(dataResolucao).getTime()) / (1000 * 3600);
+            if (horasDesde > 24) {
+              return false; // Mais de 24 horas: sai da Aba Início para não poluir
+            }
+          }
+        }
         return true;
       });
 
@@ -10334,14 +10352,21 @@
             let badgeText = 'PERDIDO';
             let statusText = 'Perdido';
             let statusClass = 'status-txt-perdido';
-            if (p.tipo === 'pet_adocao' || p.status_pet === 'adocao') {
+            const ehEnc = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || 
+                          p.status_pet === 'reencontro' || p.tipo === 'pet_reencontro';
+            const ehAdot = p.status_pet === 'adotado' || p.tipo === 'pet_adotado';
+
+            if (ehEnc) {
+              statusText = 'Encontrado';
+              statusClass = 'status-txt-encontrado';
+            } else if (ehAdot) {
+              statusText = 'Adotado';
+              statusClass = 'status-txt-encontrado';
+            } else if (p.tipo === 'pet_adocao' || p.status_pet === 'adocao') {
               statusText = 'Adoção';
               statusClass = 'status-txt-adocao';
             } else if (p.tipo === 'pet_resgatado' || p.status_pet === 'resgatado') {
               statusText = 'Resgatado';
-              statusClass = 'status-txt-resgatado';
-            } else if (p.tipo === 'pet_reencontro' || p.status_pet === 'reencontro' || p.status_pet === 'encontrado') {
-              statusText = 'Reencontro';
               statusClass = 'status-txt-resgatado';
             }
             const fotoUrl = p.foto_url || '/static/darkplanner_pets/cachorra_02_caramelo.jpg';
@@ -11751,9 +11776,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
       const ehAdocao = (p.tipo === 'pet_adocao') || (p.status_pet === 'adocao');
       const ehResgate = (p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado');
-      const ehReencontro = (p.tipo === 'pet_reencontro') || (p.tipo === 'pet_reencontrado') || (p.status_pet === 'reencontro') || (p.status_pet === 'reencontrado') || (p.status_pet === 'encontrado');
+      const ehEncontrado = (p.status_pet === 'encontrado') || (p.status_pet === 'reencontrado') || (p.status_pet === 'reencontro') || (p.tipo === 'pet_reencontro') || (p.tipo === 'pet_reencontrado');
+      const ehAdotado = (p.status_pet === 'adotado') || (p.tipo === 'pet_adotado');
       const av = p.status_pet === 'avistado' || p.tipo === 'pet_avistado';
-      const ehPerdido = !ehAdocao && !ehResgate && !ehReencontro && !av;
+      const ehPerdido = !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
       const distTxt = (state.userLat && state.userLng && p.lat && p.lng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, p.lat, p.lng)) : '';
       const isLiked = curtidos.includes(p.id);
@@ -11811,15 +11837,18 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         petNomeExibicao = 'Animal Avistado';
       }
 
-      // Regra Rigo: Status em Palavra Colorida sem Pílula (PERDIDO / ADOÇÃO / REENCONTRO)
+      // Regra Rigo: Status em Palavra Colorida sem Pílula (PERDIDO / ADOÇÃO / ENCONTRADO / ADOTADO)
       let statusWordLabel = 'PERDIDO';
       let statusWordClass = 'status-txt-perdido';
-      if (ehAdocao) {
+      if (ehEncontrado) {
+        statusWordLabel = 'ENCONTRADO';
+        statusWordClass = 'status-txt-encontrado';
+      } else if (ehAdotado) {
+        statusWordLabel = 'ADOTADO';
+        statusWordClass = 'status-txt-encontrado';
+      } else if (ehAdocao) {
         statusWordLabel = 'ADOÇÃO';
         statusWordClass = 'status-txt-adocao';
-      } else if (ehReencontro) {
-        statusWordLabel = 'REENCONTRO';
-        statusWordClass = 'status-txt-resgatado';
       } else if (ehResgate) {
         statusWordLabel = 'RESGATADO';
         statusWordClass = 'status-txt-resgatado';
@@ -11864,12 +11893,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
             </button>
           </div>
         `;
-      } else if (ehReencontro) {
-        // Regra Rigo: Apenas "Ver Como Foi" (sem celebrar reencontro)
+      } else if (ehEncontrado || ehAdotado) {
+        // Regra Rigo: Animal Encontrado / Adotado com botão de ver detalhes direto
         actionButtonsHtml = `
           <div class="pet-card-action-btns">
-            <button type="button" class="btn-pet-cta-secondary" style="width:100%;" onclick="abrirDetalheById(${p.id})">
-              <span>Ver Como Foi</span>
+            <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="abrirDetalheById(${p.id})">
+              <span>${ehEncontrado ? '🎉 Animal Encontrado • Ver Detalhes' : '🏠 Animal Adotado • Ver Detalhes'}</span>
             </button>
           </div>
         `;
@@ -11882,6 +11911,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
               <span>Marcar Onde Vi</span>
             </button>
             <button type="button" class="btn-pet-cta-primary" onclick="verTrilhaPetNoMapa(${p.id})">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+              <span>Ver Rastro</span>
+            </button>
+          </div>
+        `;
+      }
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
               <span>Ver Rastro</span>
             </button>
@@ -11981,18 +12016,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const pet = state.alertas.find(a => a.id === petId);
       if (!pet) return;
 
-      const ehDono = pet.autor_token && pet.autor_token === state.autorToken;
+      const ehDono = (pet.autor_token && pet.autor_token === state.autorToken) || 
+                     (state.perfilUsuario && state.perfilUsuario.id && (pet.usuario_id === state.perfilUsuario.id || pet.autor_id === state.perfilUsuario.id));
       const actionsEl = document.getElementById('pet-sheet-actions');
 
       if (actionsEl) {
         if (ehDono) {
+          const ehAdocao = (pet.tipo === 'pet_adocao') || (pet.status_pet === 'adocao');
+          const rotuloResolvido = ehAdocao ? 'Marcar como Adotado' : 'Marcar como Encontrado';
           actionsEl.innerHTML = `
             <div class="fb-sheet-group">
               <button type="button" class="fb-sheet-item" onclick="marcarPetResolvido(${petId})">
                 <div class="fb-sheet-icon" style="color:#10B981;">
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                 </div>
-                <div class="fb-sheet-text">Marcar como Encontrado / Resolvido</div>
+                <div class="fb-sheet-text">${rotuloResolvido}</div>
               </button>
               <div class="fb-sheet-divider"></div>
               <button type="button" class="fb-sheet-item" onclick="abrirEditarPet(${petId})">
@@ -12367,9 +12405,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
     function marcarPetResolvido(petId) {
       fecharMenuPetCard();
-      if (confirm('Parabéns! Confirma que este animal foi encontrado/adotado com sucesso?')) {
-        encerrarMeuPet(petId);
-      }
+      encerrarMeuPet(petId);
     }
 
     /* ==================== GERADOR DE CARDS VISUAIS E COMPARTILHAMENTO (DESIGN RIGO) ==================== */
@@ -12876,12 +12912,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
         let acoesExtrasHtml = '';
         if (ehDono) {
-          acoesExtrasHtml += `
-            <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
-              <button type="button" class="btn-full" style="background:#9E8560; color:#FFFFFF; font-weight:800; border:none;" onclick="renovarMeuPet(${a.id})">Renovar por +48h</button>
-              <button type="button" class="btn-full danger" style="margin-top:4px;" onclick="encerrarMeuPet(${a.id})">Marcar como Encontrado / Encerrar</button>
-            </div>
-          `;
+          const ehAdocaoPet = (a.tipo === 'pet_adocao') || (a.status_pet === 'adocao');
+          const ehJaResolvido = (a.status_pet === 'encontrado') || (a.status_pet === 'reencontrado') || (a.status_pet === 'adotado') || (a.tipo === 'pet_reencontro');
+          if (!ehJaResolvido) {
+            const rotuloDesfecho = ehAdocaoPet ? '🏠 Marcar como Adotado' : '🎉 Marcar como Encontrado';
+            acoesExtrasHtml += `
+              <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+                <button type="button" class="btn-full" style="background:#10B981; color:#FFFFFF; font-weight:800; border:none; height:44px; border-radius:12px; font-size:13px; box-shadow:0 3px 10px rgba(16,185,129,0.3); cursor:pointer;" onclick="encerrarMeuPet(${a.id})">${rotuloDesfecho}</button>
+                <button type="button" class="btn-full" style="background:#EDE8DF; color:#2E2417; font-weight:800; border:1px solid #D5C7B5; height:38px; border-radius:12px; font-size:12px;" onclick="renovarMeuPet(${a.id})">Renovar por +48h</button>
+              </div>
+            `;
+          }
         }
 
         const timelineSlot = (ehPet && !ehAvistado)
@@ -14065,47 +14106,73 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
     function abrirModalFeedbackReencontro(id) {
       petIdParaReencontro = id;
+      const pet = (state.alertas || []).find(a => a.id === id);
+      const ehAdocao = pet && (pet.tipo === 'pet_adocao' || pet.status_pet === 'adocao');
+      const nomePet = pet ? (pet.titulo || 'o animalzinho').split('•')[0].trim() : 'o animalzinho';
+
+      const titEl = document.getElementById('modal-reencontro-titulo');
+      const subEl = document.getElementById('modal-reencontro-sub');
+      const btnEl = document.getElementById('btn-confirmar-desfecho-pet');
+
+      if (titEl) titEl.textContent = ehAdocao ? 'Animal Adotado?' : 'Animal Encontrado?';
+      if (subEl) subEl.textContent = ehAdocao 
+        ? `Confirmar que ${nomePet} foi adotado com sucesso? O registro será atualizado com o status ADOTADO na Aba Início.`
+        : `Confirmar que ${nomePet} foi encontrado com sucesso? O registro será atualizado com o status ENCONTRADO na Aba Início.`;
+      if (btnEl) btnEl.textContent = ehAdocao ? 'Sim, Marcar como Adotado' : 'Sim, Marcar como Encontrado';
+
       const modal = document.getElementById('modal-feedback-reencontro');
-      if (modal) modal.classList.add('open');
+      if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('open');
+      }
     }
 
     function fecharModalFeedbackReencontro() {
       const modal = document.getElementById('modal-feedback-reencontro');
-      if (modal) modal.classList.remove('open');
+      if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('open');
+      }
       petIdParaReencontro = null;
     }
 
     async function submeterFeedbackReencontro(e) {
       if (e) e.preventDefault();
       if (!petIdParaReencontro) return;
+      const id = petIdParaReencontro;
+      const pet = (state.alertas || []).find(a => a.id === id);
+      const ehAdocao = pet && (pet.tipo === 'pet_adocao' || pet.status_pet === 'adocao');
+      const nomePet = pet ? (pet.titulo || 'Animal').split('•')[0].trim() : 'Animal';
 
-      const origem = document.querySelector('input[name="origem_reencontro"]:checked')?.value || 'app_alerta_pet';
-      const feedback = document.getElementById('feedback-reencontro-texto')?.value || '';
-
-      mostrarToast('Registrando celebração de reencontro...');
+      mostrarToast(ehAdocao ? 'Atualizando para Adotado...' : 'Atualizando para Encontrado...');
       try {
-        const resp = await fetch(`/api/alertas/${petIdParaReencontro}/confirmar-reencontro`, {
+        const resp = await fetch(`/api/alertas/${id}/confirmar-reencontro`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             autor_token: state.autorToken,
-            origem_reencontro: origem,
-            feedback_reencontro: feedback
+            origem_reencontro: 'app_alerta_pet'
           })
         });
 
         if (resp.ok) {
-          const petAlvo = state.pets?.find(p => p.id === petIdParaReencontro) || { id: petIdParaReencontro, titulo: 'O animal' };
           fecharModalFeedbackReencontro();
           fecharModal('modal-detalhe');
+          fecharMenuPetCard();
+
+          // DIRETRIZ SUPREMA RIGO: Zero áudio de copiloto, zero tela feia de parabéns!
+          // Exibe Toast amigável e vai para a Aba Início para ver o card e minicard com status Encontrado/Adotado.
+          mostrarToast(ehAdocao 
+            ? `🏠 ${nomePet} marcado como ADOTADO com sucesso!` 
+            : `🎉 ${nomePet} marcado como ENCONTRADO com sucesso!`);
+
           await carregarDados();
-          alternarPilarPet('reencontro');
-          mostrarCardReencontroCelebracaoWeb(petAlvo);
+          trocarAba('inicio');
         } else {
-          mostrarToast('Apenas o tutor que cadastrou tem permissão para encerrar.');
+          mostrarToast('Apenas o autor/tutor que cadastrou tem permissão para indicar o desfecho.');
         }
       } catch (_) {
-        mostrarToast('Erro ao registrar reencontro.');
+        mostrarToast('Erro ao atualizar status do animal.');
       }
     }
 
@@ -14859,75 +14926,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       }
     }
 
-    /* ==================== CARD COLORIDO DE REENCONTRO (DESIGN OFICIAL RIGO) ==================== */
+    /* ==================== CELEBRAÇÃO DE REENCONTRO (PURGADA DEFINITIVAMENTE A PEDIDO DO RIGO) ==================== */
     function mostrarCardReencontroCelebracaoWeb(pet) {
-      if (!pet) return;
-      const petNome = pet.nome || pet.titulo || 'O animal';
-      const fotoUrl = pet.foto || (pet.fotos && pet.fotos[0]) || 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=200&q=80';
-      const rawEsp = ((pet.especie || '') + ' ' + (pet.titulo || '')).toLowerCase();
-      const tagAudio = (rawEsp.includes('gato') || rawEsp.includes('felin')) ? 'gato' : ((rawEsp.includes('ave') || rawEsp.includes('passar') || rawEsp.includes('calopsita')) ? 'ave' : 'cao');
-
-      let card = document.getElementById('card-reencontro-celebracao-web');
-      if (!card) {
-        card = document.createElement('div');
-        card.id = 'card-reencontro-celebracao-web';
-        card.style.cssText = `
-          position: fixed;
-          top: max(38px, calc(env(safe-area-inset-top, 0px) + 8px));
-          left: 14px;
-          right: 14px;
-          max-width: 400px;
-          margin: 0 auto;
-          z-index: 100020;
-          background: linear-gradient(135deg, #064E3B 0%, #065F46 100%);
-          border: 2px solid #10B981;
-          border-radius: 22px;
-          box-shadow: 0 18px 42px rgba(6, 78, 59, 0.55);
-          padding: 18px;
-          color: #FFFFFF;
-          font-family: inherit;
-          box-sizing: border-box;
-          animation: slideDownRadar 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        `;
-        document.body.appendChild(card);
-      }
-
-      card.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 14px; text-align: left; margin-bottom: 12px;">
-          <img src="${fotoUrl}" alt="${petNome}" style="width: 68px; height: 68px; border-radius: 16px; object-fit: cover; border: 2px solid #34D399; box-shadow: 0 4px 10px rgba(0,0,0,0.3); background: #111827; flex-shrink: 0;">
-          <div style="flex: 1; min-width: 0;">
-            <div style="font-size: 16.5px; font-weight: 800; color: #FFFFFF; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-              ${petNome} já está voltando para casa.
-            </div>
-            <div style="font-size: 12px; color: #A7F3D0; font-weight: 700; margin-top: 4px;">
-              Busca solidária encerrada com sucesso.
-            </div>
-          </div>
-        </div>
-        <div style="background: rgba(0, 0, 0, 0.25); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; color: #ECFDF5; font-weight: 600; line-height: 1.45; margin-bottom: 14px; border-left: 3px solid #34D399; text-align: left;">
-          💚 Agradecemos a todos que ficaram de olhos atentos!
-        </div>
-        <div style="display: flex; gap: 10px;">
-          <button onclick="verHistoriaReencontroWeb(${pet.id})" style="flex: 1; height: 42px; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3); color: #FFFFFF; font-weight: 700; font-size: 13.5px; border-radius: 12px; cursor: pointer; transition: all 0.2s;">
-            Ver história
-          </button>
-          <button onclick="fecharCardReencontroCelebracaoWeb()" style="flex: 1.2; height: 42px; background: linear-gradient(135deg, #10B981 0%, #059669 100%); border: none; color: #FFFFFF; font-weight: 800; font-size: 14px; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4); transition: all 0.2s;">
-            Fico feliz 🎉
-          </button>
-        </div>
-      `;
-
-      card.style.display = 'block';
-
-      // Reproduzir o áudio oficial de reencontro com palminhas e locução aprovada
-      const locutorReencontro = (typeof getCopilotoVoice === 'function' && getCopilotoVoice() === 'masculina') ? 'guido' : 'natalia'; const audioUrl = `/static/vozes_frases_oficiais/${locutorReencontro}_01_apresentacao.mp3?v=20261126`;
-      try {
-        if (!ttsAudioPlayer) ttsAudioPlayer = new Audio();
-        ttsAudioPlayer.pause();
-        ttsAudioPlayer.currentTime = 0;
-        ttsAudioPlayer.src = audioUrl;
-        ttsAudioPlayer.play().catch(() => {});
-      } catch (_) {}
+      // PURGADO: Zero tela feia de parabéns com glitter, zero áudio de copiloto indevido.
+      // O desfecho é atualizado diretamente e exibido no card e minicard da Aba Início!
+      return;
     }
 
     function fecharCardReencontroCelebracaoWeb() {
@@ -14940,9 +14943,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
     function verHistoriaReencontroWeb(petId) {
       fecharCardReencontroCelebracaoWeb();
-      alternarPilarPet('reencontro');
       if (petId) {
-        setTimeout(() => abrirDetalhesPet(petId), 300);
+        setTimeout(() => abrirDetalheById(petId), 150);
       }
     }
     window.testarCardReencontro = mostrarCardReencontroCelebracaoWeb;
@@ -17249,59 +17251,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
   </div>
 
 
-  <!-- ==================== MODAL DE CELEBRAÇÃO & FEEDBACK DE REENCONTRO ==================== -->
-  <div class="full-screen-view" id="modal-feedback-reencontro" style="background:#9E8560 !important; z-index:2800;">
-    <div class="profile-fs-header" style="background:#009B3A !important; padding:16px 14px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; box-shadow:0 3px 10px rgba(0,0,0,0.15); box-sizing:border-box; width:100%;">
-      <button type="button" onclick="fecharModalFeedbackReencontro()" style="background:rgba(255,255,255,0.2); border:none; color:#FFFFFF; font-size:12px; font-weight:900; padding:8px 14px; border-radius:10px; cursor:pointer; display:flex; align-items:center; gap:6px;">
-        ← Voltar
-      </button>
-      <div style="font-size:13px; font-weight:900; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.5px;">Reencontro Confirmado</div>
-      <div style="width:70px;"></div>
-    </div>
-    <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 14px 100px; box-sizing:border-box; width:100%;">
-      <div style="max-width:550px; margin:0 auto; background:#E4D5BC; border-radius:18px; padding:20px; box-sizing:border-box; width:100%; box-shadow:0 4px 14px rgba(0,0,0,0.08); color:#2E2417;">
-        
-        <div style="text-align:center; margin-bottom:16px;">
-          <div style="width:48px; height:48px; margin:0 auto 10px; background:#009B3A; color:#FFFFFF; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:900;">✓</div>
-          <h2 style="font-size:18px; font-weight:900; color:#18181B; margin:0;">Que Notícia Maravilhosa!</h2>
-          <p style="font-size:12px; color:#475569; margin:6px 0 0; line-height:1.4;">
-            Ficamos imensamente felizes que o seu pet está em segurança em casa. Para fortalecermos a rede em Cascavel, nos responda:
-          </p>
-        </div>
-
-        <form onsubmit="submeterFeedbackReencontro(event)">
-          <div style="margin-bottom:16px;">
-            <label style="font-size:11.5px; font-weight:800; color:#2E2417; display:block; margin-bottom:8px;">
-              O Alerta Pet Brasil auxiliou nesta busca?
-            </label>
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <label style="display:flex; align-items:center; gap:10px; background:#FFFFFF; padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,0.08); cursor:pointer;">
-                <input type="radio" name="origem_reencontro" value="app_alerta_pet" checked style="accent-color:#009B3A;">
-                <span style="font-size:12px; font-weight:700; color:#18181B;">Sim, diretamente pelo Alerta Pet Brasil</span>
-              </label>
-              <label style="display:flex; align-items:center; gap:10px; background:#FFFFFF; padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,0.08); cursor:pointer;">
-                <input type="radio" name="origem_reencontro" value="rede_solidaria" style="accent-color:#009B3A;">
-                <span style="font-size:12px; font-weight:700; color:#18181B;">Pela rede solidária / Amigos / Redes Sociais</span>
-              </label>
-              <label style="display:flex; align-items:center; gap:10px; background:#FFFFFF; padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,0.08); cursor:pointer;">
-                <input type="radio" name="origem_reencontro" value="por_conta_propria" style="accent-color:#009B3A;">
-                <span style="font-size:12px; font-weight:700; color:#18181B;">Por conta própria / Outros meios</span>
-              </label>
-            </div>
-          </div>
-
-          <div style="margin-bottom:18px;">
-            <label style="font-size:11.5px; font-weight:800; color:#2E2417; display:block; margin-bottom:6px;">
-              Deixe um recado ou agradecimento para a comunidade (opcional):
-            </label>
-            <textarea id="feedback-reencontro-texto" rows="3" placeholder="Ex: Agradeço a todos os vizinhos de Cascavel que ajudaram a ficar de olho no Thor!" style="width:100%; border-radius:12px; border:1px solid rgba(110,90,60,0.3); background:#FFFFFF; padding:10px; font-size:12px; box-sizing:border-box; resize:none; font-family:inherit;"></textarea>
-          </div>
-
-          <button type="submit" style="width:100%; height:46px; background:#009B3A; color:#FFFFFF; border:none; border-radius:12px; font-size:13px; font-weight:900; cursor:pointer; box-shadow:0 3px 10px rgba(0,155,58,0.3); display:flex; align-items:center; justify-content:center; gap:6px;">
-            Confirmar Reencontro e Concluir
-          </button>
-        </form>
-
+  <!-- ==================== MODAL LIMPO DE CONFIRMAÇÃO DE DESFECHO (ENCONTRADO / ADOTADO) ==================== -->
+  <div class="full-screen-view" id="modal-feedback-reencontro" style="display:none; background:rgba(0,0,0,0.55); z-index:2800; align-items:center; justify-content:center; padding:16px;">
+    <div style="max-width:380px; width:100%; background:#FAF7F2; border-radius:20px; padding:24px 20px; box-shadow:0 12px 36px rgba(0,0,0,0.25); text-align:center; border:1px solid #E8DFD3; box-sizing:border-box;">
+      <div style="font-size:38px; margin-bottom:10px;">🐾</div>
+      <h3 id="modal-reencontro-titulo" style="font-size:18px; font-weight:900; color:#2E2417; margin:0 0 8px;">Animal Encontrado?</h3>
+      <p id="modal-reencontro-sub" style="font-size:13px; color:#5A4730; margin:0 0 20px; line-height:1.45;">
+        Confirmar que o animalzinho foi encontrado com sucesso? A ocorrência será atualizada e exibida com o status ENCONTRADO na Aba Início.
+      </p>
+      <div style="display:flex; gap:10px;">
+        <button type="button" onclick="fecharModalFeedbackReencontro()" style="flex:1; height:44px; background:#EDE8DF; color:#5A4730; font-size:13px; font-weight:800; border:1px solid #D5C7B5; border-radius:12px; cursor:pointer;">
+          Cancelar
+        </button>
+        <button type="button" id="btn-confirmar-desfecho-pet" onclick="submeterFeedbackReencontro(event)" style="flex:1.4; height:44px; background:#10B981; color:#FFFFFF; font-size:13px; font-weight:900; border:none; border-radius:12px; cursor:pointer; box-shadow:0 4px 12px rgba(16,185,129,0.35);">
+          Sim, Confirmar
+        </button>
       </div>
     </div>
   </div>

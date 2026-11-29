@@ -1924,6 +1924,11 @@ def listar_alertas():
           {cidade_clause}
           AND pilar = 'pet'
           AND NOT (COALESCE(fonte_tipo, '') = 'imprensa' OR COALESCE(foto_url, '') LIKE '%cgn%' OR COALESCE(link_noticia, '') LIKE '%cgn%')
+          AND NOT (
+            COALESCE(status_pet, '') IN ('reencontrado', 'encontrado', 'adotado') 
+            AND COALESCE(data_reencontro, '') != '' 
+            AND datetime(data_reencontro) < datetime('now', '-24 hours')
+          )
           {sigiloso_clause}
         ORDER BY created_at DESC
         LIMIT 500
@@ -2487,13 +2492,14 @@ def renovar_alerta(alerta_id):
 @app.route("/api/alertas/<int:alerta_id>/encontrado", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/confirmar-reencontro", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/reencontrado", methods=["POST"])
+@app.route("/api/alertas/<int:alerta_id>/adotado", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/desativar", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>", methods=["DELETE"])
 def desativar_alerta(alerta_id):
     """
     Regra Suprema do Rigo + LGPD:
     - Somente o autor (autor_token) ou admin pode encerrar um registro de Pet.
-    - Ao encerrar como reencontrado, salva origem_reencontro, feedback_reencontro e data_reencontro.
+    - Ao encerrar como reencontrado ou adotado, salva data_reencontro.
     - Limpa automaticamente o telefone/WhatsApp (contato = '') por LGPD.
     """
     data = request.json or {}
@@ -2519,26 +2525,31 @@ def desativar_alerta(alerta_id):
     if db_autor_token and token != db_autor_token and token != ADMIN_TOKEN and not eh_ong_do_autor:
         conn.close()
         return jsonify({
-            "error": "Acesso negado. Apenas o autor ou a ONG vinculada tem permissão para excluir este registro."
+            "error": "Acesso negado. Apenas o autor ou a ONG vinculada tem permissão para encerrar este registro."
         }), 403
 
-    eh_encontrado = request.path.endswith("/encontrado") or request.path.endswith("/reencontrado") or request.path.endswith("/confirmar-reencontro")
+    eh_encontrado = request.path.endswith("/encontrado") or request.path.endswith("/reencontrado") or request.path.endswith("/confirmar-reencontro") or request.path.endswith("/adotado")
     eh_exclusao_definitiva = (request.method == "DELETE") or bool(data.get("permanente"))
     origem = data.get("origem_reencontro") or "app_alerta_pet"
     feedback = (data.get("feedback_reencontro") or "").strip()
     agora_iso = datetime.now().isoformat()
 
     if eh_encontrado:
+        # Detecta se era pet para adoção ou perdido
+        cur.execute("SELECT tipo, status_pet FROM alertas WHERE id = ?", (alerta_id,))
+        alerta_row = cur.fetchone()
+        novo_status = 'adotado' if (alerta_row and (alerta_row['tipo'] == 'pet_adocao' or alerta_row['status_pet'] == 'adocao')) else 'reencontrado'
+
         cur.execute("""
             UPDATE alertas 
-            SET status_pet = 'reencontrado', 
+            SET status_pet = ?, 
                 origem_reencontro = ?, 
                 feedback_reencontro = ?, 
                 data_reencontro = ?, 
                 contato = '', 
                 contato_avistador = '' 
             WHERE id = ? OR pet_pai_id = ?
-        """, (origem, feedback, agora_iso, alerta_id, alerta_id))
+        """, (novo_status, origem, feedback, agora_iso, alerta_id, alerta_id))
     elif eh_exclusao_definitiva:
         # Exclusão definitiva do app, mapa, trilha e mesa operacional (Diretriz Rigo)
         cur.execute("DELETE FROM avistamentos_trilha WHERE pet_id = ?", (alerta_id,))
@@ -2551,6 +2562,10 @@ def desativar_alerta(alerta_id):
                 contato_avistador = '' 
             WHERE id = ? OR pet_pai_id = ?
         """, (alerta_id, alerta_id))
+
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok", "desativado": alerta_id, "excluido": eh_exclusao_definitiva, "encontrado": eh_encontrado, "origem": origem})
 
     conn.commit()
     conn.close()
