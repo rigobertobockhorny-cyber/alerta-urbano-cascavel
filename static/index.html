@@ -3188,23 +3188,160 @@
       border-color: #ffffff;
     }
     .trail-bar {
-      position: absolute;
-      top: 56px;
-      left: 12px;
-      right: 12px;
-      z-index: 410;
+      position: absolute !important;
+      top: 104px !important;
+      left: 12px !important;
+      right: 12px !important;
+      z-index: 410 !important;
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       padding: 9px 12px;
       border-radius: 14px;
-      background: var(--bg-glass);
-      backdrop-filter: blur(12px);
-      border: 1.5px solid var(--accent-pet);
-      box-shadow: var(--shadow-sm);
+      background: #E4D5BC;
+      border: 1.5px solid rgba(110, 90, 60, 0.32);
+      box-shadow: 0 4px 16px rgba(74, 46, 27, 0.22);
     }
-    .trail-bar.show { display: flex; }
+    .trail-bar.show { display: flex !important; }
+
+    /* =========================================================================
+       DIRETRIZ SUPREMA DO RASTRO NO MAPA (RIGO)
+       - Ponto 0: Bolinha com Foto do Animal + Pílula com data/hora
+       - Pontos Subsequentes: Bolinha marcadora (SEM FOTO) + Pílula 'Nº Avistamento • DD/MM às HH:MM'
+       - Linha contínua conectando todo o percurso cronológico
+       - Exclusividade total: ZERO outros animais no mapa
+       ========================================================================= */
+    .leaflet-div-rastro-zero {
+      background: transparent !important;
+      border: none !important;
+    }
+    .rastro-zero-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .rastro-zero-foto-bolinha {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3.5px solid #FED700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 0 2.5px rgba(24, 24, 27, 0.7);
+      overflow: hidden;
+      background: #18181b;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rastro-zero-foto-bolinha img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .rastro-zero-foto-bolinha svg {
+      width: 26px;
+      height: 26px;
+      color: #FED700;
+    }
+    .rastro-zero-pilula {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3.5px 9px;
+      border-radius: 999px;
+      background: rgba(24, 24, 27, 0.95);
+      border: 1.5px solid #FED700;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+      font-size: 10px;
+      font-weight: 800;
+      color: #FFFFFF;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+    .rastro-zero-badge {
+      background: #FED700;
+      color: #18181b;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+
+    /* PONTOS DE AVISTAMENTO (SUBSEQUENTES: 1º, 2º, 3º... - ZERO FOTO DO ANIMAL) */
+    .leaflet-div-rastro-avistamento {
+      background: transparent !important;
+      border: none !important;
+    }
+    .rastro-avistamento-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .rastro-avistamento-dot-wrap {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(245, 158, 11, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .rastro-avistamento-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #F59E0B;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+    .rastro-avistamento-pilula {
+      margin-top: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(30, 27, 24, 0.96);
+      border: 1.2px solid #F59E0B;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      font-size: 10px;
+      font-weight: 800;
+      color: #FFFFFF;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+    .rastro-avistamento-etapa {
+      color: #FED700;
+      font-weight: 900;
+    }
+    .rastro-avistamento-hora {
+      color: #E2E8F0;
+      font-weight: 700;
+    }
+
+    /* Ponto de Resgate na Trilha */
+    .rastro-avistamento-container.resgate .rastro-avistamento-dot-wrap {
+      background: rgba(16, 185, 129, 0.3);
+    }
+    .rastro-avistamento-container.resgate .rastro-avistamento-dot {
+      background: #10B981;
+    }
+    .rastro-avistamento-container.resgate .rastro-avistamento-pilula {
+      border-color: #10B981;
+    }
+    .rastro-avistamento-container.resgate .rastro-avistamento-etapa {
+      color: #34D399;
+    }
     .timeline-box {
       margin-top: 12px;
       padding: 10px 12px;
@@ -9612,13 +9749,18 @@
       }
 
       /* Ondas sempre ativas e visíveis */
+      if (aba !== 'mapa' && state.modoRastro) {
+        limparTrilhaMapa();
+      }
 
       if (aba === 'mapa') {
         initMapIfNeeded();
         setTimeout(() => {
           if (map) {
             map.invalidateSize();
-            renderizarMapa();
+            if (!state.modoRastro) {
+              renderizarMapa();
+            }
           }
         }, 90);
       } else if (aba === 'parceiros') {
@@ -9781,6 +9923,8 @@
 
     function renderizarMapa() {
       if (!map) return;
+      // DIRETRIZ SUPREMA DO RASTRO (RIGO): Quando em modo rastro, ZERO outros animais no mapa!
+      if (state.modoRastro) return;
       if (markersLayer) markersLayer.clearLayers();
       if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
 
@@ -13017,16 +13161,52 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       } catch (_) {}
     }
 
+    function formatarDataHoraRastro(iso) {
+      if (!iso) return '';
+      const dt = new Date(iso.replace(' ', 'T'));
+      if (isNaN(dt.getTime())) return '';
+      const dia = String(dt.getDate()).padStart(2, '0');
+      const mes = String(dt.getMonth() + 1).padStart(2, '0');
+      const hora = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      return `${dia}/${mes} às ${hora}`;
+    }
+
+    function mostrarInfoPontoRastro(etapa, label, dataHora, bairro) {
+      const msg = etapa === 'zero'
+        ? `📍 Ponto 0: onde ${label} desapareceu${dataHora ? ' em ' + dataHora : ''}${bairro ? ' (' + bairro + ')' : ''}`
+        : `👀 ${label}${dataHora ? ' em ' + dataHora : ''}${bairro ? ' (' + bairro + ')' : ''}`;
+      mostrarToast(msg);
+    }
+
+    /* =========================================================================
+       DIRETRIZ SUPREMA DO RASTRO NO MAPA (RIGO)
+       - Ponto 0: Bolinha com Foto do Animal + Pílula indicando ponto zero e data/hora
+       - Pontos Subsequentes: Bolinha marcadora (SEM FOTO) + Pílula 'Nº Avistamento • DD/MM às HH:MM'
+       - Linha contínua conectando todos os pontos cronologicamente
+       - Exclusividade total: ZERO outros animais ou pinos no mapa
+       ========================================================================= */
     async function verTrilhaPetNoMapa(petId) {
       fecharModal('modal-detalhe');
       const pet = (state.alertas || []).find(a => a.id === petId);
 
-      // Ativa pilar pet no mapa
+      // 1. Ativa estado exclusivo de rastro
+      state.modoRastro = true;
+      state.petRastroId = petId;
       state.mapaFilter = 'pet';
-      document.querySelectorAll('.map-pill').forEach(p => {
-        p.classList.toggle('active', p.getAttribute('data-pilar') === 'pet');
-      });
+
+      // 2. Abre a aba do mapa
       trocarAba('mapa');
+
+      // 3. Oculta pílulas de filtros padrão e ativa a barra superior de rastro
+      const topPills = document.querySelector('.map-top-pills');
+      if (topPills) topPills.style.setProperty('display', 'none', 'important');
+
+      const bar = document.getElementById('trail-bar');
+      const trailTitle = document.getElementById('trail-bar-title');
+      const trailSub = document.getElementById('trail-bar-sub');
+      if (bar) bar.classList.add('show');
+      if (trailTitle) trailTitle.textContent = `🐾 Rastro: ${pet ? pet.titulo : 'Pet'}`;
+      if (trailSub) trailSub.textContent = 'Carregando rastro de deslocamento...';
 
       const targetLat = pet?.lat || -24.9555;
       const targetLng = pet?.lng || -53.4550;
@@ -13038,67 +13218,145 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
         setTimeout(() => {
           if (!map) return;
-          // DIRETRIZ 05: MODO RASTRO LIMPO - Oculta 100% dos pinos de outros animais!
+
+          // REGRA PÉTREA RIGO: Oculta 100% dos pinos de outros animais no mapa!
           if (markersLayer) markersLayer.clearLayers();
           if (!trailLayer) trailLayer = L.layerGroup().addTo(map);
           trailLayer.clearLayers();
 
+          const pontos = data.pontos || [];
           const coords = [];
-          (data.pontos || []).forEach(pt => {
+          const fotoPet = data.foto_url || pet?.foto_url || '';
+
+          pontos.forEach((pt, index) => {
             if (!pt.lat || !pt.lng) return;
-            coords.push([pt.lat, pt.lng]);
-            const hora = formatarHora(pt.created_at);
-            const ehInicio = pt.tipo === 'inicio';
-            const cls = ehInicio ? 'inicio' : (pt.tipo === 'resgatado' ? 'resgatado' : '');
-            const lbl = ehInicio ? `🔴 Ponto 0 • ${hora}` : (pt.tipo === 'resgatado' ? `Resgate • ${hora}` : `🟡 #${pt.etapa} • ${hora}`);
-            const icon = L.divIcon({
-              className: '',
-              html: `<div class="pin-trail ${cls}">${lbl}</div>`,
-              iconSize: [110, 26],
-              iconAnchor: [55, 13]
-            });
-            L.marker([pt.lat, pt.lng], { icon }).addTo(trailLayer);
+            const lat = Number(pt.lat);
+            const lng = Number(pt.lng);
+            coords.push([lat, lng]);
+
+            const dataHoraStr = formatarDataHoraRastro(pt.created_at);
+            const ehPontoZero = (pt.etapa === 0 || pt.tipo === 'inicio' || index === 0);
+
+            if (ehPontoZero) {
+              // =========================================================================
+              // PONTO 0: ONDE SE PERDEU — FOTO DO ANIMAL EXCLUSIVAMENTE AQUI!
+              // =========================================================================
+              const thumbHtml = fotoPet
+                ? `<img src="${escapeAttr(fotoPet)}" alt="${escapeAttr(pt.titulo || 'Pet')}" onerror="this.onerror=null; this.src='/static/testadores/rigo.png';" />`
+                : `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4.5" cy="5" r="1.6"/><circle cx="7.5" cy="3.5" r="1.6"/><circle cx="10.5" cy="5" r="1.6"/><circle cx="7.5" cy="9.2" r="2.8"/><circle cx="14.5" cy="12" r="1.6"/><circle cx="17.5" cy="10.5" r="1.6"/><circle cx="20.5" cy="12" r="1.6"/><circle cx="17.5" cy="16.2" r="2.8"/></svg>`;
+
+              const zeroHtml = `
+                <div class="rastro-zero-container" onclick="mostrarInfoPontoRastro('zero', '${escapeAttr(pet?.titulo || 'Pet')}', '${escapeAttr(dataHoraStr)}', '${escapeAttr(pt.bairro || '')}')">
+                  <div class="rastro-zero-foto-bolinha">
+                    ${thumbHtml}
+                  </div>
+                  <div class="rastro-zero-pilula">
+                    <span class="rastro-zero-badge">Ponto 0</span>
+                    <span>Onde se perdeu${dataHoraStr ? ' • ' + dataHoraStr : ''}</span>
+                  </div>
+                </div>
+              `;
+
+              const iconZero = L.divIcon({
+                className: 'leaflet-div-rastro-zero',
+                html: zeroHtml,
+                iconSize: [260, 80],
+                iconAnchor: [130, 24] // Centro da bolinha da foto (48px / 2 = 24) cravado exatamente na coordenada
+              });
+              L.marker([lat, lng], { icon: iconZero, zIndexOffset: 1000 }).addTo(trailLayer);
+
+            } else {
+              // =========================================================================
+              // PONTOS SUBSEQUENTES (1º, 2º, 3º... AVISTAMENTO) — ZERO FOTO DO ANIMAL!
+              // APENAS A BOLINHA MARCADORA E A PÍLULA COM O HORÁRIO
+              // =========================================================================
+              const ehResgate = pt.tipo === 'resgatado';
+              const labelAvistamento = ehResgate ? 'Resgate' : `${pt.etapa}º Avistamento`;
+
+              const avistamentoHtml = `
+                <div class="rastro-avistamento-container ${ehResgate ? 'resgate' : ''}" onclick="mostrarInfoPontoRastro('${pt.etapa}', '${escapeAttr(labelAvistamento)}', '${escapeAttr(dataHoraStr)}', '${escapeAttr(pt.bairro || '')}')">
+                  <div class="rastro-avistamento-dot-wrap">
+                    <div class="rastro-avistamento-dot"></div>
+                  </div>
+                  <div class="rastro-avistamento-pilula">
+                    <span class="rastro-avistamento-etapa">${labelAvistamento}</span>
+                    <span class="rastro-avistamento-hora">${dataHoraStr ? ' • ' + dataHoraStr : ''}</span>
+                  </div>
+                </div>
+              `;
+
+              const iconAvistamento = L.divIcon({
+                className: 'leaflet-div-rastro-avistamento',
+                html: avistamentoHtml,
+                iconSize: [220, 50],
+                iconAnchor: [110, 11] // Centro do ponto (22px / 2 = 11) cravado exatamente na coordenada
+              });
+              L.marker([lat, lng], { icon: iconAvistamento, zIndexOffset: 500 + pt.etapa }).addTo(trailLayer);
+            }
           });
 
+          // Fallback caso não haja eventos mas temos a coordenada inicial do pet
           if (coords.length === 0 && targetLat && targetLng) {
             coords.push([targetLat, targetLng]);
-            const icon = L.divIcon({
-              className: '',
-              html: `<div class="pin-trail inicio">🔴 Ponto 0 • Sumiço</div>`,
-              iconSize: [110, 26],
-              iconAnchor: [55, 13]
+            const thumbHtml = fotoPet
+              ? `<img src="${escapeAttr(fotoPet)}" alt="${escapeAttr(pet?.titulo || 'Pet')}" onerror="this.onerror=null; this.src='/static/testadores/rigo.png';" />`
+              : `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4.5" cy="5" r="1.6"/><circle cx="7.5" cy="3.5" r="1.6"/><circle cx="10.5" cy="5" r="1.6"/><circle cx="7.5" cy="9.2" r="2.8"/><circle cx="14.5" cy="12" r="1.6"/><circle cx="17.5" cy="10.5" r="1.6"/><circle cx="20.5" cy="12" r="1.6"/><circle cx="17.5" cy="16.2" r="2.8"/></svg>`;
+
+            const zeroHtml = `
+              <div class="rastro-zero-container">
+                <div class="rastro-zero-foto-bolinha">${thumbHtml}</div>
+                <div class="rastro-zero-pilula"><span class="rastro-zero-badge">Ponto 0</span><span>Onde se perdeu</span></div>
+              </div>
+            `;
+            const iconZero = L.divIcon({
+              className: 'leaflet-div-rastro-zero',
+              html: zeroHtml,
+              iconSize: [240, 80],
+              iconAnchor: [120, 24]
             });
-            L.marker([targetLat, targetLng], { icon }).addTo(trailLayer);
+            L.marker([targetLat, targetLng], { icon: iconZero, zIndexOffset: 1000 }).addTo(trailLayer);
           }
 
+          // Traça a Linha do Rastro conectando todos os pontos cronologicamente
           if (coords.length >= 2) {
+            // Linha de contraste escura por baixo
+            L.polyline(coords, {
+              color: '#1C1917',
+              weight: 6,
+              opacity: 0.6,
+              smoothFactor: 1
+            }).addTo(trailLayer);
+
+            // Linha do rastro âmbar de alta visibilidade
             L.polyline(coords, {
               color: '#F59E0B',
-              weight: 5,
+              weight: 4,
               opacity: 0.95,
-              dashArray: '8, 7'
+              dashArray: '8, 7',
+              smoothFactor: 1
             }).addTo(trailLayer);
-            map.fitBounds(coords, { padding: [60, 60], maxZoom: 17 });
+
+            map.fitBounds(coords, { padding: [70, 70], maxZoom: 17 });
           } else if (coords.length === 1) {
+            // Raio visual de busca inicial ao redor do Ponto 0
             L.circle(coords[0], {
-              radius: 200,
-              color: '#EF4444',
+              radius: 250,
+              color: '#F59E0B',
               weight: 2,
               dashArray: '6, 6',
-              fillColor: '#EF4444',
-              fillOpacity: 0.15
+              fillColor: '#F59E0B',
+              fillOpacity: 0.12
             }).addTo(trailLayer);
             map.flyTo(coords[0], 17, { duration: 0.6 });
           }
 
-          const bar = document.getElementById('trail-bar');
-          const trailTitle = document.getElementById('trail-bar-title');
-          const trailSub = document.getElementById('trail-bar-sub');
-          if (trailTitle) trailTitle.textContent = `Rastro: ${pet ? pet.titulo : (data.pet_titulo || 'Pet')}`;
-          if (trailSub) trailSub.textContent = coords.length > 1
-            ? `${coords.length} pontos cronológicos (outros animais ocultados)`
-            : 'Ponto do desaparecimento do animal';
-          if (bar) bar.classList.add('show');
+          // Atualiza subtítulo do Trail Bar
+          const avistamentosCount = Math.max(0, coords.length - 1);
+          if (trailSub) {
+            trailSub.textContent = avistamentosCount > 0
+              ? `Ponto 0 inicial + ${avistamentosCount} avistamento${avistamentosCount > 1 ? 's' : ''} (outros animais ocultados)`
+              : 'Ponto 0 onde se perdeu (nenhum avistamento registrado ainda)';
+          }
         }, 220);
       } catch (_) {
         if (map && targetLat && targetLng) {
@@ -13108,9 +13366,13 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
     }
 
     function limparTrilhaMapa() {
+      state.modoRastro = false;
+      state.petRastroId = null;
       if (trailLayer) trailLayer.clearLayers();
       const bar = document.getElementById('trail-bar');
       if (bar) bar.classList.remove('show');
+      const topPills = document.querySelector('.map-top-pills');
+      if (topPills) topPills.style.removeProperty('display');
       renderizarMapa();
     }
 
