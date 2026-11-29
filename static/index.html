@@ -7989,17 +7989,15 @@
 
   <!-- ==================== TELA COMPLETA: DETALHES DO PET / FICHA DO ANIMAL EM TELA CHEIA (DIRETRIZ RIGO) ==================== -->
   <div class="full-screen-view" id="modal-detalhe" style="display:none; flex-direction:column; z-index:2600;">
-    <!-- Topo Integrado: Botão Voltar + Título Centralizado + Botão de Ação -->
-    <div class="fs-header detalhe-fs-header" id="detalhe-top-bar" style="padding:calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+    <!-- Topo Integrado: Botão Voltar Limpo (Sem títulos ou 3 pontinhos redundantes - Diretriz Rigo) -->
+    <div class="fs-header detalhe-fs-header" id="detalhe-top-bar" style="padding:calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; display:flex; align-items:center; justify-content:flex-start; flex-shrink:0;">
       <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-detalhe')" style="background:rgba(255,255,255,0.7); border:1px solid rgba(0,0,0,0.12); color:#2E2417; font-weight:800; border-radius:999px; padding:6px 14px; cursor:pointer; display:flex; align-items:center; gap:4px;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>Voltar</span>
       </button>
-      <div style="text-align:center; min-width:0; padding:0 8px;">
-        <div style="font-size:15px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="detalhe-header-title">Ficha do Animal</div>
-        <div style="font-size:10.5px; font-weight:800; opacity:0.85; letter-spacing:0.5px;" id="detalhe-header-sub">ALERTA PET BRASIL</div>
-      </div>
-      <div id="detalhe-top-right-action" style="width:75px; display:flex; justify-content:flex-end;"></div>
+      <div style="display:none;" id="detalhe-header-title"></div>
+      <div style="display:none;" id="detalhe-header-sub"></div>
+      <div id="detalhe-top-right-action" style="display:none;"></div>
     </div>
 
     <div class="fs-body" id="detalhe-conteudo" style="max-width:540px; margin:0 auto; width:100%; overflow-y:auto; padding:8px 14px 60px; box-sizing:border-box;">
@@ -11697,9 +11695,18 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
             <div class="fb-sheet-group" style="padding:12px 14px; background:#FAF7F2; border-radius:14px; margin-bottom:10px; border:1px solid rgba(110,90,60,0.15);">
               <div style="font-size:12px; font-weight:800; color:#6B5A43; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Seu ritmo de busca para esse pet</div>
               <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Padrão' ? 'active' : ''}" data-ritmo="Padrão" onclick="definirRitmoBuscaPet(${petId}, 'Padrão')">Padrão</button>
-                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Ativo' ? 'active' : ''}" data-ritmo="Ativo" onclick="definirRitmoBuscaPet(${petId}, 'Ativo')">Ativo</button>
-                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Intensivo' ? 'active' : ''}" data-ritmo="Intensivo" onclick="definirRitmoBuscaPet(${petId}, 'Intensivo')">Intensivo</button>
+                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Padrão' ? 'active' : ''}" data-ritmo="Padrão" onclick="definirRitmoBuscaPet(${petId}, 'Padrão')" style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:auto; padding:8px 4px;">
+                  <span style="font-size:12px; font-weight:900;">Padrão</span>
+                  <span style="font-size:8.5px; opacity:0.85; margin-top:2px; font-weight:700;">24h • 500m</span>
+                </button>
+                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Ativo' ? 'active' : ''}" data-ritmo="Ativo" onclick="definirRitmoBuscaPet(${petId}, 'Ativo')" style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:auto; padding:8px 4px;">
+                  <span style="font-size:12px; font-weight:900;">Ativo</span>
+                  <span style="font-size:8.5px; opacity:0.85; margin-top:2px; font-weight:700;">12h • 1.000m</span>
+                </button>
+                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Intensivo' ? 'active' : ''}" data-ritmo="Intensivo" onclick="definirRitmoBuscaPet(${petId}, 'Intensivo')" style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:auto; padding:8px 4px;">
+                  <span style="font-size:12px; font-weight:900;">Intensivo</span>
+                  <span style="font-size:8.5px; opacity:0.85; margin-top:2px; font-weight:700;">4h • 2.000m</span>
+                </button>
               </div>
             </div>
 
@@ -11774,18 +11781,20 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const inputId = document.getElementById('denuncia-pet-id');
       const inputMotivo = document.getElementById('denuncia-motivo-texto');
       const petId = inputId ? inputId.value : null;
-      const motivo = inputMotivo ? inputMotivo.value.trim() : '';
+      let motivo = inputMotivo ? inputMotivo.value.trim() : '';
 
       if (!motivo) {
-        mostrarToast('Por favor, informe o motivo da denúncia.');
-        return;
+        motivo = 'Denúncia comunitária registrada';
       }
 
       const usuarioAtual = (state.usuarioLogado && state.usuarioLogado.nome) ? state.usuarioLogado.nome : 'Comunidade';
 
+      // Fecha o modal IMEDIATAMENTE (Diretriz Estrita Rigo)
+      fecharModal('modal-denunciar-pet');
+      if (inputMotivo) inputMotivo.value = '';
+      mostrarToast('Denúncia enviada à moderação com sucesso.');
+
       try {
-        fecharModal('modal-denunciar-pet');
-        mostrarToast('Denúncia enviada à moderação com sucesso.');
         fetch('/api/denuncias', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -11798,8 +11807,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           console.error('Falha de rede ao registrar denúncia:', err);
         });
       } catch (e) {
-        fecharModal('modal-denunciar-pet');
-        mostrarToast('Denúncia registrada.');
+        console.error('Erro ao despachar denúncia:', e);
       }
     }
 
@@ -12339,7 +12347,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
     function dispararWhatsAppDoCard() {
       if (!bannerPetAtual) return;
       const texto = gerarTextoWhatsAppOficialPet(bannerPetAtual);
-      // Se estiver no aplicativo Android nativo, usa a ponte de compartilhamento oficial do sistema (Diretriz 13)
+      // Se estiver no aplicativo Android nativo, dispara diretamente para o WhatsApp
+      if (window.AndroidAlerta && typeof window.AndroidAlerta.compartilharWhatsApp === 'function') {
+        window.AndroidAlerta.compartilharWhatsApp(texto);
+        return;
+      }
       if (window.AndroidAlerta && typeof window.AndroidAlerta.compartilharTexto === 'function') {
         window.AndroidAlerta.compartilharTexto(texto);
         return;
@@ -12442,20 +12454,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           modalDetalhe.className = 'full-screen-view ' + temaInfo.tema;
         }
 
-        if (hTitle) hTitle.innerText = (a.titulo || 'Ficha do Animal').split('•')[0].trim();
+        if (hTitle) { hTitle.innerText = ''; hTitle.style.display = 'none'; }
         if (hSub) { hSub.innerText = ''; hSub.style.display = 'none'; }
-
-        if (topAction) {
-          topAction.innerHTML = `
-            <button type="button" class="pet-card-dots-btn" aria-label="Opções" onclick="abrirMenuPetCard(${a.id}, event)" style="background:rgba(255,255,255,0.7); border:1px solid rgba(0,0,0,0.12); border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer;">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="12" cy="5" r="2"></circle>
-                <circle cx="12" cy="12" r="2"></circle>
-                <circle cx="12" cy="19" r="2"></circle>
-              </svg>
-            </button>
-          `;
-        }
+        if (topAction) topAction.innerHTML = '';
 
         // PADRONIZAÇÃO SUPREMA RIGO: Card Único do Animal Integrado na Cor do Tema
         const cardPetHtml = gerarHtmlCardPet(a, 0, true);
@@ -12466,13 +12467,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         const ehReencontro = (a.tipo === 'pet_reencontro') || (a.tipo === 'pet_reencontrado') || (a.status_pet === 'reencontro') || (a.status_pet === 'encontrado');
         if (!ehAvistado && !ehAdocao && !ehReencontro && a.tipo !== 'pet_denuncia_maustratos') {
           const modoAtual = typeof obterModoBuscaPet === 'function' ? obterModoBuscaPet(a.id) : 'padrao';
-          const lblModo = modoAtual === 'intensiva' ? 'Busca Intensiva (4h • 2.000m)' : (modoAtual === 'ativa' ? 'Busca Ativa (12h • 1.000m)' : 'Busca Padrão (24h • 500m)');
           seletorBuscaPetHtml = `
             <div class="bloco-ritmo-integrado ${temaInfo.tema}">
-              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-                <span style="font-size:12px; font-weight:900;">Seu Ritmo de Busca para este Pet:</span>
-                <span style="font-size:9.5px; font-weight:800; opacity:0.85;" id="label-modo-pet-${a.id}">${lblModo}</span>
-              </div>
+              <div style="font-size:12.5px; font-weight:900; margin-bottom:8px; text-align:left;">Seu ritmo de busca para este pet</div>
               <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; padding:2px;">
                 <button type="button" id="btn-pet-modo-padrao-${a.id}" class="btn-ritmo-pill ${modoAtual === 'padrao' ? 'active' : ''}" onclick="definirModoBuscaPet(${a.id}, 'padrao')">
                   <span style="font-size:11px; font-weight:900;">Padrão</span>
@@ -12502,8 +12499,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
         const temWhatsApp = a.contato || a.whatsapp || a.telefone;
 
-        // Ficha Técnica e Anamnese Detalhada 100% Monocromática na Cor do Sexo (Zero Areia • Diretriz 13)
-        const corFundoAnamnese = temaInfo.tema === 'tema-macho' ? 'rgba(239, 246, 255, 0.95)' : (temaInfo.tema === 'tema-femea' ? 'rgba(253, 242, 248, 0.95)' : 'rgba(250, 245, 255, 0.95)');
+        // Ficha Técnica e Anamnese Detalhada 100% Monocromática na Cor do Sexo (Zero Areia / Zero Marrom • Diretriz Rigo)
+        const ehAzul = temaInfo.tema.includes('azul') || temaInfo.tema.includes('macho');
+        const ehRosa = temaInfo.tema.includes('rosa') || temaInfo.tema.includes('femea');
+        const corFundoAnamnese = ehAzul ? '#DCF0FF' : (ehRosa ? '#FFE0EE' : '#EAE0FF');
+        const corBordaAnamnese = ehAzul ? 'rgba(59, 130, 246, 0.35)' : (ehRosa ? 'rgba(236, 72, 153, 0.35)' : 'rgba(168, 85, 247, 0.35)');
+        const corItemAnamnese = ehAzul ? 'rgba(255, 255, 255, 0.70)' : (ehRosa ? 'rgba(255, 255, 255, 0.70)' : 'rgba(255, 255, 255, 0.70)');
+        const corTextoAnamnese = ehAzul ? '#0C4A6E' : (ehRosa ? '#831843' : '#4C1D95');
+        const corSubAnamnese = ehAzul ? '#0284C7' : (ehRosa ? '#DB2777' : '#7C3AED');
         const corBordaAnamnese = temaInfo.tema === 'tema-macho' ? 'rgba(59, 130, 246, 0.28)' : (temaInfo.tema === 'tema-femea' ? 'rgba(236, 72, 153, 0.28)' : 'rgba(168, 85, 247, 0.28)');
         const corItemAnamnese = temaInfo.tema === 'tema-macho' ? 'rgba(219, 234, 254, 0.75)' : (temaInfo.tema === 'tema-femea' ? 'rgba(252, 231, 243, 0.75)' : 'rgba(243, 232, 255, 0.75)');
         const corTextoAnamnese = temaInfo.tema === 'tema-macho' ? '#1E3A8A' : (temaInfo.tema === 'tema-femea' ? '#831843' : '#581C87');
