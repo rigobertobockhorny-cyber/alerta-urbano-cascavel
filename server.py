@@ -960,15 +960,74 @@ def upload_foto():
     return jsonify({"error": "Formato de arquivo não suportado (use PNG, JPG, JPEG ou WEBP)"}), 400
 
 
-_CLIMA_CACHE = {"ts": 0, "data": None, "key": None}
+_CLIMA_CACHE = {}
 _CIDADE_GEO_CACHE = {}
+
+UF_MAP = {
+    "Acre": "AC", "Alagoas": "AL", "Amapá": "AP", "Amazonas": "AM", "Bahia": "BA",
+    "Ceará": "CE", "Distrito Federal": "DF", "Espírito Santo": "ES", "Goiás": "GO",
+    "Maranhão": "MA", "Mato Grosso": "MT", "Mato Grosso do Sul": "MS", "Minas Gerais": "MG",
+    "Pará": "PA", "Paraíba": "PB", "Paraná": "PR", "Pernambuco": "PE", "Piauí": "PI",
+    "Rio de Janeiro": "RJ", "Rio Grande do Norte": "RN", "Rio Grande do Sul": "RS",
+    "Rondônia": "RO", "Roraima": "RR", "Santa Catarina": "SC", "São Paulo": "SP",
+    "Sergipe": "SE", "Tocantins": "TO"
+}
+
+CIDADES_COORD_FALLBACK = {
+    "cascavel": (-24.9555, -53.4550, "Cascavel", "PR", "Paraná"),
+    "salvador": (-12.9777, -38.5016, "Salvador", "BA", "Bahia"),
+    "curitiba": (-25.4284, -49.2733, "Curitiba", "PR", "Paraná"),
+    "sao paulo": (-23.5505, -46.6333, "São Paulo", "SP", "São Paulo"),
+    "são paulo": (-23.5505, -46.6333, "São Paulo", "SP", "São Paulo"),
+    "rio de janeiro": (-22.9068, -43.1729, "Rio de Janeiro", "RJ", "Rio de Janeiro"),
+    "belo horizonte": (-19.9167, -43.9345, "Belo Horizonte", "MG", "Minas Gerais"),
+    "brasilia": (-15.7975, -47.8919, "Brasília", "DF", "Distrito Federal"),
+    "brasília": (-15.7975, -47.8919, "Brasília", "DF", "Distrito Federal"),
+    "porto alegre": (-30.0346, -51.2177, "Porto Alegre", "RS", "Rio Grande do Sul"),
+    "florianopolis": (-27.5954, -48.5480, "Florianópolis", "SC", "Santa Catarina"),
+    "florianópolis": (-27.5954, -48.5480, "Florianópolis", "SC", "Santa Catarina"),
+    "fortaleza": (-3.7172, -38.5433, "Fortaleza", "CE", "Ceará"),
+    "recife": (-8.0476, -34.8770, "Recife", "PE", "Pernambuco"),
+    "goiania": (-16.6869, -49.2648, "Goiânia", "GO", "Goiás"),
+    "goiânia": (-16.6869, -49.2648, "Goiânia", "GO", "Goiás"),
+    "manaus": (-3.1190, -60.0217, "Manaus", "AM", "Amazonas"),
+    "belem": (-1.4558, -48.5039, "Belém", "PA", "Pará"),
+    "belém": (-1.4558, -48.5039, "Belém", "PA", "Pará"),
+    "foz do iguacu": (-25.5469, -54.5882, "Foz do Iguaçu", "PR", "Paraná"),
+    "foz do iguaçu": (-25.5469, -54.5882, "Foz do Iguaçu", "PR", "Paraná"),
+    "toledo": (-24.7244, -53.7419, "Toledo", "PR", "Paraná"),
+    "maringa": (-23.4205, -51.9331, "Maringá", "PR", "Paraná"),
+    "maringá": (-23.4205, -51.9331, "Maringá", "PR", "Paraná"),
+    "londrina": (-23.3045, -51.1696, "Londrina", "PR", "Paraná"),
+    "campo grande": (-20.4697, -54.6201, "Campo Grande", "MS", "Mato Grosso do Sul"),
+    "cuiaba": (-15.6010, -56.0974, "Cuiabá", "MT", "Mato Grosso"),
+    "cuiabá": (-15.6010, -56.0974, "Cuiabá", "MT", "Mato Grosso"),
+    "vitoria": (-20.3155, -40.3128, "Vitória", "ES", "Espírito Santo"),
+    "vitória": (-20.3155, -40.3128, "Vitória", "ES", "Espírito Santo"),
+    "natal": (-5.7945, -35.2110, "Natal", "RN", "Rio Grande do Norte"),
+    "joao pessoa": (-7.1150, -34.8631, "João Pessoa", "PB", "Paraíba"),
+    "joão pessoa": (-7.1150, -34.8631, "João Pessoa", "PB", "Paraíba"),
+    "maceio": (-9.6658, -35.7350, "Maceió", "AL", "Alagoas"),
+    "maceió": (-9.6658, -35.7350, "Maceió", "AL", "Alagoas"),
+    "aracaju": (-10.9472, -37.0731, "Aracaju", "SE", "Sergipe"),
+    "teresina": (-5.0892, -42.8016, "Teresina", "PI", "Piauí"),
+    "sao luis": (-2.5307, -44.3068, "São Luís", "MA", "Maranhão"),
+    "são luís": (-2.5307, -44.3068, "São Luís", "MA", "Maranhão"),
+    "palmas": (-10.1844, -48.3336, "Palmas", "TO", "Tocantins"),
+    "porto velho": (-8.7619, -63.9039, "Porto Velho", "RO", "Rondônia"),
+    "rio branco": (-9.9754, -67.8249, "Rio Branco", "AC", "Acre"),
+    "macapa": (0.0356, -51.0705, "Macapá", "AP", "Amapá"),
+    "macapá": (0.0356, -51.0705, "Macapá", "AP", "Amapá"),
+    "boa vista": (2.8235, -60.6758, "Boa Vista", "RR", "Roraima")
+}
 
 
 def _resolver_cidade_por_coord(lat, lng, chave):
-    """Geocodificação reversa (OpenStreetMap Nominatim) com cache por grade de ~10 km."""
+    """Geocodificação reversa inteligente (Nominatim + fallback regional por coordenadas) com cache."""
     if chave in _CIDADE_GEO_CACHE:
         return _CIDADE_GEO_CACHE[chave]
-    nome = None
+
+    res = {"cidade": "Cascavel", "uf": "PR", "estado": "Paraná"}
     try:
         import ssl
         ctx = ssl.create_default_context()
@@ -976,16 +1035,72 @@ def _resolver_cidade_por_coord(lat, lng, chave):
         ctx.verify_mode = ssl.CERT_NONE
         url = (f"https://nominatim.openstreetmap.org/reverse?format=json&zoom=10"
                f"&accept-language=pt-BR&lat={lat:.4f}&lon={lng:.4f}")
-        req = urllib.request.Request(url, headers={"User-Agent": "AlertaPetBrasil/3.13 (contato@alertapetbrasil.com.br)"})
-        with urllib.request.urlopen(req, context=ctx, timeout=6) as resp:
+        req = urllib.request.Request(url, headers={"User-Agent": "AlertaPetBrasil/3.14 (contato@alertapetbrasil.com.br)"})
+        with urllib.request.urlopen(req, context=ctx, timeout=4) as resp:
             j = json.loads(resp.read().decode("utf-8"))
         ad = j.get("address", {}) or {}
         nome = ad.get("city") or ad.get("town") or ad.get("municipality") or ad.get("village")
+        estado = ad.get("state") or ""
+        iso_uf = ad.get("ISO3166-2-lvl4", "")
+        uf = iso_uf.replace("BR-", "") if "BR-" in iso_uf else UF_MAP.get(estado, "")
+        if nome:
+            res = {"cidade": nome, "uf": uf, "estado": estado}
+            _CIDADE_GEO_CACHE[chave] = res
+            return res
     except Exception as e:
-        print(f"[CLIMA] Geocodificação reversa falhou: {e}")
-    if nome:
-        _CIDADE_GEO_CACHE[chave] = nome
-    return nome
+        print(f"[CLIMA] Nominatim indisponível: {e}")
+
+    # Fallback por distância euclidiana com capitais/principais cidades brasileiras
+    melhor_dist = 999999
+    melhor_cid = None
+    for k, v in CIDADES_COORD_FALLBACK.items():
+        c_lat, c_lng, c_nome, c_uf, c_est = v
+        dist = ((lat - c_lat) ** 2 + (lng - c_lng) ** 2) ** 0.5
+        if dist < melhor_dist:
+            melhor_dist = dist
+            melhor_cid = {"cidade": c_nome, "uf": c_uf, "estado": c_est}
+
+    if melhor_cid and melhor_dist < 1.5:  # ~150km de raio
+        res = melhor_cid
+
+    _CIDADE_GEO_CACHE[chave] = res
+    return res
+
+
+def _resolver_coord_por_cidade(cidade_str):
+    """Localiza coordenadas a partir do nome da cidade (fallback imediato + Open-Meteo Geocoding)."""
+    if not cidade_str:
+        return -24.9555, -53.4550, "Cascavel", "PR", "Paraná"
+    
+    cid_limpa = cidade_str.strip().lower().split("-")[0].split("(")[0].strip()
+    if cid_limpa in CIDADES_COORD_FALLBACK:
+        return CIDADES_COORD_FALLBACK[cid_limpa]
+
+    # Consulta rápida à API de Geocodificação Open-Meteo
+    try:
+        import ssl
+        import urllib.parse
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        q_enc = urllib.parse.quote(cid_limpa)
+        url = f"https://geocoding-api.open-meteo.com/v1/search?name={q_enc}&country=BR&count=1&language=pt&format=json"
+        req = urllib.request.Request(url, headers={"User-Agent": "AlertaPetBrasil/3.14"})
+        with urllib.request.urlopen(req, context=ctx, timeout=4) as resp:
+            j = json.loads(resp.read().decode("utf-8"))
+        results = j.get("results", [])
+        if results:
+            r0 = results[0]
+            lat = float(r0.get("latitude", -24.9555))
+            lng = float(r0.get("longitude", -53.4550))
+            nome = r0.get("name", cidade_str)
+            estado = r0.get("admin1", "")
+            uf = UF_MAP.get(estado, "")
+            return lat, lng, nome, uf, estado
+    except Exception as e_geo:
+        print(f"[CLIMA] Geocoding Open-Meteo falhou para {cidade_str}: {e_geo}")
+
+    return -24.9555, -53.4550, cidade_str, "", ""
 
 WMO_DESC_DAY = {
     0: ("Céu limpo", "☀️"),
@@ -1042,13 +1157,16 @@ def limitar_palavras_frase(texto, max_palavras=12):
     return " ".join(palavras[:max_palavras]) + "..."
 
 
-def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
+def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", estado="", uf=""):
     """
-    Robô inteligente que monitora o clima em tempo real e alertas oficiais da região,
+    Robô inteligente que monitora o clima em tempo real e alertas oficiais da região onde o usuário ESTÁ,
     gerando frases de advertência com cores oficiais para a pílula da campanha (Diretriz Rigo).
+    Regra regional dinâmica: se o usuário estiver em Cascavel avisa Cascavel, se for para Salvador avisa Salvador na Bahia.
     Limite máximo: 12 palavras por frase.
     """
     frases_alertas = []
+    cidade_nome = cidade or "Cascavel"
+    loc_formatada = f"{cidade_nome} ({uf})" if uf else (f"{cidade_nome} ({estado})" if estado else cidade_nome)
     
     # 1. Checa alertas oficiais da Defesa Civil / Simepar / INMET gravados no banco
     if alertas_db:
@@ -1062,7 +1180,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
                     "nivel": "vermelho",
                     "cor": "#DC2626",
                     "icone": "🚨",
-                    "texto": limitar_palavras_frase(f"Alerta Vermelho: {tit}. Proteja e abrigue seus animais!", 11),
+                    "texto": limitar_palavras_frase(f"Alerta Vermelho em {cidade_nome}: {tit}. Proteja seus animais!", 11),
                     "prioridade": 1
                 })
             else:
@@ -1072,7 +1190,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
                     "nivel": "laranja",
                     "cor": "#EA580C",
                     "icone": "⚠️",
-                    "texto": limitar_palavras_frase(f"Alerta Laranja: {tit}. Mantenha seus animais em local seguro!", 11),
+                    "texto": limitar_palavras_frase(f"Alerta Laranja em {cidade_nome}: {tit}. Mantenha pets abrigados!", 11),
                     "prioridade": 2
                 })
     
@@ -1090,7 +1208,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
             "nivel": "vermelho",
             "cor": "#DC2626",
             "icone": "⛈️",
-            "texto": f"Alerta Vermelho para a região: Chuva intensa, proteja os animais!",
+            "texto": limitar_palavras_frase(f"Alerta Vermelho para {cidade_nome}: Chuva intensa, proteja os animais imediatamente!", 11),
             "prioridade": 1
         })
     elif "granizo" in condicao:
@@ -1099,7 +1217,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
             "nivel": "laranja",
             "cor": "#EA580C",
             "icone": "🧊",
-            "texto": f"Alerta Laranja para a região: Chuva de granizo, abrigue seus animais!",
+            "texto": limitar_palavras_frase(f"Alerta Laranja para {cidade_nome}: Chuva de granizo, abrigue seus animais!", 11),
             "prioridade": 2
         })
     elif vento >= 45:
@@ -1108,7 +1226,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
             "nivel": "laranja",
             "cor": "#EA580C",
             "icone": "💨",
-            "texto": f"Alerta Laranja: Rajadas de vento de {vento} km/h, proteja seus animais em local fechado!",
+            "texto": limitar_palavras_frase(f"Alerta Laranja em {cidade_nome}: Rajadas de vento de {vento} km/h, proteja os animais!", 12),
             "prioridade": 2
         })
     elif "chuva" in condicao and chance_chuva >= 75:
@@ -1117,7 +1235,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
             "nivel": "laranja",
             "cor": "#EA580C",
             "icone": "🌧️",
-            "texto": f"Alerta Laranja para a região: Chuva volumosa, proteja seus animais da umidade!",
+            "texto": limitar_palavras_frase(f"Alerta Laranja para {cidade_nome}: Chuva forte e ventos, abrigue seus pets!", 11),
             "prioridade": 2
         })
 
@@ -1128,7 +1246,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
             "nivel": "frio",
             "cor": "#0284C7",
             "icone": "❄️",
-            "texto": f"Alerta de Frio e Geada ({temp}°C): Aqueça seus animais e abrigue do vento gelado!",
+            "texto": limitar_palavras_frase(f"Alerta de Frio e Geada em {cidade_nome} ({temp}°C): Aqueça seus animais!", 12),
             "prioridade": 3
         })
     elif temp <= 13:
@@ -1137,18 +1255,18 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
             "nivel": "frio",
             "cor": "#0284C7",
             "icone": "🥶",
-            "texto": f"Alerta de Baixa Temperatura ({temp}°C): Proteja os pets do chão frio e da friagem!",
+            "texto": limitar_palavras_frase(f"Alerta de Frio em {cidade_nome} ({temp}°C): Proteja os pets da friagem!", 11),
             "prioridade": 3
         })
 
-    # Detecção de Calor Extremo / Sol Intenso (>= 31°C)
+    # Detecção de Calor Extremo / Sol Intenso (>= 31°C) - comum em Salvador, RJ, etc.
     if temp >= 31 or "muito quente" in condicao or "onda de calor" in condicao:
         frases_alertas.append({
             "tipo": "alerta_calor",
             "nivel": "calor",
             "cor": "#D97706",
             "icone": "☀️",
-            "texto": f"Alerta de Calor Intenso ({temp}°C): Água fresca abundante e proteja as patinhas do asfalto quente!",
+            "texto": limitar_palavras_frase(f"Alerta de Calor Intenso em {cidade_nome} ({temp}°C): Água fresca para seu pet!", 12),
             "prioridade": 3
         })
     
@@ -1159,7 +1277,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
             "nivel": "ar_seco",
             "cor": "#B45309",
             "icone": "💧",
-            "texto": f"Alerta de Ar Seco ({umidade}%): Umidade muito baixa, redobre a hidratação dos seus pets!",
+            "texto": limitar_palavras_frase(f"Alerta de Ar Seco em {cidade_nome} ({umidade}%): Redobre a hidratação dos pets!", 11),
             "prioridade": 4
         })
 
@@ -1168,29 +1286,47 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
 
 @app.route("/api/clima", methods=["GET"])
 def api_clima():
-    """Retorna clima em tempo real de Cascavel com distinção rigorosa de dia/noite (Open-Meteo, cache 60s) + alertas."""
-    cidade = request.args.get("cidade", "Cascavel").strip()
+    """
+    Retorna o clima em tempo real da região dinâmica do usuário (Open-Meteo, cache 60s) + alertas.
+    Regra Suprema Rigo: segue rigorosamente a localização onde o usuário ESTÁ (GPS ao vivo).
+    Se estiver em Cascavel avisa Cascavel, se for para Salvador na Bahia avisa Salvador!
+    """
     agora_ts = time.time()
+    lat_param = request.args.get("lat")
+    lng_param = request.args.get("lng")
+    cidade_param = (request.args.get("cidade") or "").strip()
 
-    # DIRETRIZ RIGO: clima segue o GPS do celular (onde a pessoa ESTÁ); topo segue o cadastro (cidade de origem)
-    try:
-        lat_q = float(request.args.get("lat") or -24.9555)
-        lng_q = float(request.args.get("lng") or -53.4550)
-    except Exception:
-        lat_q, lng_q = -24.9555, -53.4550
-    chave_geo = f"{round(lat_q, 1)},{round(lng_q, 1)}"
-    if request.args.get("lat"):
-        cidade = _resolver_cidade_por_coord(lat_q, lng_q, chave_geo) or cidade
+    cidade = "Cascavel"
+    uf = "PR"
+    estado = "Paraná"
+    lat_q = -24.9555
+    lng_q = -53.4550
 
-    if (not _CLIMA_CACHE["data"] or (agora_ts - _CLIMA_CACHE["ts"] > 60)
-            or _CLIMA_CACHE.get("key") != chave_geo):
+    if lat_param and lng_param:
+        try:
+            lat_q = float(lat_param)
+            lng_q = float(lng_param)
+            chave_geo = f"{round(lat_q, 2)},{round(lng_q, 2)}"
+            geo_info = _resolver_cidade_por_coord(lat_q, lng_q, chave_geo)
+            cidade = geo_info.get("cidade") or "Cascavel"
+            uf = geo_info.get("uf") or ""
+            estado = geo_info.get("estado") or ""
+        except Exception as e_coord:
+            print(f"[CLIMA] Erro ao ler coordenadas {lat_param},{lng_param}: {e_coord}")
+    elif cidade_param and cidade_param.lower() != "todas":
+        lat_q, lng_q, cidade, uf, estado = _resolver_coord_por_cidade(cidade_param)
+
+    chave_cache = f"{round(lat_q, 2)},{round(lng_q, 2)}"
+    cache_item = _CLIMA_CACHE.get(chave_cache)
+
+    if not cache_item or (agora_ts - cache_item.get("ts", 0) > 60):
         try:
             url = (
                 "https://api.open-meteo.com/v1/forecast"
                 f"?latitude={lat_q:.4f}&longitude={lng_q:.4f}"
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,precipitation"
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-                "&timezone=America%2FSao_Paulo&forecast_days=5"
+                "&timezone=auto&forecast_days=5"
             )
             import ssl
             ssl_ctx = ssl.create_default_context()
@@ -1205,17 +1341,9 @@ def api_clima():
             cur_w = raw.get("current", {})
             day_w = raw.get("daily", {})
             
-            # Detecção de Dia vs Noite precisa com fuso horário oficial de Cascavel (UTC-3)
-            from datetime import timezone, timedelta
-            tz_cvel = timezone(timedelta(hours=-3))
-            hora_local_cvel = datetime.now(tz_cvel).hour
-            is_night_time = (hora_local_cvel >= 19 or hora_local_cvel < 6)
-
+            # Detecção de Dia vs Noite precisa
             is_day_val = cur_w.get("is_day")
-            if is_night_time or is_day_val == 0:
-                is_day = 0
-            else:
-                is_day = int(is_day_val) if is_day_val is not None else 1
+            is_day = int(is_day_val) if is_day_val is not None else 1
 
             wcode = int(cur_w.get("weather_code", 0))
             if is_day == 1:
@@ -1253,8 +1381,11 @@ def api_clima():
                     "min": tmin
                 })
 
-            _CLIMA_CACHE["data"] = {
+            data_clima = {
                 "cidade": cidade,
+                "uf": uf,
+                "estado": estado,
+                "cidade_display": f"{cidade} - {uf}" if uf else cidade,
                 "is_day": is_day,
                 "temp": round(float(cur_w.get("temperature_2m", 23))),
                 "sensacao": round(float(cur_w.get("apparent_temperature", 23))),
@@ -1267,11 +1398,13 @@ def api_clima():
                 "chance_chuva": int((day_w.get("precipitation_probability_max") or [0])[0]),
                 "previsao_5_dias": p5d,
             }
-            _CLIMA_CACHE["ts"] = agora_ts
-            _CLIMA_CACHE["key"] = chave_geo
+            _CLIMA_CACHE[chave_cache] = {
+                "data": data_clima,
+                "ts": agora_ts
+            }
         except Exception as e:
-            print(f"[CLIMA] Falha Open-Meteo: {e}")
-            if not _CLIMA_CACHE["data"]:
+            print(f"[CLIMA] Falha Open-Meteo para {cidade} ({lat_q},{lng_q}): {e}")
+            if not cache_item:
                 dias_abrev = ["SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB.", "DOM."]
                 hj_idx = datetime.now().weekday()
                 fallback_5d = []
@@ -1287,14 +1420,25 @@ def api_clima():
                 is_noite_fallback = (hora_fallback >= 19 or hora_fallback < 6)
                 cond_fallback = "Noite de céu limpo" if is_noite_fallback else "Tempo estável"
                 ico_fallback = "🌙" if is_noite_fallback else "🌤️"
-                _CLIMA_CACHE["data"] = {
-                    "cidade": cidade, "temp": 22, "sensacao": 22, "umidade": 65,
-                    "vento": 10, "condicao": cond_fallback, "icone": ico_fallback,
-                    "max": 25, "min": 17, "chance_chuva": 10,
-                    "previsao_5_dias": fallback_5d
+                _CLIMA_CACHE[chave_cache] = {
+                    "data": {
+                        "cidade": cidade, "uf": uf, "estado": estado,
+                        "cidade_display": f"{cidade} - {uf}" if uf else cidade,
+                        "temp": 22, "sensacao": 22, "umidade": 65,
+                        "vento": 10, "condicao": cond_fallback, "icone": ico_fallback,
+                        "max": 25, "min": 17, "chance_chuva": 10,
+                        "previsao_5_dias": fallback_5d
+                    },
+                    "ts": agora_ts
                 }
 
-    # Busca alertas climáticos oficiais de Cascavel (prioridade absoluta: INMET / Simepar / Defesa Civil)
+    clima_atual = dict(_CLIMA_CACHE[chave_cache]["data"])
+    clima_atual["cidade"] = cidade
+    clima_atual["uf"] = uf
+    clima_atual["estado"] = estado
+    clima_atual["cidade_display"] = f"{cidade} - {uf}" if uf else cidade
+
+    # Busca alertas climáticos oficiais no banco para a cidade ou gerais da região
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
@@ -1304,7 +1448,7 @@ def api_clima():
           AND pilar = 'utilidade'
           AND tipo = 'utilidade_clima'
           AND fonte_nome IN ('INMET', 'Simepar', 'Defesa Civil', 'Prefeitura')
-          AND LOWER(COALESCE(cidade, 'Cascavel')) = LOWER(?)
+          AND (LOWER(COALESCE(cidade, 'Cascavel')) = LOWER(?) OR LOWER(cidade) = 'todas')
           AND datetime(created_at, '+36 hours') >= datetime('now', 'localtime')
         ORDER BY
             CASE severidade WHEN 'critico' THEN 1 WHEN 'alerta' THEN 2 WHEN 'atencao' THEN 3 ELSE 4 END,
@@ -1319,8 +1463,8 @@ def api_clima():
         sev0 = (alertas_clima[0].get("severidade") or "atencao").lower()
         nivel = "vermelho" if sev0 == "critico" else ("laranja" if sev0 == "alerta" else "amarelo")
 
-    frases_robo = robo_analisar_alertas_climaticos(_CLIMA_CACHE["data"], alertas_clima, cidade=cidade)
-    resp_data = dict(_CLIMA_CACHE["data"])
+    frases_robo = robo_analisar_alertas_climaticos(clima_atual, alertas_clima, cidade=cidade, estado=estado, uf=uf)
+    resp_data = dict(clima_atual)
     resp_data["nivel_alerta"] = nivel
     resp_data["alertas"] = alertas_clima
     resp_data["alertas_robo"] = frases_robo

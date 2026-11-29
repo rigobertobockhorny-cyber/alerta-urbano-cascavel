@@ -10400,10 +10400,24 @@
         console.warn('Init render aviso:', eInit);
       }
 
-      // 1. Busca independente e segura de cada API (sem ponto unico de falha)
+      // 1. Busca independente e segura do clima dinâmico da região do usuário (Diretriz Regional Rigo)
       try {
-        const rClima = await fetch('/api/clima?cidade=Cascavel').catch(() => null);
-        if (rClima && rClima.ok) state.clima = await rClima.json();
+        let urlClima = '/api/clima';
+        const lastLat = localStorage.getItem('au_last_lat');
+        const lastLng = localStorage.getItem('au_last_lng');
+        const lastCid = localStorage.getItem('au_last_cidade_clima') || (state.perfil && state.perfil.cidade);
+        if (lastLat && lastLng) {
+          urlClima = `/api/clima?lat=${Number(lastLat).toFixed(4)}&lng=${Number(lastLng).toFixed(4)}`;
+        } else if (lastCid) {
+          urlClima = `/api/clima?cidade=${encodeURIComponent(lastCid)}`;
+        } else {
+          urlClima = '/api/clima?cidade=Cascavel';
+        }
+        const rClima = await fetch(urlClima).catch(() => null);
+        if (rClima && rClima.ok) {
+          state.clima = await rClima.json();
+          atualizarFacebookClimaPill(state.clima.nivel_alerta, state.clima);
+        }
       } catch (_) {}
 
       try {
@@ -11385,7 +11399,10 @@
     }
 
     function montarEsteiraCampanhaEAlertas(c) {
-      const cid = (state.perfil && state.perfil.cidade) ? state.perfil.cidade : ((c && c.cidade) ? c.cidade : 'Cascavel');
+      // Regra Regional Rigo: O clima e a pílula seguem dinamicamente onde o usuário ESTÁ (cidade e estado do clima)
+      const cid = (c && c.cidade) ? c.cidade : ((state.perfil && state.perfil.cidade) ? state.perfil.cidade : 'Cascavel');
+      const uf = (c && c.uf) ? c.uf : ((c && c.estado) ? c.estado : '');
+      const localFormatado = uf ? `${cid} (${uf})` : cid;
       const temp = (c && c.temp !== undefined) ? c.temp : 22;
       const cond = ((c && c.condicao) || '').toLowerCase();
       const vento = (c && c.vento) || 10;
@@ -11419,19 +11436,19 @@
           });
         });
       } else {
-        // B) Robô autônomo meteorológico no cliente (fallback seguro - frases máx 12 palavras)
+        // B) Robô autônomo meteorológico no cliente (fallback seguro da região - frases máx 12 palavras)
         if (nivelOficial === 'vermelho' || cond.includes('temporal') || cond.includes('tempestade') || cond.includes('torrencial')) {
           frasesAlertas.push({
             tipo: 'alerta_vermelho',
             nivel: 'vermelho',
-            texto: `Alerta Vermelho: Chuva intensa, proteja os animais imediatamente!`,
+            texto: `Alerta Vermelho para ${cid}: Chuva intensa, proteja os animais imediatamente!`,
             cor: '#DC2626',
             icone: '⛈️'
           });
           frasesAlertas.push({
             tipo: 'alerta_vermelho',
             nivel: 'vermelho',
-            texto: `Alerta Vermelho: Tempestade severa, abrigue seus pets agora!`,
+            texto: `Alerta Vermelho para ${cid}: Tempestade severa, abrigue seus pets agora!`,
             cor: '#DC2626',
             icone: '🚨'
           });
@@ -11441,7 +11458,7 @@
           frasesAlertas.push({
             tipo: 'alerta_laranja',
             nivel: 'laranja',
-            texto: `Alerta Laranja: Chuva de granizo, abrigue seus animais!`,
+            texto: `Alerta Laranja para ${cid}: Chuva de granizo, abrigue seus animais!`,
             cor: '#EA580C',
             icone: '🧊'
           });
@@ -11449,7 +11466,7 @@
           frasesAlertas.push({
             tipo: 'alerta_laranja',
             nivel: 'laranja',
-            texto: `Alerta Laranja: Chuva forte e ventos, abrigue seus animais!`,
+            texto: `Alerta Laranja para ${cid}: Chuva forte e ventos, abrigue seus animais!`,
             cor: '#EA580C',
             icone: '⚠️'
           });
@@ -11459,7 +11476,7 @@
           frasesAlertas.push({
             tipo: 'alerta_laranja',
             nivel: 'laranja',
-            texto: `Alerta Laranja: Rajadas de vento fortes, proteja seus animais!`,
+            texto: `Alerta Laranja em ${cid}: Rajadas de vento fortes, proteja seus animais!`,
             cor: '#EA580C',
             icone: '💨'
           });
@@ -11470,7 +11487,7 @@
           frasesAlertas.push({
             tipo: 'alerta_frio',
             nivel: 'frio',
-            texto: `Alerta de Frio e Geada (${temp}°C): Aqueça e abrigue seus pets!`,
+            texto: `Alerta de Frio e Geada em ${cid} (${temp}°C): Aqueça seus pets!`,
             cor: '#0284C7',
             icone: '❄️'
           });
@@ -11478,7 +11495,7 @@
           frasesAlertas.push({
             tipo: 'alerta_frio',
             nivel: 'frio',
-            texto: `Alerta de Baixa Temperatura (${temp}°C): Proteja os pets da friagem!`,
+            texto: `Alerta de Frio em ${cid} (${temp}°C): Proteja os pets da friagem!`,
             cor: '#0284C7',
             icone: '🥶'
           });
@@ -11489,7 +11506,7 @@
           frasesAlertas.push({
             tipo: 'alerta_calor',
             nivel: 'calor',
-            texto: `Alerta de Calor Intenso (${temp}°C): Água fresca e cuidado com asfalto quente!`,
+            texto: `Alerta de Calor Intenso em ${cid} (${temp}°C): Água fresca para seu pet!`,
             cor: '#D97706',
             icone: '☀️'
           });
@@ -11500,7 +11517,7 @@
           frasesAlertas.push({
             tipo: 'alerta_ar_seco',
             nivel: 'ar_seco',
-            texto: `Alerta de Ar Seco (${umidade}%): Redobre a hidratação dos seus animais!`,
+            texto: `Alerta de Ar Seco em ${cid} (${umidade}%): Redobre a hidratação dos animais!`,
             cor: '#B45309',
             icone: '💧'
           });
@@ -11523,7 +11540,7 @@
       } else {
         // Se tempo normal sem alertas críticos
         novaEsteira.push(
-          { tipo: 'campanha', texto: `Tempo estável em ${cid}: Aproveite o dia para passear com seu pet!`, cor: '', icone: '🌤️' },
+          { tipo: 'campanha', texto: `Tempo estável em ${localFormatado}: Aproveite o dia com seu pet!`, cor: '', icone: '🌤️' },
           ...frasesCampanha
         );
       }
@@ -11583,10 +11600,11 @@
 
     function clicarPillClima() {
       const c = state.clima;
-      const cid = (state.perfil && state.perfil.cidade) ? state.perfil.cidade : 'Cascavel';
+      const cid = (c && c.cidade) ? c.cidade : ((state.perfil && state.perfil.cidade) ? state.perfil.cidade : 'Cascavel');
+      const uf = (c && c.uf) ? ` (${c.uf})` : ((c && c.estado) ? ` (${c.estado})` : '');
       const temp = (c && c.temp !== undefined) ? `${c.temp}°C` : '24°C';
       const cond = (c && c.condicao) ? c.condicao : 'Tempo estável';
-      mostrarToast(`🌤️ ${cid}: ${temp} • ${cond}. Cuide bem do seu melhor amigo!`);
+      mostrarToast(`🌤️ ${cid}${uf}: ${temp} • ${cond}. Cuide bem do seu melhor amigo!`);
     }
 
     // =========================================================================
@@ -15314,27 +15332,40 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       if (!lat || !lng) return;
       state.userLat = Number(lat);
       state.userLng = Number(lng);
+      try {
+        localStorage.setItem('au_last_lat', String(lat));
+        localStorage.setItem('au_last_lng', String(lng));
+      } catch(_) {}
       atualizarStatusGps('ok', `Conectado (±${Math.round(acc || 15)}m)`);
       atualizarMarcadorUsuario();
       atualizarClimaPorGps(state.userLat, state.userLng);
       // REGRA OFICIAL RIGO: Com app aberto, ZERO alertas invasivos de voz ou cards na tela!
     }
 
-    // DIRETRIZ RIGO: Meteorologia segue o GPS (onde o celular ESTÁ). O topo segue o cadastro.
+    // DIRETRIZ REGIONAL RIGO: Meteorologia e robô de alertas seguem dinamicamente o GPS (onde o usuário ESTÁ).
+    // Se o usuário estiver em Cascavel avisa Cascavel, se for para Salvador na Bahia avisa Salvador!
     async function atualizarClimaPorGps(lat, lng) {
       if (!lat || !lng) return;
-      const chave = `${lat.toFixed(1)},${lng.toFixed(1)}`;
+      const chave = `${lat.toFixed(2)},${lng.toFixed(2)}`;
       const agora = Date.now();
-      if (window._climaGpsChave === chave && (agora - (window._climaGpsTs || 0)) < 10 * 60 * 1000) return;
+      if (window._climaGpsChave === chave && (agora - (window._climaGpsTs || 0)) < 3 * 60 * 1000) return;
       if (window._climaGpsBusy) return;
       window._climaGpsBusy = true;
       try {
         const r = await fetch(`/api/clima?lat=${lat.toFixed(4)}&lng=${lng.toFixed(4)}`).catch(() => null);
         if (r && r.ok) {
-          state.clima = await r.json();
+          const climaData = await r.json();
+          state.clima = climaData;
           window._climaGpsChave = chave;
           window._climaGpsTs = agora;
+          try {
+            if (climaData.cidade) {
+              localStorage.setItem('au_last_cidade_clima', climaData.cidade);
+              if (climaData.uf) localStorage.setItem('au_last_uf_clima', climaData.uf);
+            }
+          } catch(_) {}
           renderizarDashboard();
+          atualizarFacebookClimaPill(climaData.nivel_alerta, climaData);
         }
       } catch (_) {} finally { window._climaGpsBusy = false; }
     }
