@@ -1032,6 +1032,129 @@ WMO_DESC_NIGHT = {
 WMO_DESC = WMO_DESC_DAY
 
 
+def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
+    """
+    Robô inteligente que monitora o clima em tempo real e alertas oficiais da região,
+    gerando frases de advertência com cores oficiais para a pílula da campanha (Diretriz Rigo).
+    """
+    frases_alertas = []
+    
+    # 1. Checa alertas oficiais da Defesa Civil / Simepar / INMET gravados no banco
+    if alertas_db:
+        for al in alertas_db:
+            sev = (al.get("severidade") or "alerta").lower()
+            tit = al.get("titulo") or "Alerta Meteorológico"
+            
+            if sev == "critico":
+                frases_alertas.append({
+                    "tipo": "alerta_vermelho",
+                    "nivel": "vermelho",
+                    "cor": "#DC2626",
+                    "icone": "🚨",
+                    "texto": f"Alerta Vermelho para {cidade}: {tit}. Proteja e abrigue seus animais imediatamente!",
+                    "prioridade": 1
+                })
+            else:
+                # Alerta Laranja (temporal, granizo, vento)
+                frases_alertas.append({
+                    "tipo": "alerta_laranja",
+                    "nivel": "laranja",
+                    "cor": "#EA580C",
+                    "icone": "⚠️",
+                    "texto": f"Alerta Laranja para {cidade}: {tit}. Mantenha seus animais em local seguro!",
+                    "prioridade": 2
+                })
+    
+    # 2. Robô meteorológico automático (analisa sensores ao vivo: vento, chuva, temperatura, granizo)
+    temp = clima_info.get("temp", 22)
+    vento = clima_info.get("vento", 10)
+    condicao = (clima_info.get("condicao") or "").lower()
+    chance_chuva = clima_info.get("chance_chuva", 0)
+    umidade = clima_info.get("umidade", 60)
+    
+    # Detecção de Chuva Forte / Tempestade
+    if "temporal" in condicao or "tempestade" in condicao or "torrencial" in condicao:
+        frases_alertas.append({
+            "tipo": "alerta_vermelho",
+            "nivel": "vermelho",
+            "cor": "#DC2626",
+            "icone": "⛈️",
+            "texto": f"Alerta Vermelho para a região: Chuva intensa, proteja os animais!",
+            "prioridade": 1
+        })
+    elif "granizo" in condicao:
+        frases_alertas.append({
+            "tipo": "alerta_laranja",
+            "nivel": "laranja",
+            "cor": "#EA580C",
+            "icone": "🧊",
+            "texto": f"Alerta Laranja para a região: Chuva de granizo, abrigue seus animais!",
+            "prioridade": 2
+        })
+    elif vento >= 45:
+        frases_alertas.append({
+            "tipo": "alerta_laranja",
+            "nivel": "laranja",
+            "cor": "#EA580C",
+            "icone": "💨",
+            "texto": f"Alerta Laranja: Rajadas de vento de {vento} km/h, proteja seus animais em local fechado!",
+            "prioridade": 2
+        })
+    elif "chuva" in condicao and chance_chuva >= 75:
+        frases_alertas.append({
+            "tipo": "alerta_laranja",
+            "nivel": "laranja",
+            "cor": "#EA580C",
+            "icone": "🌧️",
+            "texto": f"Alerta Laranja para a região: Chuva volumosa, proteja seus animais da umidade!",
+            "prioridade": 2
+        })
+
+    # Detecção de Frio Extremo / Geada (< 12°C)
+    if temp <= 10 or "geada" in condicao or "neve" in condicao:
+        frases_alertas.append({
+            "tipo": "alerta_frio",
+            "nivel": "frio",
+            "cor": "#0284C7",
+            "icone": "❄️",
+            "texto": f"Alerta de Frio e Geada ({temp}°C): Aqueça seus animais e abrigue do vento gelado!",
+            "prioridade": 3
+        })
+    elif temp <= 13:
+        frases_alertas.append({
+            "tipo": "alerta_frio",
+            "nivel": "frio",
+            "cor": "#0284C7",
+            "icone": "🥶",
+            "texto": f"Alerta de Baixa Temperatura ({temp}°C): Proteja os pets do chão frio e da friagem!",
+            "prioridade": 3
+        })
+
+    # Detecção de Calor Extremo / Sol Intenso (>= 31°C)
+    if temp >= 31 or "muito quente" in condicao or "onda de calor" in condicao:
+        frases_alertas.append({
+            "tipo": "alerta_calor",
+            "nivel": "calor",
+            "cor": "#D97706",
+            "icone": "☀️",
+            "texto": f"Alerta de Calor Intenso ({temp}°C): Água fresca abundante e proteja as patinhas do asfalto quente!",
+            "prioridade": 3
+        })
+    
+    # Detecção de Ar Seco (< 28%)
+    if umidade < 28:
+        frases_alertas.append({
+            "tipo": "alerta_ar_seco",
+            "nivel": "ar_seco",
+            "cor": "#B45309",
+            "icone": "💧",
+            "texto": f"Alerta de Ar Seco ({umidade}%): Umidade muito baixa, redobre a hidratação dos seus pets!",
+            "prioridade": 4
+        })
+
+    return frases_alertas
+
+
 @app.route("/api/clima", methods=["GET"])
 def api_clima():
     """Retorna clima em tempo real de Cascavel com distinção rigorosa de dia/noite (Open-Meteo, cache 60s) + alertas."""
@@ -1185,9 +1308,11 @@ def api_clima():
         sev0 = (alertas_clima[0].get("severidade") or "atencao").lower()
         nivel = "vermelho" if sev0 == "critico" else ("laranja" if sev0 == "alerta" else "amarelo")
 
+    frases_robo = robo_analisar_alertas_climaticos(_CLIMA_CACHE["data"], alertas_clima, cidade=cidade)
     resp_data = dict(_CLIMA_CACHE["data"])
     resp_data["nivel_alerta"] = nivel
     resp_data["alertas"] = alertas_clima
+    resp_data["alertas_robo"] = frases_robo
     resp = jsonify(resp_data)
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return resp

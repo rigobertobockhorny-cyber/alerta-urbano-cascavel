@@ -614,26 +614,82 @@
       text-align: center;
     }
 
-    /* Modos de Alerta da Pílula (Laranja Total / Vermelho Total) */
+    /* Modos de Alerta da Pílula com Cor na Frase e Borda Temática (Diretriz Rigo) */
     .facebook-clima-pill.alerta-laranja {
-      background: #EA580C !important;
-      border-color: #C2410C !important;
-      box-shadow: 0 3px 12px rgba(234, 88, 12, 0.35) !important;
+      background: #FFF8F1 !important;
+      border: 1.5px solid #EA580C !important;
+      box-shadow: 0 2px 10px rgba(234, 88, 12, 0.22) !important;
     }
     .facebook-clima-pill.alerta-laranja .clima-pill-texto-unico {
-      color: #FFFFFF !important;
+      color: #EA580C !important;
       font-weight: 800 !important;
     }
 
     .facebook-clima-pill.alerta-vermelho {
-      background: #DC2626 !important;
-      border-color: #991B1B !important;
-      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.45) !important;
+      background: #FFF5F5 !important;
+      border: 1.5px solid #DC2626 !important;
+      box-shadow: 0 3px 12px rgba(220, 38, 38, 0.28) !important;
       animation: pulseAlertaVermelho 1.8s infinite ease-in-out;
     }
     .facebook-clima-pill.alerta-vermelho .clima-pill-texto-unico {
-      color: #FFFFFF !important;
+      color: #DC2626 !important;
       font-weight: 900 !important;
+    }
+
+    .facebook-clima-pill.alerta-frio {
+      background: #F0F9FF !important;
+      border: 1.5px solid #0284C7 !important;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.22) !important;
+    }
+    .facebook-clima-pill.alerta-frio .clima-pill-texto-unico {
+      color: #0284C7 !important;
+      font-weight: 800 !important;
+    }
+
+    .facebook-clima-pill.alerta-calor {
+      background: #FFFBEB !important;
+      border: 1.5px solid #D97706 !important;
+      box-shadow: 0 2px 10px rgba(217, 119, 6, 0.22) !important;
+    }
+    .facebook-clima-pill.alerta-calor .clima-pill-texto-unico {
+      color: #D97706 !important;
+      font-weight: 800 !important;
+    }
+
+    .facebook-clima-pill.alerta-ar-seco {
+      background: #FEF3C7 !important;
+      border: 1.5px solid #B45309 !important;
+      box-shadow: 0 2px 10px rgba(180, 83, 9, 0.22) !important;
+    }
+    .facebook-clima-pill.alerta-ar-seco .clima-pill-texto-unico {
+      color: #B45309 !important;
+      font-weight: 800 !important;
+    }
+
+    [data-theme="dark"] .facebook-clima-pill.alerta-laranja,
+    body.theme-dark .facebook-clima-pill.alerta-laranja {
+      background: #2A170A !important;
+      border-color: #EA580C !important;
+    }
+    [data-theme="dark"] .facebook-clima-pill.alerta-vermelho,
+    body.theme-dark .facebook-clima-pill.alerta-vermelho {
+      background: #2B0F0F !important;
+      border-color: #DC2626 !important;
+    }
+    [data-theme="dark"] .facebook-clima-pill.alerta-frio,
+    body.theme-dark .facebook-clima-pill.alerta-frio {
+      background: #0B1924 !important;
+      border-color: #0284C7 !important;
+    }
+    [data-theme="dark"] .facebook-clima-pill.alerta-calor,
+    body.theme-dark .facebook-clima-pill.alerta-calor {
+      background: #241A0A !important;
+      border-color: #D97706 !important;
+    }
+    [data-theme="dark"] .facebook-clima-pill.alerta-ar-seco,
+    body.theme-dark .facebook-clima-pill.alerta-ar-seco {
+      background: #24180A !important;
+      border-color: #B45309 !important;
     }
     @keyframes pulseAlertaVermelho {
       0%, 100% { transform: scale(1); }
@@ -11300,52 +11356,210 @@
       atualizarFacebookClimaPill(nivelEfetivo, c);
     }
 
-    const DICAS_CUIDADO_BOM = [
-      "Alerta Pet • O amigo do seu pet",
-      "Quem ama, cuida e procura junto: a maior rede de proteção, resgate e reencontro animal.",
-      "Tempo bom em Cascavel • Ótimo para passear com seu animal e brincar ao ar livre!",
-      "Tem um animal de raça? Dê amor em dobro: adote também um cãozinho de rua.",
-      "Adote um melhor amigo para o seu filho de quatro patas.",
-      "Tempo estável e agradável • Aproveite o dia para brincar com seu pet e cuidar da saúde dele!",
-      "Castração e vacinação em dia: o maior ato de amor pelo seu companheiro.",
-      "Compre se quiser, mas dê uma chance e salve um cachorrinho sem lar."
-    ];
-    let _idxDicaBom = 0;
-    let _timerDicaBom = null;
+    // =========================================================================
+    // ROBÔ INTELIGENTE DE MONITORAMENTO DE CLIMA & ALERTAS REGIONAIS (DIRETRIZ RIGO)
+    // A esteira unificada prioriza alertas climáticos com a cor de cada alerta,
+    // intercalando harmoniosamente com as frases oficiais de campanha a cada 6s.
+    // =========================================================================
+    let _esteiraPilulaItens = [];
+    let _idxEsteiraPilula = 0;
+    let _timerEsteiraPilula = null;
 
-    function atualizarFacebookClimaPill(nivel, c) {
-      const pill = document.getElementById('facebook-clima-pill');
-      const txtEl = document.getElementById('clima-pill-texto-unico');
-      if (!pill || !txtEl) return;
+    function montarEsteiraCampanhaEAlertas(c) {
+      const cid = (state.perfil && state.perfil.cidade) ? state.perfil.cidade : ((c && c.cidade) ? c.cidade : 'Cascavel');
+      const temp = (c && c.temp !== undefined) ? c.temp : 22;
+      const cond = ((c && c.condicao) || '').toLowerCase();
+      const vento = (c && c.vento) || 10;
+      const umidade = (c && c.umidade) || 60;
+      const chanceChuva = (c && c.chance_chuva) || 0;
+      const nivelOficial = (c && c.nivel_alerta) || 'normal';
+      const alertasRoboBack = (c && c.alertas_robo) || [];
 
-      pill.classList.remove('alerta-laranja', 'alerta-vermelho');
+      // 1. Frases base da campanha oficial aprovadas pelo Rigo
+      const frasesCampanha = [
+        { tipo: 'campanha', texto: "Alerta Pet • O amigo do seu pet", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Quem ama, cuida e procura junto: a maior rede de proteção, resgate e reencontro animal.", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Tem um animal de raça? Dê amor em dobro: adote também um cãozinho de rua.", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Adote um melhor amigo para o seu filho de quatro patas.", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Compre se quiser, mas dê uma chance e salve um cachorrinho sem lar.", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Castração e vacinação em dia: o maior ato de amor pelo seu companheiro.", cor: "", icone: "🐾" }
+      ];
 
-      const cid = (state.perfil && state.perfil.cidade) ? state.perfil.cidade : (c && c.cidade ? c.cidade : 'Cascavel');
+      // 2. Extração dos alertas climáticos com frases de advertência e cores correspondentes
+      const frasesAlertas = [];
 
-      if (nivel === 'vermelho') {
-        pill.classList.add('alerta-vermelho');
-        txtEl.textContent = `Alerta Vermelho para sua região: Risco severo. Proteja e abrigue seus animais imediatamente!`;
-        if (_timerDicaBom) { clearInterval(_timerDicaBom); _timerDicaBom = null; }
-      } else if (nivel === 'laranja') {
-        pill.classList.add('alerta-laranja');
-        txtEl.textContent = `Alerta Laranja para sua região: Chuvas e ventos. Proteja seus animais e mantenha-os em local seguro e abrigado.`;
-        if (_timerDicaBom) { clearInterval(_timerDicaBom); _timerDicaBom = null; }
+      // A) Alertas enviados pelo Robô do Backend (Open-Meteo, INMET, Defesa Civil, Simepar)
+      if (alertasRoboBack && alertasRoboBack.length > 0) {
+        alertasRoboBack.forEach(a => {
+          frasesAlertas.push({
+            tipo: a.tipo || 'alerta',
+            nivel: a.nivel || 'laranja',
+            texto: a.texto,
+            cor: a.cor || (a.nivel === 'vermelho' ? '#DC2626' : '#EA580C'),
+            icone: a.icone || (a.nivel === 'vermelho' ? '🚨' : '⚠️')
+          });
+        });
       } else {
-        txtEl.textContent = DICAS_CUIDADO_BOM[_idxDicaBom];
+        // B) Robô autônomo meteorológico no cliente (fallback seguro)
+        if (nivelOficial === 'vermelho' || cond.includes('temporal') || cond.includes('tempestade') || cond.includes('torrencial')) {
+          frasesAlertas.push({
+            tipo: 'alerta_vermelho',
+            nivel: 'vermelho',
+            texto: `Alerta Vermelho para ${cid}: Chuva intensa, proteja os animais!`,
+            cor: '#DC2626',
+            icone: '⛈️'
+          });
+          frasesAlertas.push({
+            tipo: 'alerta_vermelho',
+            nivel: 'vermelho',
+            texto: `Alerta Vermelho: Risco de tempestade severa, abrigue seus pets imediatamente!`,
+            cor: '#DC2626',
+            icone: '🚨'
+          });
+        }
+        
+        if (cond.includes('granizo')) {
+          frasesAlertas.push({
+            tipo: 'alerta_laranja',
+            nivel: 'laranja',
+            texto: `Alerta Laranja para ${cid}: Chuva de granizo, abrigue seus animais!`,
+            cor: '#EA580C',
+            icone: '🧊'
+          });
+        } else if (nivelOficial === 'laranja' || (cond.includes('chuva') && chanceChuva >= 70)) {
+          frasesAlertas.push({
+            tipo: 'alerta_laranja',
+            nivel: 'laranja',
+            texto: `Alerta Laranja para ${cid}: Chuvas e ventos, mantenha os animais em local seguro e abrigado!`,
+            cor: '#EA580C',
+            icone: '⚠️'
+          });
+        }
 
-        if (!_timerDicaBom) {
-          _timerDicaBom = setInterval(() => {
-            const m = document.getElementById('clima-pill-texto-unico');
-            if (!m) return;
-            m.style.opacity = '0';
-            setTimeout(() => {
-              _idxDicaBom = (_idxDicaBom + 1) % DICAS_CUIDADO_BOM.length;
-              m.textContent = DICAS_CUIDADO_BOM[_idxDicaBom];
-              m.style.opacity = '1';
-            }, 300);
-          }, 6000); // 6 segundos exatos por frase (Diretriz Rigo)
+        if (vento >= 45) {
+          frasesAlertas.push({
+            tipo: 'alerta_laranja',
+            nivel: 'laranja',
+            texto: `Alerta Laranja: Rajadas de vento de ${vento} km/h, proteja seus animais em local fechado!`,
+            cor: '#EA580C',
+            icone: '💨'
+          });
+        }
+
+        // Alerta de Frio / Geada
+        if (temp <= 10 || cond.includes('geada') || cond.includes('frio')) {
+          frasesAlertas.push({
+            tipo: 'alerta_frio',
+            nivel: 'frio',
+            texto: `Alerta de Frio e Geada (${temp}°C): Aqueça seus animais e abrigue do vento gelado!`,
+            cor: '#0284C7',
+            icone: '❄️'
+          });
+        } else if (temp <= 13) {
+          frasesAlertas.push({
+            tipo: 'alerta_frio',
+            nivel: 'frio',
+            texto: `Alerta de Baixa Temperatura (${temp}°C): Proteja os pets do chão frio e da friagem!`,
+            cor: '#0284C7',
+            icone: '🥶'
+          });
+        }
+
+        // Alerta de Calor / Sol Intenso
+        if (temp >= 31 || cond.includes('calor')) {
+          frasesAlertas.push({
+            tipo: 'alerta_calor',
+            nivel: 'calor',
+            texto: `Alerta de Sol e Calor Intenso (${temp}°C): Água fresca abundante e proteja as patinhas do asfalto quente!`,
+            cor: '#D97706',
+            icone: '☀️'
+          });
+        }
+
+        // Alerta de Ar Seco
+        if (umidade < 28) {
+          frasesAlertas.push({
+            tipo: 'alerta_ar_seco',
+            nivel: 'ar_seco',
+            texto: `Alerta de Ar Seco (${umidade}%): Umidade muito baixa, redobre a hidratação dos seus pets!`,
+            cor: '#B45309',
+            icone: '💧'
+          });
         }
       }
+
+      // 3. Monta a esteira integrada priorizando os alertas intercalados com campanhas
+      const novaEsteira = [];
+      if (frasesAlertas.length > 0) {
+        let aIdx = 0;
+        let cIdx = 0;
+        while (aIdx < frasesAlertas.length || cIdx < frasesCampanha.length) {
+          if (aIdx < frasesAlertas.length) {
+            novaEsteira.push(frasesAlertas[aIdx++]);
+          }
+          if (cIdx < frasesCampanha.length) {
+            novaEsteira.push(frasesCampanha[cIdx++]);
+          }
+        }
+      } else {
+        // Se tempo normal sem alertas críticos
+        novaEsteira.push(
+          { tipo: 'campanha', texto: `Tempo estável em ${cid} • Aproveite o dia para passear com seu pet e cuidar da saúde dele!`, cor: '', icone: '🌤️' },
+          ...frasesCampanha
+        );
+      }
+
+      _esteiraPilulaItens = novaEsteira;
+      iniciarRotacaoEsteiraPilula();
+    }
+
+    function iniciarRotacaoEsteiraPilula() {
+      const pill = document.getElementById('facebook-clima-pill');
+      const txtEl = document.getElementById('clima-pill-texto-unico');
+      if (!pill || !txtEl || !_esteiraPilulaItens.length) return;
+
+      function renderItem(item) {
+        if (!item) return;
+        txtEl.textContent = item.texto;
+        
+        // Remove classes de alerta anteriores
+        pill.classList.remove('alerta-vermelho', 'alerta-laranja', 'alerta-frio', 'alerta-calor', 'alerta-ar-seco');
+
+        if (item.cor) {
+          txtEl.style.color = item.cor;
+          txtEl.style.fontWeight = '800';
+          if (item.nivel) {
+            pill.classList.add(`alerta-${item.nivel}`);
+          }
+        } else {
+          txtEl.style.color = '';
+          txtEl.style.fontWeight = '700';
+        }
+      }
+
+      if (!_timerEsteiraPilula) {
+        _idxEsteiraPilula = 0;
+        renderItem(_esteiraPilulaItens[0]);
+
+        _timerEsteiraPilula = setInterval(() => {
+          const el = document.getElementById('clima-pill-texto-unico');
+          const p = document.getElementById('facebook-clima-pill');
+          if (!el || !p) return;
+
+          el.style.opacity = '0';
+          setTimeout(() => {
+            _idxEsteiraPilula = (_idxEsteiraPilula + 1) % _esteiraPilulaItens.length;
+            renderItem(_esteiraPilulaItens[_idxEsteiraPilula]);
+            el.style.opacity = '1';
+          }, 300);
+        }, 6000); // 6 segundos exatos por frase (Diretriz Rigo)
+      } else {
+        renderItem(_esteiraPilulaItens[_idxEsteiraPilula % _esteiraPilulaItens.length]);
+      }
+    }
+
+    function atualizarFacebookClimaPill(nivel, c) {
+      montarEsteiraCampanhaEAlertas(c || state.clima);
     }
 
     function clicarPillClima() {
@@ -11372,6 +11586,7 @@
     let _timerRotacaoCampanhas = null;
 
     function iniciarRotacaoCampanhas() {
+      montarEsteiraCampanhaEAlertas(state.clima);
       const el = document.getElementById('home-campaign-text');
       if (!el) return;
 
