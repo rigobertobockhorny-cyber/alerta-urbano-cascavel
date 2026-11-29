@@ -7437,6 +7437,44 @@
       border: 1.5px solid #FFFFFF !important;
     }
 
+    /* CHIPS ELEGANTES DA LINHA DE FILTRO PET (SEM POPUP DO GOOGLE • AREIA PADRÃO RIGO) */
+    .btn-pet-filtro-chip {
+      height: 24px;
+      padding: 0 8px;
+      font-size: 10px;
+      font-weight: 800;
+      border-radius: 6px;
+      border: 1px solid rgba(110, 90, 60, 0.28);
+      background: #EDE8DF;
+      color: #2E2417;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .btn-pet-filtro-chip:active {
+      transform: scale(0.96);
+    }
+    .btn-pet-filtro-chip.active {
+      background: #9E8560 !important;
+      color: #FFFFFF !important;
+      border-color: #8A724E !important;
+      box-shadow: 0 1px 4px rgba(110, 90, 60, 0.25);
+    }
+    body.theme-dark .btn-pet-filtro-chip {
+      background: #252422 !important;
+      color: #E8E6E3 !important;
+      border-color: rgba(255, 255, 255, 0.15) !important;
+    }
+    body.theme-dark .btn-pet-filtro-chip.active {
+      background: #9E8560 !important;
+      color: #FFFFFF !important;
+      border-color: #C2A980 !important;
+    }
+
 </style>
   <script>
     // Limpeza Total de Service Workers e Caches Legados (Garante carregamento 100% fresco e instantâneo)
@@ -7650,18 +7688,6 @@
             </svg>
             <span>Parceiros</span>
           </button>
-
-          <!-- 4. Satélite -->
-          <button type="button" class="btn-sub-inclusao" id="btn-mapa-sub-satelite" onclick="alternarSatelite(this)" title="Alternar Vista de Satélite">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M3.6 9h16.8"></path>
-              <path d="M3.6 15h16.8"></path>
-              <path d="M12 3a14 14 0 0 1 0 18"></path>
-              <path d="M12 3a14 14 0 0 0 0 18"></path>
-            </svg>
-            <span>Satélite</span>
-          </button>
         </div>
       </div>
 
@@ -7710,6 +7736,44 @@
             </svg>
             <span>Resgates</span>
           </button>
+        </div>
+
+        <!-- LINHA DE FILTROS CIRÚRGICOS (SOMENTE PARA PERDIDOS, ADOÇÃO E RESGATES • DIRETRIZ SUPREMA RIGO) -->
+        <div id="pets-filtros-linha" style="display:none; flex-direction:column; gap:5px; margin-top:6px; padding-top:6px; border-top:1px solid rgba(110,90,60,0.18);">
+          <!-- Linha 1: Espécie, Porte e Sexo em Chips Horizontais -->
+          <div style="display:flex; gap:5px; overflow-x:auto; padding-bottom:2px; -webkit-overflow-scrolling:touch; scrollbar-width:none; align-items:center;">
+            <!-- Espécie -->
+            <button type="button" class="btn-pet-filtro-chip active" id="chip-esp-todos" onclick="selecionarFiltroChip('especie', '', this)">Todos</button>
+            <button type="button" class="btn-pet-filtro-chip" id="chip-esp-cao" onclick="selecionarFiltroChip('especie', 'cao', this)">🐶 Cão</button>
+            <button type="button" class="btn-pet-filtro-chip" id="chip-esp-gato" onclick="selecionarFiltroChip('especie', 'gato', this)">🐱 Gato</button>
+            <button type="button" class="btn-pet-filtro-chip" id="chip-esp-ave" onclick="selecionarFiltroChip('especie', 'ave', this)">🦜 Ave</button>
+            
+            <div style="width:1px; height:16px; background:rgba(110,90,60,0.25); flex-shrink:0; margin:0 2px;"></div>
+
+            <!-- Porte -->
+            <button type="button" class="btn-pet-filtro-chip" id="chip-porte-p" onclick="selecionarFiltroChip('porte', 'pequeno', this)">P</button>
+            <button type="button" class="btn-pet-filtro-chip" id="chip-porte-m" onclick="selecionarFiltroChip('porte', 'medio', this)">M</button>
+            <button type="button" class="btn-pet-filtro-chip" id="chip-porte-g" onclick="selecionarFiltroChip('porte', 'grande', this)">G</button>
+
+            <div style="width:1px; height:16px; background:rgba(110,90,60,0.25); flex-shrink:0; margin:0 2px;"></div>
+
+            <!-- Sexo -->
+            <button type="button" class="btn-pet-filtro-chip" id="chip-sexo-macho" onclick="selecionarFiltroChip('sexo', 'macho', this)">♂️ Macho</button>
+            <button type="button" class="btn-pet-filtro-chip" id="chip-sexo-femea" onclick="selecionarFiltroChip('sexo', 'femea', this)">♀️ Fêmea</button>
+          </div>
+
+          <!-- Linha 2: Cores e Busca Rápida -->
+          <div style="display:flex; gap:5px; align-items:center;">
+            <div style="display:flex; gap:4px; overflow-x:auto; flex:1; -webkit-overflow-scrolling:touch; scrollbar-width:none; align-items:center;">
+              <button type="button" class="btn-pet-filtro-chip active" id="chip-cor-todas" onclick="selecionarFiltroChip('cor', '', this)">Todas Cores</button>
+              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-caramelo" onclick="selecionarFiltroChip('cor', 'caramelo', this)">Caramelo</button>
+              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-preto" onclick="selecionarFiltroChip('cor', 'preto', this)">Preto</button>
+              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-branco" onclick="selecionarFiltroChip('cor', 'branco', this)">Branco</button>
+              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-marrom" onclick="selecionarFiltroChip('cor', 'marrom', this)">Marrom</button>
+              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-rajado" onclick="selecionarFiltroChip('cor', 'rajado', this)">Rajado</button>
+            </div>
+            <input type="text" id="filtro-pet-busca" oninput="aplicarFiltroCirurgicoPets()" placeholder="🔍 Raça, bairro..." style="width:105px; height:24px; padding:0 6px; font-size:10px; font-weight:600; border-radius:6px; border:1px solid rgba(110,90,60,0.3); background:#FFFFFF; color:#2E2417; flex-shrink:0;">
+          </div>
         </div>
       </div>
 
@@ -7816,15 +7880,22 @@
         </div>
 
         <div class="map-tools">
-          <button type="button" class="map-tool-btn" id="btn-satelite" onclick="alternarSatelite()" title="Alternar Satélite / Ruas">SAT</button>
+          <!-- Botão Superior: Globinho (Satélite) -->
+          <button type="button" class="map-tool-btn" id="btn-satelite" onclick="alternarSatelite()" title="Alternar Satélite / Mapa" aria-label="Modo Satélite">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+          </button>
           
-          <button type="button" class="map-tool-btn" onclick="centralizarNoUsuario()" title="Minha posição no mapa">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="12" cy="12" r="4"></circle>
-              <line x1="12" y1="2" x2="12" y2="5"></line>
-              <line x1="12" y1="19" x2="12" y2="22"></line>
-              <line x1="2" y1="12" x2="5" y2="12"></line>
-              <line x1="19" y1="12" x2="22" y2="12"></line>
+          <!-- Botão Inferior: Lupa (Aproximar / Centralizar Posição) -->
+          <button type="button" class="map-tool-btn" onclick="centralizarNoUsuario()" title="Aproximar e centralizar" aria-label="Aproximar posição">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="11" y1="8" x2="11" y2="14"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
             </svg>
           </button>
         </div>
@@ -7841,76 +7912,23 @@
 
 
       <section class="tab-pane" id="tab-pets" style="padding:0 !important; height:100%; display:flex; flex-direction:column; overflow:hidden !important;">
-        <!-- CABEÇALHO CONGELADO / FIXO COMPACTO (LINHA 3: FILTRO E PESQUISA • DIRETRIZ RIGO) -->
-        <div class="pets-fixed-header" style="background:#FAF7F2; padding:var(--header-real-height, 108px) 12px 6px !important; border-bottom:1px solid rgba(110,90,60,0.18); flex-shrink:0;">
-          
-          <!-- LINHA 3 (FILTRO CIRÚRGICO DE RECONHECIMENTO DE RUA) -->
-          <div id="pets-filtro-cirurgico" style="display:flex; gap:5px; align-items:center; overflow-x:auto; padding-bottom:2px; -webkit-overflow-scrolling:touch; scrollbar-width:none;">
-            <select id="filtro-pet-especie" onchange="aplicarFiltroCirurgicoPets()" style="height:28px; padding:0 6px; font-size:10.5px; font-weight:700; border-radius:8px; border:1px solid rgba(110,90,60,0.3); background:#EDE8DF; color:#2E2417;">
-              <option value="">Espécie: Todas</option>
-              <option value="cao">🐶 Cão</option>
-              <option value="gato">🐱 Gato</option>
-              <option value="ave">🦜 Pássaro</option>
-              <option value="outro">Outro</option>
-            </select>
-            <select id="filtro-pet-cor" onchange="aplicarFiltroCirurgicoPets()" style="height:28px; padding:0 6px; font-size:10.5px; font-weight:700; border-radius:8px; border:1px solid rgba(110,90,60,0.3); background:#EDE8DF; color:#2E2417;">
-              <option value="">Cor: Todas</option>
-              <option value="caramelo">Caramelo</option>
-              <option value="preto">Preto</option>
-              <option value="branco">Branco</option>
-              <option value="preto_branco">Preto e Branco</option>
-              <option value="amarelo">Amarelo/Dourado</option>
-              <option value="marrom">Marrom/Chocolate</option>
-              <option value="cinza">Cinza/Rajado</option>
-              <option value="tricolor">Tricolor</option>
-            </select>
-            <select id="filtro-pet-porte" onchange="aplicarFiltroCirurgicoPets()" style="height:28px; padding:0 6px; font-size:10.5px; font-weight:700; border-radius:8px; border:1px solid rgba(110,90,60,0.3); background:#EDE8DF; color:#2E2417;">
-              <option value="">Porte: Todos</option>
-              <option value="pequeno">Pequeno</option>
-              <option value="medio">Médio</option>
-              <option value="grande">Grande</option>
-            </select>
-            <input type="text" id="filtro-pet-busca" oninput="aplicarFiltroCirurgicoPets()" placeholder="🔍 Bairro, nome, raça..." style="flex:1; min-width:110px; height:28px; padding:0 8px; font-size:10.5px; font-weight:600; border-radius:8px; border:1px solid rgba(110,90,60,0.3); background:#FFFFFF; color:#2E2417;">
-          </div>
-        </div>
 
-        <!-- CONTAINER DE ROLAGEM ISOLADO DOS CARDS DE ANIMAIS (SOME NO LIMITE DO FILTRO) -->
-        <div class="pets-scroll-viewport" style="padding-top:6px;">
-          <div class="pets-grid" id="pets-full-list" style="display:flex; flex-direction:column; gap:12px;"></div>
-        </div>
-      </section>
+  <!-- CONTAINER DE ROLAGEM ISOLADO DOS CARDS DE ANIMAIS (SCROLL LIVRE PADRÃO FEED ESTILO FACEBOOK) -->
+  <div class="pets-scroll-viewport" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-top:calc(var(--header-real-height, 125px) + 14px) !important; padding-bottom:96px; padding-left:12px; padding-right:12px; box-sizing:border-box; max-width:560px; margin:0 auto; width:100%;">
+    <div class="pets-grid" id="pets-full-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+  </div>
 
-      <!-- ABA 4: PARCEIROS PET (COMÉRCIO AMIGO DOS ANIMAIS & SERVIÇOS ESSENCIAIS) -->
+</section>
 
 
       <section class="tab-pane" id="tab-rede" style="padding:0 !important; height:100%; display:flex; flex-direction:column; overflow:hidden !important;">
 
-  <!-- CABEÇALHO CONGELADO / FIXO COMPACTO (LINHA 3: FILTRO E BUSCA • DIRETRIZ RIGO) -->
-  <div class="rede-fixed-header" style="background:#FAF7F2; padding:var(--header-real-height, 108px) 12px 6px !important; border-bottom:1px solid rgba(110,90,60,0.18); flex-shrink:0;">
+  <!-- CONTAINER DE ROLAGEM PRINCIPAL DA ABA REDE (SCROLL LIVRE PADRÃO FEED COM CARDS • DIRETRIZ SUPREMA RIGO) -->
+  <div class="rede-scroll-viewport" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-top:calc(var(--header-real-height, 125px) + 14px) !important; padding-bottom:96px; padding-left:12px; padding-right:12px; box-sizing:border-box; max-width:560px; margin:0 auto; width:100%;">
     
-    <!-- LINHA 3 (FILTRO CIRÚRGICO DE BUSCA RÁPIDA NA REDE) -->
-    <div id="rede-filtro-cirurgico" style="display:flex; gap:6px; align-items:center;">
-      <input type="text" id="filtro-rede-busca" oninput="aplicarFiltroCirurgicoRede()" placeholder="🔍 Buscar ONG, protetor, clínica, bairro..." style="flex:1; height:28px; padding:0 10px; font-size:10.5px; font-weight:600; border-radius:8px; border:1px solid rgba(110,90,60,0.3); background:#FFFFFF; color:#2E2417;">
-      <button type="button" onclick="abrirModalVincularOng()" style="height:28px; padding:0 8px; border-radius:8px; background:#EDE8DF; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:10px; font-weight:800; cursor:pointer; white-space:nowrap;" title="Vincular-se a uma ONG com código">
-        🔑 Vincular ONG
-      </button>
-    </div>
-  </div>
-
-  <!-- CONTAINER DE ROLAGEM PRINCIPAL DA ABA REDE (MESMO LAYOUT E ESPAÇAMENTO DA ABA PETS) -->
-  <div class="rede-scroll-viewport" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:10px 12px 90px; box-sizing:border-box; max-width:560px; margin:0 auto; width:100%;">
-    
-    <!-- VITRINE HORIZONTAL DE PERFIS (CARROSSEL DE DESTAQUES) -->
-    <div style="margin-bottom:14px;">
-      <div style="font-size:11px; font-weight:900; color:#6B5A43; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Destaques da Rede Solidária</div>
-      <div id="rede-carrossel-perfis" style="display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; -webkit-overflow-scrolling:touch; scrollbar-width:none;">
-        <!-- Perfis renderizados dinamicamente lado a lado -->
-      </div>
-    </div>
-
-    <!-- FEED PRINCIPAL COM O MESMO FORMATO E TAMANHO DE CARDS DA ABA PETS (DIRETRIZ 15 RIGO) -->
+    <!-- FEED PRINCIPAL COM OS CARDS DE ONGs, PROTETORES E EMPRESAS -->
     <div id="rede-feed-posts" style="display:flex; flex-direction:column; gap:12px;">
-      <!-- Cards de ONGs, Protetores e Empresas com o mesmo padrão visual da Aba Pet -->
+      <!-- Cards renderizados dinamicamente pelo motor -->
     </div>
 
   </div>
@@ -7958,7 +7976,7 @@
       <!-- ABA 4: COPILOTO (BOLINHA FLUTUANTE) -->
 
 
-      <section class="tab-pane" id="tab-copiloto" style="padding-top:104px; padding-bottom:90px; padding-left:14px; padding-right:14px; box-sizing:border-box; max-width:480px; margin:0 auto; width:100%; overflow-y:auto; -webkit-overflow-scrolling:touch;">
+      <section class="tab-pane" id="tab-copiloto" style="padding-top:calc(var(--header-real-height, 125px) + 22px) !important; padding-bottom:96px; padding-left:14px; padding-right:14px; box-sizing:border-box; max-width:480px; margin:0 auto; width:100%; overflow-y:auto; -webkit-overflow-scrolling:touch;">
 
   <!-- Botão Topo no Degradê Verde: Guia e Missões do Testador (Diretriz Suprema Rigo) -->
   <div style="display:flex; justify-content:center; margin-bottom:8px; margin-top:2px;">
@@ -9918,9 +9936,9 @@
       } else if (aba === 'parceiros') {
         renderizarAbaParceiros();
       } else if (aba === 'pets') {
-        renderizarPetsAba();
+        alternarPilarPet('todos', document.getElementById('btn-pets-sub-todos'));
       } else if (aba === 'rede') {
-        renderizarAbaRede();
+        filtrarRede('tudo', document.getElementById('btn-rede-sub-tudo'));
       } else if (aba === 'inicio') {
         renderizarDashboard();
       }
@@ -11374,11 +11392,62 @@
       mostrarToast(`⭐ ${m.nome} é parceira oficial do Alerta Pet Brasil em Cascavel!`);
     }
 
+    window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
+
     function alternarPilarPet(pilar, el) {
       state.petMainPillar = pilar;
       document.querySelectorAll('#pets-submenu .btn-sub-inclusao, #pets-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
       const activeBtn = el || document.getElementById(`btn-pets-sub-${pilar}`) || document.getElementById(`btn-pillar-${pilar}`);
       if (activeBtn) activeBtn.classList.add('active');
+
+      const linhaFiltros = document.getElementById('pets-filtros-linha');
+      if (linhaFiltros) {
+        if (pilar === 'todos') {
+          linhaFiltros.style.display = 'none';
+        } else {
+          linhaFiltros.style.display = 'flex';
+        }
+      }
+
+      if (typeof sincronizarAlturaHeader === 'function') {
+        sincronizarAlturaHeader();
+        setTimeout(sincronizarAlturaHeader, 50);
+      }
+
+      renderizarPetsAba();
+    }
+
+    function selecionarFiltroChip(tipo, valor, el) {
+      if (!window.__filtrosPet) window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
+      
+      // Alternância do chip: se clicou no mesmo, desmarca
+      if (window.__filtrosPet[tipo] === valor && valor !== '') {
+        window.__filtrosPet[tipo] = '';
+      } else {
+        window.__filtrosPet[tipo] = valor;
+      }
+
+      const atual = window.__filtrosPet[tipo];
+
+      // Atualiza visual dos chips daquele grupo
+      if (tipo === 'especie') {
+        document.querySelectorAll('#pets-filtros-linha [id^="chip-esp-"]').forEach(b => b.classList.remove('active'));
+        const target = atual ? document.getElementById(`chip-esp-${atual}`) : document.getElementById('chip-esp-todos');
+        if (target) target.classList.add('active');
+      } else if (tipo === 'porte') {
+        document.querySelectorAll('#pets-filtros-linha [id^="chip-porte-"]').forEach(b => b.classList.remove('active'));
+        if (atual === 'pequeno') document.getElementById('chip-porte-p')?.classList.add('active');
+        else if (atual === 'medio') document.getElementById('chip-porte-m')?.classList.add('active');
+        else if (atual === 'grande') document.getElementById('chip-porte-g')?.classList.add('active');
+      } else if (tipo === 'sexo') {
+        document.querySelectorAll('#pets-filtros-linha [id^="chip-sexo-"]').forEach(b => b.classList.remove('active'));
+        if (atual === 'macho') document.getElementById('chip-sexo-macho')?.classList.add('active');
+        else if (atual === 'femea') document.getElementById('chip-sexo-femea')?.classList.add('active');
+      } else if (tipo === 'cor') {
+        document.querySelectorAll('#pets-filtros-linha [id^="chip-cor-"]').forEach(b => b.classList.remove('active'));
+        const target = atual ? document.getElementById(`chip-cor-${atual}`) : document.getElementById('chip-cor-todas');
+        if (target) target.classList.add('active');
+      }
 
       renderizarPetsAba();
     }
@@ -12006,10 +12075,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         pets = basePetsValidos.filter(a => a.tipo === 'pet_adocao' || a.status_pet === 'adocao');
       }
 
-      // DIRETRIZ 07: APLICAÇÃO DOS FILTROS CIRÚRGICOS DE RUA (Espécie, Cor, Porte e Texto)
-      const fEsp = (document.getElementById('filtro-pet-especie')?.value || '').toLowerCase();
-      const fCor = (document.getElementById('filtro-pet-cor')?.value || '').toLowerCase();
-      const fPorte = (document.getElementById('filtro-pet-porte')?.value || '').toLowerCase();
+      // FILTROS CIRÚRGICOS DE RUA (Espécie, Porte, Sexo, Cor e Texto • CHIPS AREIA RIGO)
+      const fEsp = (window.__filtrosPet?.especie || document.getElementById('filtro-pet-especie')?.value || '').toLowerCase();
+      const fPorte = (window.__filtrosPet?.porte || document.getElementById('filtro-pet-porte')?.value || '').toLowerCase();
+      const fSexo = (window.__filtrosPet?.sexo || '').toLowerCase();
+      const fCor = (window.__filtrosPet?.cor || document.getElementById('filtro-pet-cor')?.value || '').toLowerCase();
       const fBusca = (document.getElementById('filtro-pet-busca')?.value || '').toLowerCase().trim();
 
       if (fEsp) {
@@ -12023,16 +12093,23 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         });
       }
 
+      if (fPorte) {
+        pets = pets.filter(p => (p.porte || '').toLowerCase().includes(fPorte));
+      }
+
+      if (fSexo) {
+        pets = pets.filter(p => {
+          const s = (p.sexo || p.genero || '').toLowerCase();
+          return s.includes(fSexo);
+        });
+      }
+
       if (fCor) {
         pets = pets.filter(p => {
           const cor = (p.cor || p.descricao || p.titulo || '').toLowerCase();
           if (fCor === 'preto_branco') return (cor.includes('preto') && cor.includes('branco')) || cor.includes('rajad') || cor.includes('malhad');
           return cor.includes(fCor);
         });
-      }
-
-      if (fPorte) {
-        pets = pets.filter(p => (p.porte || '').toLowerCase().includes(fPorte));
       }
 
       if (fBusca) {
