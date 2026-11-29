@@ -1032,10 +1032,21 @@ WMO_DESC_NIGHT = {
 WMO_DESC = WMO_DESC_DAY
 
 
+def limitar_palavras_frase(texto, max_palavras=12):
+    """Garante que qualquer frase da pílula não ultrapasse o teto de palavras estipulado (Diretriz Rigo)."""
+    if not texto:
+        return ""
+    palavras = str(texto).strip().split()
+    if len(palavras) <= max_palavras:
+        return " ".join(palavras)
+    return " ".join(palavras[:max_palavras]) + "..."
+
+
 def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
     """
     Robô inteligente que monitora o clima em tempo real e alertas oficiais da região,
     gerando frases de advertência com cores oficiais para a pílula da campanha (Diretriz Rigo).
+    Limite máximo: 12 palavras por frase.
     """
     frases_alertas = []
     
@@ -1051,7 +1062,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
                     "nivel": "vermelho",
                     "cor": "#DC2626",
                     "icone": "🚨",
-                    "texto": f"Alerta Vermelho para {cidade}: {tit}. Proteja e abrigue seus animais imediatamente!",
+                    "texto": limitar_palavras_frase(f"Alerta Vermelho: {tit}. Proteja e abrigue seus animais!", 11),
                     "prioridade": 1
                 })
             else:
@@ -1061,7 +1072,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel"):
                     "nivel": "laranja",
                     "cor": "#EA580C",
                     "icone": "⚠️",
-                    "texto": f"Alerta Laranja para {cidade}: {tit}. Mantenha seus animais em local seguro!",
+                    "texto": limitar_palavras_frase(f"Alerta Laranja: {tit}. Mantenha seus animais em local seguro!", 11),
                     "prioridade": 2
                 })
     

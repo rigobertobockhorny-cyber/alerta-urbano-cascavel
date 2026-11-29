@@ -583,11 +583,15 @@
       box-sizing: border-box;
       background: var(--cor-fundo-padrao, #DFCEB7);
     }
+    /* PÍLULA DE CLIMA & CAMPANHAS COM TAMANHO 100% TRAVADO E FONTE PADRÃO (DIRETRIZ SUPREMA RIGO) */
     .facebook-clima-pill {
       background: var(--cor-bloco-card, #FFFFFF);
       border: 1.5px solid var(--cor-bloco-borda, #E8DFD3);
       border-radius: 999px;
-      padding: 10px 16px;
+      height: 44px !important;
+      min-height: 44px !important;
+      max-height: 44px !important;
+      padding: 0 16px !important;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -595,23 +599,30 @@
       cursor: pointer;
       box-shadow: 0 1.5px 5px rgba(46, 36, 23, 0.05);
       transition: all 0.25s ease;
-      min-height: 42px;
       box-sizing: border-box;
       width: 100%;
+      overflow: hidden !important;
     }
     .facebook-clima-pill:active {
       transform: scale(0.985);
       background: #FAF8F5;
     }
     .clima-pill-texto-unico {
-      font-size: 12.5px;
-      font-weight: 700;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-size: 11.5px !important;
+      font-weight: 800 !important;
       color: var(--cor-botao-texto, #2E2417);
-      line-height: 1.35;
+      line-height: 1.25 !important;
+      letter-spacing: 0.1px !important;
       transition: opacity 0.25s ease;
-      display: block;
+      display: -webkit-box !important;
+      -webkit-line-clamp: 2 !important;
+      -webkit-box-orient: vertical !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
       width: 100%;
       text-align: center;
+      max-height: 32px !important;
     }
 
     /* Modos de Alerta da Pílula com Cor na Frase e Borda Temática (Diretriz Rigo) */
@@ -11360,10 +11371,18 @@
     // ROBÔ INTELIGENTE DE MONITORAMENTO DE CLIMA & ALERTAS REGIONAIS (DIRETRIZ RIGO)
     // A esteira unificada prioriza alertas climáticos com a cor de cada alerta,
     // intercalando harmoniosamente com as frases oficiais de campanha a cada 6s.
+    // Padrão visual travado: fonte fixa, altura fixa e limite de até 12 palavras.
     // =========================================================================
     let _esteiraPilulaItens = [];
     let _idxEsteiraPilula = 0;
     let _timerEsteiraPilula = null;
+
+    function padronizarFrasePilula(texto, maxPalavras = 12) {
+      if (!texto) return '';
+      const palavras = String(texto).trim().split(/\s+/);
+      if (palavras.length <= maxPalavras) return texto.trim();
+      return palavras.slice(0, maxPalavras).join(' ') + '...';
+    }
 
     function montarEsteiraCampanhaEAlertas(c) {
       const cid = (state.perfil && state.perfil.cidade) ? state.perfil.cidade : ((c && c.cidade) ? c.cidade : 'Cascavel');
@@ -11375,14 +11394,14 @@
       const nivelOficial = (c && c.nivel_alerta) || 'normal';
       const alertasRoboBack = (c && c.alertas_robo) || [];
 
-      // 1. Frases base da campanha oficial aprovadas pelo Rigo
+      // 1. Frases base da campanha oficial padronizadas (máximo 12 palavras)
       const frasesCampanha = [
         { tipo: 'campanha', texto: "Alerta Pet • O amigo do seu pet", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Quem ama, cuida e procura junto: a maior rede de proteção, resgate e reencontro animal.", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Tem um animal de raça? Dê amor em dobro: adote também um cãozinho de rua.", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Adote um melhor amigo para o seu filho de quatro patas.", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Compre se quiser, mas dê uma chance e salve um cachorrinho sem lar.", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Castração e vacinação em dia: o maior ato de amor pelo seu companheiro.", cor: "", icone: "🐾" }
+        { tipo: 'campanha', texto: "Quem ama cuida e procura junto: proteja e resgate seu melhor amigo!", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Tem um pet de raça? Adote também um cãozinho sem lar.", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Adote um companheiro de quatro patas e transforme uma vida.", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Castração e vacinação em dia: o maior ato de amor.", cor: "", icone: "🐾" },
+        { tipo: 'campanha', texto: "Dê uma chance: acolha e salve um animalzinho de rua.", cor: "", icone: "🐾" }
       ];
 
       // 2. Extração dos alertas climáticos com frases de advertência e cores correspondentes
@@ -11394,25 +11413,25 @@
           frasesAlertas.push({
             tipo: a.tipo || 'alerta',
             nivel: a.nivel || 'laranja',
-            texto: a.texto,
+            texto: padronizarFrasePilula(a.texto, 12),
             cor: a.cor || (a.nivel === 'vermelho' ? '#DC2626' : '#EA580C'),
             icone: a.icone || (a.nivel === 'vermelho' ? '🚨' : '⚠️')
           });
         });
       } else {
-        // B) Robô autônomo meteorológico no cliente (fallback seguro)
+        // B) Robô autônomo meteorológico no cliente (fallback seguro - frases máx 12 palavras)
         if (nivelOficial === 'vermelho' || cond.includes('temporal') || cond.includes('tempestade') || cond.includes('torrencial')) {
           frasesAlertas.push({
             tipo: 'alerta_vermelho',
             nivel: 'vermelho',
-            texto: `Alerta Vermelho para ${cid}: Chuva intensa, proteja os animais!`,
+            texto: `Alerta Vermelho: Chuva intensa, proteja os animais imediatamente!`,
             cor: '#DC2626',
             icone: '⛈️'
           });
           frasesAlertas.push({
             tipo: 'alerta_vermelho',
             nivel: 'vermelho',
-            texto: `Alerta Vermelho: Risco de tempestade severa, abrigue seus pets imediatamente!`,
+            texto: `Alerta Vermelho: Tempestade severa, abrigue seus pets agora!`,
             cor: '#DC2626',
             icone: '🚨'
           });
@@ -11422,7 +11441,7 @@
           frasesAlertas.push({
             tipo: 'alerta_laranja',
             nivel: 'laranja',
-            texto: `Alerta Laranja para ${cid}: Chuva de granizo, abrigue seus animais!`,
+            texto: `Alerta Laranja: Chuva de granizo, abrigue seus animais!`,
             cor: '#EA580C',
             icone: '🧊'
           });
@@ -11430,7 +11449,7 @@
           frasesAlertas.push({
             tipo: 'alerta_laranja',
             nivel: 'laranja',
-            texto: `Alerta Laranja para ${cid}: Chuvas e ventos, mantenha os animais em local seguro e abrigado!`,
+            texto: `Alerta Laranja: Chuva forte e ventos, abrigue seus animais!`,
             cor: '#EA580C',
             icone: '⚠️'
           });
@@ -11440,7 +11459,7 @@
           frasesAlertas.push({
             tipo: 'alerta_laranja',
             nivel: 'laranja',
-            texto: `Alerta Laranja: Rajadas de vento de ${vento} km/h, proteja seus animais em local fechado!`,
+            texto: `Alerta Laranja: Rajadas de vento fortes, proteja seus animais!`,
             cor: '#EA580C',
             icone: '💨'
           });
@@ -11451,7 +11470,7 @@
           frasesAlertas.push({
             tipo: 'alerta_frio',
             nivel: 'frio',
-            texto: `Alerta de Frio e Geada (${temp}°C): Aqueça seus animais e abrigue do vento gelado!`,
+            texto: `Alerta de Frio e Geada (${temp}°C): Aqueça e abrigue seus pets!`,
             cor: '#0284C7',
             icone: '❄️'
           });
@@ -11459,7 +11478,7 @@
           frasesAlertas.push({
             tipo: 'alerta_frio',
             nivel: 'frio',
-            texto: `Alerta de Baixa Temperatura (${temp}°C): Proteja os pets do chão frio e da friagem!`,
+            texto: `Alerta de Baixa Temperatura (${temp}°C): Proteja os pets da friagem!`,
             cor: '#0284C7',
             icone: '🥶'
           });
@@ -11470,7 +11489,7 @@
           frasesAlertas.push({
             tipo: 'alerta_calor',
             nivel: 'calor',
-            texto: `Alerta de Sol e Calor Intenso (${temp}°C): Água fresca abundante e proteja as patinhas do asfalto quente!`,
+            texto: `Alerta de Calor Intenso (${temp}°C): Água fresca e cuidado com asfalto quente!`,
             cor: '#D97706',
             icone: '☀️'
           });
@@ -11481,7 +11500,7 @@
           frasesAlertas.push({
             tipo: 'alerta_ar_seco',
             nivel: 'ar_seco',
-            texto: `Alerta de Ar Seco (${umidade}%): Umidade muito baixa, redobre a hidratação dos seus pets!`,
+            texto: `Alerta de Ar Seco (${umidade}%): Redobre a hidratação dos seus animais!`,
             cor: '#B45309',
             icone: '💧'
           });
@@ -11504,7 +11523,7 @@
       } else {
         // Se tempo normal sem alertas críticos
         novaEsteira.push(
-          { tipo: 'campanha', texto: `Tempo estável em ${cid} • Aproveite o dia para passear com seu pet e cuidar da saúde dele!`, cor: '', icone: '🌤️' },
+          { tipo: 'campanha', texto: `Tempo estável em ${cid}: Aproveite o dia para passear com seu pet!`, cor: '', icone: '🌤️' },
           ...frasesCampanha
         );
       }
@@ -11520,7 +11539,7 @@
 
       function renderItem(item) {
         if (!item) return;
-        txtEl.textContent = item.texto;
+        txtEl.textContent = padronizarFrasePilula(item.texto, 12);
         
         // Remove classes de alerta anteriores
         pill.classList.remove('alerta-vermelho', 'alerta-laranja', 'alerta-frio', 'alerta-calor', 'alerta-ar-seco');
