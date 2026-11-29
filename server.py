@@ -809,14 +809,17 @@ def ping():
 
 
 @app.route("/baixar-apk")
+@app.route("/baixar")
+@app.route("/atualizar")
 @app.route("/alerta_pet_brasil.apk")
 @app.route("/ALERTA_URBANO_CASCAVEL.apk")
 @app.route("/app.apk")
 @app.route("/download")
 def baixar_apk():
     candidatos = [
+        os.path.join(BASE_DIR, "static", "download", "ALERTA_PET_BRASIL.apk"),
         os.path.join(BASE_DIR, "static", "alerta_pet_brasil.apk"),
-        os.path.join(BASE_DIR, "ALERTA_URBANO_CASCAVEL.apk"),
+        os.path.join(BASE_DIR, "ALERTA_PET_BRASIL_v3.14.6.apk"),
         os.path.join(BASE_DIR, "android_app", "app", "build", "outputs", "apk", "release", "app-release.apk")
     ]
     apk_path = None
@@ -830,7 +833,7 @@ def baixar_apk():
         os.path.dirname(apk_path),
         os.path.basename(apk_path),
         as_attachment=True,
-        download_name="ALERTA_PET_BRASIL_v3.13.17.apk",
+        download_name="ALERTA_PET_BRASIL.apk",
         mimetype="application/vnd.android.package-archive",
         max_age=0,
     )
