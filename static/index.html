@@ -8068,34 +8068,78 @@
           </div>
         </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label">Cidade</label>
-            <input type="text" class="form-input" id="pet-cidade" placeholder="Ex.: Cascavel, Curitiba, SP..." value="Cascavel">
+        <!-- ==================== LOCALIZAÇÃO DO ANIMAL (GPS / ALFINETE / ENDEREÇO • DIRETRIZ RIGO) ==================== -->
+        <div class="form-group" style="margin-bottom:14px; background:var(--cor-fundo-padrao, #EDE8DF); border:1px solid rgba(110,90,60,0.18); border-radius:14px; padding:12px; box-sizing:border-box;">
+          <label style="display:block; font-size:12px; font-weight:800; color:var(--cor-texto-principal, #2E2417); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">
+            📍 Onde está / onde viu o animal?
+          </label>
+          
+          <!-- Tríade de Modos: Meu GPS, Alfinete no Mapa, Digitar Endereço -->
+          <div style="display:flex; gap:6px; margin-bottom:10px;">
+            <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-gps" onclick="trocarModoLocPet('gps')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:1px solid #000000; background:#000000; color:#FFFFFF; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:4px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
+              <span>Meu GPS</span>
+            </button>
+            <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-mapa" onclick="trocarModoLocPet('mapa')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:1px solid rgba(0,0,0,0.14); background:#FFFFFF; color:#1C1917; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:4px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              <span>Alfinete</span>
+            </button>
+            <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-end" onclick="trocarModoLocPet('endereco')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:1px solid rgba(0,0,0,0.14); background:#FFFFFF; color:#1C1917; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:4px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              <span>Digitar</span>
+            </button>
           </div>
-          <div class="form-group">
-            <label class="form-label">Estado (UF)</label>
-            <select class="form-select" id="pet-estado">
-              <option value="PR" selected>PR</option>
-              <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option>
-              <option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option>
-              <option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option>
-              <option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option>
-              <option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option>
-              <option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option>
-              <option value="SE">SE</option><option value="TO">TO</option>
-            </select>
-          </div>
-        </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label">Bairro</label>
-            <input type="text" class="form-input" id="pet-bairro" list="lista-bairros" placeholder="Bairro (Ex.: Centro)" value="Centro">
+          <!-- PAINEL 1: MEU GPS -->
+          <div id="pet-painel-loc-gps" style="display:block;">
+            <button type="button" onclick="capturarLocalizacaoAtualPet()" id="btn-capturar-gps-pet" style="width:100%; background:#009B3A; color:#FFFFFF; border:none; border-radius:10px; padding:11px 12px; font-size:12.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 2px 6px rgba(0,155,58,0.25);">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
+              <span>Estou Aqui Agora (Capturar Localização GPS)</span>
+            </button>
+            <div id="pet-gps-status-card" style="margin-top:8px; font-size:11.5px; color:#15803D; background:#DCFCE7; border:1px solid #86EFAC; border-radius:8px; padding:8px 10px; display:none;">
+              <strong>📍 Localização GPS capturada:</strong> <span id="pet-gps-status-txt">Obtendo...</span>
+            </div>
           </div>
-          <div class="form-group">
-            <label class="form-label">Rua / Ponto de Referência</label>
-            <input type="text" class="form-input" id="pet-rua" placeholder="Rua ou cruzamento">
+
+          <!-- PAINEL 2: ALFINETE NO MAPA (MINI-MAPA COM ALFINETE ARRASTÁVEL) -->
+          <div id="pet-painel-loc-mapa" style="display:none;">
+            <div style="font-size:11.5px; color:#44403C; margin-bottom:6px; font-weight:700;">Toque no mapa ou arraste o alfinete até onde viu/está o pet:</div>
+            <div id="pet-mini-mapa" style="width:100%; height:200px; border-radius:12px; overflow:hidden; border:2px solid #000000; box-shadow:0 3px 10px rgba(0,0,0,0.12); margin-bottom:6px; background:#ECE8DF;"></div>
+            <div style="font-size:11px; font-weight:800; color:#009B3A; background:#FFFFFF; padding:6px 10px; border-radius:8px; border:1px solid rgba(0,0,0,0.14);" id="pet-mapa-coords-txt">Toque no mapa para posicionar o alfinete</div>
+          </div>
+
+          <!-- PAINEL 3 / CAMPOS DE ENDEREÇO (Sempre sincronizados ou para digitação) -->
+          <div id="pet-painel-loc-endereco" style="margin-top:10px;">
+            <div class="form-row-2">
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label" style="font-size:11px;">Cidade</label>
+                <input type="text" class="form-input" id="pet-cidade" placeholder="Cidade" value="Cascavel" style="font-size:12px; padding:8px;">
+              </div>
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label" style="font-size:11px;">Estado (UF)</label>
+                <select class="form-select" id="pet-estado" style="font-size:12px; padding:8px;">
+                  <option value="PR" selected>PR</option>
+                  <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option>
+                  <option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option>
+                  <option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option>
+                  <option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option>
+                  <option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option>
+                  <option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option>
+                  <option value="SE">SE</option><option value="TO">TO</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label" style="font-size:11px;">Bairro</label>
+                <input type="text" class="form-input" id="pet-bairro" list="lista-bairros" placeholder="Bairro (Ex.: Centro)" value="Centro" style="font-size:12px; padding:8px;">
+              </div>
+              <div class="form-group" style="margin-bottom:6px;">
+                <label class="form-label" style="font-size:11px;">Rua / Ponto de Referência</label>
+                <input type="text" class="form-input" id="pet-rua" placeholder="Rua ou cruzamento" style="font-size:12px; padding:8px;">
+              </div>
+            </div>
           </div>
         </div>
 
@@ -13060,6 +13104,203 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       }
     }
 
+    // =========================================================================
+    // LOCALIZAÇÃO DO FORMULÁRIO DE INCLUSÃO DE PETS (GPS / ALFINETE / ENDEREÇO)
+    // =========================================================================
+    let petSelectedLat = null;
+    let petSelectedLng = null;
+    let petMiniMap = null;
+    let petMarker = null;
+    let petModoLoc = 'gps';
+
+    function encontrarBairroMaisProximo(lat, lng) {
+      if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) return 'Centro';
+      let menorDist = Infinity;
+      let bairroEncontrado = 'Centro';
+      if (typeof BAIRRO_COORDS === 'object') {
+        for (const [b, c] of Object.entries(BAIRRO_COORDS)) {
+          const d = Math.hypot(lat - c[0], lng - c[1]);
+          if (d < menorDist) {
+            menorDist = d;
+            bairroEncontrado = b;
+          }
+        }
+      }
+      return bairroEncontrado;
+    }
+
+    function trocarModoLocPet(modo) {
+      petModoLoc = modo;
+      const bGps = document.getElementById('pet-loc-tipo-gps');
+      const bMapa = document.getElementById('pet-loc-tipo-mapa');
+      const bEnd = document.getElementById('pet-loc-tipo-end');
+      const pGps = document.getElementById('pet-painel-loc-gps');
+      const pMapa = document.getElementById('pet-painel-loc-mapa');
+
+      [bGps, bMapa, bEnd].forEach(b => {
+        if (!b) return;
+        b.style.background = '#FFFFFF';
+        b.style.color = '#1C1917';
+        b.style.border = '1px solid rgba(0, 0, 0, 0.14)';
+        b.style.boxShadow = 'none';
+      });
+
+      if (modo === 'gps') {
+        if (bGps) {
+          bGps.style.background = '#000000';
+          bGps.style.color = '#FFFFFF';
+          bGps.style.border = '1px solid #000000';
+          bGps.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.25)';
+        }
+        if (pGps) pGps.style.display = 'block';
+        if (pMapa) pMapa.style.display = 'none';
+      } else if (modo === 'mapa') {
+        if (bMapa) {
+          bMapa.style.background = '#000000';
+          bMapa.style.color = '#FFFFFF';
+          bMapa.style.border = '1px solid #000000';
+          bMapa.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.25)';
+        }
+        if (pGps) pGps.style.display = 'none';
+        if (pMapa) pMapa.style.display = 'block';
+        initMiniMapPet();
+      } else if (modo === 'endereco') {
+        if (bEnd) {
+          bEnd.style.background = '#000000';
+          bEnd.style.color = '#FFFFFF';
+          bEnd.style.border = '1px solid #000000';
+          bEnd.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.25)';
+        }
+        if (pGps) pGps.style.display = 'none';
+        if (pMapa) pMapa.style.display = 'none';
+        const rInp = document.getElementById('pet-rua');
+        if (rInp) rInp.focus();
+      }
+    }
+
+    function capturarLocalizacaoAtualPet() {
+      const btn = document.getElementById('btn-capturar-gps-pet');
+      const statusCard = document.getElementById('pet-gps-status-card');
+      const statusTxt = document.getElementById('pet-gps-status-txt');
+      if (btn) btn.innerHTML = '<span>Obtendo sinal do satélite GPS...</span>';
+
+      const aplicarPosicao = (lat, lng) => {
+        petSelectedLat = lat;
+        petSelectedLng = lng;
+        state.userLat = lat;
+        state.userLng = lng;
+        const bAprox = encontrarBairroMaisProximo(lat, lng);
+        const bSel = document.getElementById('pet-bairro');
+        if (bSel) bSel.value = bAprox;
+        const cInp = document.getElementById('pet-cidade');
+        if (cInp) cInp.value = 'Cascavel';
+        const eSel = document.getElementById('pet-estado');
+        if (eSel) eSel.value = 'PR';
+
+        if (statusTxt) statusTxt.textContent = `Bairro ${bAprox} (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+        if (statusCard) statusCard.style.display = 'block';
+        if (btn) {
+          btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Localização Atual Capturada com Sucesso!</span>';
+          btn.style.background = '#009B3A';
+        }
+        if (petMarker && petMiniMap) {
+          petMarker.setLatLng([lat, lng]);
+          petMiniMap.setView([lat, lng], 15);
+        }
+      };
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            aplicarPosicao(pos.coords.latitude, pos.coords.longitude);
+          },
+          (err) => {
+            console.warn('[GPS Pet] Erro ao obter GPS:', err);
+            if (state.userLat && state.userLng) {
+              aplicarPosicao(state.userLat, state.userLng);
+            } else {
+              const defLat = (typeof CASCAVEL_CENTER !== 'undefined' && CASCAVEL_CENTER[0]) ? CASCAVEL_CENTER[0] : -24.9555;
+              const defLng = (typeof CASCAVEL_CENTER !== 'undefined' && CASCAVEL_CENTER[1]) ? CASCAVEL_CENTER[1] : -53.4552;
+              aplicarPosicao(defLat, defLng);
+            }
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
+        );
+      } else if (state.userLat && state.userLng) {
+        aplicarPosicao(state.userLat, state.userLng);
+      } else {
+        aplicarPosicao(-24.9555, -53.4552);
+      }
+    }
+
+    function initMiniMapPet() {
+      const container = document.getElementById('pet-mini-mapa');
+      if (!container) return;
+
+      const defLat = (typeof CASCAVEL_CENTER !== 'undefined' && CASCAVEL_CENTER[0]) ? CASCAVEL_CENTER[0] : -24.9555;
+      const defLng = (typeof CASCAVEL_CENTER !== 'undefined' && CASCAVEL_CENTER[1]) ? CASCAVEL_CENTER[1] : -53.4552;
+      const cLat = (typeof petSelectedLat === 'number' && !isNaN(petSelectedLat))
+        ? petSelectedLat
+        : (state.userLat || defLat);
+      const cLng = (typeof petSelectedLng === 'number' && !isNaN(petSelectedLng))
+        ? petSelectedLng
+        : (state.userLng || defLng);
+
+      const atualizarInfoCoords = (lat, lng) => {
+        petSelectedLat = lat;
+        petSelectedLng = lng;
+        const bAprox = encontrarBairroMaisProximo(lat, lng);
+        const bSel = document.getElementById('pet-bairro');
+        if (bSel) bSel.value = bAprox;
+        const t = document.getElementById('pet-mapa-coords-txt');
+        if (t) t.textContent = `📍 Alfinete fixado: ${bAprox} (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+        const statusTxt = document.getElementById('pet-gps-status-txt');
+        if (statusTxt) statusTxt.textContent = `Bairro ${bAprox} (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+        const stCard = document.getElementById('pet-gps-status-card');
+        if (stCard) stCard.style.display = 'block';
+      };
+
+      if (!petMiniMap && typeof L !== 'undefined') {
+        petMiniMap = L.map('pet-mini-mapa', { zoomControl: true, attributionControl: false }).setView([cLat, cLng], 15);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: 'Esri Maps'
+        }).addTo(petMiniMap);
+
+        const pinIcon = L.divIcon({
+          className: 'pet-pin-icon',
+          html: '<div style="background:#009B3A; color:#FFFFFF; width:34px; height:34px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,0.4); border:2.5px solid #FFFFFF;"><div style="width:10px; height:10px; border-radius:50%; background:#FFFFFF; transform:rotate(45deg);"></div></div>',
+          iconSize: [34, 34],
+          iconAnchor: [17, 34]
+        });
+
+        petMarker = L.marker([cLat, cLng], { icon: pinIcon, draggable: true }).addTo(petMiniMap);
+        atualizarInfoCoords(cLat, cLng);
+
+        petMarker.on('dragend', () => {
+          const p = petMarker.getLatLng();
+          atualizarInfoCoords(p.lat, p.lng);
+        });
+
+        petMiniMap.on('click', (e) => {
+          petMarker.setLatLng(e.latlng);
+          atualizarInfoCoords(e.latlng.lat, e.latlng.lng);
+        });
+      } else if (petMiniMap) {
+        petMiniMap.setView([cLat, cLng], 15);
+        if (petMarker) petMarker.setLatLng([cLat, cLng]);
+        atualizarInfoCoords(cLat, cLng);
+      }
+
+      [50, 150, 300, 600].forEach(ms => {
+        setTimeout(() => {
+          if (petMiniMap) {
+            petMiniMap.invalidateSize();
+          }
+        }, ms);
+      });
+    }
+
     /* ==================== FORMULÁRIO + REGISTRAR PET ==================== */
     function abrirModalPet(modo) {
       if (!modo) {
@@ -13100,6 +13341,31 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       }
       selecionarModoPet(modo);
       preencherSelectPetsPai();
+      
+      // Reseta estado do GPS do formulário de inclusão
+      petSelectedLat = null;
+      petSelectedLng = null;
+      const stCard = document.getElementById('pet-gps-status-card');
+      if (stCard) stCard.style.display = 'none';
+      const btnGps = document.getElementById('btn-capturar-gps-pet');
+      if (btnGps) {
+        btnGps.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg><span>Estou Aqui Agora (Capturar Localização GPS)</span>';
+        btnGps.style.background = '#009B3A';
+      }
+      trocarModoLocPet('gps');
+
+      // Se o usuário já tiver coordenadas capturadas no app, pré-captura o GPS
+      if (state.userLat && state.userLng) {
+        petSelectedLat = state.userLat;
+        petSelectedLng = state.userLng;
+        const bAprox = encontrarBairroMaisProximo(state.userLat, state.userLng);
+        const bSel = document.getElementById('pet-bairro');
+        if (bSel) bSel.value = bAprox;
+        const statusTxt = document.getElementById('pet-gps-status-txt');
+        if (statusTxt) statusTxt.textContent = `Bairro ${bAprox} (${state.userLat.toFixed(5)}, ${state.userLng.toFixed(5)})`;
+        if (stCard) stCard.style.display = 'block';
+      }
+
       const modal = document.getElementById('modal-pet');
       if (modal) {
         modal.style.display = 'flex';
@@ -13288,9 +13554,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         return;
       }
 
-      const coords = (state.userLat && state.userLng)
-        ? [state.userLat, state.userLng]
-        : (BAIRRO_COORDS[bairro] || CASCAVEL_CENTER);
+      const coords = (typeof petSelectedLat === 'number' && typeof petSelectedLng === 'number' && !isNaN(petSelectedLat))
+        ? [petSelectedLat, petSelectedLng]
+        : ((state.userLat && state.userLng)
+          ? [state.userLat, state.userLng]
+          : (BAIRRO_COORDS[bairro] || CASCAVEL_CENTER));
 
       const castrado = document.getElementById('pet-castrado') ? (document.getElementById('pet-castrado').checked ? 1 : 0) : 0;
       const vacinado = document.getElementById('pet-vacinado') ? (document.getElementById('pet-vacinado').checked ? 1 : 0) : 0;
