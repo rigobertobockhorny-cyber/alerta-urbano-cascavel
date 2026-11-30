@@ -9122,7 +9122,7 @@
               </div>
               <div style="flex:1;">
                 <label class="form-label" for="cadastro-input-whatsapp" style="font-size:10.5px; font-weight:800; margin-bottom:3px; display:block; color:#2E2417;">WhatsApp</label>
-                <input type="tel" class="form-input" id="cadastro-input-whatsapp" placeholder="(45) 99999-9999" oninput="formatarZapDinamico(this)" style="width:100%; height:38px; padding:6px 8px; font-size:12px; border-radius:8px; box-sizing:border-box;">
+                <input type="tel" class="form-input" id="cadastro-input-whatsapp" placeholder="(45) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="width:100%; height:38px; padding:6px 8px; font-size:12px; border-radius:8px; box-sizing:border-box;">
               </div>
             </div>
 
@@ -9348,7 +9348,7 @@
         </div>
         <div class="form-group" style="margin-bottom:12px;">
           <label class="form-label" for="perfil-edit-whatsapp" style="font-size:12px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block;">WHATSAPP / TELEFONE</label>
-          <input type="tel" class="form-input" id="perfil-edit-whatsapp" placeholder="(45) 99999-9999" oninput="formatarZapDinamico(this)" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+          <input type="tel" class="form-input" id="perfil-edit-whatsapp" placeholder="(45) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
         </div>
         <div style="display:grid; grid-template-columns:1fr 100px; gap:10px; margin-bottom:12px;">
           <div class="form-group">
@@ -9469,6 +9469,32 @@
         <div style="font-size:11.5px; color:#5A4A33; margin-top:3px; line-height:1.4;">Preencha os dados oficiais da sua entidade. Após o envio, a administração avaliará as informações para homologação e liberação do código da sua equipe.</div>
       </div>
 
+      <!-- FOTO DE CAPA E LOGO DA ONG -->
+      <div style="margin-bottom:12px;">
+        <label class="form-label" style="margin-bottom:6px;">Foto de Capa / Banner da ONG</label>
+        <div id="ong-preview-capa-box" onclick="document.getElementById('ong-cad-capa-file').click()" style="width:100%; height:110px; border-radius:14px; border:2px dashed #DECDB6; background:#EDE8DF; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; position:relative;">
+          <img id="ong-preview-capa-img" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
+          <div id="ong-preview-capa-placeholder" style="text-align:center; color:#786955;">
+            <div style="font-size:24px;">🖼️</div>
+            <div style="font-size:11.5px; font-weight:800; margin-top:4px;">Toque para escolher Foto de Capa</div>
+          </div>
+        </div>
+        <input type="file" id="ong-cad-capa-file" accept="image/*" style="display:none;" onchange="previewUploadCapaOng(this)">
+      </div>
+
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+        <div id="ong-preview-logo-box" onclick="document.getElementById('ong-cad-logo-file').click()" style="width:64px; height:64px; border-radius:16px; border:2px dashed #DECDB6; background:#EDE8DF; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; flex-shrink:0;">
+          <img id="ong-preview-logo-img" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
+          <div id="ong-preview-logo-placeholder" style="font-size:24px; color:#786955;">🏛️</div>
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:13px; font-weight:900; color:#2E2417;">Logotipo Oficial da ONG</div>
+          <div style="font-size:11px; color:#6B5A43; margin-top:2px; margin-bottom:6px;">Foto ou brasão da instituição.</div>
+          <button type="button" onclick="document.getElementById('ong-cad-logo-file').click()" style="border:1px solid #D5C4A8; background:#FFFFFF; color:#2E2417; border-radius:8px; padding:4px 10px; font-size:11px; font-weight:800; cursor:pointer;">Selecionar Logotipo</button>
+        </div>
+        <input type="file" id="ong-cad-logo-file" accept="image/*" style="display:none;" onchange="previewUploadLogoOng(this)">
+      </div>
+
       <div class="form-group" style="margin-bottom:10px;">
         <label class="form-label">Nome Oficial da ONG *</label>
         <input type="text" class="form-input" id="ong-cad-nome" placeholder="Ex: Associação Protetora de Cascavel">
@@ -9481,7 +9507,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">WhatsApp Oficial *</label>
-          <input type="tel" class="form-input" id="ong-cad-whatsapp" placeholder="(45) 99999-9999" oninput="formatarZapDinamico(this)">
+          <input type="tel" class="form-input" id="ong-cad-whatsapp" placeholder="(45) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)">
         </div>
       </div>
 
@@ -9879,6 +9905,18 @@
           <div style="font-size:14px; font-weight:900; color:#009B3A;">›</div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ALERTA NOBRE CENTRALIZADO (DIRETRIZ SUPREMA RIGO) -->
+  <div class="sheet-backdrop" id="modal-alerta-central" style="display:none; z-index:10500; align-items:center; justify-content:center; background:rgba(30,22,12,0.65); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);" onclick="if(event.target===this) fecharAlertaCentral()">
+    <div style="background:#FAF7F2; border:2px solid #DECDB6; border-radius:22px; padding:24px 20px; width:88vw; max-width:390px; box-shadow:0 16px 40px rgba(0,0,0,0.3); text-align:center; transform:scale(0.96); transition:transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);" id="modal-alerta-card">
+      <div id="alerta-central-icone" style="font-size:38px; margin-bottom:10px; line-height:1;">⚠️</div>
+      <div id="alerta-central-titulo" style="font-size:16px; font-weight:900; color:#2E2417; margin-bottom:8px;">Aviso do Sistema</div>
+      <div id="alerta-central-mensagem" style="font-size:13.5px; color:#5A4A33; line-height:1.5; margin-bottom:20px; font-weight:600;"></div>
+      <button type="button" onclick="fecharAlertaCentral()" style="width:100%; height:46px; border-radius:12px; background:#2E2417; color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(46,36,23,0.2);">
+        Entendido
+      </button>
     </div>
   </div>
 
@@ -16036,16 +16074,45 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       }
     }
 
-    function formatarZapDinamico(input) {
+    function permitirBackspaceLivre(input, ev) {
+      if (!input || !ev) return;
+      if (ev.key === 'Backspace') {
+        const start = input.selectionStart;
+        const end = input.selectionEnd;
+        if (start === end && start > 0) {
+          const charToDelete = input.value[start - 1];
+          if (charToDelete === '-' || charToDelete === ')' || charToDelete === ' ' || charToDelete === '(') {
+            ev.preventDefault();
+            // Pula o caractere separador e apaga o dígito imediatamente anterior
+            input.value = input.value.slice(0, start - 2) + input.value.slice(start);
+            const novoPonto = Math.max(0, start - 2);
+            input.setSelectionRange(novoPonto, novoPonto);
+          }
+        }
+      }
+    }
+
+    function formatarZapDinamico(input, ev) {
       if (!input) return;
+      // Se for ação de exclusão no mobile, não força a máscara que recria o hífen
+      if (ev && ev.inputType && ev.inputType.startsWith('delete')) {
+        if (/[\s\-\(\)]$/.test(input.value)) {
+          input.value = input.value.replace(/[\s\-\(\)]+$/, '');
+        }
+        return;
+      }
       let v = input.value.replace(/\D/g, '');
       if (v.length > 11) v = v.slice(0, 11);
-      if (v.length > 6) {
-        input.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
-      } else if (v.length > 2) {
-        input.value = `(${v.slice(0, 2)}) ${v.slice(2)}`;
-      } else if (v.length > 0) {
+      if (v.length === 0) {
+        input.value = '';
+      } else if (v.length <= 2) {
         input.value = `(${v}`;
+      } else if (v.length <= 6) {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2)}`;
+      } else if (v.length <= 10) {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2, 6)}-${v.slice(6)}`;
+      } else {
+        input.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7, 11)}`;
       }
     }
 
@@ -17395,6 +17462,39 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       } catch (_) {}
     }
 
+    let ongFotoCapaBase64 = '';
+    let ongLogoBase64 = '';
+
+    function previewUploadCapaOng(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        comprimirFotoAvatar(e.target.result, 1200, 600, 0.85, function(base64) {
+          ongFotoCapaBase64 = base64;
+          const img = document.getElementById('ong-preview-capa-img');
+          const ph = document.getElementById('ong-preview-capa-placeholder');
+          if (img) { img.src = base64; img.style.display = 'block'; }
+          if (ph) ph.style.display = 'none';
+        });
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+
+    function previewUploadLogoOng(input) {
+      if (!input || !input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        comprimirFotoAvatar(e.target.result, 400, 400, 0.85, function(base64) {
+          ongLogoBase64 = base64;
+          const img = document.getElementById('ong-preview-logo-img');
+          const ph = document.getElementById('ong-preview-logo-placeholder');
+          if (img) { img.src = base64; img.style.display = 'block'; }
+          if (ph) ph.style.display = 'none';
+        });
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+
     function abrirCadastroOngModal() {
       const m = document.getElementById('modal-cadastro-ong');
       if (m) {
@@ -17417,7 +17517,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const instagram = (document.getElementById('ong-cad-instagram')?.value || '').trim();
 
       if (!nome || !whatsapp) {
-        mostrarToast('Informe o nome oficial da ONG e o WhatsApp.');
+        mostrarAlertaCentral('Por favor, informe o nome oficial da ONG e o WhatsApp do responsável.', 'aviso', 'Campos Obrigatórios');
         return;
       }
       try {
@@ -17426,16 +17526,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             autor_token: state.autorToken, nome, cnpj, whatsapp, responsavel_nome, email,
-            bairro, cidade, estado, bio, instagram
+            bairro, cidade, estado, bio, instagram,
+            foto_url: ongFotoCapaBase64, logo_url: ongLogoBase64
           })
         });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok) { mostrarToast(j.error || 'Erro ao enviar solicitação.'); return; }
+        if (!r.ok) { mostrarAlertaCentral(j.error || 'Erro ao enviar solicitação.', 'erro'); return; }
         fecharModal('modal-cadastro-ong');
-        mostrarToast('✓ Solicitação enviada! A administração avaliará para homologação oficial.');
+        mostrarAlertaCentral('✓ Solicitação enviada com sucesso! A administração do Alerta Pet Brasil analisará sua instituição para aprovação e liberação do código da sua equipe.', 'sucesso', 'Solicitação Protocolada');
         carregarPainelMinhaOng();
       } catch (_) {
-        mostrarToast('Falha de conexão ao cadastrar ONG.');
+        mostrarAlertaCentral('Falha de conexão ao cadastrar ONG.', 'erro');
       }
     }
 
@@ -18041,12 +18142,59 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       reader.readAsDataURL(file);
     }
 
+    function mostrarAlertaCentral(msg, tipo = 'aviso', titulo = '') {
+      const modal = document.getElementById('modal-alerta-central');
+      const iconeEl = document.getElementById('alerta-central-icone');
+      const tituloEl = document.getElementById('alerta-central-titulo');
+      const msgEl = document.getElementById('alerta-central-mensagem');
+      const card = document.getElementById('modal-alerta-card');
+      if (!modal) {
+        const t = document.getElementById('toast');
+        if (t) {
+          t.textContent = msg;
+          t.classList.add('show');
+          clearTimeout(window.__toastTimer);
+          window.__toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+        } else {
+          alert(msg);
+        }
+        return;
+      }
+
+      let icone = '⚠️';
+      let tit = titulo || 'Aviso';
+      const mLow = String(msg || '').toLowerCase();
+      if (tipo === 'aguardando' || mLow.includes('aguarda') || mLow.includes('pendente') || mLow.includes('aprovação')) {
+        icone = '⏳';
+        tit = titulo || 'Aguardando Homologação';
+      } else if (tipo === 'sucesso' || mLow.includes('sucesso') || mLow.includes('aprovad') || mLow.includes('vinculado') || mLow.includes('salvo')) {
+        icone = '✓';
+        tit = titulo || 'Sucesso';
+      } else if (tipo === 'erro' || mLow.includes('erro') || mLow.includes('inválido') || mLow.includes('falha') || mLow.includes('não')) {
+        icone = '❌';
+        tit = titulo || 'Atenção';
+      } else if (tipo === 'info') {
+        icone = 'ℹ️';
+        tit = titulo || 'Informação';
+      }
+
+      if (iconeEl) iconeEl.textContent = icone;
+      if (tituloEl) tituloEl.textContent = tit;
+      if (msgEl) msgEl.textContent = msg;
+
+      modal.style.display = 'flex';
+      setTimeout(() => { if (card) card.style.transform = 'scale(1)'; }, 20);
+    }
+
+    function fecharAlertaCentral() {
+      const modal = document.getElementById('modal-alerta-central');
+      const card = document.getElementById('modal-alerta-card');
+      if (card) card.style.transform = 'scale(0.96)';
+      if (modal) modal.style.display = 'none';
+    }
+
     function mostrarToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.add('show');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+      mostrarAlertaCentral(msg);
     }
 
     function tempoRelativo(iso) {

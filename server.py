@@ -271,6 +271,10 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    try:
+        cur.execute("ALTER TABLE ongs ADD COLUMN logo_url TEXT DEFAULT ''")
+    except Exception:
+        pass
     # Seed inicial da ONG oficial de Cascavel se a tabela estiver vazia
     cur.execute("SELECT COUNT(*) FROM ongs")
     if cur.fetchone()[0] == 0:
@@ -3002,6 +3006,8 @@ def api_solicitar_ong():
     estado = (data.get("estado") or "PR").strip()[:10]
     bio = (data.get("bio") or "").strip()[:600]
     instagram = (data.get("instagram") or "").strip()[:80]
+    foto_url = (data.get("foto_url") or "").strip()
+    logo_url = (data.get("logo_url") or "").strip()
     chave_pix = ""  # REGRA SUPREMA BÍBLIA: O aplicativo NUNCA pede dinheiro nem opera com Pix
     admin_token = (data.get("autor_token") or "").strip()[:100]
 
@@ -3014,9 +3020,9 @@ def api_solicitar_ong():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, admin_token, codigo_convite, status, approval_token)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?)
-    """, (nome, cnpj, responsavel, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, admin_token, codigo, approval_token))
+        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?)
+    """, (nome, cnpj, responsavel, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo, approval_token))
     ong_id = cur.lastrowid
     if admin_token:
         cur.execute("""

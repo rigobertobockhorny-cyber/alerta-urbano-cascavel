@@ -1268,6 +1268,24 @@
 </head>
 <body>
 
+  <!-- BARRA DE ALERTA NOBRE: ONGS PENDENTES DE HOMOLOGAÇÃO -->
+  <div id="top-alert-ongs-pendentes" style="display:none; background:#F59E0B; color:#000; font-weight:900; padding:12px 18px; font-size:13px; text-align:center; box-shadow:0 4px 16px rgba(245,158,11,0.4); z-index:99999; cursor:pointer;" onclick="abrirModalHomologarOngsMesa()">
+    🏛️ ATENÇÃO: Há <span id="top-count-ongs-pendentes">1</span> solicitação de ONG aguardando homologação! Toque aqui para analisar e aprovar.
+  </div>
+
+  <!-- MODAL HOMOLOGAÇÃO DE ONGS NA MESA -->
+  <div id="modal-homologar-ongs-mesa" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); z-index:999999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#1C1917; border:2px solid #F59E0B; border-radius:18px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; padding:22px; color:#FFF; box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">
+        <div style="font-size:16px; font-weight:900; color:#F59E0B;">🏛️ Homologação Oficial de ONGs</div>
+        <button type="button" onclick="fecharModalHomologarOngsMesa()" style="background:none; border:none; color:#FFF; font-size:22px; font-weight:900; cursor:pointer;">✕</button>
+      </div>
+      <div id="lista-ongs-pendentes-modal-mesa">
+        <!-- Inserido dinamicamente via JS -->
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== HEADER DA MESA OPERACIONAL ==================== -->
   <header class="cockpit-header">
     <div class="brand-block">
@@ -3519,8 +3537,86 @@
         ongsPendentesMesa = j.pendentes || [];
         const el = document.getElementById('count-prof-ongs-pendentes');
         if (el) el.textContent = ongsPendentesMesa.length;
+        
+        // Alerta fixo no topo da mesa
+        const topBanner = document.getElementById('top-alert-ongs-pendentes');
+        const topCount = document.getElementById('top-count-ongs-pendentes');
+        if (topBanner) {
+          if (ongsPendentesMesa.length > 0) {
+            if (topCount) topCount.textContent = ongsPendentesMesa.length;
+            topBanner.style.display = 'block';
+          } else {
+            topBanner.style.display = 'none';
+          }
+        }
+
+        renderizarModalHomologarOngsMesa();
         if (filtroPerfisAtivo === 'ongs_pendentes') renderizarOngsPendentesMesa();
       } catch (_) {}
+    }
+
+    function abrirModalHomologarOngsMesa() {
+      const m = document.getElementById('modal-homologar-ongs-mesa');
+      if (m) {
+        m.style.display = 'flex';
+        renderizarModalHomologarOngsMesa();
+      }
+    }
+
+    function fecharModalHomologarOngsMesa() {
+      const m = document.getElementById('modal-homologar-ongs-mesa');
+      if (m) m.style.display = 'none';
+    }
+
+    function renderizarModalHomologarOngsMesa() {
+      const listaEl = document.getElementById('lista-ongs-pendentes-modal-mesa');
+      if (!listaEl) return;
+      if (!ongsPendentesMesa.length) {
+        listaEl.innerHTML = `
+          <div style="padding:28px 16px; text-align:center; color:#A1A1AA;">
+            <div style="font-size:32px; margin-bottom:8px;">✓</div>
+            <div style="font-weight:800; color:#FFF; font-size:14px; margin-bottom:4px;">Nenhuma ONG Aguardando Homologação</div>
+            <div style="font-size:12px;">Todas as instituições cadastradas estão ativas e homologadas.</div>
+          </div>
+        `;
+        return;
+      }
+      listaEl.innerHTML = ongsPendentesMesa.map(o => `
+        <div style="border:1.5px solid #F59E0B; background:#292524; padding:16px; border-radius:14px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="background:#F59E0B; color:#000; font-weight:900; font-size:10.5px; padding:3px 8px; border-radius:6px;">AGUARDANDO APROVAÇÃO</span>
+            <span style="font-size:11px; color:#A1A1AA;">${escapeHtml(o.cidade || 'Cascavel')}/${escapeHtml(o.estado || 'PR')}</span>
+          </div>
+          <div style="font-size:16px; font-weight:900; color:#FFF; margin-bottom:6px;">${escapeHtml(o.nome)}</div>
+          <div style="font-size:12px; color:#E7E5E4; margin-bottom:4px;"><b>Presidente Responsável:</b> ${escapeHtml(o.responsavel_nome || 'Não informado')}</div>
+          <div style="font-size:12px; color:#E7E5E4; margin-bottom:4px;"><b>WhatsApp Oficial:</b> ${escapeHtml(o.whatsapp || 'Não informado')}</div>
+          <div style="font-size:12px; color:#E7E5E4; margin-bottom:4px;"><b>CNPJ / CPF:</b> ${escapeHtml(o.cnpj || '-')}</div>
+          <div style="font-size:12px; color:#E7E5E4; margin-bottom:4px;"><b>E-mail:</b> ${escapeHtml(o.email || '-')}</div>
+          <div style="font-size:12px; color:#E7E5E4; margin-bottom:10px;"><b>Código Reservado:</b> <span style="color:#10B981; font-weight:900; font-size:13px;">${escapeHtml(o.codigo_convite)}</span></div>
+          ${o.bio ? `<div style="font-size:11.5px; color:#D4D4D8; background:rgba(0,0,0,0.3); padding:8px 12px; border-radius:8px; margin-bottom:12px; line-height:1.4;">"${escapeHtml(o.bio)}"</div>` : ''}
+          <div style="display:flex; gap:10px;">
+            <button type="button" onclick="aprovarOngMesa(${o.id})" style="flex:1; height:42px; background:#10B981; color:#000; border:none; border-radius:10px; font-weight:900; font-size:12.5px; cursor:pointer;">✓ Aprovar e Liberar Código</button>
+            <a href="https://wa.me/55${escapeAttr(o.whatsapp)}" target="_blank" style="background:#25D366; color:#FFF; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:0 14px; border-radius:10px; font-weight:800; font-size:11.5px;">WhatsApp</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function aprovarOngMesa(ongId) {
+      if (!confirm('Deseja aprovar e homologar esta ONG no Alerta Pet Brasil?')) return;
+      try {
+        const r = await fetch('/api/admin/ongs/aprovar-direto', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ong_id: ongId })
+        });
+        const j = await r.json();
+        alert(j.mensagem || 'ONG aprovada com sucesso!');
+        fecharModalHomologarOngsMesa();
+        carregarOngsPendentesMesa();
+      } catch (e) {
+        alert('Erro ao aprovar: ' + e);
+      }
     }
 
     async function renderizarOngsPendentesMesa() {
