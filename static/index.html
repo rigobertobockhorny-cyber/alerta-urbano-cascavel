@@ -4808,14 +4808,19 @@
       transform: scale(1.15);
     }
     .btn-pet-icon.liked {
-      color: #DC2626 !important;
+      color: #8A724E !important;
     }
     .btn-pet-icon.liked svg {
-      fill: #DC2626 !important;
-      stroke: #DC2626 !important;
+      fill: none !important;
+      stroke: #8A724E !important;
+      stroke-width: 2.2 !important;
     }
     .btn-pet-icon.liked .like-label {
-      color: #DC2626 !important;
+      color: #8A724E !important;
+      font-weight: 900 !important;
+    }
+    .btn-pet-icon.liked .like-count {
+      color: #8A724E !important;
       font-weight: 900 !important;
     }
     .pet-card-action-btns {
@@ -12968,6 +12973,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
       const distTxt = (state.userLat && state.userLng && p.lat && p.lng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, p.lat, p.lng)) : '';
       const isLiked = curtidos.includes(p.id);
+      const totalApoios = Number(p.total_apoios || 0);
 
       // Autor e Subtítulo com Rua real e Nome do Tutor
       let autorNome = p.autor_nome || p.fonte_nome || 'Tutor em Cascavel';
@@ -13156,14 +13162,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             <div class="pet-card-desc">${escapeHtml(descLimpa)}</div>
           </div>
 
-          <!-- Linha Social -->
+          <!-- Linha Social: Patinha Outline e Contagem de Apoios à Busca (Diretriz Suprema Rigo) -->
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
-              <button type="button" class="btn-pet-icon ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="${isLiked ? '#DC2626' : 'none'}" stroke="${isLiked ? '#DC2626' : 'currentColor'}" stroke-width="2.5">
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              <button type="button" class="btn-pet-icon ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)" title="Apoiar rede de busca">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${isLiked ? '#8A724E' : 'currentColor'}" stroke-width="${isLiked ? '2.2' : '1.8'}" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 11.5c-2.4 0-4 1.7-4 3.8 0 2.2 1.8 4.2 4 4.2s4-2 4-4.2c0-2.1-1.6-3.8-4-3.8z"></path>
+                  <circle cx="7" cy="9.5" r="1.5"></circle>
+                  <circle cx="10.3" cy="6.8" r="1.5"></circle>
+                  <circle cx="13.7" cy="6.8" r="1.5"></circle>
+                  <circle cx="17" cy="9.5" r="1.5"></circle>
                 </svg>
-                <span class="like-label" style="font-weight:800; ${isLiked ? 'color:#DC2626;' : ''}">${isLiked ? 'Apoiado' : 'Apoiar'}</span>
+                <span class="like-label" style="font-weight:800; ${isLiked ? 'color:#8A724E;' : ''}">${isLiked ? 'Apoiando' : 'Apoiar'}</span>
+                <span class="like-count" style="font-weight:800; margin-left:3px; ${isLiked ? 'color:#8A724E;' : 'color:#64748B;'}">(${totalApoios})</span>
               </button>
               <button type="button" class="btn-pet-icon" onclick="abrirFichaDetalhesPet(${p.id}, event)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -13410,6 +13421,28 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         if (ritmo === 'Desativar') btnBuscaEl.classList.remove('ativo');
         else btnBuscaEl.classList.add('ativo');
       }
+
+      // Sincroniza ritmo/apoio com o servidor e atualiza contagem pública
+      fetch(`/api/alertas/${petId}/apoiar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          autor_token: state.autorToken || '',
+          desapoiar: (ritmo === 'Desativar'),
+          tipo_busca: ritmo
+        })
+      })
+      .then(r => r.json())
+      .then(d => {
+        if (d && typeof d.total_apoios !== 'undefined') {
+          const petNoCache = (state.alertas || []).find(a => a.id === petId);
+          if (petNoCache) petNoCache.total_apoios = d.total_apoios;
+          const countSpan = document.querySelector(`#pet-card-${petId} .like-count`);
+          if (countSpan) countSpan.innerText = `(${d.total_apoios})`;
+        }
+      })
+      .catch(() => {});
+
       mostrarToast(ritmo === 'Desativar' ? 'Busca pausada para este pet.' : `Ritmo de busca definido para: ${ritmo}`);
       setTimeout(() => fecharMenuPetCard(), 400);
     }
@@ -13468,22 +13501,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       fecharMenuPetCard();
       const pet = state.alertas.find(a => a.id === petId);
       const petNome = pet ? (pet.titulo || 'Pet').split('•')[0].trim() : 'o animal';
-      try {
-        let curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]');
-        if (!curtidos.includes(petId)) {
-          curtidos.push(petId);
-          localStorage.setItem('alerta_pets_curtidos', JSON.stringify(curtidos));
-          const btnApoiar = document.querySelector(`#pet-card-${petId} .btn-pet-action`);
-          if (btnApoiar) {
-            btnApoiar.classList.add('liked');
-            const span = btnApoiar.querySelector('.like-label');
-            if (span) span.innerText = 'Apoiado';
-            const svg = btnApoiar.querySelector('svg');
-            if (svg) svg.setAttribute('fill', '#EF4444');
-          }
-        }
-      } catch(e) {}
-      mostrarToast(`Interesse registrado! Você está apoiando ${petNome}.`);
+      const btnApoiar = document.querySelector(`#pet-card-${petId} .btn-pet-icon`);
+      if (btnApoiar && !btnApoiar.classList.contains('liked')) {
+        curtirPet(petId, btnApoiar);
+        return;
+      }
+      mostrarToast(`Você já está apoiando a busca de ${petNome}.`);
     }
 
     function naoTenhoInteressePet(petId) {
@@ -13564,28 +13587,71 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       try { curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]'); } catch(e) {}
 
       const idx = curtidos.indexOf(petId);
-      if (idx > -1) {
+      const isNowLiked = (idx === -1);
+
+      if (!isNowLiked) {
         curtidos.splice(idx, 1);
-        if (btn) {
-          btn.classList.remove('liked');
-          const span = btn.querySelector('.like-label');
-          if (span) { span.innerText = 'Apoiar'; span.style.color = ''; }
-          const svg = btn.querySelector('svg');
-          if (svg) { svg.setAttribute('fill', 'none'); svg.style.stroke = 'currentColor'; }
-        }
-        mostrarToast('Apoio removido.');
       } else {
         curtidos.push(petId);
-        if (btn) {
-          btn.classList.add('liked');
-          const span = btn.querySelector('.like-label');
-          if (span) { span.innerText = 'Apoiado'; span.style.color = '#DC2626'; }
-          const svg = btn.querySelector('svg');
-          if (svg) { svg.setAttribute('fill', '#DC2626'); svg.style.stroke = '#DC2626'; }
-        }
-        mostrarToast('❤️ Você apoiou esta causa!');
       }
       try { localStorage.setItem('alerta_pets_curtidos', JSON.stringify(curtidos)); } catch(e) {}
+
+      // Atualização imediata otimista do botão e contagem
+      if (btn) {
+        const span = btn.querySelector('.like-label');
+        const countSpan = btn.querySelector('.like-count');
+        const svg = btn.querySelector('svg');
+        if (isNowLiked) {
+          btn.classList.add('liked');
+          if (span) { span.innerText = 'Apoiando'; span.style.color = '#8A724E'; }
+          if (countSpan) {
+            countSpan.style.color = '#8A724E';
+            const curVal = parseInt((countSpan.innerText || '(0)').replace(/\D/g, '')) || 0;
+            countSpan.innerText = `(${curVal + 1})`;
+          }
+          if (svg) {
+            svg.setAttribute('stroke', '#8A724E');
+            svg.setAttribute('stroke-width', '2.2');
+          }
+        } else {
+          btn.classList.remove('liked');
+          if (span) { span.innerText = 'Apoiar'; span.style.color = ''; }
+          if (countSpan) {
+            countSpan.style.color = '#64748B';
+            const curVal = parseInt((countSpan.innerText || '(1)').replace(/\D/g, '')) || 1;
+            countSpan.innerText = `(${Math.max(0, curVal - 1)})`;
+          }
+          if (svg) {
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '1.8');
+          }
+        }
+      }
+
+      // Sincronização persistente com o backend oficial (Diretriz Suprema Rigo)
+      fetch(`/api/alertas/${petId}/apoiar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          autor_token: state.autorToken || '',
+          desapoiar: !isNowLiked,
+          tipo_busca: 'normal'
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data && typeof data.total_apoios !== 'undefined') {
+          const petNoCache = (state.alertas || []).find(a => a.id === petId);
+          if (petNoCache) petNoCache.total_apoios = data.total_apoios;
+          if (btn) {
+            const countSpan = btn.querySelector('.like-count');
+            if (countSpan) countSpan.innerText = `(${data.total_apoios})`;
+          }
+        }
+      })
+      .catch(err => console.warn('Erro ao sincronizar apoio com servidor:', err));
+
+      mostrarToast(isNowLiked ? '🐾 Você agora apoia a busca deste pet!' : 'Apoio removido.');
     }
 
     function abrirPerfilDoTutorDoPet(petId, event) {

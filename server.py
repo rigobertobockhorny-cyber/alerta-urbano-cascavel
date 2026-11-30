@@ -15,6 +15,7 @@ import urllib.request
 import urllib.parse
 import html
 from datetime import datetime
+import uuid
 from flask import Flask, request, jsonify, send_from_directory, make_response, send_file
 from werkzeug.utils import secure_filename
 
@@ -159,6 +160,7 @@ def init_db():
         ("ultimo_avistamento_lat", "REAL DEFAULT 0"),
         ("ultimo_avistamento_lng", "REAL DEFAULT 0"),
         ("ultimo_avistamento_bairro", "TEXT DEFAULT ''"),
+        ("total_apoios", "INTEGER DEFAULT 0"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -167,6 +169,19 @@ def init_db():
     # Índices para performance do Dashboard Slim e Mapa de Calor
     cur.execute("CREATE INDEX IF NOT EXISTS idx_alertas_ativo_pilar ON alertas (ativo, pilar, cidade);")
     
+    # Tabela de Apoios a Pets na Rede de Busca
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS apoios_pets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pet_id INTEGER NOT NULL,
+            autor_token TEXT,
+            tipo_busca TEXT DEFAULT 'normal',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(pet_id, autor_token)
+        )
+    ''')
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_apoios_pets_pet_id ON apoios_pets (pet_id);")
+
     # Tabela de Aceite Digital de Adoção Responsável (Lei Sansão 14.064/2020)
     cur.execute('''
         CREATE TABLE IF NOT EXISTS adocao_aceites (
@@ -2259,10 +2274,22 @@ def listar_alertas():
         GROUP BY pet_pai_id
     """)
     avistamentos_map = {r["pet_pai_id"]: r["total"] for r in cur.fetchall()}
+
+    # Anexa contagem de apoios da rede de busca
+    try:
+        cur.execute("""
+            SELECT pet_id, COUNT(*) as total
+            FROM apoios_pets
+            GROUP BY pet_id
+        """)
+        apoios_map = {r["pet_id"]: r["total"] for r in cur.fetchall()}
+    except Exception:
+        apoios_map = {}
     conn.close()
 
     for r in rows:
         r["avistamentos_count"] = avistamentos_map.get(r["id"], 0)
+        r["total_apoios"] = max(r.get("total_apoios") or 0, apoios_map.get(r["id"], 0))
         r["tem_tutor_notificavel"] = bool(r.get("autor_token")) and r.get("fonte_tipo") != "imprensa"
         # Se for pet para adoção solidária e tutor autorizou LGPD, disponibiliza flag de contato
         eh_adocao = r.get("tipo") == "pet_adocao" or r.get("status_pet") == "adocao"
@@ -2779,6 +2806,70 @@ def confirmar_alerta(alerta_id):
     conn.commit()
     conn.close()
     return jsonify({"status": "ok"})
+
+
+@app.route("/api/alertas/<int:pet_id>/apoiar", methods=["POST"])
+@app.route("/api/pets/<int:pet_id>/apoio", methods=["POST", "GET"])
+def apoiar_pet(pet_id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT id, total_apoios FROM alertas WHERE id = ?", (pet_id,))
+    alerta = cur.fetchone()
+    if not alerta:
+        conn.close()
+        return jsonify({"error": "Pet não encontrado."}), 404
+
+    if request.method == "GET":
+        autor_token = (request.args.get("autor_token") or request.headers.get("X-User-Token") or "").strip()
+        apoiando = False
+        tipo_busca = "normal"
+        if autor_token:
+            cur.execute("SELECT tipo_busca FROM apoios_pets WHERE pet_id = ? AND autor_token = ?", (pet_id, autor_token))
+            row_ap = cur.fetchone()
+            if row_ap:
+                apoiando = True
+                tipo_busca = row_ap["tipo_busca"] or "normal"
+        cur.execute("SELECT COUNT(*) as total FROM apoios_pets WHERE pet_id = ?", (pet_id,))
+        rc = cur.fetchone()
+        tot = rc["total"] if rc else 0
+        conn.close()
+        return jsonify({"status": "ok", "pet_id": pet_id, "total_apoios": tot, "apoiando": apoiando, "tipo_busca": tipo_busca})
+
+    data = request.json or {}
+    autor_token = (data.get("autor_token") or request.headers.get("X-User-Token") or "").strip()
+    tipo_busca = (data.get("tipo_busca") or "normal").strip()
+    desapoiar = bool(data.get("desapoiar"))
+
+    if desapoiar:
+        if autor_token:
+            cur.execute("DELETE FROM apoios_pets WHERE pet_id = ? AND autor_token = ?", (pet_id, autor_token))
+        apoiando = False
+    else:
+        if autor_token:
+            cur.execute("""
+                INSERT INTO apoios_pets (pet_id, autor_token, tipo_busca)
+                VALUES (?, ?, ?)
+                ON CONFLICT(pet_id, autor_token) DO UPDATE SET tipo_busca = excluded.tipo_busca
+            """, (pet_id, autor_token, tipo_busca))
+        else:
+            token_temp = f"anon_{uuid.uuid4().hex[:10]}"
+            cur.execute("INSERT INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, ?, ?)", (pet_id, token_temp, tipo_busca))
+        apoiando = True
+
+    cur.execute("SELECT COUNT(*) as total FROM apoios_pets WHERE pet_id = ?", (pet_id,))
+    rc = cur.fetchone()
+    tot = rc["total"] if rc else 0
+    cur.execute("UPDATE alertas SET total_apoios = ? WHERE id = ?", (tot, pet_id))
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "status": "ok",
+        "pet_id": pet_id,
+        "total_apoios": tot,
+        "apoiando": apoiando,
+        "tipo_busca": tipo_busca
+    })
 
 
 @app.route("/api/alertas/<int:alerta_id>/renovar", methods=["POST"])
