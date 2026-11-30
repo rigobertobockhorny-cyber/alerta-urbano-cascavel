@@ -2971,7 +2971,7 @@ def apoiar_pet(pet_id):
     data = request.json or {}
     autor_token = (data.get("autor_token") or request.headers.get("X-User-Token") or "").strip()
     tipo_busca = (data.get("tipo_busca") or "normal").strip()
-    desapoiar = bool(data.get("desapoiar"))
+    desapoiar = bool(data.get("desapoiar") or data.get("apoiando") is False or data.get("remover"))
 
     if desapoiar:
         if autor_token:
