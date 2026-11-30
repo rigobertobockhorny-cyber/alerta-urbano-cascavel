@@ -2965,6 +2965,83 @@ def _notificar_email_nova_ong(ong_dict, link_aprovar):
         return False
 
 
+def _notificar_email_solicitante_ong(ong_dict, link_convite):
+    """Envia e-mail de protocolo para o solicitante/Presidente da ONG."""
+    email_dest = (ong_dict.get("email") or "").strip()
+    if not email_dest:
+        return False
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "587") or 587)
+    if not (smtp_host and smtp_user and smtp_pass):
+        print(f"[ONG-EMAIL-SOLICITANTE] Protocolo para {email_dest} (sem SMTP configurado)")
+        return False
+    try:
+        import smtplib
+        from email.mime.text import MIMEText
+        corpo = (
+            f"Olá, {ong_dict.get('responsavel_nome') or 'Presidente'}!\n\n"
+            f"Sua solicitação de cadastro da instituição '{ong_dict['nome']}' foi recebida com sucesso no Alerta Pet Brasil.\n\n"
+            f"Status Atual: Em Análise na Mesa Operacional\n"
+            f"Código Reservado: {ong_dict.get('codigo_convite')}\n\n"
+            f"Assim que a diretoria homologar a instituição, você receberá a confirmação oficial e o link de afiliação da sua equipe:\n"
+            f"{link_convite}\n\n"
+            f"Equipe Alerta Pet Brasil"
+        )
+        msg = MIMEText(corpo, "plain", "utf-8")
+        msg["Subject"] = f"[Alerta Pet Brasil] Solicitação Protocolada: {ong_dict['nome']}"
+        msg["From"] = smtp_user
+        msg["To"] = email_dest
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as s:
+            s.starttls()
+            s.login(smtp_user, smtp_pass)
+            s.sendmail(smtp_user, [email_dest], msg.as_string())
+        return True
+    except Exception as e:
+        print(f"[ONG-EMAIL-SOLICITANTE] Falha SMTP: {e}")
+        return False
+
+
+def _notificar_email_ong_aprovada(ong_row, link_convite):
+    """Envia e-mail com código e link oficial para o Presidente após aprovação na Mesa."""
+    email_dest = (ong_row.get("email") or "").strip()
+    if not email_dest:
+        return False
+    smtp_host = os.environ.get("SMTP_HOST", "").strip()
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "587") or 587)
+    if not (smtp_host and smtp_user and smtp_pass):
+        print(f"[ONG-EMAIL-APROVADA] Homologação para {email_dest}: Código {ong_row['codigo_convite']} (sem SMTP configurado)")
+        return False
+    try:
+        import smtplib
+        from email.mime.text import MIMEText
+        corpo = (
+            f"Parabéns, {ong_row.get('responsavel_nome') or 'Presidente'}!\n\n"
+            f"A sua instituição '{ong_row['nome']}' foi OFICIALMENTE HOMOLOGADA no Alerta Pet Brasil!\n\n"
+            f"🔑 CÓDIGO OFICIAL DA EQUIPE: {ong_row['codigo_convite']}\n\n"
+            f"🔗 LINK DIRETO DE AFILIAÇÃO:\n{link_convite}\n\n"
+            f"Instruções:\n"
+            f"Envie este código e link para seus voluntários, lares temporários e protetores parceiros.\n"
+            f"Ao clicarem no link, o aplicativo abrirá diretamente com o código preenchido para que eles ingressem na equipe oficial da sua ONG com selo de verificação!\n\n"
+            f"Equipe Diretiva • Alerta Pet Brasil"
+        )
+        msg = MIMEText(corpo, "plain", "utf-8")
+        msg["Subject"] = f"[Alerta Pet Brasil] Homologação Oficial Concluída: {ong_row['nome']}"
+        msg["From"] = smtp_user
+        msg["To"] = email_dest
+        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as s:
+            s.starttls()
+            s.login(smtp_user, smtp_pass)
+            s.sendmail(smtp_user, [email_dest], msg.as_string())
+        return True
+    except Exception as e:
+        print(f"[ONG-EMAIL-APROVADA] Falha SMTP: {e}")
+        return False
+
+
 @app.route("/api/ongs", methods=["GET"])
 def api_listar_ongs():
     """Lista todas as ONGs aprovadas com seus protetores verificados e animais assistidos."""
@@ -3032,18 +3109,29 @@ def api_solicitar_ong():
     conn.close()
 
     base_url = request.host_url.rstrip("/")
+    link_convite = f"{base_url}/?ong_codigo={codigo}"
     link_aprovar = f"{base_url}/api/ongs/aprovar/{approval_token}"
-    enviado = _notificar_email_nova_ong({
+    
+    # Notificação por e-mail (se SMTP configurado)
+    enviado_admin = _notificar_email_nova_ong({
         "nome": nome, "cnpj": cnpj, "responsavel_nome": responsavel,
-        "whatsapp": whatsapp, "cidade": cidade, "estado": estado, "codigo_convite": codigo
+        "whatsapp": whatsapp, "email": email, "cidade": cidade, "estado": estado, "codigo_convite": codigo
     }, link_aprovar)
+    if email:
+        _notificar_email_solicitante_ong({
+            "nome": nome, "responsavel_nome": responsavel,
+            "email": email, "codigo_convite": codigo
+        }, link_convite)
+
     return jsonify({
         "status": "pendente",
         "ong_id": ong_id,
+        "nome": nome,
         "codigo_convite": codigo,
-        "email_enviado": enviado,
-        "email_destino": ADMIN_EMAIL_ONGS,
-        "mensagem": f"Solicitação enviada para aprovação ({ADMIN_EMAIL_ONGS}). Assim que aprovada, o código {codigo} será liberado."
+        "link_convite": link_convite,
+        "email_solicitante": email,
+        "whatsapp": whatsapp,
+        "mensagem": f"Solicitação da ONG '{nome}' protocolada com sucesso na Mesa Operacional! Assim que a diretoria homologar, o código oficial {codigo} e o link de convite da sua equipe estarão ativos."
     })
 
 
@@ -3102,14 +3190,14 @@ def api_admin_ongs_pendentes():
 
 @app.route("/api/admin/ongs/aprovar-direto", methods=["POST"])
 def api_admin_aprovar_ong_direto():
-    """Aprova a ONG diretamente da Mesa Operacional do Rigo."""
+    """Aprova a ONG diretamente da Mesa Operacional do Rigo com geração imediata de link e mensagem."""
     data = request.json or {}
     ong_id = data.get("ong_id")
     if not ong_id:
         return jsonify({"error": "ID da ONG ausente."}), 400
     conn = get_db()
     cur = conn.cursor()
-    row = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, codigo_convite, admin_token FROM ongs WHERE id = ?", (ong_id,)).fetchone()
+    row = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, email, codigo_convite, admin_token FROM ongs WHERE id = ?", (ong_id,)).fetchone()
     if not row:
         conn.close()
         return jsonify({"error": "ONG não encontrada."}), 404
@@ -3118,10 +3206,36 @@ def api_admin_aprovar_ong_direto():
         cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1 WHERE autor_token = ?", (row["admin_token"],))
     conn.commit()
     conn.close()
+
+    base_url = request.host_url.rstrip("/")
+    link_convite = f"{base_url}/?ong_codigo={row['codigo_convite']}"
+    msg_whats = (
+        f"🏛️ *ALERTA PET BRASIL — HOMOLOGAÇÃO OFICIAL DE ONG*\n\n"
+        f"Olá, {row['responsavel_nome'] or 'Presidente'}! A sua instituição *{row['nome']}* foi oficialmente HOMOLOGADA no Alerta Pet Brasil!\n\n"
+        f"🔑 *Código Oficial da Equipe:* {row['codigo_convite']}\n"
+        f"🔗 *Link Direto de Afiliação:* {link_convite}\n\n"
+        f"Instruções:\n"
+        f"Envie este código ou link para seus voluntários e lares temporários. Ao abrirem o link, eles ingressam diretamente na sua equipe com selo oficial de verificação!\n\n"
+        f"Parabéns pelo trabalho na proteção animal!"
+    )
+    if row["email"]:
+        _notificar_email_ong_aprovada(dict(row), link_convite)
+
     return jsonify({
         "status": "ok",
-        "mensagem": f"ONG '{row['nome']}' aprovada com sucesso! Código oficial: {row['codigo_convite']}",
-        "codigo_convite": row["codigo_convite"]
+        "mensagem": f"ONG '{row['nome']}' homologada com sucesso!",
+        "ong": {
+            "id": row["id"],
+            "nome": row["nome"],
+            "responsavel_nome": row["responsavel_nome"],
+            "whatsapp": row["whatsapp"],
+            "email": row["email"],
+            "codigo_convite": row["codigo_convite"],
+            "link_convite": link_convite
+        },
+        "codigo_convite": row["codigo_convite"],
+        "link_convite": link_convite,
+        "mensagem_whatsapp": msg_whats
     })
 
 
@@ -3178,13 +3292,13 @@ def api_desvincular_protetor_ong():
 
 @app.route("/api/ong/minha-rede", methods=["GET"])
 def api_ong_minha_rede():
-    """Painel de gestão da ONG: vê código de convite e lista de protetores para verificar ou remover."""
+    """Painel de gestão da ONG: vê código de convite, link de afiliação e lista de protetores."""
     token = (request.args.get("autor_token") or "").strip()
     if not token:
         return jsonify({"ong": None, "protetores": []})
     conn = get_db()
     cur = conn.cursor()
-    ong = cur.execute("SELECT id, nome, codigo_convite, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
+    ong = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, email, codigo_convite, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
     if not ong:
         conn.close()
         return jsonify({"ong": None, "protetores": []})
@@ -3195,7 +3309,10 @@ def api_ong_minha_rede():
         ORDER BY verificado_ong ASC, id DESC
     """, (ong["id"], token)).fetchall()
     conn.close()
-    return jsonify({"ong": dict(ong), "protetores": [dict(p) for p in prots]})
+    base_url = request.host_url.rstrip("/")
+    ong_dict = dict(ong)
+    ong_dict["link_convite"] = f"{base_url}/?ong_codigo={ong['codigo_convite']}"
+    return jsonify({"ong": ong_dict, "protetores": [dict(p) for p in prots]})
 
 
 @app.route("/api/ong/gerenciar-protetor", methods=["POST"])

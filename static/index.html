@@ -9592,7 +9592,7 @@
       </div>
 
       <!-- BLOCO 2: DESTAQUE NOBRE - PRESIDENTE / CADASTRAR ONG -->
-      <div class="perfil-card-box" style="background:linear-gradient(180deg, #FFFFFF 0%, #FBF8F3 100%); border:1.8px solid #DECDB6; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 3px 12px rgba(46,36,23,0.06);">
+      <div class="perfil-card-box" id="bloco-destaque-cadastro-ong" style="background:linear-gradient(180deg, #FFFFFF 0%, #FBF8F3 100%); border:1.8px solid #DECDB6; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 3px 12px rgba(46,36,23,0.06);">
         <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px;">
           <div style="width:42px; height:42px; border-radius:12px; background:#EDE8DF; color:#2E2417; display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid #D5C4A8;">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
@@ -16721,6 +16721,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         if (headerSub) headerSub.innerText = p.cidade ? `Alerta Pet Brasil • ${p.cidade}` : 'Alerta Pet Brasil';
         atualizarVisualLogado();
         renderizarMeusPetsPerfil();
+        carregarPainelMinhaOng();
       }
 
       const mp = document.getElementById('modal-perfil');
@@ -18108,8 +18109,15 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { mostrarAlertaCentral(j.error || 'Erro ao enviar solicitação.', 'erro'); return; }
+        if (state.perfil) {
+          state.perfil.tipo_perfil = 'ong';
+          state.perfil.ong_id = j.ong_id;
+          state.perfil.ong_nome = nome;
+          state.perfil.verificado_ong = 0;
+          try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(_) {}
+        }
         fecharModal('modal-cadastro-ong');
-        mostrarAlertaCentral('✓ Solicitação enviada com sucesso! A administração do Alerta Pet Brasil analisará sua instituição para aprovação e liberação do código da sua equipe.', 'sucesso', 'Solicitação Protocolada');
+        mostrarAlertaCentral('✓ Solicitação protocolada com sucesso na Mesa Operacional! Assim que nossa diretoria analisar, seu perfil será ativado como Presidente Homologado e seu link de convite estará disponível.', 'sucesso', 'Solicitação Protocolada');
         carregarPainelMinhaOng();
       } catch (_) {
         mostrarAlertaCentral('Falha de conexão ao cadastrar ONG.', 'erro');
@@ -18227,24 +18235,64 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         const r = await fetch(`/api/ong/minha-rede?autor_token=${encodeURIComponent(state.autorToken)}`);
         if (!r.ok) return;
         const j = await r.json();
+        const blocoCadOng = document.getElementById('bloco-destaque-cadastro-ong');
         if (j.ong && painelOng) {
+          if (blocoCadOng) blocoCadOng.style.display = 'none';
           painelOng.style.display = 'block';
-          const link = `${location.origin}/?ong_codigo=${j.ong.codigo_convite}`;
+          const link = j.ong.link_convite || `${location.origin}/?ong_codigo=${j.ong.codigo_convite}`;
+          const isAprovada = j.ong.status === 'aprovada';
+
+          // Sincronizar estado local do presidente
+          if (isAprovada && state.perfil) {
+            state.perfil.tipo_perfil = 'ong';
+            state.perfil.ong_id = j.ong.id;
+            state.perfil.ong_nome = j.ong.nome;
+            state.perfil.verificado_ong = 1;
+            try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(_) {}
+          }
+
           if (codBox) {
             codBox.innerHTML = `
-              <div style="font-weight:900; color:#2E2417; font-size:13.5px;">${escapeHtml(j.ong.nome)} (${j.ong.status === 'aprovada' ? 'Homologada' : 'Aguardando Aprovação'})</div>
-              <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
-                <span style="font-size:12px; color:#5A4A33;">Código Oficial:</span>
-                <b style="font-size:14px; letter-spacing:1px; color:#000;">${escapeHtml(j.ong.codigo_convite)}</b>
-                <button type="button" class="btn-slim" onclick="copiarCodigoOng('${escapeAttr(j.ong.codigo_convite)}')" style="background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-weight:800; padding:3px 8px;">Copiar</button>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:11px; font-weight:900; padding:3px 8px; border-radius:6px; background:${isAprovada ? '#DCFCE7' : '#FEF3C7'}; color:${isAprovada ? '#15803D' : '#B45309'}; border:1px solid ${isAprovada ? '#86EFAC' : '#FCD34D'};">
+                  ${isAprovada ? '✓ ONG HOMOLOGADA OFICIAL' : '⏳ EM ANÁLISE NA MESA'}
+                </span>
+                <span style="font-size:11px; color:#786955; font-weight:800;">${escapeHtml(j.ong.cidade || '')}/${escapeHtml(j.ong.estado || '')}</span>
               </div>
-              <div style="margin-top:6px; font-size:11px; color:#6B5A43;">Compartilhe este código apenas com seus voluntários e protetores oficiais.</div>
+              <div style="font-weight:900; color:#2E2417; font-size:15px; margin-bottom:6px;">${escapeHtml(j.ong.nome)}</div>
+              
+              <div style="background:#FAF8F5; border:1px solid #E8DFD3; border-radius:10px; padding:10px; margin:8px 0;">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                  <span style="font-size:11.5px; font-weight:800; color:#5A4A33;">Código Oficial da Equipe:</span>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <b style="font-size:14px; letter-spacing:1px; color:#000;">${escapeHtml(j.ong.codigo_convite)}</b>
+                    <button type="button" class="btn-slim" onclick="copiarCodigoOng('${escapeAttr(j.ong.codigo_convite)}')" style="background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-weight:800; padding:2px 7px; font-size:11px;">Copiar</button>
+                  </div>
+                </div>
+
+                <div style="border-top:1px dashed #D5C4A8; padding-top:8px; margin-top:6px;">
+                  <div style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:3px;">Link Direto de Afiliação dos Voluntários:</div>
+                  <div style="font-size:10.5px; color:#6B5A43; word-break:break-all; background:#FFFFFF; padding:5px 8px; border-radius:6px; border:1px solid #DECDB6; margin-bottom:6px;">
+                    ${escapeHtml(link)}
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" onclick="copiarLinkOng('${escapeAttr(link)}')" style="flex:1; height:32px; background:#9E8560; color:#FFFFFF; border:1px solid #8A724E; border-radius:6px; font-weight:800; font-size:11px; cursor:pointer;">📋 Copiar Link</button>
+                    <a href="https://wa.me/?text=${encodeURIComponent('🏛️ Faça parte da equipe oficial da nossa ONG ' + j.ong.nome + ' no Alerta Pet Brasil! Clique no link para se afiliar: ' + link)}" target="_blank" style="flex:1; height:32px; background:#25D366; color:#FFFFFF; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:4px; border-radius:6px; font-weight:900; font-size:11px;">💬 WhatsApp</a>
+                  </div>
+                </div>
+              </div>
+
+              <div style="font-size:11px; color:#6B5A43; line-height:1.4;">
+                ${isAprovada 
+                  ? 'Envie o link ou código acima para sua equipe, lares temporários e voluntários. Ao abrirem o link, eles entram no app já vinculados à sua ONG com selo verificado!'
+                  : 'Sua instituição foi protocolada e está sendo analisada pela diretoria na Mesa Operacional. Assim que homologada, este painel liberará o código oficial e link.'}
+              </div>
             `;
           }
           if (listaEl) {
             const prots = j.protetores || [];
             if (!prots.length) {
-              listaEl.innerHTML = '<div style="font-size:11.5px;color:#6B5A43;padding:8px 0;">Nenhum membro vinculado ainda. Envie o código acima para sua equipe.</div>';
+              listaEl.innerHTML = '<div style="font-size:11.5px;color:#6B5A43;padding:8px 0;">Nenhum membro vinculado ainda. Envie o código ou link acima para sua equipe.</div>';
             } else {
               listaEl.innerHTML = prots.map(pr => `
                 <div style="background:#EDE8DF; padding:10px 12px; border-radius:12px; display:flex; flex-direction:column; gap:6px; border:1px solid rgba(110,90,60,0.2);">
@@ -18271,10 +18319,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               `).join('');
             }
           }
-        } else if (painelOng) {
-          painelOng.style.display = 'none';
+        } else {
+          if (painelOng) painelOng.style.display = 'none';
+          if (blocoCadOng) blocoCadOng.style.display = 'block';
         }
       } catch (_) {}
+    }
+
+    function copiarLinkOng(link) {
+      if (!link) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => mostrarToast('Link de afiliação copiado!')).catch(() => mostrarToast(`Link: ${link}`));
+      } else {
+        prompt('Copie o link de afiliação da ONG:', link);
+      }
+    }
     }
 
     function copiarCodigoOng(codigo) {

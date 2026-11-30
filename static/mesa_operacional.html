@@ -3479,7 +3479,10 @@
         `;
         return;
       }
-      listaEl.innerHTML = ongsPendentesMesa.map(o => `
+      listaEl.innerHTML = ongsPendentesMesa.map(o => {
+        const cleanZap = String(o.whatsapp || '').replace(/\D/g, '');
+        const msgPrevia = encodeURIComponent(`Olá ${o.responsavel_nome || ''}! Recebemos a solicitação de homologação da ONG ${o.nome} no Alerta Pet Brasil e estamos analisando as informações na Mesa Operacional.`);
+        return `
         <div style="border:1.5px solid #F59E0B; background:#292524; padding:16px; border-radius:14px; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="background:#F59E0B; color:#000; font-weight:900; font-size:10.5px; padding:3px 8px; border-radius:6px;">AGUARDANDO APROVAÇÃO</span>
@@ -3494,14 +3497,23 @@
           ${o.bio ? `<div style="font-size:11.5px; color:#D4D4D8; background:rgba(0,0,0,0.3); padding:8px 12px; border-radius:8px; margin-bottom:12px; line-height:1.4;">"${escapeHtml(o.bio)}"</div>` : ''}
           <div style="display:flex; gap:10px;">
             <button type="button" onclick="aprovarOngMesa(${o.id})" style="flex:1; height:42px; background:#10B981; color:#000; border:none; border-radius:10px; font-weight:900; font-size:12.5px; cursor:pointer;">✓ Aprovar e Liberar Código</button>
-            <a href="https://wa.me/55${escapeAttr(o.whatsapp)}" target="_blank" style="background:#25D366; color:#FFF; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:0 14px; border-radius:10px; font-weight:800; font-size:11.5px;">WhatsApp</a>
+            <a href="https://wa.me/55${cleanZap}?text=${msgPrevia}" target="_blank" style="background:#25D366; color:#FFF; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:0 14px; border-radius:10px; font-weight:800; font-size:11.5px;">WhatsApp</a>
           </div>
         </div>
-      `).join('');
+      `;}).join('');
+    }
+
+    function copiarTextoMesa(txt, feedback) {
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => alert(feedback || 'Copiado para a área de transferência!')).catch(() => alert('Texto: ' + txt));
+      } else {
+        prompt('Copie o link abaixo:', txt);
+      }
     }
 
     async function aprovarOngMesa(ongId) {
-      if (!confirm('Deseja aprovar e homologar esta ONG no Alerta Pet Brasil?')) return;
+      if (!confirm('Deseja homologar oficialmente esta ONG no Alerta Pet Brasil?')) return;
       try {
         const r = await fetch('/api/admin/ongs/aprovar-direto', {
           method: 'POST',
@@ -3509,11 +3521,54 @@
           body: JSON.stringify({ ong_id: ongId })
         });
         const j = await r.json();
-        alert(j.mensagem || 'ONG aprovada com sucesso!');
-        fecharModalHomologarOngsMesa();
+        if (!r.ok) {
+          alert('Erro ao aprovar ONG: ' + (j.error || 'Falha no servidor.'));
+          return;
+        }
+
+        const ong = j.ong || {};
+        const cleanZap = String(ong.whatsapp || '').replace(/\D/g, '');
+        const encodedMsg = encodeURIComponent(j.mensagem_whatsapp || `Olá! A sua instituição ${ong.nome} foi homologada no Alerta Pet Brasil! Código oficial: ${ong.codigo_convite} Link: ${ong.link_convite}`);
+
+        const modalCorpo = document.getElementById('lista-ongs-pendentes-modal-mesa');
+        if (modalCorpo) {
+          modalCorpo.innerHTML = `
+            <div style="background:#064E3B; border:2px solid #10B981; border-radius:14px; padding:18px; color:#FFF; margin-bottom:14px;">
+              <div style="font-size:16px; font-weight:900; color:#34D399; margin-bottom:6px;">✓ ONG Homologada com Sucesso!</div>
+              <div style="font-size:13px; color:#E7E5E4; margin-bottom:12px;">A instituição <b>${escapeHtml(ong.nome || '')}</b> agora está oficializada no Alerta Pet Brasil.</div>
+              
+              <div style="background:rgba(0,0,0,0.35); border-radius:10px; padding:12px; margin-bottom:14px; border:1px solid rgba(16,185,129,0.3);">
+                <div style="font-size:12px; color:#A7F3D0; margin-bottom:4px;"><b>Destinatário do Link & Código:</b></div>
+                <div style="font-size:13.5px; font-weight:800; color:#FFF;">${escapeHtml(ong.responsavel_nome || 'Presidente')}</div>
+                <div style="font-size:12px; color:#E7E5E4;">WhatsApp: <b>${escapeHtml(ong.whatsapp || '')}</b></div>
+                <div style="font-size:12px; color:#E7E5E4;">E-mail: <b>${escapeHtml(ong.email || 'Não informado')}</b></div>
+                <div style="margin-top:8px; font-size:12px; color:#A7F3D0;"><b>Código Oficial da Equipe:</b> <span style="background:#10B981; color:#000; padding:2px 8px; border-radius:6px; font-weight:900; font-size:13px;">${escapeHtml(ong.codigo_convite || '')}</span></div>
+                <div style="margin-top:6px; font-size:11.5px; color:#D1FAE5; word-break:break-all;"><b>Link Direto de Afiliação:</b><br><a href="${escapeAttr(ong.link_convite || '')}" target="_blank" style="color:#6EE7B7; text-decoration:underline;">${escapeHtml(ong.link_convite || '')}</a></div>
+              </div>
+
+              <div style="font-size:11.5px; color:#D1FAE5; background:rgba(0,0,0,0.25); border-radius:8px; padding:10px; margin-bottom:14px; line-height:1.45;">
+                <b>ℹ️ Para onde vai e para que serve este link?</b><br>
+                Este link deve ser enviado ao <b>Presidente da ONG</b>. O Presidente o encaminha para seus voluntários, lares temporários e equipe. Ao abrir o link no celular, o app abre automaticamente com o código já preenchido para que eles se vinculem com selo verificado.
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <a href="https://wa.me/55${cleanZap}?text=${encodedMsg}" target="_blank" style="height:44px; background:#25D366; color:#FFF; text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:10px; font-weight:900; font-size:13px; box-shadow:0 4px 12px rgba(37,211,102,0.35);">
+                  💬 Enviar Código e Link no WhatsApp do Presidente
+                </a>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" onclick="copiarTextoMesa('${escapeAttr(ong.link_convite || '')}', 'Link de Afiliação copiado!')" style="flex:1; height:38px; background:#374151; color:#FFF; border:none; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">📋 Copiar Link</button>
+                  <button type="button" onclick="copiarTextoMesa('${escapeAttr(ong.codigo_convite || '')}', 'Código da ONG copiado!')" style="flex:1; height:38px; background:#374151; color:#FFF; border:none; border-radius:8px; font-weight:800; font-size:12px; cursor:pointer;">🔑 Copiar Código</button>
+                </div>
+                <button type="button" onclick="fecharModalHomologarOngsMesa(); carregarOngsPendentesMesa();" style="height:36px; background:#1F2937; color:#9CA3AF; border:1px solid #4B5563; border-radius:8px; font-weight:700; font-size:12px; cursor:pointer; margin-top:4px;">Fechar Janela</button>
+              </div>
+            </div>
+          `;
+        } else {
+          alert(`✓ ONG '${ong.nome}' homologada com sucesso!\nCódigo: ${ong.codigo_convite}\nLink: ${ong.link_convite}`);
+        }
         carregarOngsPendentesMesa();
       } catch (e) {
-        alert('Erro ao aprovar: ' + e);
+        alert('Erro ao aprovar ONG: ' + e);
       }
     }
 
@@ -3530,7 +3585,10 @@
         `;
         return;
       }
-      tray.innerHTML = ongsPendentesMesa.map(o => `
+      tray.innerHTML = ongsPendentesMesa.map(o => {
+        const cleanZap = String(o.whatsapp || '').replace(/\D/g, '');
+        const msgPrevia = encodeURIComponent(`Olá ${o.responsavel_nome || ''}! Recebemos a solicitação de homologação da ONG ${o.nome} no Alerta Pet Brasil e estamos analisando as informações na Mesa Operacional.`);
+        return `
         <div class="profile-card" style="border:1.5px solid #F59E0B; background:#1C1917; padding:14px; border-radius:12px; margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="background:#F59E0B; color:#000; font-weight:900; font-size:10px; padding:3px 8px; border-radius:6px;">AGUARDANDO APROVAÇÃO</span>
@@ -3545,26 +3603,10 @@
           ${o.bio ? `<div style="font-size:11px; color:#A1A1AA; background:rgba(255,255,255,0.05); padding:6px 10px; border-radius:6px; margin-bottom:10px;">"${escapeHtml(o.bio)}"</div>` : ''}
           <div style="display:flex; gap:8px;">
             <button type="button" onclick="aprovarOngMesa(${o.id})" style="flex:1; background:#10B981; color:#000; border:none; padding:8px 12px; border-radius:8px; font-weight:900; font-size:11.5px; cursor:pointer;">✓ Aprovar e Liberar Código</button>
-            <a href="https://wa.me/55${escapeAttr(o.whatsapp)}" target="_blank" style="background:#25D366; color:#FFF; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:0 12px; border-radius:8px; font-weight:800; font-size:11px;">WhatsApp</a>
+            <a href="https://wa.me/55${cleanZap}?text=${msgPrevia}" target="_blank" style="background:#25D366; color:#FFF; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:0 12px; border-radius:8px; font-weight:800; font-size:11px;">WhatsApp</a>
           </div>
         </div>
-      `).join('');
-    }
-
-    async function aprovarOngMesa(ongId) {
-      if (!confirm('Deseja aprovar e homologar esta ONG no Alerta Pet Brasil?')) return;
-      try {
-        const r = await fetch('/api/admin/ongs/aprovar-direto', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ong_id: ongId })
-        });
-        const j = await r.json();
-        alert(j.mensagem || 'ONG aprovada com sucesso!');
-        carregarOngsPendentesMesa();
-      } catch (e) {
-        alert('Erro ao aprovar: ' + e);
-      }
+      `;}).join('');
     }
 
     function abrirDrawerNovoPet() {
