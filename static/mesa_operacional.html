@@ -1823,6 +1823,7 @@
             <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('protetor', this)">🛡️ Protetores (<span id="count-prof-protetor">0</span>)</button>
             <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('tutores', this)">👤 Tutores & Vol. (<span id="count-prof-tutores">0</span>)</button>
             <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('fixado', this)">📍 No Mapa (<span id="count-prof-mapa">0</span>)</button>
+            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('ongs_pendentes', this)" style="border:1px solid #F59E0B; color:#F59E0B;">🏛️ ONGs Pendentes (<span id="count-prof-ongs-pendentes">0</span>)</button>
           </div>
 
           <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
@@ -2081,6 +2082,7 @@
       carregarPerfisCompletos();
       carregarMetricasCockpit();
       carregarFeedCockpit();
+      carregarOngsPendentesMesa();
 
       // Suporte a abertura direta de abas por parâmetro na URL
       const urlParams = new URLSearchParams(window.location.search);
@@ -3389,6 +3391,11 @@
       const tray = document.getElementById('profile-list-tray');
       if (!tray) return;
 
+      if (filtroPerfisAtivo === 'ongs_pendentes') {
+        renderizarOngsPendentesMesa();
+        return;
+      }
+
       let filtrados = perfisOcorrencias;
       if (filtroPerfisAtivo === 'desaparecido') {
         filtrados = perfisOcorrencias.filter(p => p.pet && p.pet.tipo_ocorrencia === 'desaparecido');
@@ -3500,6 +3507,70 @@
 
     function onPerfilDragStart(e, perfilId) {
       e.dataTransfer.setData('text/perfil-id', perfilId);
+    }
+
+    let ongsPendentesMesa = [];
+
+    async function carregarOngsPendentesMesa() {
+      try {
+        const r = await fetch('/api/admin/ongs/pendentes');
+        if (!r.ok) return;
+        const j = await r.json();
+        ongsPendentesMesa = j.pendentes || [];
+        const el = document.getElementById('count-prof-ongs-pendentes');
+        if (el) el.textContent = ongsPendentesMesa.length;
+        if (filtroPerfisAtivo === 'ongs_pendentes') renderizarOngsPendentesMesa();
+      } catch (_) {}
+    }
+
+    async function renderizarOngsPendentesMesa() {
+      const tray = document.getElementById('profile-list-tray');
+      if (!tray) return;
+      if (!ongsPendentesMesa.length) {
+        tray.innerHTML = `
+          <div style="padding: 32px 16px; text-align: center; color: var(--text-muted);">
+            <div style="font-size: 32px; margin-bottom: 8px;">🏛️</div>
+            <div style="font-weight: 800; color: #FFF; font-size: 13px; margin-bottom: 4px;">Nenhuma ONG Pendente</div>
+            <div style="font-size: 11px; line-height: 1.4;">Todas as solicitações de homologação de ONGs foram analisadas.</div>
+          </div>
+        `;
+        return;
+      }
+      tray.innerHTML = ongsPendentesMesa.map(o => `
+        <div class="profile-card" style="border:1.5px solid #F59E0B; background:#1C1917; padding:14px; border-radius:12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="background:#F59E0B; color:#000; font-weight:900; font-size:10px; padding:3px 8px; border-radius:6px;">AGUARDANDO APROVAÇÃO</span>
+            <span style="font-size:11px; color:#A1A1AA;">${escapeHtml(o.cidade || 'Cascavel')}/${escapeHtml(o.estado || 'PR')}</span>
+          </div>
+          <div style="font-size:14px; font-weight:900; color:#FFF; margin-bottom:6px;">${escapeHtml(o.nome)}</div>
+          <div style="font-size:11.5px; color:#D4D4D8; margin-bottom:4px;"><b>Presidente:</b> ${escapeHtml(o.responsavel_nome || 'Não informado')}</div>
+          <div style="font-size:11.5px; color:#D4D4D8; margin-bottom:4px;"><b>WhatsApp:</b> ${escapeHtml(o.whatsapp || 'Não informado')}</div>
+          <div style="font-size:11.5px; color:#D4D4D8; margin-bottom:4px;"><b>CNPJ/CPF:</b> ${escapeHtml(o.cnpj || '-')}</div>
+          <div style="font-size:11.5px; color:#D4D4D8; margin-bottom:4px;"><b>E-mail:</b> ${escapeHtml(o.email || '-')}</div>
+          <div style="font-size:11.5px; color:#D4D4D8; margin-bottom:8px;"><b>Código Reservado:</b> <span style="color:#10B981; font-weight:800;">${escapeHtml(o.codigo_convite)}</span></div>
+          ${o.bio ? `<div style="font-size:11px; color:#A1A1AA; background:rgba(255,255,255,0.05); padding:6px 10px; border-radius:6px; margin-bottom:10px;">"${escapeHtml(o.bio)}"</div>` : ''}
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="aprovarOngMesa(${o.id})" style="flex:1; background:#10B981; color:#000; border:none; padding:8px 12px; border-radius:8px; font-weight:900; font-size:11.5px; cursor:pointer;">✓ Aprovar e Liberar Código</button>
+            <a href="https://wa.me/55${escapeAttr(o.whatsapp)}" target="_blank" style="background:#25D366; color:#FFF; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:0 12px; border-radius:8px; font-weight:800; font-size:11px;">WhatsApp</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function aprovarOngMesa(ongId) {
+      if (!confirm('Deseja aprovar e homologar esta ONG no Alerta Pet Brasil?')) return;
+      try {
+        const r = await fetch('/api/admin/ongs/aprovar-direto', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ong_id: ongId })
+        });
+        const j = await r.json();
+        alert(j.mensagem || 'ONG aprovada com sucesso!');
+        carregarOngsPendentesMesa();
+      } catch (e) {
+        alert('Erro ao aprovar: ' + e);
+      }
     }
 
     function abrirDrawerNovoPet() {

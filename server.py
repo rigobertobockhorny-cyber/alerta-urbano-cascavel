@@ -3002,7 +3002,7 @@ def api_solicitar_ong():
     estado = (data.get("estado") or "PR").strip()[:10]
     bio = (data.get("bio") or "").strip()[:600]
     instagram = (data.get("instagram") or "").strip()[:80]
-    chave_pix = (data.get("chave_pix") or "").strip()[:100]
+    chave_pix = ""  # REGRA SUPREMA BÍBLIA: O aplicativo NUNCA pede dinheiro nem opera com Pix
     admin_token = (data.get("autor_token") or "").strip()[:100]
 
     if not nome or not whatsapp:
@@ -3073,6 +3073,50 @@ def api_aprovar_ong(approval_token):
       <a class="btn" href="https://wa.me/55{row['whatsapp']}?text=Ol%C3%A1!%20A%20ONG%20{row['nome']}%20foi%20aprovada%20no%20Alerta%20Pet%20Brasil.%20C%C3%B3digo%20oficial:%20{row['codigo_convite']}%20Link:%20{link_convite}">Enviar código no WhatsApp da ONG</a>
     </div></body></html>
     """
+
+
+@app.route("/api/admin/ongs/pendentes", methods=["GET"])
+def api_admin_ongs_pendentes():
+    """Retorna todas as ONGs aguardando aprovação para visualização na Mesa Operacional."""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, codigo_convite, status, approval_token, created_at
+        FROM ongs
+        WHERE status = 'pendente'
+        ORDER BY id DESC
+    """)
+    pendentes = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    base_url = request.host_url.rstrip("/")
+    for p in pendentes:
+        p["link_aprovacao"] = f"{base_url}/api/ongs/aprovar/{p.get('approval_token', '')}"
+    return jsonify({"pendentes": pendentes, "total": len(pendentes)})
+
+
+@app.route("/api/admin/ongs/aprovar-direto", methods=["POST"])
+def api_admin_aprovar_ong_direto():
+    """Aprova a ONG diretamente da Mesa Operacional do Rigo."""
+    data = request.json or {}
+    ong_id = data.get("ong_id")
+    if not ong_id:
+        return jsonify({"error": "ID da ONG ausente."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, codigo_convite, admin_token FROM ongs WHERE id = ?", (ong_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "ONG não encontrada."}), 404
+    cur.execute("UPDATE ongs SET status = 'aprovada' WHERE id = ?", (ong_id,))
+    if row["admin_token"]:
+        cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1 WHERE autor_token = ?", (row["admin_token"],))
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "status": "ok",
+        "mensagem": f"ONG '{row['nome']}' aprovada com sucesso! Código oficial: {row['codigo_convite']}",
+        "codigo_convite": row["codigo_convite"]
+    })
 
 
 @app.route("/api/protetor/vincular-ong", methods=["POST"])

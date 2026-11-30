@@ -3845,26 +3845,28 @@
     }
     .btn-submit:disabled { opacity: 0.55; }
 
-    /* Toast Slim */
+    /* Toast Notificacao Nobre Alerta Pet Brasil */
     .toast {
       position: fixed;
       left: 50%;
-      bottom: 78px;
+      bottom: 84px;
       transform: translateX(-50%) translateY(16px);
-      background: #18181b;
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
+      background: #2E2417;
+      color: #FAF4EB;
+      border: 1.5px solid #D5C4A8;
+      box-shadow: 0 10px 28px rgba(46, 36, 23, 0.28);
+      padding: 12px 20px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
       z-index: 10100;
       opacity: 0;
       pointer-events: none;
-      transition: all 0.22s ease;
-      box-shadow: var(--shadow);
+      transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
       max-width: 90vw;
       text-align: center;
+      line-height: 1.35;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -9407,65 +9409,113 @@
     </div>
 
     <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
-      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:14px;">
-        <div style="font-size:15px; font-weight:900; color:#2E2417; margin-bottom:8px;">Vincular-se a uma ONG</div>
-        <div id="perfil-ong-status-box" style="margin-bottom:12px; font-size:13px; color:#786955;"></div>
-        <div id="perfil-ong-vincular-form" style="display:flex; gap:8px; margin-bottom:12px;">
+      <!-- BLOCO 1: VÍNCULO COM ONG OFICIAL -->
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+        <div style="font-size:15px; font-weight:900; color:#2E2417; margin-bottom:4px;">Vínculo com ONG Oficial</div>
+        <div style="font-size:11.5px; color:#6B5A43; margin-bottom:12px; line-height:1.4;">Para protetores e voluntários que já possuem o código oficial da instituição.</div>
+        
+        <div id="perfil-ong-status-box" style="margin-bottom:12px; font-size:13px; color:#786955; line-height:1.4;"></div>
+        
+        <div id="perfil-ong-vincular-form" style="display:flex; gap:8px; margin-bottom:8px;">
           <input type="text" id="perfil-input-codigo-ong" class="form-input" placeholder="Seu código" style="flex:1; height:42px; text-transform:uppercase; font-weight:800; font-size:13px; padding:6px 12px; border:1.5px solid #E8DFD3; border-radius:10px; background:#FAF8F5;">
           <button type="button" onclick="vincularProtetorComCodigo()" style="height:42px; padding:0 16px; border-radius:10px; background:#2E2417; color:#FFFFFF; border:none; font-size:13px; font-weight:900; cursor:pointer;">Vincular</button>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" id="btn-sair-ong-atual" onclick="sairDaOngAtual()" style="display:none; height:36px; padding:0 12px; border-radius:9px; background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-size:12px; font-weight:800; cursor:pointer;">Sair desta ONG</button>
-          <button type="button" onclick="abrirCadastroOngModal()" style="height:36px; padding:0 14px; border-radius:9px; background:var(--cor-botao-areia, #DECDB6); color:#2E2417; border:1px solid #E8DFD3; font-size:12px; font-weight:800; cursor:pointer;">+ Cadastrar minha ONG</button>
+        
+        <div id="perfil-ong-acoes-vinculo" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <button type="button" id="btn-sair-ong-atual" onclick="sairDaOngAtual()" style="display:none; height:36px; padding:0 14px; border-radius:9px; background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-size:12px; font-weight:800; cursor:pointer;">Desvincular-me desta ONG</button>
+          <button type="button" id="btn-trocar-ong-atual" onclick="alternarFormTrocarOng()" style="display:none; height:36px; padding:0 14px; border-radius:9px; background:#EDE8DF; color:#2E2417; border:1px solid #D5C4A8; font-size:12px; font-weight:800; cursor:pointer;">Alterar Vínculo</button>
         </div>
 
         <!-- Painel Exclusivo do Presidente da ONG -->
-        <div id="painel-gestao-minha-ong" style="display:none; border-top:1.5px solid #E8DFD3; padding-top:12px; margin-top:12px;">
+        <div id="painel-gestao-minha-ong" style="display:none; border-top:1.5px solid #E8DFD3; padding-top:14px; margin-top:14px;">
           <div style="font-size:14px; font-weight:900; color:#2E2417; margin-bottom:6px;">Painel de Gestão da sua ONG</div>
-          <div id="painel-ong-codigo-box" style="background:#FAF8F5; padding:10px; border-radius:10px; border:1px solid #E8DFD3; margin-bottom:10px; font-size:12.5px;"></div>
+          <div id="painel-ong-codigo-box" style="background:#FAF8F5; padding:12px; border-radius:12px; border:1px solid #E8DFD3; margin-bottom:10px; font-size:12.5px;"></div>
           <div style="font-size:12px; font-weight:800; color:#2E2417; margin-bottom:6px;">Membros e Equipe da ONG:</div>
           <div id="painel-ong-lista-protetores" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
       </div>
+
+      <!-- BLOCO 2: DESTAQUE NOBRE - PRESIDENTE / CADASTRAR ONG -->
+      <div class="perfil-card-box" style="background:linear-gradient(180deg, #FFFFFF 0%, #FBF8F3 100%); border:1.8px solid #DECDB6; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 3px 12px rgba(46,36,23,0.06);">
+        <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px;">
+          <div style="width:42px; height:42px; border-radius:12px; background:#EDE8DF; color:#2E2417; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; border:1px solid #D5C4A8;">🏛️</div>
+          <div>
+            <div style="font-size:15px; font-weight:900; color:#2E2417; line-height:1.2;">É Presidente de uma ONG?</div>
+            <div style="font-size:12px; color:#6B5A43; margin-top:4px; line-height:1.4;">Cadastre sua instituição no Alerta Pet Brasil para obter homologação oficial, gerenciar sua equipe e gerar o código de vínculo dos seus protetores.</div>
+          </div>
+        </div>
+        <button type="button" onclick="abrirCadastroOngModal()" style="width:100%; height:46px; border-radius:12px; background:#2E2417; color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(46,36,23,0.18);">
+          <span>🏛️</span>
+          <span>Cadastrar Minha ONG / Associação</span>
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL: CADASTRAR NOVA ONG (HOMOLOGAÇÃO OFICIAL) -->
-  <div class="sheet-backdrop" id="modal-cadastro-ong" onclick="if(event.target===this) fecharModal('modal-cadastro-ong')" style="z-index:10100;">
-    <div class="sheet" style="max-height:88vh; overflow-y:auto; background:#EDE8DF; border-radius:22px 22px 0 0; padding:18px 16px 26px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-        <div>
-          <div style="font-size:16px; font-weight:900; color:#2E2417;">Cadastrar ONG / Associação</div>
-          <div style="font-size:11px; font-weight:700; color:#6B5A43;">Aprovação e homologação pela administração</div>
-        </div>
-        <button type="button" onclick="fecharModal('modal-cadastro-ong')" style="border:none; background:#E4D5BC; color:#2E2417; width:32px; height:32px; border-radius:50%; font-weight:900; cursor:pointer;">✕</button>
+  <!-- TELA CHEIA OFICIAL: CADASTRAR NOVA ONG (HOMOLOGAÇÃO OFICIAL) -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-cadastro-ong" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #F7F4EE); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-cadastro-ong')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia">Cadastrar ONG / Associação</div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:18px 16px 36px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <div style="background:#EDE8DF; border:1px solid #D5C4A8; border-radius:14px; padding:12px 14px; margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:900; color:#2E2417;">🏛️ Homologação Oficial de Instituição</div>
+        <div style="font-size:11.5px; color:#5A4A33; margin-top:3px; line-height:1.4;">Preencha os dados oficiais da sua entidade. Após o envio, a administração avaliará as informações para homologação e liberação do código da sua equipe.</div>
       </div>
-      <div class="form-group" style="margin-bottom:8px;">
+
+      <div class="form-group" style="margin-bottom:10px;">
         <label class="form-label">Nome Oficial da ONG *</label>
         <input type="text" class="form-input" id="ong-cad-nome" placeholder="Ex: Associação Protetora de Cascavel">
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <div class="form-group"><label class="form-label">CNPJ (Opcional)</label><input type="text" class="form-input" id="ong-cad-cnpj" placeholder="00.000.000/0001-00"></div>
-        <div class="form-group"><label class="form-label">WhatsApp Oficial *</label><input type="tel" class="form-input" id="ong-cad-whatsapp" placeholder="(45) 99999-9999" oninput="formatarZapDinamico(this)"></div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div class="form-group">
+          <label class="form-label">CNPJ ou CPF (Opcional)</label>
+          <input type="text" class="form-input" id="ong-cad-cnpj" placeholder="00.000.000/0001-00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">WhatsApp Oficial *</label>
+          <input type="tel" class="form-input" id="ong-cad-whatsapp" placeholder="(45) 99999-9999" oninput="formatarZapDinamico(this)">
+        </div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <div class="form-group"><label class="form-label">Presidente / Responsável *</label><input type="text" class="form-input" id="ong-cad-responsavel" placeholder="Seu nome completo"></div>
-        <div class="form-group"><label class="form-label">E-mail da ONG</label><input type="email" class="form-input" id="ong-cad-email" placeholder="contato@ong.org"></div>
+
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label">Presidente / Responsável *</label>
+        <input type="text" class="form-input" id="ong-cad-responsavel" placeholder="Seu nome completo">
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 70px; gap:8px; margin-bottom:8px;">
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div class="form-group">
+          <label class="form-label">E-mail da ONG</label>
+          <input type="email" class="form-input" id="ong-cad-email" placeholder="contato@ong.org">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Instagram Oficial</label>
+          <input type="text" class="form-input" id="ong-cad-instagram" placeholder="@suaong">
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr 70px; gap:8px; margin-bottom:10px;">
         <div class="form-group"><label class="form-label">Bairro</label><input type="text" class="form-input" id="ong-cad-bairro" placeholder="Centro"></div>
         <div class="form-group"><label class="form-label">Cidade</label><input type="text" class="form-input" id="ong-cad-cidade" value="Cascavel"></div>
         <div class="form-group"><label class="form-label">UF</label><input type="text" class="form-input" id="ong-cad-estado" value="PR" maxlength="2"></div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <div class="form-group"><label class="form-label">Chave PIX Oficial da ONG</label><input type="text" class="form-input" id="ong-cad-pix" placeholder="Chave Pix para doações"></div>
-        <div class="form-group"><label class="form-label">Instagram Oficial</label><input type="text" class="form-input" id="ong-cad-instagram" placeholder="@suaong"></div>
-      </div>
-      <div class="form-group" style="margin-bottom:12px;">
+
+      <div class="form-group" style="margin-bottom:14px;">
         <label class="form-label">Sobre a ONG e atuação na cidade</label>
-        <textarea class="form-input" id="ong-cad-bio" rows="2" placeholder="Conte o trabalho da ONG, resgates e como apoiar..."></textarea>
+        <textarea class="form-input" id="ong-cad-bio" rows="3" placeholder="Conte o trabalho da ONG, resgates e ações comunitárias..."></textarea>
       </div>
-      <button type="button" onclick="enviarSolicitacaoOng()" style="width:100%; height:44px; border-radius:12px; background:#2E2417; color:#fff; border:none; font-size:13.5px; font-weight:900; cursor:pointer;">Enviar Solicitação para Aprovação</button>
+
+      <button type="button" onclick="enviarSolicitacaoOng()" style="width:100%; height:48px; border-radius:12px; background:#009B3A; color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(0,155,58,0.25);">
+        <span>✓</span>
+        <span>Enviar Solicitação para Homologação</span>
+      </button>
     </div>
   </div>
 
@@ -16611,7 +16661,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         targetId = 'modal-subtela-meus-registros';
         renderizarMeusPetsPerfil();
       }
-      else if (tipo === 'ongs') targetId = 'modal-subtela-rede-ongs';
+      else if (tipo === 'ongs') {
+        targetId = 'modal-subtela-rede-ongs';
+        carregarPainelMinhaOng();
+      }
 
       const modalSub = document.getElementById(targetId);
       if (modalSub) {
@@ -17344,7 +17397,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
     function abrirCadastroOngModal() {
       const m = document.getElementById('modal-cadastro-ong');
-      if (m) { m.style.display = 'flex'; m.classList.add('open'); }
+      if (m) {
+        m.style.display = 'flex';
+        m.classList.add('open');
+        try { history.pushState({ modal: 'cadastro_ong_fullscreen' }, ''); } catch(e) {}
+      }
     }
 
     async function enviarSolicitacaoOng() {
@@ -17358,7 +17415,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const estado = (document.getElementById('ong-cad-estado')?.value || 'PR').trim();
       const bio = (document.getElementById('ong-cad-bio')?.value || '').trim();
       const instagram = (document.getElementById('ong-cad-instagram')?.value || '').trim();
-      const chave_pix = (document.getElementById('ong-cad-pix')?.value || '').trim();
 
       if (!nome || !whatsapp) {
         mostrarToast('Informe o nome oficial da ONG e o WhatsApp.');
@@ -17370,15 +17426,27 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             autor_token: state.autorToken, nome, cnpj, whatsapp, responsavel_nome, email,
-            bairro, cidade, estado, bio, instagram, chave_pix
+            bairro, cidade, estado, bio, instagram
           })
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { mostrarToast(j.error || 'Erro ao enviar solicitação.'); return; }
         fecharModal('modal-cadastro-ong');
-        mostrarToast(j.mensagem || 'Solicitação enviada para aprovação!');
+        mostrarToast('✓ Solicitação enviada! A administração avaliará para homologação oficial.');
+        carregarPainelMinhaOng();
       } catch (_) {
         mostrarToast('Falha de conexão ao cadastrar ONG.');
+      }
+    }
+
+    function alternarFormTrocarOng() {
+      const form = document.getElementById('perfil-ong-vincular-form');
+      if (!form) return;
+      const vis = form.style.display !== 'none';
+      form.style.display = vis ? 'none' : 'flex';
+      if (!vis) {
+        const inp = document.getElementById('perfil-input-codigo-ong');
+        if (inp) { inp.value = ''; inp.focus(); }
       }
     }
 
@@ -17441,21 +17509,43 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
     async function carregarPainelMinhaOng() {
       const statusBox = document.getElementById('perfil-ong-status-box');
+      const formVincular = document.getElementById('perfil-ong-vincular-form');
       const btnSair = document.getElementById('btn-sair-ong-atual');
+      const btnTrocar = document.getElementById('btn-trocar-ong-atual');
       const painelOng = document.getElementById('painel-gestao-minha-ong');
       const codBox = document.getElementById('painel-ong-codigo-box');
       const listaEl = document.getElementById('painel-ong-lista-protetores');
       const p = state.perfil || {};
-      if (statusBox) {
-        if (p.ong_nome) {
-          statusBox.innerHTML = p.verificado_ong
-            ? `Você é <b>Protetor Verificado</b> na ONG <b>${escapeHtml(p.ong_nome)}</b>.`
-            : `Você entrou na ONG <b>${escapeHtml(p.ong_nome)}</b>. Aguardando a direção confirmar sua verificação.`;
-        } else {
-          statusBox.textContent = 'Você ainda não está vinculado a uma ONG. Informe o código enviado pela ONG para entrar na rede.';
+      
+      if (p.ong_nome) {
+        if (statusBox) {
+          statusBox.innerHTML = `
+            <div style="background:#FAF8F5; border:1px solid #E8DFD3; border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div>
+                <div style="font-size:13.5px; font-weight:900; color:#2E2417;">${escapeHtml(p.ong_nome)}</div>
+                <div style="font-size:11px; font-weight:700; color:${p.verificado_ong ? '#009B3A' : '#9E8560'}; margin-top:2px;">
+                  ${p.verificado_ong ? '✓ Membro / Protetor Homologado' : '⏳ Aguardando homologação da direção'}
+                </div>
+              </div>
+              <span style="font-size:10.5px; font-weight:900; background:#EAF8ED; color:#009B3A; padding:4px 8px; border-radius:999px; border:1px solid rgba(0,155,58,0.2);">ATIVO</span>
+            </div>
+          `;
         }
+        if (formVincular) formVincular.style.display = 'none';
+        if (btnSair) btnSair.style.display = 'inline-block';
+        if (btnTrocar) btnTrocar.style.display = 'inline-block';
+      } else {
+        if (statusBox) {
+          statusBox.innerHTML = `
+            <div style="font-size:12px; color:#6B5A43; line-height:1.4;">
+              Você não possui vínculo institucional com nenhuma ONG. Digite o código oficial para se afiliar:
+            </div>
+          `;
+        }
+        if (formVincular) formVincular.style.display = 'flex';
+        if (btnSair) btnSair.style.display = 'none';
+        if (btnTrocar) btnTrocar.style.display = 'none';
       }
-      if (btnSair) btnSair.style.display = p.ong_nome ? 'inline-block' : 'none';
       try {
         const r = await fetch(`/api/ong/minha-rede?autor_token=${encodeURIComponent(state.autorToken)}`);
         if (!r.ok) return;
