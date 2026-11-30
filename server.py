@@ -219,6 +219,30 @@ def init_db():
 
     cur.execute("CREATE INDEX IF NOT EXISTS idx_alertas_pet_pai ON alertas (pet_pai_id);")
 
+    # Tabelas de Governança e Blindagem Anti-Trote / Anti-Spam de Avistamentos (Diretriz Suprema Rigo)
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS avistamentos_denuncias (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            avistamento_id INTEGER NOT NULL,
+            pet_pai_id INTEGER NOT NULL,
+            tutor_token TEXT NOT NULL,
+            avistador_token TEXT,
+            motivo TEXT DEFAULT 'trote',
+            bloquear_informante INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    ''')
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS informantes_bloqueados_tutor (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tutor_token TEXT NOT NULL,
+            informante_token TEXT NOT NULL,
+            motivo TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(tutor_token, informante_token)
+        );
+    ''')
+
     # Tabela de Perfil / Cadastro do Cidadão (v3.1 + FCM Push)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS usuarios (
@@ -2669,14 +2693,85 @@ def descartar_avistamento_tutor(av_id):
     return jsonify({"status": "ok", "descartado": av_id})
 
 
+@app.route("/api/avistamentos/<int:av_id>/denunciar-trote", methods=["POST"])
+def denunciar_trote_avistamento(av_id):
+    """
+    Permite EXCLUSIVAMENTE ao tutor do pet reportar um avistamento como falso/trote e bloquear o informante.
+    Protege o tutor contra assédio, informações falsas e perda de tempo cruzando a cidade (Diretriz Suprema Rigo).
+    """
+    data = request.json or {}
+    tutor_token = (data.get("autor_token") or "").strip()
+    motivo = (data.get("motivo") or "Informação falsa / Trote").strip()[:200]
+    bloquear_informante = bool(data.get("bloquear_informante", True))
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT a.id, a.autor_token as informante_token, a.pet_pai_id, p.autor_token as pet_tutor_token
+        FROM alertas a
+        JOIN alertas p ON a.pet_pai_id = p.id
+        WHERE a.id = ?
+    """, (av_id,))
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Avistamento não encontrado."}), 404
+
+    if row["pet_tutor_token"] and tutor_token != row["pet_tutor_token"] and tutor_token != ADMIN_TOKEN:
+        conn.close()
+        return jsonify({"error": "Apenas o tutor deste animal pode reportar este avistamento como falso."}), 403
+
+    informante_token = row["informante_token"] or ""
+
+    # Remove o avistamento da trilha e do mapa
+    cur.execute("UPDATE alertas SET ativo = 0, contato_avistador = '' WHERE id = ?", (av_id,))
+
+    # Registra a denúncia formal
+    cur.execute("""
+        INSERT INTO avistamentos_denuncias (avistamento_id, pet_pai_id, tutor_token, avistador_token, motivo, bloquear_informante)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (av_id, row["pet_pai_id"], tutor_token, informante_token, motivo, 1 if bloquear_informante else 0))
+
+    # Bloqueia o informante especificamente para este tutor
+    if bloquear_informante and informante_token:
+        cur.execute("""
+            INSERT OR IGNORE INTO informantes_bloqueados_tutor (tutor_token, informante_token, motivo)
+            VALUES (?, ?, ?)
+        """, (tutor_token, informante_token, motivo))
+
+    # Se o mesmo informante acumular 3 denúncias de tutores distintos, suspende globalmente
+    if informante_token:
+        cur.execute("""
+            SELECT COUNT(DISTINCT tutor_token) as total_denunciantes
+            FROM avistamentos_denuncias
+            WHERE avistador_token = ?
+        """, (informante_token,))
+        c_row = cur.fetchone()
+        if c_row and c_row["total_denunciantes"] >= 3:
+            cur.execute("""
+                INSERT OR IGNORE INTO usuarios_bloqueados (token, motivo)
+                VALUES (?, 'Suspensão automática por reincidência de trotes em avistamentos de pets')
+            """, (informante_token,))
+
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "status": "ok",
+        "message": "Avistamento removido e informante bloqueado com sucesso.",
+        "avistamento_id": av_id
+    })
+
+
 @app.route("/api/pets/<int:pet_id>/avistamento", methods=["POST"])
 @app.route("/api/pets/<int:pet_id>/avistamentos", methods=["POST"])
 def registrar_avistamento_pet(pet_id):
     """
-    Registra um ponto de avistamento vinculado a um Pet Desaparecido:
+    Registra um ponto de avistamento vinculado a um Pet Desaparecido com Governança Rígida Anti-Spam (Diretriz Rigo):
+    - Trava de cooldown temporal por usuário para impedir flood e alarmes falsos.
+    - Checagem de distância máxima do ponto de desaparecimento original.
+    - Bloqueio imediato caso o informante tenha sido reportado pelo tutor.
     - Quem avista NUNCA recebe o WhatsApp do tutor.
-    - Opcionalmente, quem avista pode liberar seu contato EXCLUSIVAMENTE para o tutor.
-    - Dispara notificação Push via Firebase para o celular do tutor.
+    - Dispara notificação Push via Firebase para o tutor.
     """
     data = request.json or {}
     lat = data.get("lat")
@@ -2684,10 +2779,16 @@ def registrar_avistamento_pet(pet_id):
     if lat is None or lng is None:
         return jsonify({"error": "Localização do avistamento é obrigatória."}), 400
 
+    try:
+        lat = float(lat)
+        lng = float(lng)
+    except Exception:
+        return jsonify({"error": "Coordenadas inválidas."}), 400
+
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, titulo, bairro, cidade, especie, porte, foto_url, autor_token
+        SELECT id, titulo, bairro, cidade, especie, porte, foto_url, autor_token, lat, lng
         FROM alertas
         WHERE id = ? AND pilar = 'pet' AND ativo = 1
     """, (pet_id,))
@@ -2695,6 +2796,26 @@ def registrar_avistamento_pet(pet_id):
     if not pet_pai:
         conn.close()
         return jsonify({"error": "Pet não encontrado ou já encerrado."}), 404
+
+    autor_token = (data.get("autor_token") or "").strip()[:100]
+
+    # 1. Checagem de bloqueio específico deste informante pelo tutor deste pet
+    if autor_token and pet_pai["autor_token"]:
+        cur.execute("""
+            SELECT 1 FROM informantes_bloqueados_tutor
+            WHERE tutor_token = ? AND informante_token = ?
+        """, (pet_pai["autor_token"], autor_token))
+        if cur.fetchone():
+            conn.close()
+            return jsonify({"error": "Não foi possível enviar o aviso. O tutor deste pet optou por não receber atualizações do seu perfil."}), 403
+
+    # 2. Checagem de banimento global pela moderação
+    if autor_token:
+        cur.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,))
+        bloq = cur.fetchone()
+        if bloq:
+            conn.close()
+            return jsonify({"error": f"Perfil bloqueado pela moderação: {bloq[0]}"}), 403
 
     subtipo = (data.get("subtipo_evento") or "avistamento").strip().lower()
     if subtipo not in ("avistamento", "resgatado"):
@@ -2707,20 +2828,52 @@ def registrar_avistamento_pet(pet_id):
     )).strip()[:400]
     foto_avistamento = (data.get("foto_url") or ("" if eh_resgate else (pet_pai["foto_url"] or ""))).strip()
     bairro = (data.get("bairro") or pet_pai["bairro"] or "Cascavel").strip()
-    autor_token = (data.get("autor_token") or "").strip()[:100]
 
-    # Checagem de banimento e moderação ativa do Rigo
+    # 3. Trava de Cooldown e Anti-Spam por usuário no mesmo pet (Diretriz Suprema Rigo)
     if autor_token:
-        conn_b = get_db()
-        cur_b = conn_b.cursor()
-        cur_b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='usuarios_bloqueados'")
-        if cur_b.fetchone():
-            cur_b.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,))
-            bloq = cur_b.fetchone()
-            if bloq:
-                conn_b.close()
-                return jsonify({"error": f"Perfil bloqueado pela moderação: {bloq[0]}"}), 403
-        conn_b.close()
+        cur.execute("""
+            SELECT id, lat, lng, created_at, foto_url
+            FROM alertas
+            WHERE pet_pai_id = ? AND autor_token = ? AND tipo = 'pet_avistado' AND ativo = 1
+            ORDER BY id DESC LIMIT 1
+        """, (pet_id, autor_token))
+        ultimo_av = cur.fetchone()
+        if ultimo_av:
+            try:
+                dt_ult = datetime.strptime(ultimo_av["created_at"], "%Y-%m-%d %H:%M:%S")
+                minutos_passados = (datetime.now() - dt_ult).total_seconds() / 60.0
+            except Exception:
+                minutos_passados = 999.0
+
+            dist_ponto_ant_m = haversine_m(lat, lng, ultimo_av["lat"], ultimo_av["lng"])
+
+            # Se for o mesmo local exato (<60m) em menos de 30 minutos:
+            if dist_ponto_ant_m < 60.0 and minutos_passados < 30.0:
+                conn.close()
+                return jsonify({
+                    "error": "Você já registrou este mesmo local recentemente. O tutor já recebeu seu ponto no mapa!"
+                }), 429
+
+            # Se enviar outro ponto em menos de 10 minutos SEM foto comprovatória:
+            if minutos_passados < 10.0 and not foto_avistamento:
+                conn.close()
+                return jsonify({
+                    "error": "Você já enviou um avistamento recentemente. Para atualizar a localização com tanta rapidez, é obrigatório anexar uma foto real para verificação."
+                }), 429
+
+    # 4. Checagem de Sanidade de Distância (Impede troll do outro lado da cidade sem foto)
+    dist_do_pet_m = haversine_m(lat, lng, pet_pai["lat"], pet_pai["lng"]) if (pet_pai["lat"] is not None and pet_pai["lng"] is not None) else 0.0
+    dist_do_pet_km = dist_do_pet_m / 1000.0
+
+    if dist_do_pet_km > 25.0 and not foto_avistamento:
+        conn.close()
+        return jsonify({
+            "error": f"Este ponto fica a {dist_do_pet_km:.1f} km do local de desaparecimento. Para distâncias superiores a 25 km, é obrigatório anexar uma foto do animal para evitar alarmes falsos ao tutor."
+        }), 400
+
+    if dist_do_pet_km >= 8.0:
+        obs = f"{obs} [Aviso: Ponto a {dist_do_pet_km:.1f} km do local original]"[:400]
+
     permitir_contato = bool(data.get("permitir_contato_tutor"))
     contato_av = normalizar_telefone(data.get("contato_avistador") or "") if permitir_contato else ""
     avistador_nome = (data.get("avistador_nome") or "").strip()[:60] if permitir_contato else ""
