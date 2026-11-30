@@ -12956,18 +12956,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       mostrarToast(ritmo === 'Desativar' ? 'Busca pausada para este pet.' : `Ritmo de busca definido para: ${ritmo}`);
       setTimeout(() => fecharMenuPetCard(), 400);
     }
-      try {
-        localStorage.setItem('ritmo_pet_' + petId, ritmo);
-      } catch (e) {}
-      document.querySelectorAll('.btn-ritmo-pet').forEach(b => {
-        if (b.getAttribute('data-ritmo') === ritmo) {
-          b.classList.add('active');
-        } else {
-          b.classList.remove('active');
-        }
-      });
-      mostrarToast(`Ritmo de busca definido para: ${ritmo}`);
-    }
 
     function fecharMenuPetCard(event) {
       if (event && event.target && event.target.id !== 'modal-pet-sheet') {
@@ -15361,7 +15349,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       }
     }
 
-    function alternarAvisosPetCopiloto(inputEl) {
+    function alternarAvisosPetCopiloto(inputEl, salvarSilencioso = false) {
       const wrapGeral = document.getElementById('wrap-seletor-raio-pet');
       const wrapPersonalizada = document.getElementById('wrap-busca-personalizada-pet');
       const resumo = document.getElementById('label-raio-pet-resumo');
@@ -15376,7 +15364,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           : '• Modo Personalizado';
       }
       atualizarContadorPetsPersonalizados();
-      salvarPrefsCopiloto();
+      if (!salvarSilencioso) {
+        salvarPrefsCopilotoSilencioso();
+      }
     }
 
     function atualizarContadorPetsPersonalizados() {
@@ -15406,7 +15396,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         const elUti = document.getElementById('pref-uti');
         if (elPet) {
           elPet.checked = prefs.pet !== false;
-          alternarAvisosPetCopiloto(elPet);
+          alternarAvisosPetCopiloto(elPet, true);
         }
         if (elSeg) elSeg.checked = prefs.seg !== false;
         if (elUti) elUti.checked = prefs.uti !== false;
