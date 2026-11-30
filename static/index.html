@@ -8501,211 +8501,223 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: + REGISTRAR PET ==================== -->
-  <div class="sheet-backdrop" id="modal-pet" onclick="if(event.target===this) fecharModal('modal-pet')">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <div class="sheet-title" id="modal-pet-title">Registrar Pet</div>
-        <button type="button" class="sheet-close" onclick="fecharModal('modal-pet')">✕</button>
-      </div>
+  <!-- ==================== TELA CHEIA: INCLUIR PET / RESGATE / ADOÇÃO / DENÚNCIA (SUBTELA AREIA • DIRETRIZ RIGO) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-pet" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-pet')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia" id="modal-pet-title">Incluir Pet Perdido</div>
+      <div style="width:70px;"></div>
+    </div>
 
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      
       <!-- Aviso Explicativo de Sigilo para Maus-Tratos -->
-      <div id="wrap-sigilo-aviso" style="display:none; background:#18181b; border:1px solid rgba(255, 255, 255, 0.12); border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:11.5px; color:#d4d4d8; line-height:1.4;">
-        <strong>Sigilo Absoluto:</strong> Esta denúncia <strong>NÃO</strong> aparecerá no mapa aberto. Os dados e fotos serão compilados em um Dossiê Oficial para envio direto à SEMA 156 e Polícia Civil de Cascavel.
+      <div id="wrap-sigilo-aviso" style="display:none; background:#FFFBEB; border:1.5px solid #FDE68A; border-left:4px solid #D97706; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:12px; color:#78350F; line-height:1.45;">
+        <strong style="color:#92400E;">Sigilo Absoluto:</strong> Esta denúncia <strong>NÃO</strong> aparecerá no mapa aberto. Os dados e fotos serão compilados em um Dossiê Oficial para envio direto à SEMA 156 e Polícia Civil de Cascavel.
       </div>
 
-      <form id="form-pet" onsubmit="enviarPet(event)">
-        <input type="hidden" id="pet-tipo-input" value="pet_perdido">
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:30px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+        <form id="form-pet" onsubmit="enviarPet(event)">
+          <input type="hidden" id="pet-tipo-input" value="pet_perdido">
 
-        <!-- Opcional para vincular avistamento a um pet desaparecido -->
-        <div class="form-group" id="wrap-pet-pai" style="display:none;">
-          <label class="form-label">É algum destes pets perdidos? (Opcional)</label>
-          <select class="form-select" id="pet-pai-select">
-            <option value="">Não / Cadastrar como novo pet avistado</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Foto do Animal</label>
-          <div class="photo-upload-box" onclick="document.getElementById('pet-foto-file').click()">
-            <div id="photo-upload-hint" style="font-size:12px; color:var(--text-muted); font-weight:600;">Toque para escolher ou tirar uma foto</div>
-            <img id="pet-foto-preview" class="photo-preview" alt="Preview">
-          </div>
-          <input type="file" id="pet-foto-file" accept="image/*" style="display:none" onchange="previewFotoPet(this)">
-        </div>
-
-        <div class="form-group" id="wrap-pet-nome">
-          <label class="form-label">Nome ou Identificação</label>
-          <input type="text" class="form-input" id="pet-titulo" placeholder="Ex.: Bob (Cachorro Caramelo)" required>
-        </div>
-
-        <!-- Campos Específicos para Adoção Responsável -->
-        <div id="wrap-adocao-fields" style="display:none;">
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label">Sexo do Pet</label>
-              <select class="form-select" id="pet-sexo">
-                <option value="Macho">Macho</option>
-                <option value="Fêmea">Fêmea</option>
-                <option value="Indefinido">Não sei informar</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Faixa Etária</label>
-              <select class="form-select" id="pet-faixa-etaria">
-                <option value="Filhote">Filhote (até 1 ano)</option>
-                <option value="Jovem/Adulto" selected>Jovem / Adulto</option>
-                <option value="Idoso">Idoso (+7 anos)</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-row-2" style="margin-bottom:12px;">
-            <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#d4d4d8; cursor:pointer;">
-              <input type="checkbox" id="pet-castrado" checked style="accent-color:#ffffff;">
-              <span>Castrado(a)</span>
-            </label>
-            <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#d4d4d8; cursor:pointer;">
-              <input type="checkbox" id="pet-vacinado" checked style="accent-color:#ffffff;">
-              <span>Vacinado(a)</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label class="form-label">Espécie *</label>
-            <select class="form-select" id="pet-especie" required>
-              <option value="Cachorro" selected>Cachorro / Cão</option>
-              <option value="Gato">Gato</option>
-              <option value="Ave">Ave / Calopsita / Pássaro</option>
-              <option value="Peixe">Peixe (Apenas para Adoção / Doação)</option>
-              <option value="Coelho">Coelho</option>
-              <option value="Roedor">Roedor (Hamster / Porquinho da Índia)</option>
-              <option value="Cavalo">Cavalo / Equino</option>
-              <option value="Reptil">Réptil (Tartaruga / Jabuti)</option>
-              <option value="Outro">Outro (Animal Silvestre / Exótico / Outra Espécie)</option>
+          <!-- Opcional para vincular avistamento a um pet desaparecido -->
+          <div class="form-group" id="wrap-pet-pai" style="display:none; margin-bottom:14px;">
+            <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">É algum destes pets perdidos? (Opcional)</label>
+            <select class="form-select" id="pet-pai-select" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+              <option value="">Não / Cadastrar como novo pet avistado</option>
             </select>
           </div>
-          <div class="form-group">
-            <label class="form-label">Porte</label>
-            <select class="form-select" id="pet-porte">
-              <option value="Pequeno">Pequeno</option>
-              <option value="Médio" selected>Médio</option>
-              <option value="Grande">Grande</option>
-            </select>
-          </div>
-        </div>
 
-        <!-- ==================== LOCALIZAÇÃO DO ANIMAL (GPS / ALFINETE / ENDEREÇO • DIRETRIZ RIGO) ==================== -->
-        <div class="form-group" style="margin-bottom:14px; background:var(--cor-fundo-padrao, #EDE8DF); border:1px solid rgba(110,90,60,0.18); border-radius:14px; padding:12px; box-sizing:border-box;">
-          <label style="display:block; font-size:12px; font-weight:800; color:var(--cor-texto-principal, #2E2417); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">
-            Onde está / onde viu o animal?
-          </label>
-          
-          <!-- Tríade de Modos: Meu GPS, Alfinete no Mapa, Digitar Endereço -->
-          <div style="display:flex; gap:6px; margin-bottom:10px;">
-            <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-gps" onclick="trocarModoLocPet('gps')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:1px solid #000000; background:#000000; color:#FFFFFF; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:4px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
-              <span>Meu GPS</span>
-            </button>
-            <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-mapa" onclick="trocarModoLocPet('mapa')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:1px solid rgba(0,0,0,0.14); background:#FFFFFF; color:#1C1917; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:4px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-              <span>Alfinete</span>
-            </button>
-            <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-end" onclick="trocarModoLocPet('endereco')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:1px solid rgba(0,0,0,0.14); background:#FFFFFF; color:#1C1917; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:4px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-              <span>Digitar</span>
-            </button>
-          </div>
-
-          <!-- PAINEL 1: MEU GPS -->
-          <div id="pet-painel-loc-gps" style="display:block;">
-            <button type="button" onclick="capturarLocalizacaoAtualPet()" id="btn-capturar-gps-pet" style="width:100%; background:#009B3A; color:#FFFFFF; border:none; border-radius:10px; padding:11px 12px; font-size:12.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 2px 6px rgba(0,155,58,0.25);">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
-              <span>Estou Aqui Agora (Capturar Localização GPS)</span>
-            </button>
-            <div id="pet-gps-status-card" style="margin-top:8px; font-size:11.5px; color:#15803D; background:#DCFCE7; border:1px solid #86EFAC; border-radius:8px; padding:8px 10px; display:none;">
-              <strong>Localização GPS capturada:</strong> <span id="pet-gps-status-txt">Obtendo...</span>
-            </div>
-          </div>
-
-          <!-- PAINEL 2: ALFINETE NO MAPA (MINI-MAPA COM ALFINETE ARRASTÁVEL) -->
-          <div id="pet-painel-loc-mapa" style="display:none;">
-            <div style="font-size:11.5px; color:#44403C; margin-bottom:6px; font-weight:700;">Toque no mapa ou arraste o alfinete até onde viu/está o pet:</div>
-            <div id="pet-mini-mapa" style="width:100%; height:200px; border-radius:12px; overflow:hidden; border:2px solid #000000; box-shadow:0 3px 10px rgba(0,0,0,0.12); margin-bottom:6px; background:#ECE8DF;"></div>
-            <div style="font-size:11px; font-weight:800; color:#009B3A; background:#FFFFFF; padding:6px 10px; border-radius:8px; border:1px solid rgba(0,0,0,0.14);" id="pet-mapa-coords-txt">Toque no mapa para posicionar o alfinete</div>
-          </div>
-
-          <!-- PAINEL 3 / CAMPOS DE ENDEREÇO (Sempre sincronizados ou para digitação) -->
-          <div id="pet-painel-loc-endereco" style="margin-top:10px;">
-            <div class="form-row-2">
-              <div class="form-group" style="margin-bottom:6px;">
-                <label class="form-label" style="font-size:11px;">Cidade</label>
-                <input type="text" class="form-input" id="pet-cidade" placeholder="Cidade" value="Cascavel" style="font-size:12px; padding:8px;">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Foto do Animal</label>
+            <div class="photo-upload-box" onclick="document.getElementById('pet-foto-file').click()" style="border:2px dashed #D5C4A8; border-radius:14px; padding:18px 14px; text-align:center; cursor:pointer; background:#FAF8F5; transition:all 0.2s ease;">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A724E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                <div id="photo-upload-hint" style="font-size:12px; color:#5A4730; font-weight:700;">Toque para escolher ou tirar uma foto</div>
               </div>
-              <div class="form-group" style="margin-bottom:6px;">
-                <label class="form-label" style="font-size:11px;">Estado (UF)</label>
-                <select class="form-select" id="pet-estado" style="font-size:12px; padding:8px;">
-                  <option value="PR" selected>PR</option>
-                  <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option>
-                  <option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option>
-                  <option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option>
-                  <option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option>
-                  <option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option>
-                  <option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option>
-                  <option value="SE">SE</option><option value="TO">TO</option>
+              <img id="pet-foto-preview" class="photo-preview" alt="Preview" style="display:none; max-height:180px; width:auto; margin:10px auto 0; border-radius:10px; object-fit:contain;">
+            </div>
+            <input type="file" id="pet-foto-file" accept="image/*" style="display:none" onchange="previewFotoPet(this)">
+          </div>
+
+          <div class="form-group" id="wrap-pet-nome" style="margin-bottom:14px;">
+            <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Nome ou Identificação *</label>
+            <input type="text" class="form-input" id="pet-titulo" placeholder="Ex.: Bob (Cachorro Caramelo)" required style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+          </div>
+
+          <!-- Campos Específicos para Adoção Responsável -->
+          <div id="wrap-adocao-fields" style="display:none; margin-bottom:14px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+              <div class="form-group">
+                <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Sexo do Pet</label>
+                <select class="form-select" id="pet-sexo" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+                  <option value="Macho">Macho</option>
+                  <option value="Fêmea">Fêmea</option>
+                  <option value="Indefinido">Não sei informar</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Faixa Etária</label>
+                <select class="form-select" id="pet-faixa-etaria" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+                  <option value="Filhote">Filhote (até 1 ano)</option>
+                  <option value="Jovem/Adulto" selected>Jovem / Adulto</option>
+                  <option value="Idoso">Idoso (+7 anos)</option>
                 </select>
               </div>
             </div>
+            <div style="display:flex; gap:16px; margin-bottom:4px;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:#2E2417; cursor:pointer;">
+                <input type="checkbox" id="pet-castrado" checked style="accent-color:#2E2417; width:17px; height:17px;">
+                <span>Castrado(a)</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:#2E2417; cursor:pointer;">
+                <input type="checkbox" id="pet-vacinado" checked style="accent-color:#2E2417; width:17px; height:17px;">
+                <span>Vacinado(a)</span>
+              </label>
+            </div>
+          </div>
 
-            <div class="form-row-2">
-              <div class="form-group" style="margin-bottom:6px;">
-                <label class="form-label" style="font-size:11px;">Bairro</label>
-                <input type="text" class="form-input" id="pet-bairro" list="lista-bairros" placeholder="Bairro (Ex.: Centro)" value="Centro" style="font-size:12px; padding:8px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+            <div class="form-group">
+              <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Espécie *</label>
+              <select class="form-select" id="pet-especie" required style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+                <option value="Cachorro" selected>Cachorro / Cão</option>
+                <option value="Gato">Gato</option>
+                <option value="Ave">Ave / Pássaro</option>
+                <option value="Peixe">Peixe</option>
+                <option value="Coelho">Coelho</option>
+                <option value="Roedor">Roedor</option>
+                <option value="Cavalo">Cavalo / Equino</option>
+                <option value="Reptil">Réptil</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Porte</label>
+              <select class="form-select" id="pet-porte" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+                <option value="Pequeno">Pequeno</option>
+                <option value="Médio" selected>Médio</option>
+                <option value="Grande">Grande</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ==================== LOCALIZAÇÃO DO ANIMAL (PADRÃO AREIA INSTITUCIONAL) ==================== -->
+          <div class="form-group" style="margin-bottom:14px; background:#FAF8F5; border:1.5px solid #E8DFD3; border-radius:14px; padding:14px; box-sizing:border-box;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#2E2417; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.3px;">
+              Onde está / onde viu o animal?
+            </label>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px;">
+              <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-gps" onclick="trocarModoLocPet('gps')" style="height:38px; border-radius:10px; font-size:12px; font-weight:900; cursor:pointer; background:#2E2417; color:#FFFFFF; border:1.5px solid #2E2417; display:flex; align-items:center; justify-content:center; gap:4px; transition:all 0.15s ease;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
+                <span>Meu GPS</span>
+              </button>
+              <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-mapa" onclick="trocarModoLocPet('mapa')" style="height:38px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; background:#FFFFFF; color:#2E2417; border:1.5px solid #E8DFD3; display:flex; align-items:center; justify-content:center; gap:4px; transition:all 0.15s ease;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span>Alfinete</span>
+              </button>
+              <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-end" onclick="trocarModoLocPet('endereco')" style="height:38px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; background:#FFFFFF; color:#2E2417; border:1.5px solid #E8DFD3; display:flex; align-items:center; justify-content:center; gap:4px; transition:all 0.15s ease;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                <span>Digitar</span>
+              </button>
+            </div>
+
+            <!-- PAINEL 1: MEU GPS -->
+            <div id="pet-painel-loc-gps" style="display:block;">
+              <button type="button" onclick="capturarLocalizacaoAtualPet()" id="btn-capturar-gps-pet" style="width:100%; height:44px; background:#009B3A; color:#FFFFFF; border:none; border-radius:10px; font-size:13px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 2px 6px rgba(0,155,58,0.25);">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
+                <span>Estou Aqui Agora (Capturar Localização GPS)</span>
+              </button>
+              <div id="pet-gps-status-card" style="margin-top:8px; font-size:12px; color:#15803D; background:#DCFCE7; border:1px solid #86EFAC; border-radius:8px; padding:8px 10px; display:none;">
+                <strong>Localização GPS capturada:</strong> <span id="pet-gps-status-txt">Obtendo...</span>
               </div>
-              <div class="form-group" style="margin-bottom:6px;">
-                <label class="form-label" style="font-size:11px;">Rua / Ponto de Referência</label>
-                <input type="text" class="form-input" id="pet-rua" placeholder="Rua ou cruzamento" style="font-size:12px; padding:8px;">
+            </div>
+
+            <!-- PAINEL 2: ALFINETE NO MAPA -->
+            <div id="pet-painel-loc-mapa" style="display:none;">
+              <div style="font-size:12px; color:#44403C; margin-bottom:6px; font-weight:700;">Toque no mapa ou arraste o alfinete até onde viu/está o pet:</div>
+              <div id="pet-mini-mapa" style="width:100%; height:200px; border-radius:12px; overflow:hidden; border:1.5px solid #E8DFD3; box-shadow:0 3px 10px rgba(0,0,0,0.08); margin-bottom:6px; background:#ECE8DF;"></div>
+              <div style="font-size:11px; font-weight:800; color:#009B3A; background:#FFFFFF; padding:6px 10px; border-radius:8px; border:1.5px solid #E8DFD3;" id="pet-mapa-coords-txt">Toque no mapa para posicionar o alfinete</div>
+            </div>
+
+            <!-- PAINEL 3 / CAMPOS DE ENDEREÇO -->
+            <div id="pet-painel-loc-endereco" style="margin-top:10px;">
+              <div style="display:grid; grid-template-columns:1fr 90px; gap:8px; margin-bottom:8px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" style="font-size:10.5px; font-weight:800; color:#2E2417; margin-bottom:3px; display:block;">CIDADE</label>
+                  <input type="text" class="form-input" id="pet-cidade" placeholder="Cidade" value="Cascavel" style="width:100%; height:40px; padding:6px 10px; border-radius:8px; border:1.5px solid #E8DFD3; background:#FFFFFF; font-size:13px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" style="font-size:10.5px; font-weight:800; color:#2E2417; margin-bottom:3px; display:block;">UF</label>
+                  <select class="form-select" id="pet-estado" style="width:100%; height:40px; padding:6px 8px; border-radius:8px; border:1.5px solid #E8DFD3; background:#FFFFFF; font-size:13px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+                    <option value="PR" selected>PR</option>
+                    <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option>
+                    <option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option>
+                    <option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option>
+                    <option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option>
+                    <option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option>
+                    <option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option>
+                    <option value="SE">SE</option><option value="TO">TO</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" style="font-size:10.5px; font-weight:800; color:#2E2417; margin-bottom:3px; display:block;">BAIRRO</label>
+                  <input type="text" class="form-input" id="pet-bairro" list="lista-bairros" placeholder="Bairro (Ex.: Centro)" value="Centro" style="width:100%; height:40px; padding:6px 10px; border-radius:8px; border:1.5px solid #E8DFD3; background:#FFFFFF; font-size:13px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label" style="font-size:10.5px; font-weight:800; color:#2E2417; margin-bottom:3px; display:block;">RUA / REFERÊNCIA</label>
+                  <input type="text" class="form-input" id="pet-rua" placeholder="Rua ou cruzamento" style="width:100%; height:40px; padding:6px 10px; border-radius:8px; border:1.5px solid #E8DFD3; background:#FFFFFF; font-size:13px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="form-group" id="wrap-pet-recompensa">
-          <label class="form-label">Recompensa (Opcional)</label>
-          <input type="text" class="form-input" id="pet-recompensa" placeholder="Ex.: R$ 200 ou A combinar">
-        </div>
+          <div class="form-group" id="wrap-pet-recompensa" style="margin-bottom:14px;">
+            <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Recompensa (Opcional)</label>
+            <input type="text" class="form-input" id="pet-recompensa" placeholder="Ex.: R$ 200 ou A combinar" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+          </div>
 
-        <datalist id="lista-bairros">
-          <option value="Centro"><option value="Alto Alegre"><option value="Brasília"><option value="Brasmadeira">
-          <option value="Canadá"><option value="Cancelli"><option value="Cascavel Velho"><option value="Cataratas">
-          <option value="Cidade Verde"><option value="Claudete"><option value="Coqueiral"><option value="Country">
-          <option value="Esmeralda"><option value="Floresta"><option value="Gramado"><option value="Guarujá">
-          <option value="Interlagos"><option value="Maria Luiza"><option value="Morumbi"><option value="Neva">
-          <option value="Pacaembu"><option value="Parque São Paulo"><option value="Periolo"><option value="Pioneiros Catarinenses">
-          <option value="Quatorze de Novembro"><option value="Recanto Tropical"><option value="Santa Cruz"><option value="Santa Felicidade">
-          <option value="Santo Inácio"><option value="Santo Onofre"><option value="Santos Dumont"><option value="São Cristóvão">
-          <option value="Tarumã"><option value="Universitário">
-        </datalist>
+          <datalist id="lista-bairros">
+            <option value="Centro"><option value="Alto Alegre"><option value="Brasília"><option value="Brasmadeira">
+            <option value="Canadá"><option value="Cancelli"><option value="Cascavel Velho"><option value="Cataratas">
+            <option value="Cidade Verde"><option value="Claudete"><option value="Coqueiral"><option value="Country">
+            <option value="Esmeralda"><option value="Floresta"><option value="Gramado"><option value="Guarujá">
+            <option value="Interlagos"><option value="Maria Luiza"><option value="Morumbi"><option value="Neva">
+            <option value="Pacaembu"><option value="Parque São Paulo"><option value="Periolo"><option value="Pioneiros Catarinenses">
+            <option value="Quatorze de Novembro"><option value="Recanto Tropical"><option value="Santa Cruz"><option value="Santa Felicidade">
+            <option value="Santo Inácio"><option value="Santo Onofre"><option value="Santos Dumont"><option value="São Cristóvão">
+            <option value="Tarumã"><option value="Universitário">
+          </datalist>
 
-        <div class="form-group">
-          <label class="form-label" id="lbl-pet-detalhes">Detalhes / Referência</label>
-          <textarea class="form-textarea" id="pet-descricao" placeholder="Cor, coleira, rua próxima ou comportamento..."></textarea>
-        </div>
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label" id="lbl-pet-detalhes" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Detalhes / Referência</label>
+            <textarea class="form-textarea" id="pet-descricao" placeholder="Cor, coleira, rua próxima ou comportamento..." style="width:100%; min-height:80px; padding:10px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box; resize:vertical;"></textarea>
+          </div>
 
-        <div class="form-group" id="wrap-pet-contato">
-          <label class="form-label" id="lbl-pet-contato">WhatsApp para Contato (Opcional)</label>
-          <input type="tel" class="form-input" id="pet-contato" placeholder="(45) 99999-9999">
-        </div>
+          <div class="form-group" id="wrap-pet-contato" style="margin-bottom:14px;">
+            <label class="form-label" id="lbl-pet-contato" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">WhatsApp para Contato (Opcional)</label>
+            <input type="tel" class="form-input" id="pet-contato" placeholder="(45) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+          </div>
 
-        <label class="lgpd-box" id="wrap-pet-lgpd">
-          <input type="checkbox" id="pet-lgpd">
-          <span id="txt-pet-lgpd">Autorizo o contato via WhatsApp enquanto este registro de pet estiver ativo. Meu número será apagado automaticamente assim que eu encerrar o caso (LGPD).</span>
-        </label>
+          <div id="wrap-pet-lgpd" style="display:flex; align-items:flex-start; gap:8px; margin-bottom:16px; font-size:11.5px; color:#5A4730; line-height:1.4;">
+            <input type="checkbox" id="pet-lgpd" checked style="accent-color:#2E2417; width:17px; height:17px; margin-top:2px; flex-shrink:0; cursor:pointer;">
+            <span id="txt-pet-lgpd">Autorizo o contato via WhatsApp enquanto este registro de pet estiver ativo. Meu número será apagado automaticamente assim que eu encerrar o caso (LGPD).</span>
+          </div>
 
-        <button type="submit" class="btn-submit" id="btn-enviar-pet">Publicar Registro de Pet</button>
-      </form>
+          <button type="submit" class="btn-submit" id="btn-enviar-pet" style="width:100%; height:48px; display:flex; align-items:center; justify-content:center; background:#2E2417; color:#FFFFFF; border:none; border-radius:14px; font-size:14px; font-weight:900; letter-spacing:0.3px; cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,0.2);">
+            Publicar Registro de Pet
+          </button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -8935,25 +8947,31 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: DENUNCIAR PUBLICAÇÃO (DIRETRIZ DE MODERAÇÃO RIGO) ==================== -->
-  <div class="sheet-backdrop" id="modal-denunciar-pet" onclick="if(event.target===this) fecharModal('modal-denunciar-pet')" style="display:none; z-index:10600;">
-    <div class="sheet" style="background:#FAF7F2; color:#2E2417; border-radius:24px 24px 0 0; padding:18px 18px calc(env(safe-area-inset-bottom, 0px) + 26px); max-width:480px; margin:0 auto; box-shadow:0 -8px 32px rgba(0,0,0,0.25);">
-      <div class="sheet-handle" style="width:36px; height:4px; background:#D4C3A3; border-radius:999px; margin:0 auto 12px;"></div>
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-        <div style="font-size:16px; font-weight:900; color:#2E2417;">Denunciar Publicação</div>
-        <button type="button" onclick="fecharModal('modal-denunciar-pet')" style="background:#DECDB6; border:none; width:30px; height:30px; border-radius:50%; font-weight:900; cursor:pointer; color:#2E2417; display:flex; align-items:center; justify-content:center;">✕</button>
-      </div>
-      <div style="font-size:12px; color:#6B5A43; line-height:1.45; margin-bottom:12px;">
-        Sua denúncia será enviada imediatamente à moderação para fiscalização. Explique abaixo o motivo da denúncia:
-      </div>
-      <input type="hidden" id="denuncia-pet-id" value="">
-      <div style="margin-bottom:14px;">
-        <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block;">Motivo / Alegação da Denúncia *</label>
-        <textarea id="denuncia-motivo-texto" class="form-input" rows="3" placeholder="Descreva o que há de errado: dados falsos, pet já resgatado, foto indevida, suspeita de golpe..." style="width:100%; border-radius:10px; padding:10px; font-size:12px; box-sizing:border-box; resize:none;"></textarea>
-      </div>
-      <button type="button" onclick="enviarDenunciaPet()" style="width:100%; height:46px; border-radius:12px; background:#DC2626; color:#FFFFFF; border:none; font-weight:900; font-size:13.5px; cursor:pointer; box-shadow:0 3px 10px rgba(220,38,38,0.3);">
-        Confirmar Denúncia
+  <!-- ==================== TELA CHEIA: DENUNCIAR PUBLICAÇÃO (SUBTELA AREIA • DIRETRIZ RIGO) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-denunciar-pet" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-denunciar-pet')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
       </button>
+      <div class="subtela-titulo-areia">Denunciar Publicação</div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+        <div style="font-size:12.5px; color:#5A4730; line-height:1.45; margin-bottom:14px;">
+          Sua denúncia será enviada imediatamente à moderação para fiscalização. Explique abaixo o motivo da denúncia:
+        </div>
+        <input type="hidden" id="denuncia-pet-id" value="">
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Motivo / Alegação da Denúncia *</label>
+          <textarea id="denuncia-motivo-texto" class="form-input" rows="4" placeholder="Descreva o que há de errado: dados falsos, pet já resgatado, foto indevida, suspeita de golpe..." style="width:100%; min-height:90px; padding:10px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box; resize:vertical;"></textarea>
+        </div>
+        <button type="button" onclick="enviarDenunciaPet()" style="width:100%; height:48px; border-radius:14px; background:#DC2626; color:#FFFFFF; border:none; font-weight:900; font-size:14px; cursor:pointer; box-shadow:0 3px 10px rgba(220,38,38,0.3); display:flex; align-items:center; justify-content:center; letter-spacing:0.3px;">
+          Confirmar Denúncia
+        </button>
+      </div>
     </div>
   </div>
 
@@ -14417,36 +14435,36 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       [bGps, bMapa, bEnd].forEach(b => {
         if (!b) return;
         b.style.background = '#FFFFFF';
-        b.style.color = '#1C1917';
-        b.style.border = '1px solid rgba(0, 0, 0, 0.14)';
+        b.style.color = '#2E2417';
+        b.style.border = '1.5px solid #E8DFD3';
         b.style.boxShadow = 'none';
       });
 
       if (modo === 'gps') {
         if (bGps) {
-          bGps.style.background = '#000000';
+          bGps.style.background = '#2E2417';
           bGps.style.color = '#FFFFFF';
-          bGps.style.border = '1px solid #000000';
-          bGps.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.25)';
+          bGps.style.border = '1.5px solid #2E2417';
+          bGps.style.boxShadow = '0 2px 6px rgba(46, 36, 23, 0.25)';
         }
         if (pGps) pGps.style.display = 'block';
         if (pMapa) pMapa.style.display = 'none';
       } else if (modo === 'mapa') {
         if (bMapa) {
-          bMapa.style.background = '#000000';
+          bMapa.style.background = '#2E2417';
           bMapa.style.color = '#FFFFFF';
-          bMapa.style.border = '1px solid #000000';
-          bMapa.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.25)';
+          bMapa.style.border = '1.5px solid #2E2417';
+          bMapa.style.boxShadow = '0 2px 6px rgba(46, 36, 23, 0.25)';
         }
         if (pGps) pGps.style.display = 'none';
         if (pMapa) pMapa.style.display = 'block';
         initMiniMapPet();
       } else if (modo === 'endereco') {
         if (bEnd) {
-          bEnd.style.background = '#000000';
+          bEnd.style.background = '#2E2417';
           bEnd.style.color = '#FFFFFF';
-          bEnd.style.border = '1px solid #000000';
-          bEnd.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.25)';
+          bEnd.style.border = '1.5px solid #2E2417';
+          bEnd.style.boxShadow = '0 2px 6px rgba(46, 36, 23, 0.25)';
         }
         if (pGps) pGps.style.display = 'none';
         if (pMapa) pMapa.style.display = 'none';
@@ -14643,6 +14661,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         if (stCard) stCard.style.display = 'block';
       }
 
+      try { history.pushState({ modal: 'modal-pet' }, ''); } catch(e) {}
       const modal = document.getElementById('modal-pet');
       if (modal) {
         modal.style.display = 'flex';
@@ -18518,10 +18537,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         return;
       }
 
-      // 5. Se o Modal de Registrar Pet estiver aberto
+      // 5. Se a Tela de Registrar Pet estiver aberta (Full-Screen Subtela Areia)
       const modalPet = document.getElementById('modal-pet');
-      if (modalPet && modalPet.classList.contains('open')) {
+      if (modalPet && (modalPet.classList.contains('open') || modalPet.style.display === 'flex' || modalPet.style.display === 'block')) {
         modalPet.classList.remove('open');
+        modalPet.style.display = 'none';
         return;
       }
     });
