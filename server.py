@@ -545,61 +545,42 @@ def init_db():
     cur.execute("DELETE FROM alertas WHERE status_pet = 'encontrado' OR titulo LIKE '%RESGATADO%'")
     cur.execute("UPDATE alertas SET recompensa = ''")
     
-    # Sincronização dos perfis reais de animais de Cascavel no banco de alertas
-    cur.execute("SELECT COUNT(*) FROM alertas WHERE pilar = 'pet' AND autor_nome IS NOT NULL AND autor_nome != ''")
+    # Sincronização dos animais reais de Cascavel (CGN Achados e Perdidos) no banco de alertas
+    cur.execute("SELECT COUNT(*) FROM alertas WHERE pilar = 'pet' AND ativo = 1")
     count_pets_db = cur.fetchone()[0]
-    if count_pets_db < 70:
-        caminho_perfis = os.path.join(os.path.dirname(__file__), "static", "darkplanner_perfis_completos.json")
-        if os.path.exists(caminho_perfis):
+    if count_pets_db == 0:
+        caminho_cgn = os.path.join(os.path.dirname(__file__), "static", "cgn_pets_15dias.json")
+        if os.path.exists(caminho_cgn):
             try:
-                with open(caminho_perfis, "r", encoding="utf-8") as f_perfis:
-                    perfis_data = json.load(f_perfis)
-                    cur.execute("DELETE FROM alertas WHERE pilar = 'pet'")
-                    for idx_p, p in enumerate(perfis_data):
-                        pet_info = p.get("pet", {})
-                        tutor_info = p.get("tutor", {})
-                        pos = p.get("posicao_mapa", {})
-                        nome_pet = pet_info.get("nome", "Pet")
-                        raca = pet_info.get("raca", "")
-                        titulo = f"{nome_pet} • {raca}" if raca else nome_pet
-                        eh_adocao = (pet_info.get("tipo_ocorrencia") == "adocao")
-                        tipo = "pet_adocao" if eh_adocao else "pet_perdido"
-                        status_pet = "adocao" if eh_adocao else "desaparecido"
-                        raw_sexo = (pet_info.get("sexo") or "").lower().strip()
-                        sexo_val = 'femea' if 'f' in raw_sexo else ('macho' if 'm' in raw_sexo else 'indefinido')
-                        lat = pos.get("lat") or -24.9555
-                        lng = pos.get("lng") or -53.4610
-                        rua = pos.get("rua") or "Cascavel"
-                        bairro = pos.get("bairro") or tutor_info.get("bairro_origem") or "Cascavel"
-                        tutor_nome = tutor_info.get("nome", "Tutor em Cascavel")
-                        
+                with open(caminho_cgn, "r", encoding="utf-8") as f_cgn:
+                    cgn_data = json.load(f_cgn)
+                    for idx_p, p in enumerate(cgn_data, start=1):
                         cur.execute("""
                             INSERT INTO alertas (
-                                id, tipo, pilar, cidade, titulo, descricao, rua, bairro, lat, lng,
-                                peso, confirmacoes, ativo, created_at, foto_url, contato, recompensa,
-                                fonte_tipo, fonte_nome, especie, porte, status_pet, sexo, autor_nome
-                            ) VALUES (?, ?, 'pet', 'Cascavel', ?, ?, ?, ?, ?, ?, 1, 1, 1, datetime('now', '-' || (? * 2) || ' minutes'), ?, ?, '', 'comunidade_pet', ?, ?, ?, ?, ?, ?)
+                                id, tipo, pilar, cidade, estado, uf,
+                                titulo, descricao, rua, bairro, lat, lng,
+                                peso, confirmacoes, ativo, created_at, foto_url,
+                                contato, recompensa, link_noticia, autor_token,
+                                votos_passou, fonte_tipo, fonte_nome, especie,
+                                porte, status_pet, sexo, severidade, autor_nome
+                            ) VALUES (
+                                ?, ?, 'pet', 'Cascavel', 'PR', 'PR',
+                                ?, ?, ?, ?, ?, ?,
+                                1, 1, 1, ?, ?,
+                                ?, '', ?, 'cgn_imprensa',
+                                0, 'imprensa', 'CGN Cascavel', ?,
+                                'Médio', ?, ?, 'normal', 'CGN Achados e Perdidos'
+                            )
                         """, (
-                            5500 + idx_p + 1,
-                            tipo,
-                            titulo,
-                            f"{pet_info.get('detalhes', '')} Tutor: {tutor_nome}.",
-                            rua,
-                            bairro,
-                            lat,
-                            lng,
-                            idx_p,
-                            pet_info.get("foto_url", ""),
-                            tutor_info.get("telefone", ""),
-                            tutor_nome,
-                            pet_info.get("especie") or pet_info.get("categoria") or "cao",
-                            pet_info.get("porte", "Médio"),
-                            status_pet,
-                            sexo_val,
-                            tutor_nome
+                            idx_p, p.get('tipo', 'pet_perdido'),
+                            p.get('titulo', ''), p.get('descricao', ''), p.get('rua', ''), p.get('bairro', 'Centro'),
+                            float(p.get('lat', -24.9555)), float(p.get('lng', -53.4550)),
+                            p.get('created_at', datetime.now().strftime('%Y-%m-%d %H:%M:%S')),
+                            p.get('foto_url', ''), p.get('contato', ''), p.get('link_noticia', ''),
+                            p.get('especie', 'cao'), p.get('status_pet', 'desaparecido'), p.get('sexo', 'indefinido')
                         ))
-            except Exception as e_perfis:
-                print("Erro ao sincronizar perfis de pets:", e_perfis)
+            except Exception as e_cgn:
+                print("Erro ao sincronizar animais da CGN:", e_cgn)
 
     cur.execute("SELECT COUNT(*) FROM parceiros WHERE ativo = 1 AND lat != 0.0 AND endereco NOT LIKE 'Rua em Cascavel%'")
     count_parc = cur.fetchone()[0]
@@ -2278,7 +2259,6 @@ def listar_alertas():
         WHERE ativo = 1
           {cidade_clause}
           AND pilar = 'pet'
-          AND NOT (COALESCE(fonte_tipo, '') = 'imprensa' OR COALESCE(foto_url, '') LIKE '%cgn%' OR COALESCE(link_noticia, '') LIKE '%cgn%')
           AND NOT (
             COALESCE(status_pet, '') IN ('reencontrado', 'encontrado', 'adotado') 
             AND COALESCE(data_reencontro, '') != '' 
