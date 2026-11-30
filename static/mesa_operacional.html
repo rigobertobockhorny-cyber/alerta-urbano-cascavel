@@ -2649,8 +2649,13 @@
           if (elAdoc) elAdoc.textContent = dados.animais_adocao || 0;
           const elEnc = document.getElementById('metric-encontrados');
           if (elEnc) elEnc.textContent = dados.animais_encontrados || 0;
-          const elDen = document.getElementById('metric-denuncias');
-          if (elDen) elDen.textContent = dados.denuncias_total || 0;
+          const elOngs = document.getElementById('metric-ongs-cont');
+          if (elOngs) elOngs.textContent = (dados.total_ongs !== undefined ? dados.total_ongs : (dados.ongs || 6));
+          const elOcor = document.getElementById('metric-ocorrencias-total');
+          if (elOcor) {
+            const tot = (dados.animais_perdidos || 0) + (dados.animais_adocao || 0) + (dados.animais_encontrados || 0);
+            elOcor.textContent = dados.ocorrencias_total || tot || 0;
+          }
         }
       } catch (err) {
         console.warn('Falha ao obter métricas do cockpit:', err);
@@ -2658,8 +2663,6 @@
     }
 
     async function carregarFeedCockpit() {
-      const container = document.getElementById('cockpit-resumo-feed');
-      if (!container) return;
       try {
         const resp = await fetch('/api/cockpit/feed?t=' + Date.now());
         if (resp.ok) {
