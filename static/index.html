@@ -532,6 +532,39 @@
       font-weight: 800 !important;
     }
 
+    /* FILTROS DA ABA PETS (OPÇÃO 1 • GAVETA AREIA INSTITUCIONAL) */
+    .btn-filtro-modal-chip {
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid #D5C4A8;
+      background: #FAF7F2;
+      color: #5A4730;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .btn-filtro-modal-chip.active {
+      background: #2E2417 !important;
+      color: #FFFFFF !important;
+      border-color: #2E2417 !important;
+      box-shadow: 0 2px 6px rgba(46,36,23,0.25);
+    }
+    #btn-pets-abrir-filtros.com-filtro-ativo {
+      color: #B45309 !important;
+      font-weight: 900 !important;
+    }
+    #btn-pets-abrir-filtros.com-filtro-ativo svg {
+      stroke: #B45309 !important;
+      stroke-width: 2.2 !important;
+    }
+    #btn-pets-abrir-filtros.com-filtro-ativo span {
+      color: #B45309 !important;
+    }
+
     [data-theme="dark"] .home-submenu-inclusao-section,
     body.theme-dark .home-submenu-inclusao-section {
       background: #121214;
@@ -7875,10 +7908,19 @@
             </svg>
             <span>Resgates</span>
           </button>
+
+          <!-- 5. Filtros (Opção 1 • Modal Areia Dedicado) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-pets-abrir-filtros" onclick="abrirModalFiltrosPets()" title="Filtrar Animais" style="position:relative;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span id="label-btn-filtros-pet">Filtrar</span>
+            <span id="badge-filtros-pet-ativo" style="display:none; position:absolute; top:2px; right:8px; width:7px; height:7px; border-radius:50%; background:#B45309;"></span>
+          </button>
         </div>
 
-        <!-- LINHA DE FILTROS CIRÚRGICOS (SOMENTE PARA PERDIDOS, ADOÇÃO E RESGATES • DIRETRIZ SUPREMA RIGO) -->
-        <div id="pets-filtros-linha" style="display:none; flex-direction:column; gap:5px; margin-top:6px; padding-top:6px; border-top:1px solid rgba(110,90,60,0.18);">
+        <!-- LINHA DE FILTROS CIRÚRGICOS (OCULTA NA OPÇÃO 1 PARA MANTER FEED 100% LIMPO) -->
+        <div id="pets-filtros-linha" style="display:none !important;">
           <!-- Linha 1: Espécie, Porte e Sexo em Chips Horizontais -->
           <div style="display:flex; gap:5px; overflow-x:auto; padding-bottom:2px; -webkit-overflow-scrolling:touch; scrollbar-width:none; align-items:center;">
             <!-- Espécie -->
@@ -11882,17 +11924,14 @@
 
     function alternarPilarPet(pilar, el) {
       state.petMainPillar = pilar;
-      document.querySelectorAll('#pets-submenu .btn-sub-inclusao, #pets-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#pets-submenu .btn-sub-inclusao:not(#btn-pets-abrir-filtros), #pets-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
       const activeBtn = el || document.getElementById(`btn-pets-sub-${pilar}`) || document.getElementById(`btn-pillar-${pilar}`);
       if (activeBtn) activeBtn.classList.add('active');
 
+      // Opção 1: Linha de chips oculta no topo para manter feed limpo e estável
       const linhaFiltros = document.getElementById('pets-filtros-linha');
       if (linhaFiltros) {
-        if (pilar === 'todos') {
-          linhaFiltros.style.display = 'none';
-        } else {
-          linhaFiltros.style.display = 'flex';
-        }
+        linhaFiltros.style.display = 'none';
       }
 
       if (typeof sincronizarAlturaHeader === 'function') {
@@ -11903,42 +11942,122 @@
       renderizarPetsAba();
     }
 
-    function selecionarFiltroChip(tipo, valor, el) {
+    // ==================== GAVETA DE FILTROS DEDICADA DA ABA PETS (OPÇÃO 1 • DIRETRIZ RIGO) ====================
+    function abrirModalFiltrosPets() {
+      sincronizarChipsModalFiltro();
+      const modal = document.getElementById('modal-filtro-pets-avancado');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function fecharModalFiltrosPets() {
+      const modal = document.getElementById('modal-filtro-pets-avancado');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function sincronizarChipsModalFiltro() {
       if (!window.__filtrosPet) window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
       
-      // Alternância do chip: se clicou no mesmo, desmarca
+      // Espécie
+      document.querySelectorAll('#modal-filtro-pets-avancado [id^="modal-chip-esp-"]').forEach(b => b.classList.remove('active'));
+      const espTarget = window.__filtrosPet.especie ? document.getElementById('modal-chip-esp-' + window.__filtrosPet.especie) : document.getElementById('modal-chip-esp-todos');
+      if (espTarget) espTarget.classList.add('active');
+
+      // Porte
+      document.querySelectorAll('#modal-filtro-pets-avancado [id^="modal-chip-porte-"]').forEach(b => b.classList.remove('active'));
+      const porteTarget = window.__filtrosPet.porte ? document.getElementById('modal-chip-porte-' + window.__filtrosPet.porte) : document.getElementById('modal-chip-porte-todos');
+      if (porteTarget) porteTarget.classList.add('active');
+
+      // Sexo
+      document.querySelectorAll('#modal-filtro-pets-avancado [id^="modal-chip-sexo-"]').forEach(b => b.classList.remove('active'));
+      const sexoTarget = window.__filtrosPet.sexo ? document.getElementById('modal-chip-sexo-' + window.__filtrosPet.sexo) : document.getElementById('modal-chip-sexo-todos');
+      if (sexoTarget) sexoTarget.classList.add('active');
+
+      // Cor
+      document.querySelectorAll('#modal-filtro-pets-avancado [id^="modal-chip-cor-"]').forEach(b => b.classList.remove('active'));
+      const corTarget = window.__filtrosPet.cor ? document.getElementById('modal-chip-cor-' + window.__filtrosPet.cor) : document.getElementById('modal-chip-cor-todas');
+      if (corTarget) corTarget.classList.add('active');
+
+      // Busca texto
+      const inp = document.getElementById('modal-filtro-busca-input');
+      const realInp = document.getElementById('filtro-pet-busca');
+      if (inp && realInp) inp.value = realInp.value;
+    }
+
+    function selecionarFiltroModal(tipo, valor) {
+      if (!window.__filtrosPet) window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
       if (window.__filtrosPet[tipo] === valor && valor !== '') {
         window.__filtrosPet[tipo] = '';
       } else {
         window.__filtrosPet[tipo] = valor;
       }
+      sincronizarChipsModalFiltro();
+    }
 
-      const atual = window.__filtrosPet[tipo];
+    function limparFiltrosPetsAvancado() {
+      window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
+      const inp = document.getElementById('modal-filtro-busca-input');
+      if (inp) inp.value = '';
+      const realInp = document.getElementById('filtro-pet-busca');
+      if (realInp) realInp.value = '';
+      sincronizarChipsModalFiltro();
+      atualizarBadgeFiltrosAtivos();
+      renderizarPetsAba();
+      fecharModalFiltrosPets();
+      mostrarToast('Filtros limpos.');
+    }
 
-      // Atualiza visual dos chips daquele grupo
-      if (tipo === 'especie') {
-        document.querySelectorAll('#pets-filtros-linha [id^="chip-esp-"]').forEach(b => b.classList.remove('active'));
-        const target = atual ? document.getElementById(`chip-esp-${atual}`) : document.getElementById('chip-esp-todos');
-        if (target) target.classList.add('active');
-      } else if (tipo === 'porte') {
-        document.querySelectorAll('#pets-filtros-linha [id^="chip-porte-"]').forEach(b => b.classList.remove('active'));
-        if (atual === 'pequeno') document.getElementById('chip-porte-p')?.classList.add('active');
-        else if (atual === 'medio') document.getElementById('chip-porte-m')?.classList.add('active');
-        else if (atual === 'grande') document.getElementById('chip-porte-g')?.classList.add('active');
-      } else if (tipo === 'sexo') {
-        document.querySelectorAll('#pets-filtros-linha [id^="chip-sexo-"]').forEach(b => b.classList.remove('active'));
-        if (atual === 'macho') document.getElementById('chip-sexo-macho')?.classList.add('active');
-        else if (atual === 'femea') document.getElementById('chip-sexo-femea')?.classList.add('active');
-      } else if (tipo === 'cor') {
-        document.querySelectorAll('#pets-filtros-linha [id^="chip-cor-"]').forEach(b => b.classList.remove('active'));
-        const target = atual ? document.getElementById(`chip-cor-${atual}`) : document.getElementById('chip-cor-todas');
-        if (target) target.classList.add('active');
+    function atualizarBadgeFiltrosAtivos() {
+      const f = window.__filtrosPet || {};
+      const realInp = document.getElementById('filtro-pet-busca');
+      const temBusca = realInp && realInp.value.trim().length > 0;
+      let cont = 0;
+      if (f.especie) cont++;
+      if (f.porte) cont++;
+      if (f.sexo) cont++;
+      if (f.cor) cont++;
+      if (temBusca) cont++;
+
+      const badge = document.getElementById('badge-filtros-pet-ativo');
+      const label = document.getElementById('label-btn-filtros-pet');
+      const btn = document.getElementById('btn-pets-abrir-filtros');
+
+      if (badge && label && btn) {
+        if (cont > 0) {
+          badge.style.display = 'block';
+          label.textContent = `Filtros (${cont})`;
+          btn.classList.add('com-filtro-ativo');
+        } else {
+          badge.style.display = 'none';
+          label.textContent = 'Filtrar';
+          btn.classList.remove('com-filtro-ativo');
+        }
       }
+    }
 
+    function aplicarFiltrosPetsModalEFechar() {
+      const inp = document.getElementById('modal-filtro-busca-input');
+      const realInp = document.getElementById('filtro-pet-busca');
+      if (inp && realInp) {
+        realInp.value = inp.value.trim();
+      }
+      fecharModalFiltrosPets();
+      atualizarBadgeFiltrosAtivos();
+      renderizarPetsAba();
+    }
+
+    function selecionarFiltroChip(tipo, valor, el) {
+      if (!window.__filtrosPet) window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
+      if (window.__filtrosPet[tipo] === valor && valor !== '') {
+        window.__filtrosPet[tipo] = '';
+      } else {
+        window.__filtrosPet[tipo] = valor;
+      }
+      atualizarBadgeFiltrosAtivos();
       renderizarPetsAba();
     }
 
     function aplicarFiltroCirurgicoPets() {
+      atualizarBadgeFiltrosAtivos();
       renderizarPetsAba();
     }
 
@@ -18340,6 +18459,13 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         return;
       }
 
+      // -0.15. SE O MODAL DE FILTRO AVANÇADO DE PETS ESTIVER ABERTO, FECHA ELE!
+      const modalFiltroPets = document.getElementById('modal-filtro-pets-avancado');
+      if (modalFiltroPets && (modalFiltroPets.style.display === 'flex' || modalFiltroPets.style.display === 'block')) {
+        modalFiltroPets.style.display = 'none';
+        return;
+      }
+
       // 0. Subtelas do Perfil e Modal Termos (DIRETRIZ DE OURO RIGO: volta para o Meu Perfil, NUNCA chuta para o feed!)
       const subtelasAbertas = [
         'modal-subtela-editar-perfil',
@@ -18701,6 +18827,92 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
     <div class="fs-content" id="pet-sheet-actions" style="flex:1; overflow-y:auto; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 36px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
       <!-- Preenchido via abrirMenuPetCard -->
+    </div>
+  </div>
+
+  <!-- ==================== TELA CHEIA: GAVETA DE FILTROS DEDICADA DA ABA PETS (OPÇÃO 1 • DIRETRIZ RIGO) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-filtro-pets-avancado" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <!-- Topo Areia Institucional -->
+    <div class="subtela-header-areia" style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid rgba(46,36,23,0.12);">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModalFiltrosPets()" style="background:none; border:none; color:#2E2417; display:flex; align-items:center; gap:6px; font-weight:800; cursor:pointer;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia" style="font-size:16px; font-weight:900; color:#2E2417; letter-spacing:0.3px;">Filtrar Animais</div>
+      <button type="button" onclick="limparFiltrosPetsAvancado()" style="background:none; border:none; color:#78350F; font-size:13px; font-weight:800; cursor:pointer; padding:6px 10px; border-radius:8px;">
+        Limpar
+      </button>
+    </div>
+
+    <!-- Conteúdo com Scroll Suave -->
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:18px 16px calc(env(safe-area-inset-bottom, 0px) + 40px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch; display:flex; flex-direction:column; gap:20px;">
+      
+      <!-- Busca por Texto Livre -->
+      <div style="background:#FAF7F2; border:1px solid #D5C4A8; border-radius:14px; padding:14px; box-shadow:0 1px 4px rgba(46,36,23,0.05);">
+        <label style="display:block; font-size:11px; font-weight:900; color:#5A4730; letter-spacing:0.5px; margin-bottom:8px; text-transform:uppercase;">Busca Rápida</label>
+        <div style="position:relative; display:flex; align-items:center;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#78350F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; pointer-events:none;">
+            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="modal-filtro-busca-input" placeholder="Nome, raça, cor, bairro..." onkeydown="if(event.key==='Enter') aplicarFiltrosPetsModalEFechar()" style="width:100%; height:42px; border-radius:10px; border:1px solid #D5C4A8; background:#FFFFFF; padding:0 12px 0 38px; font-size:14px; color:#2E2417; outline:none; box-sizing:border-box; font-weight:600;">
+        </div>
+      </div>
+
+      <!-- Espécie -->
+      <div style="background:#FAF7F2; border:1px solid #D5C4A8; border-radius:14px; padding:14px; box-shadow:0 1px 4px rgba(46,36,23,0.05);">
+        <label style="display:block; font-size:11px; font-weight:900; color:#5A4730; letter-spacing:0.5px; margin-bottom:10px; text-transform:uppercase;">Espécie</label>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+          <button type="button" class="btn-filtro-modal-chip active" id="modal-chip-esp-todos" onclick="selecionarFiltroModal('especie', '')">Todos</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-esp-cao" onclick="selecionarFiltroModal('especie', 'cao')">Cão</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-esp-gato" onclick="selecionarFiltroModal('especie', 'gato')">Gato</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-esp-ave" onclick="selecionarFiltroModal('especie', 'ave')">Outros</button>
+        </div>
+      </div>
+
+      <!-- Porte -->
+      <div style="background:#FAF7F2; border:1px solid #D5C4A8; border-radius:14px; padding:14px; box-shadow:0 1px 4px rgba(46,36,23,0.05);">
+        <label style="display:block; font-size:11px; font-weight:900; color:#5A4730; letter-spacing:0.5px; margin-bottom:10px; text-transform:uppercase;">Porte</label>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+          <button type="button" class="btn-filtro-modal-chip active" id="modal-chip-porte-todos" onclick="selecionarFiltroModal('porte', '')">Todos</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-porte-pequeno" onclick="selecionarFiltroModal('porte', 'pequeno')">Pequeno</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-porte-medio" onclick="selecionarFiltroModal('porte', 'medio')">Médio</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-porte-grande" onclick="selecionarFiltroModal('porte', 'grande')">Grande</button>
+        </div>
+      </div>
+
+      <!-- Sexo -->
+      <div style="background:#FAF7F2; border:1px solid #D5C4A8; border-radius:14px; padding:14px; box-shadow:0 1px 4px rgba(46,36,23,0.05);">
+        <label style="display:block; font-size:11px; font-weight:900; color:#5A4730; letter-spacing:0.5px; margin-bottom:10px; text-transform:uppercase;">Sexo</label>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+          <button type="button" class="btn-filtro-modal-chip active" id="modal-chip-sexo-todos" onclick="selecionarFiltroModal('sexo', '')">Todos</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-sexo-macho" onclick="selecionarFiltroModal('sexo', 'macho')">Macho</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-sexo-femea" onclick="selecionarFiltroModal('sexo', 'femea')">Fêmea</button>
+        </div>
+      </div>
+
+      <!-- Cor Predominante -->
+      <div style="background:#FAF7F2; border:1px solid #D5C4A8; border-radius:14px; padding:14px; box-shadow:0 1px 4px rgba(46,36,23,0.05);">
+        <label style="display:block; font-size:11px; font-weight:900; color:#5A4730; letter-spacing:0.5px; margin-bottom:10px; text-transform:uppercase;">Cor Predominante</label>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+          <button type="button" class="btn-filtro-modal-chip active" id="modal-chip-cor-todas" onclick="selecionarFiltroModal('cor', '')">Todas</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-cor-caramelo" onclick="selecionarFiltroModal('cor', 'caramelo')">Caramelo</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-cor-preto" onclick="selecionarFiltroModal('cor', 'preto')">Preto</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-cor-branco" onclick="selecionarFiltroModal('cor', 'branco')">Branco</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-cor-marrom" onclick="selecionarFiltroModal('cor', 'marrom')">Marrom</button>
+          <button type="button" class="btn-filtro-modal-chip" id="modal-chip-cor-rajado" onclick="selecionarFiltroModal('cor', 'rajado')">Rajado</button>
+        </div>
+      </div>
+
+      <!-- Botão Aplicar -->
+      <div style="padding-top:10px;">
+        <button type="button" onclick="aplicarFiltrosPetsModalEFechar()" style="width:100%; height:48px; border-radius:14px; background:#2E2417; color:#FFFFFF; font-size:15px; font-weight:900; border:none; box-shadow:0 4px 14px rgba(46,36,23,0.3); display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; letter-spacing:0.3px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span>Aplicar Filtros</span>
+        </button>
+      </div>
+
     </div>
   </div>
 
