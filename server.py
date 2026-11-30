@@ -1791,7 +1791,7 @@ def listar_protetores():
     cur.execute("""
         SELECT id, autor_token, nome, whatsapp, bairro, cidade, foto_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id, ong_nome, verificado_ong
         FROM usuarios
-        WHERE tipo_perfil IN ('protetor', 'ong')
+        WHERE tipo_perfil IN ('protetor', 'ong') AND (verificado_ong = 1 OR verificado = 1)
         ORDER BY verificado_ong DESC, verificado DESC, id ASC
     """)
     protetores = [dict(row) for row in cur.fetchall()]
@@ -3142,6 +3142,128 @@ def api_ong_gerenciar_protetor():
     conn.commit()
     conn.close()
     return jsonify({"status": "ok", "acao": acao})
+
+
+@app.route("/api/ong/transferir-presidencia", methods=["POST"])
+def api_ong_transferir_presidencia():
+    """Troca amigável da presidência realizada pelo próprio presidente atual no painel da ONG."""
+    data = request.json or {}
+    admin_tok = (data.get("autor_token") or "").strip()
+    novo_admin_tok = (data.get("novo_presidente_token") or "").strip()
+    
+    if not admin_tok or not novo_admin_tok:
+        return jsonify({"error": "Informe o token atual e o do novo presidente."}), 400
+        
+    conn = get_db()
+    cur = conn.cursor()
+    ong = cur.execute("SELECT id, nome FROM ongs WHERE admin_token = ?", (admin_tok,)).fetchone()
+    if not ong:
+        conn.close()
+        return jsonify({"error": "Apenas o atual presidente pode transferir a liderança da ONG."}), 403
+
+    novo_pres = cur.execute("SELECT id, nome, autor_token FROM usuarios WHERE autor_token = ? AND ong_id = ?", (novo_admin_tok, ong["id"])).fetchone()
+    if not novo_pres:
+        conn.close()
+        return jsonify({"error": "O novo presidente deve ser um membro já aprovado da equipe da ONG."}), 400
+
+    cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ? WHERE id = ?", (novo_admin_tok, novo_pres["nome"], ong["id"]))
+    cur.execute("UPDATE usuarios SET verificado_ong = 1, verificado = 1 WHERE autor_token = ?", (novo_admin_tok,))
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok", "mensagem": f"Presidência da {ong['nome']} transferida com sucesso para {novo_pres['nome']}."})
+
+
+@app.route("/api/ong/intervencao-presidencia", methods=["POST"])
+def api_ong_intervencao_presidencia():
+    """Intervenção administrativa excepcional por motivo jurídico com comprovação documental formal."""
+    data = request.json or {}
+    admin_master = (data.get("admin_master_token") or "").strip()
+    ong_id = data.get("ong_id")
+    novo_admin_tok = (data.get("novo_presidente_token") or "").strip()
+    doc_comprobatorio = (data.get("documento_referencia") or "").strip()
+    motivo = (data.get("motivo") or "").strip()
+    
+    if admin_master != ADMIN_TOKEN:
+        return jsonify({"error": "Acesso negado. Apenas a administração central do Alerta Pet Brasil pode realizar intervenções."}), 403
+    if not ong_id or not novo_admin_tok or not doc_comprobatorio:
+        return jsonify({"error": "Obrigatório informar ID da ONG, novo presidente e o documento legal comprobatório (Ata de eleição ou ordem judicial)."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    ong = cur.execute("SELECT id, nome FROM ongs WHERE id = ?", (ong_id,)).fetchone()
+    if not ong:
+        conn.close()
+        return jsonify({"error": "ONG não encontrada."}), 404
+        
+    novo_pres = cur.execute("SELECT id, nome, autor_token FROM usuarios WHERE autor_token = ?", (novo_admin_tok,)).fetchone()
+    if not novo_pres:
+        conn.close()
+        return jsonify({"error": "Usuário do novo presidente não localizado."}), 404
+
+    cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ? WHERE id = ?", (novo_admin_tok, novo_pres["nome"], ong["id"]))
+    cur.execute("UPDATE usuarios SET ong_id = ?, ong_nome = ?, verificado_ong = 1, verificado = 1, tipo_perfil = 'ong' WHERE autor_token = ?", (ong["id"], ong["nome"], novo_admin_tok))
+    conn.commit()
+    conn.close()
+    print(f"[INTERVENCAO ONG] ONG {ong['id']} ({ong['nome']}) transferida para {novo_pres['nome']} via doc: {doc_comprobatorio}. Motivo: {motivo}")
+    return jsonify({"status": "ok", "mensagem": f"Intervenção jurídica registrada. Titularidade da {ong['nome']} atualizada para {novo_pres['nome']}."})
+
+
+@app.route("/api/perfil/minhas-postagens", methods=["GET"])
+def api_minhas_postagens():
+    """Lista todas as postagens (ativas e concluídas) criadas exclusivamente pelo usuário logado."""
+    token = (request.args.get("autor_token") or "").strip()
+    if not token:
+        return jsonify({"postagens": []})
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato
+        FROM alertas
+        WHERE autor_token = ?
+        ORDER BY id DESC
+    """, (token,))
+    rows = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return jsonify({"postagens": rows})
+
+
+@app.route("/api/perfil/postagem/status", methods=["POST"])
+def api_alterar_status_minha_postagem():
+    """Permite ao autor marcar sua postagem como Encontrado, Adotado ou Excluir."""
+    data = request.json or {}
+    token = (data.get("autor_token") or "").strip()
+    alerta_id = data.get("alerta_id")
+    acao = (data.get("acao") or "").strip().lower()
+    
+    if not token or not alerta_id or not acao:
+        return jsonify({"error": "Parâmetros incompletos."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    post = cur.execute("SELECT id, autor_token, tipo, status_pet FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    if not post:
+        conn.close()
+        return jsonify({"error": "Postagem não encontrada."}), 404
+        
+    if post["autor_token"] != token and token != ADMIN_TOKEN:
+        conn.close()
+        return jsonify({"error": "Você só pode alterar suas próprias postagens."}), 403
+
+    if acao == "encontrado":
+        cur.execute("UPDATE alertas SET status_pet = 'encontrado', ativo = 0 WHERE id = ?", (alerta_id,))
+    elif acao == "adotado":
+        cur.execute("UPDATE alertas SET status_pet = 'adotado', ativo = 0 WHERE id = ?", (alerta_id,))
+    elif acao == "excluir":
+        cur.execute("UPDATE alertas SET ativo = 0 WHERE id = ?", (alerta_id,))
+    elif acao == "reativar":
+        cur.execute("UPDATE alertas SET ativo = 1 WHERE id = ?", (alerta_id,))
+    else:
+        conn.close()
+        return jsonify({"error": "Ação inválida."}), 400
+
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok", "alerta_id": alerta_id, "acao": acao})
 
 
 @app.route("/api/reencontros/metricas", methods=["GET"])
