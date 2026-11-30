@@ -553,16 +553,34 @@
       border-color: #2E2417 !important;
       box-shadow: 0 2px 6px rgba(46,36,23,0.25);
     }
-    #btn-pets-abrir-filtros.com-filtro-ativo {
-      color: #B45309 !important;
-      font-weight: 900 !important;
+    #fab-filtro-pets {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+      right: 18px;
+      z-index: 1050;
+      background: #2E2417;
+      color: #FFFFFF;
+      border: 1.5px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(46,36,23,0.38);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    #btn-pets-abrir-filtros.com-filtro-ativo svg {
-      stroke: #B45309 !important;
-      stroke-width: 2.2 !important;
+    #fab-filtro-pets:active {
+      transform: scale(0.95);
+      box-shadow: 0 2px 10px rgba(46,36,23,0.3);
     }
-    #btn-pets-abrir-filtros.com-filtro-ativo span {
-      color: #B45309 !important;
+    #fab-filtro-pets.com-filtro-ativo {
+      background: #78350F !important;
+      border-color: #B45309 !important;
+      box-shadow: 0 6px 22px rgba(180,83,9,0.45) !important;
     }
 
     [data-theme="dark"] .home-submenu-inclusao-section,
@@ -8090,6 +8108,15 @@
     <div class="pets-grid" id="pets-full-list" style="display:flex; flex-direction:column; gap:12px;"></div>
   </div>
 
+  <!-- BOTÃO FLUTUANTE (FAB) FILTRAR - OPÇÃO 1 APROVADA PELO RIGO -->
+  <button type="button" id="fab-filtro-pets" onclick="abrirModalFiltrosPets()" title="Filtrar Animais" style="position:fixed; bottom:calc(env(safe-area-inset-bottom, 0px) + 24px); right:18px; z-index:1050; background:#2E2417; color:#FFFFFF; border:1.5px solid rgba(255,255,255,0.18); border-radius:999px; padding:10px 18px; font-size:13px; font-weight:800; letter-spacing:0.3px; display:flex; align-items:center; gap:8px; box-shadow:0 6px 20px rgba(46,36,23,0.38); cursor:pointer; transition:all 0.2s ease;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+    </svg>
+    <span id="fab-filtro-pets-label">Filtrar</span>
+    <span id="fab-filtro-pets-badge" style="display:none; width:8px; height:8px; border-radius:50%; background:#F59E0B; margin-left:-2px;"></span>
+  </button>
+
 </section>
 
 
@@ -12026,19 +12053,21 @@
       if (f.cor) cont++;
       if (temBusca) cont++;
 
-      const badge = document.getElementById('badge-filtros-pet-ativo');
-      const label = document.getElementById('label-btn-filtros-pet');
-      const btn = document.getElementById('btn-pets-abrir-filtros');
+      const fabBtn = document.getElementById('fab-filtro-pets');
+      const fabLabel = document.getElementById('fab-filtro-pets-label');
+      const fabBadge = document.getElementById('fab-filtro-pets-badge');
 
-      if (badge && label && btn) {
+      if (fabBtn && fabLabel) {
         if (cont > 0) {
-          badge.style.display = 'block';
-          label.textContent = `Filtros (${cont})`;
-          btn.classList.add('com-filtro-ativo');
+          fabLabel.textContent = `Filtros (${cont})`;
+          fabBtn.style.background = '#78350F';
+          fabBtn.style.borderColor = '#B45309';
+          if (fabBadge) fabBadge.style.display = 'block';
         } else {
-          badge.style.display = 'none';
-          label.textContent = 'Filtrar';
-          btn.classList.remove('com-filtro-ativo');
+          fabLabel.textContent = 'Filtrar';
+          fabBtn.style.background = '#2E2417';
+          fabBtn.style.borderColor = 'rgba(255,255,255,0.18)';
+          if (fabBadge) fabBadge.style.display = 'none';
         }
       }
     }
