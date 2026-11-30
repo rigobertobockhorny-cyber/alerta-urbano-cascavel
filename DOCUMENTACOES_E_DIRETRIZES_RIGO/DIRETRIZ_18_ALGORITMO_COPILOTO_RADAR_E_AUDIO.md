@@ -63,6 +63,24 @@ Definir com autoridade técnica e conceitual absoluta todas as regras de funcion
   * **Ativo:** a cada 12 horas.
   * **Padrão:** a cada 24 horas (máximo 1 vez por dia).
 
+### Regra 5: Algoritmo de Rodízio Comunitário Justo (Fair Share) em Ruas Binárias
+* **Problema Identificado pelo Rigo:** Em vias de sentido único (binários ou avenidas de fluxo contínuo), se houver dois ou mais animais na mesma quadra (Animal A e Animal B), o algoritmo geográfico simples sempre priorizaria o Animal A (primeiro na rota), causando o silenciamento total e injusto do Animal B.
+* **Solução Oficial de Rodízio:**
+  1. O algoritmo mantém um contador de avisos comunitários entregues por animal.
+  2. Quando um motorista entra em uma zona com múltiplos animais cadastrados, o sistema não escolhe cegamente o que está a poucos metros mais perto; ele avalia o **equilíbrio de voz**:
+     * **Carro 1 (ex: João):** Ouve o Animal A.
+     * **Carro 2 (ex: Maria, passando logo atrás):** Ouve o Animal B.
+     * **Carro 3:** Volta a equilibrar a atenção para o animal com menor número de avisos ou mais recente.
+  3. **Resultado:** Ninguém ouve mensagens duplicadas (1 aviso a cada 5 min por motorista mantido), mas a atenção visual dos carros na avenida é dividida com 100% de justiça entre todos os animais daquela área.
+
+### Regra 6: Score de Engajamento Cívico / Reputação do Motorista (Perfil Socorrista)
+* **Diretriz Estratégica do Rigo:** Reconhecer e alavancar os usuários que realmente ajudam e se engajam no aplicativo:
+  * **Motorista Passivo:** Usa o app casualmente, não interage muito e prefere menos interrupções sonoras. O sistema mantém proteção máxima com alertas espaçados a cada 5 minutos.
+  * **Motorista "Anjo" / Rastreador Ativo:** Usuário engajado que clica em "Vi aqui", já ajudou a resgatar animais, participa de buscas ativas e está atento às calçadas.
+* **Mecânica de Priorização:**
+  1. Os casos de extrema urgência (**Janela de Ouro - primeiras horas**) são roteados preferencialmente para os motoristas de alto engajamento que estão trafegando na rota, aumentando drasticamente a probabilidade de avistamento real com vida.
+  2. Motoristas ativos que configuraram o modo de busca individual ("Ativo" ou "Intensivo") recebem os dados com raio tático estendido e prioridade soberana sobre o tráfego geral.
+
 ---
 
 ## 4. FUNDAMENTAÇÃO DA JANELA DE OURO (ESTUDOS DE RESGATE ANIMAL)
