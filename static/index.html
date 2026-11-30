@@ -4960,6 +4960,52 @@
       background: var(--cor-botao-areia, #DECDB6);
       color: #2E2417;
     }
+    .btn-fullscreen-menu-item {
+      width: 100%;
+      background: #FFFFFF;
+      border: none;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-fullscreen-menu-item:active {
+      background: #EDE8DF;
+    }
+    .menu-icon-wrap {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-ritmo-pet-tela {
+      background: #EDE8DF;
+      border: 1.5px solid #D5C4A8;
+      border-radius: 12px;
+      padding: 10px 4px;
+      color: #2E2417;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      box-sizing: border-box;
+    }
+    .btn-ritmo-pet-tela.active {
+      background: #2E2417 !important;
+      border-color: #2E2417 !important;
+      color: #FED700 !important;
+      box-shadow: 0 3px 10px rgba(46,36,23,0.18);
+    }
 
     [data-theme="dark"] .pet-sheet-box {
       background: #18191A !important;
@@ -12808,7 +12854,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       `;
     }
 
-    /* ==================== AÇÕES E INTERAÇÕES DO NOVO CARD DE PETS ==================== */
+    /* ==================== AÇÕES E INTERAÇÕES DO NOVO CARD DE PETS (TELA CHEIA AREIA • DIRETRIZ RIGO) ==================== */
     let petCardAtivoId = null;
 
     function abrirMenuPetCard(petId, event) {
@@ -12817,113 +12863,180 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const pet = state.alertas.find(a => a.id === petId);
       if (!pet) return;
 
+      const headerTitleEl = document.getElementById('pet-sheet-header-title');
+      if (headerTitleEl) {
+        headerTitleEl.textContent = pet.titulo || 'Opções do Animal';
+      }
+
       const ehDono = (pet.autor_token && pet.autor_token === state.autorToken) || 
                      (state.perfilUsuario && state.perfilUsuario.id && (pet.usuario_id === state.perfilUsuario.id || pet.autor_id === state.perfilUsuario.id));
       const actionsEl = document.getElementById('pet-sheet-actions');
+      if (!actionsEl) return;
 
-      if (actionsEl) {
-        if (ehDono) {
-          const ehAdocao = (pet.tipo === 'pet_adocao') || (pet.status_pet === 'adocao');
-          const rotuloResolvido = ehAdocao ? 'Marcar como Adotado' : 'Marcar como Encontrado';
-          actionsEl.innerHTML = `
-            <div class="fb-sheet-group">
-              <button type="button" class="fb-sheet-item" onclick="marcarPetResolvido(${petId})">
-                <div class="fb-sheet-icon" style="color:#10B981;">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                </div>
-                <div class="fb-sheet-text">${rotuloResolvido}</div>
-              </button>
-              <div class="fb-sheet-divider"></div>
-              <button type="button" class="fb-sheet-item" onclick="abrirEditarPet(${petId})">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                </div>
-                <div class="fb-sheet-text">Editar Informações</div>
-              </button>
-              <div class="fb-sheet-divider"></div>
-              <button type="button" class="fb-sheet-item danger-text" onclick="excluirPetCard(${petId})">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                </div>
-                <div class="fb-sheet-text">Excluir Publicação</div>
-              </button>
+      const fotoPet = pet.foto_url || '/static/placeholder_pet.png';
+      const tutorNome = pet.tutor_nome || pet.autor_nome || 'Tutor de Cascavel';
+      const bairroPet = pet.bairro || pet.cidade || 'Cascavel';
+      const ehAdocao = (pet.tipo === 'pet_adocao') || (pet.status_pet === 'adocao');
+      const badgeStatus = ehAdocao 
+        ? '<span style="background:#10B981; color:#FFFFFF; font-size:10.5px; font-weight:900; padding:3px 8px; border-radius:6px;">ADOÇÃO RESPONSÁVEL</span>'
+        : '<span style="background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; padding:3px 8px; border-radius:6px;">ANIMAL DESAPARECIDO</span>';
+
+      let ritmoAtual = localStorage.getItem('ritmo_pet_' + petId) || 'Padrão';
+
+      let html = `
+        <!-- Card de Resumo do Pet em Estilo Institucional Areia / Copiloto -->
+        <div style="background:#FFFFFF; border:1px solid #D5C4A8; border-radius:16px; padding:14px; margin-bottom:14px; box-shadow:0 2px 8px rgba(46,36,23,0.06); display:flex; align-items:center; gap:12px;">
+          <img src="${fotoPet}" alt="${escapeHtml(pet.titulo)}" style="width:64px; height:64px; border-radius:12px; object-fit:cover; border:2px solid #DECDB6; flex-shrink:0;">
+          <div style="flex:1; min-width:0;">
+            <div style="margin-bottom:4px;">${badgeStatus}</div>
+            <div style="font-size:15px; font-weight:900; color:#2E2417; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pet.titulo)}</div>
+            <div style="font-size:11.5px; color:#6B5A43; margin-top:2px;">👤 ${escapeHtml(tutorNome)} • 📍 ${escapeHtml(bairroPet)}</div>
+          </div>
+        </div>
+      `;
+
+      if (ehDono) {
+        const rotuloResolvido = ehAdocao ? 'Marcar como Adotado' : 'Marcar como Encontrado';
+        html += `
+          <div style="background:#FFFFFF; border:1px solid #D5C4A8; border-radius:16px; overflow:hidden; margin-bottom:14px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+            <div style="padding:12px 16px; background:#EDE8DF; border-bottom:1px solid #D5C4A8; font-size:11.5px; font-weight:900; color:#6B5A43; text-transform:uppercase; letter-spacing:0.5px;">
+              Gerenciamento da sua Publicação
             </div>
-            <button type="button" class="fb-sheet-cancel-btn" onclick="fecharMenuPetCard()" style="margin-top:14px; margin-bottom:12px;">Cancelar</button>
-          `;
-        } else {
-          let ritmoAtual = localStorage.getItem('ritmo_pet_' + petId) || 'Padrão';
+            <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); marcarPetResolvido(${petId})">
+              <div class="menu-icon-wrap" style="color:#10B981; background:#D1FAE5;">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:13.5px; font-weight:900; color:#10B981;">${rotuloResolvido}</div>
+                <div style="font-size:11px; color:#6B5A43;">Finalizar ocorrência e avisar a comunidade</div>
+              </div>
+            </button>
+            <div style="height:1px; background:#EFE9DF;"></div>
+            <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirEditarPet(${petId})">
+              <div class="menu-icon-wrap" style="color:#2E2417; background:#EDE8DF;">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Editar Informações</div>
+                <div style="font-size:11px; color:#6B5A43;">Atualizar foto, descrição ou telefone de contato</div>
+              </div>
+            </button>
+            <div style="height:1px; background:#EFE9DF;"></div>
+            <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); excluirPetCard(${petId})">
+              <div class="menu-icon-wrap" style="color:#DC2626; background:#FEE2E2;">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:13.5px; font-weight:900; color:#DC2626;">Excluir Publicação</div>
+                <div style="font-size:11px; color:#6B5A43;">Remover permanentemente do mapa e do feed</div>
+              </div>
+            </button>
+          </div>
+        `;
+      } else {
+        if (!ehAdocao) {
+          html += `
+            <!-- Bloco 1: Ritmo de busca para esse pet no Copiloto (Idêntico ao Copiloto) -->
+            <div style="background:#FFFFFF; border:1px solid #D5C4A8; border-radius:16px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                <div style="font-size:12px; font-weight:900; color:#6B5A43; text-transform:uppercase; letter-spacing:0.5px;">Seu Ritmo de Busca no Copiloto</div>
+                <span style="font-size:11px; font-weight:800; color:#2E2417; background:#EDE8DF; padding:3px 8px; border-radius:8px;">${ritmoAtual === 'Desativar' ? 'Pausado' : ritmoAtual}</span>
+              </div>
+              <div style="font-size:11.5px; color:#5A4A33; line-height:1.45; margin-bottom:12px;">
+                Defina com qual frequência e distância o áudio do Copiloto deve alertar no trânsito quando você passar próximo a este animal.
+              </div>
 
-          actionsEl.innerHTML = `
-            <!-- Grupo 1: Ritmo de busca para esse pet (Diretriz Estrita Rigo) -->
-            <div class="fb-sheet-group" style="padding:12px 14px; background:#FAF7F2; border-radius:14px; margin-bottom:10px; border:1px solid rgba(110,90,60,0.15);">
-              <div style="font-size:12px; font-weight:800; color:#6B5A43; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Seu ritmo de busca para esse pet</div>
-              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Padrão' ? 'active' : ''}" data-ritmo="Padrão" onclick="definirRitmoBuscaPet(${petId}, 'Padrão')" style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:auto; padding:8px 4px;">
-                  <span style="font-size:12px; font-weight:900;">Padrão</span>
-                  <span style="font-size:8.5px; opacity:0.85; margin-top:2px; font-weight:700;">24h • 500m</span>
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                <button type="button" class="btn-ritmo-pet-tela ${ritmoAtual === 'Padrão' ? 'active' : ''}" data-ritmo="Padrão" onclick="definirRitmoBuscaPet(${petId}, 'Padrão')">
+                  <div style="font-size:13px; font-weight:900;">Padrão</div>
+                  <div style="font-size:9.5px; margin-top:2px; opacity:0.85; font-weight:700;">24h • 500m</div>
                 </button>
-                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Ativo' ? 'active' : ''}" data-ritmo="Ativo" onclick="definirRitmoBuscaPet(${petId}, 'Ativo')" style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:auto; padding:8px 4px;">
-                  <span style="font-size:12px; font-weight:900;">Ativo</span>
-                  <span style="font-size:8.5px; opacity:0.85; margin-top:2px; font-weight:700;">12h • 1.000m</span>
+                <button type="button" class="btn-ritmo-pet-tela ${ritmoAtual === 'Ativo' ? 'active' : ''}" data-ritmo="Ativo" onclick="definirRitmoBuscaPet(${petId}, 'Ativo')">
+                  <div style="font-size:13px; font-weight:900;">Ativo</div>
+                  <div style="font-size:9.5px; margin-top:2px; opacity:0.85; font-weight:700;">12h • 1.000m</div>
                 </button>
-                <button type="button" class="btn-ritmo-pet ${ritmoAtual === 'Intensivo' ? 'active' : ''}" data-ritmo="Intensivo" onclick="definirRitmoBuscaPet(${petId}, 'Intensivo')" style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:auto; padding:8px 4px;">
-                  <span style="font-size:12px; font-weight:900;">Intensivo</span>
-                  <span style="font-size:8.5px; opacity:0.85; margin-top:2px; font-weight:700;">4h • 2.000m</span>
+                <button type="button" class="btn-ritmo-pet-tela ${ritmoAtual === 'Intensivo' ? 'active' : ''}" data-ritmo="Intensivo" onclick="definirRitmoBuscaPet(${petId}, 'Intensivo')">
+                  <div style="font-size:13px; font-weight:900;">Intensivo</div>
+                  <div style="font-size:9.5px; margin-top:2px; opacity:0.85; font-weight:700;">4h • 2.000m</div>
                 </button>
               </div>
+
               ${ritmoAtual && ritmoAtual !== 'Desativar' ? `
-              <div style="text-align:center; margin-top:6px;">
-                <button type="button" onclick="definirRitmoBuscaPet(${petId}, 'Desativar')" style="background:none; border:none; color:#991B1B; font-size:10px; font-weight:800; cursor:pointer; text-decoration:underline;">
-                  Pausar busca para este pet
+              <div style="text-align:center; margin-top:12px;">
+                <button type="button" onclick="definirRitmoBuscaPet(${petId}, 'Desativar')" style="background:none; border:none; color:#DC2626; font-size:11.5px; font-weight:800; cursor:pointer; text-decoration:underline;">
+                  Pausar radar sonoro para este animal
                 </button>
               </div>
               ` : ''}
             </div>
-
-            <!-- Grupo 2: Ações Principais (Hub Completo solicitado por Rigo) -->
-            <div class="fb-sheet-group">
-              <button type="button" class="fb-sheet-item" onclick="fecharMenuPetCard(); abrirModalAvistamento(${petId}, false, 'avistamento');">
-                <div class="fb-sheet-icon" style="color:#0284C7;">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                </div>
-                <div class="fb-sheet-text">Vi aqui (Informar avistamento)</div>
-              </button>
-              <div class="fb-sheet-divider"></div>
-              <button type="button" class="fb-sheet-item" onclick="fecharMenuPetCard(); verTrilhaPetNoMapa(${petId});">
-                <div class="fb-sheet-icon" style="color:#D97706;">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
-                </div>
-                <div class="fb-sheet-text">Ver rastro no mapa</div>
-              </button>
-              <div class="fb-sheet-divider"></div>
-              <button type="button" class="fb-sheet-item" onclick="fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-                </div>
-                <div class="fb-sheet-text">Compartilhar publicação</div>
-              </button>
-              <div class="fb-sheet-divider"></div>
-              <button type="button" class="fb-sheet-item" onclick="abrirModalDenunciaPet(${petId})">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                </div>
-                <div class="fb-sheet-text">Denunciar publicação</div>
-              </button>
-              <div class="fb-sheet-divider"></div>
-              <button type="button" class="fb-sheet-item danger-text" onclick="bloquearAutorPet(${petId})">
-                <div class="fb-sheet-icon">
-                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
-                </div>
-                <div class="fb-sheet-text">Bloquear publicações deste autor</div>
-              </button>
-            </div>
-
-            <!-- Botão Cancelar Elevado com Respiro Seguro Acima da Barra de Navegação do Celular -->
-            <button type="button" class="fb-sheet-cancel-btn" onclick="fecharMenuPetCard()" style="margin-top:14px; margin-bottom:28px; padding:12px 0; font-weight:900;">Cancelar</button>
           `;
         }
+
+        html += `
+          <!-- Bloco 2: Ações Principais (Hub Completo) -->
+          <div style="background:#FFFFFF; border:1px solid #D5C4A8; border-radius:16px; overflow:hidden; margin-bottom:14px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+            <div style="padding:12px 16px; background:#EDE8DF; border-bottom:1px solid #D5C4A8; font-size:11.5px; font-weight:900; color:#6B5A43; text-transform:uppercase; letter-spacing:0.5px;">
+              Ações Disponíveis
+            </div>
+
+            <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirModalAvistamento(${petId}, false, 'avistamento');">
+              <div class="menu-icon-wrap" style="color:#0284C7; background:#E0F2FE;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Vi aqui (Informar avistamento)</div>
+                <div style="font-size:11px; color:#6B5A43;">Marcar no mapa a coordenada onde você acabou de ver o animal</div>
+              </div>
+            </button>
+            <div style="height:1px; background:#EFE9DF;"></div>
+
+            <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); verTrilhaPetNoMapa(${petId});">
+              <div class="menu-icon-wrap" style="color:#D97706; background:#FEF3C7;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Ver rastro no mapa</div>
+                <div style="font-size:11px; color:#6B5A43;">Visualizar histórico de deslocamento e pontos de avistamento</div>
+              </div>
+            </button>
+            <div style="height:1px; background:#EFE9DF;"></div>
+
+            <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
+              <div class="menu-icon-wrap" style="color:#059669; background:#D1FAE5;">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Compartilhar publicação</div>
+                <div style="font-size:11px; color:#6B5A43;">Gerar card visual oficial para WhatsApp e Instagram</div>
+              </div>
+            </button>
+            <div style="height:1px; background:#EFE9DF;"></div>
+
+            <button type="button" class="btn-fullscreen-menu-item" onclick="abrirModalDenunciaPet(${petId})">
+              <div class="menu-icon-wrap" style="color:#D97706; background:#FEF3C7;">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Denunciar publicação</div>
+                <div style="font-size:11px; color:#6B5A43;">Reportar trote, conteúdo falso ou spam para moderação</div>
+              </div>
+            </button>
+            <div style="height:1px; background:#EFE9DF;"></div>
+
+            <button type="button" class="btn-fullscreen-menu-item" onclick="bloquearAutorPet(${petId})">
+              <div class="menu-icon-wrap" style="color:#DC2626; background:#FEE2E2;">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+              </div>
+              <div style="flex:1;">
+                <div style="font-size:13.5px; font-weight:900; color:#DC2626;">Bloquear publicações deste autor</div>
+                <div style="font-size:11px; color:#6B5A43;">Não ver mais avisos cadastrados por este usuário</div>
+              </div>
+            </button>
+          </div>
+        `;
       }
 
+      actionsEl.innerHTML = html;
       const modal = document.getElementById('modal-pet-sheet');
       if (modal) modal.style.display = 'flex';
     }
@@ -12936,7 +13049,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           localStorage.setItem('ritmo_pet_' + petId, ritmo);
         }
       } catch (e) {}
-      document.querySelectorAll('.btn-ritmo-pet').forEach(b => {
+      document.querySelectorAll('.btn-ritmo-pet-tela').forEach(b => {
         if (b.getAttribute('data-ritmo') === ritmo) {
           b.classList.add('active');
         } else {
@@ -12957,10 +13070,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       setTimeout(() => fecharMenuPetCard(), 400);
     }
 
-    function fecharMenuPetCard(event) {
-      if (event && event.target && event.target.id !== 'modal-pet-sheet') {
-        return;
-      }
+    function fecharMenuPetCard() {
       const modal = document.getElementById('modal-pet-sheet');
       if (modal) modal.style.display = 'none';
       petCardAtivoId = null;
@@ -18511,11 +18621,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
     </div>
   </div>
 
-  <!-- Modal Sheet de Ações do Card (Bottom Sheet Estilo Facebook • Rigo) -->
-  <div class="pet-sheet-overlay" id="modal-pet-sheet" onclick="fecharMenuPetCard(event)">
-    <div class="pet-sheet-box" onclick="event.stopPropagation()">
-      <div class="fb-sheet-handle"></div>
-      <div id="pet-sheet-actions"></div>
+  <!-- ==================== TELA CHEIA: OPÇÕES E HUB DO PET (SUBTELA AREIA • DIRETRIZ RIGO) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-pet-sheet" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharMenuPetCard()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia" id="pet-sheet-header-title">Opções do Animal</div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div class="fs-content" id="pet-sheet-actions" style="flex:1; overflow-y:auto; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 36px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <!-- Preenchido via abrirMenuPetCard -->
     </div>
   </div>
 
