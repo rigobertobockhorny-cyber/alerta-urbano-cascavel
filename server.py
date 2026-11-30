@@ -549,7 +549,7 @@ def init_db():
                             pet_info.get("foto_url", ""),
                             tutor_info.get("telefone", ""),
                             tutor_nome,
-                            pet_info.get("categoria", "cachorro"),
+                            pet_info.get("especie") or pet_info.get("categoria") or "cao",
                             pet_info.get("porte", "Médio"),
                             status_pet,
                             sexo_val,
@@ -1155,6 +1155,23 @@ def limitar_palavras_frase(texto, max_palavras=12):
     if len(palavras) <= max_palavras:
         return " ".join(palavras)
     return " ".join(palavras[:max_palavras]) + "..."
+
+
+def normalizar_especie_pet(especie_raw, titulo="", descricao=""):
+    """
+    Padronização rígida de espécie animal (Diretriz Rigo):
+    Garante sincronia estrita entre o card do animal e o som/locução (cão, gato ou ave).
+    Adoção NUNCA emite som.
+    """
+    esp = (especie_raw or "").lower().strip()
+    texto = (str(titulo) + " " + str(descricao)).lower()
+    if any(k in esp for k in ["gato", "gata", "felin"]) or any(k in texto for k in ["gato", "gata", "siames", "siamês", "frajola", "persa", "calico", "felino"]):
+        return "gato"
+    if any(k in esp for k in ["ave", "passar", "pássar", "calopsita", "periquit", "papagai"]) or any(k in texto for k in ["calopsita", "canario", "canário", "papagaio", "ave", "passaro", "pássaro", "periquito"]):
+        return "ave"
+    if "coelho" in esp or "coelho" in texto:
+        return "coelho"
+    return "cao"
 
 
 def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", estado="", uf=""):
@@ -2308,7 +2325,8 @@ def criar_alerta():
                 conn_b.close()
                 return jsonify({"error": f"Perfil bloqueado pela moderação: {bloq[0]}"}), 403
         conn_b.close()
-    especie = (data.get("especie") or "").strip()[:40]
+    raw_esp = (data.get("especie") or "").strip()
+    especie = normalizar_especie_pet(raw_esp, data.get("titulo", ""), data.get("descricao", ""))
     porte = (data.get("porte") or "").strip()[:40]
     pet_pai_id = data.get("pet_pai_id")
     severidade = (data.get("severidade") or "normal").strip().lower()
