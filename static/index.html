@@ -7885,14 +7885,8 @@
 
       <!-- ==================== SUBMENU DA ABA PETS (CONGELADO NO TOPO • DIRETRIZ RIGO) ==================== -->
       <div class="home-submenu-inclusao-section pets-submenu-section" id="pets-submenu">
-        <div class="home-submenu-inclusao-aviso" style="display:flex; justify-content:space-between; align-items:center; padding:0 4px 6px;">
-          <span>CATEGORIAS DE PETS</span>
-          <button type="button" class="btn-sub-inclusao-filtro-pill" id="pill-pets-filtro" onclick="abrirTelaFiltroPets()" title="Filtrar Animais em Tela Cheia">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-            </svg>
-            <span id="txt-pill-pets-filtro">Filtro</span>
-          </button>
+        <div class="home-submenu-inclusao-aviso" style="text-align:center;">
+          <span>CATEGORIA</span>
         </div>
         <div class="home-submenu-grid" style="grid-template-columns: repeat(5, 1fr);">
           <!-- 1. Todos -->
@@ -10041,11 +10035,10 @@
         </div>
         <div style="font-size:11.5px; color:#6B5A43; margin-bottom:12px;">Selecione a categoria principal de publicação</div>
         <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;" id="grid-filtro-fs-categoria">
-          <button type="button" class="btn-filtro-fs-chip active" data-cat="todos" onclick="selecionarFiltroFs('categoria', 'todos', this)">Todos os Animais</button>
           <button type="button" class="btn-filtro-fs-chip" data-cat="desaparecidos" onclick="selecionarFiltroFs('categoria', 'desaparecidos', this)">Perdidos</button>
           <button type="button" class="btn-filtro-fs-chip" data-cat="adocao" onclick="selecionarFiltroFs('categoria', 'adocao', this)">Adoção</button>
           <button type="button" class="btn-filtro-fs-chip" data-cat="resgatados" onclick="selecionarFiltroFs('categoria', 'resgatados', this)">Resgates</button>
-          <button type="button" class="btn-filtro-fs-chip" data-cat="reencontro" onclick="selecionarFiltroFs('categoria', 'reencontro', this)" style="grid-column: span 2;">Reencontros Felizes</button>
+          <button type="button" class="btn-filtro-fs-chip" data-cat="reencontro" onclick="selecionarFiltroFs('categoria', 'reencontro', this)">Reencontros</button>
         </div>
       </div>
 
@@ -12176,9 +12169,14 @@
       }
 
       if (tipo === 'categoria') {
-        window.__filtrosPet.categoria = valor;
-        document.querySelectorAll('#grid-filtro-fs-categoria .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
-        if (el) el.classList.add('active');
+        if (window.__filtrosPet.categoria === valor) {
+          window.__filtrosPet.categoria = 'todos';
+          document.querySelectorAll('#grid-filtro-fs-categoria .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
+        } else {
+          window.__filtrosPet.categoria = valor;
+          document.querySelectorAll('#grid-filtro-fs-categoria .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
+          if (el) el.classList.add('active');
+        }
         return;
       }
 
@@ -12208,9 +12206,7 @@
       // Verifica se há filtros refinados ativos para destacar o botão Filtro
       const temFiltroAtivo = !!(window.__filtrosPet.especie || window.__filtrosPet.porte || window.__filtrosPet.sexo || window.__filtrosPet.cor || window.__filtrosPet.raca);
       const btnFiltroSub = document.getElementById('btn-pets-sub-filtro');
-      const pillFiltro = document.getElementById('pill-pets-filtro');
       if (btnFiltroSub) btnFiltroSub.classList.toggle('active', temFiltroAtivo);
-      if (pillFiltro) pillFiltro.classList.toggle('active', temFiltroAtivo);
 
       fecharTelaFiltroPets();
       renderizarPetsAba();
@@ -12230,9 +12226,7 @@
       };
       sincronizarBotoesTelaFiltro();
       const btnFiltroSub = document.getElementById('btn-pets-sub-filtro');
-      const pillFiltro = document.getElementById('pill-pets-filtro');
       if (btnFiltroSub) btnFiltroSub.classList.remove('active');
-      if (pillFiltro) pillFiltro.classList.remove('active');
       if (typeof mostrarToast === 'function') mostrarToast('Filtros redefinidos');
     }
 
