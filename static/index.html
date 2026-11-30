@@ -8427,16 +8427,16 @@
 
         <div class="form-row-2">
           <div class="form-group">
-            <label class="form-label">Espécie</label>
-            <select class="form-select" id="pet-especie">
-              <option value="Cachorro">Cachorro / Cão</option>
+            <label class="form-label">Espécie *</label>
+            <select class="form-select" id="pet-especie" required>
+              <option value="Cachorro" selected>Cachorro / Cão</option>
               <option value="Gato">Gato</option>
               <option value="Ave">Ave / Calopsita / Pássaro</option>
+              <option value="Peixe">Peixe (Apenas para Adoção / Doação)</option>
               <option value="Coelho">Coelho</option>
               <option value="Roedor">Roedor (Hamster / Porquinho da Índia)</option>
               <option value="Cavalo">Cavalo / Equino</option>
               <option value="Reptil">Réptil (Tartaruga / Jabuti)</option>
-              <option value="Peixe">Peixe (Apenas para Adoção / Doação)</option>
               <option value="Outro">Outro (Animal Silvestre / Exótico / Outra Espécie)</option>
             </select>
           </div>
@@ -14370,6 +14370,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const petPaiId = document.getElementById('pet-pai-select').value;
       const titulo = document.getElementById('pet-titulo').value.trim();
       const especie = document.getElementById('pet-especie').value;
+      if (!especie) {
+        mostrarToast('Selecione a espécie do animal (obrigatório).');
+        return;
+      }
+      if (especie.toLowerCase() === 'peixe' && tipo === 'pet_perdido') {
+        mostrarToast('Peixe é reservado para adoção/doação responsável.');
+        return;
+      }
       const porte = document.getElementById('pet-porte').value;
       const cidade = (document.getElementById('pet-cidade')?.value || state.perfil?.cidade || 'Cascavel').trim();
       const estado = (document.getElementById('pet-estado')?.value || state.perfil?.estado || state.perfil?.uf || 'PR').trim();

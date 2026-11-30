@@ -1159,17 +1159,32 @@ def limitar_palavras_frase(texto, max_palavras=12):
 
 def normalizar_especie_pet(especie_raw, titulo="", descricao=""):
     """
-    Padronização rígida de espécie animal (Diretriz Rigo):
-    Garante sincronia estrita entre o card do animal e o som/locução (cão, gato ou ave).
-    Adoção NUNCA emite som.
+    Padronização rígida de espécie animal (Diretriz Suprema Rigo):
+    A autoridade absoluta da espécie é o que o usuário selecionou no cadastro.
+    Se o usuário escolheu gato, soa gato. Se escolheu cachorro, soa cachorro.
+    Se escolheu peixe, é peixe (exclusivo para doação/adoção, sem áudio).
     """
     esp = (especie_raw or "").lower().strip()
-    texto = (str(titulo) + " " + str(descricao)).lower()
-    if any(k in esp for k in ["gato", "gata", "felin"]) or any(k in texto for k in ["gato", "gata", "siames", "siamês", "frajola", "persa", "calico", "felino"]):
+    if any(k in esp for k in ["gato", "gata", "felin"]):
         return "gato"
-    if any(k in esp for k in ["ave", "passar", "pássar", "calopsita", "periquit", "papagai"]) or any(k in texto for k in ["calopsita", "canario", "canário", "papagaio", "ave", "passaro", "pássaro", "periquito"]):
+    if any(k in esp for k in ["ave", "passar", "pássar", "calopsita", "periquit", "papagai"]):
         return "ave"
-    if "coelho" in esp or "coelho" in texto:
+    if "peixe" in esp:
+        return "peixe"
+    if "coelho" in esp:
+        return "coelho"
+    if any(k in esp for k in ["cao", "cão", "cachorr", "cadel", "canin"]):
+        return "cao"
+
+    # Fallback de segurança apenas se o campo vier totalmente vazio (registros legados)
+    texto = (str(titulo) + " " + str(descricao)).lower()
+    if any(k in texto for k in ["gato", "gata", "siames", "siamês", "frajola", "persa", "calico", "felino"]):
+        return "gato"
+    if any(k in texto for k in ["calopsita", "canario", "canário", "papagaio", "ave", "passaro", "pássaro"]):
+        return "ave"
+    if "peixe" in texto:
+        return "peixe"
+    if "coelho" in texto:
         return "coelho"
     return "cao"
 
