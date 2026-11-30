@@ -12897,16 +12897,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       `;
     }
 
-    /* =========================================================================
-       SUPER CARD DO PET (PADRÃO SUPREMO RIGO - ABA PETS E MODAL DETALHE)
-       Tamanho único e gigante padronizado para todos os animais
-       3 Cores Oficiais: Roxo, Rosa, Azul
-       5 Patinhas d'água em marca d'água no fundo
-       Foto cinematográfica de 270px sem corte
-       Chips de características: Espécie, Raça, Porte, Sexo
-       Espaço dedicado para a História do Animal
-       Caixa de informações integradas (Radar/Busca/Adoção)
-       Linha social e Botões de Ação
+/* =========================================================================
+       SUPER CARD DO PET (PADRÃO SUPREMO RIGO - BLOCO ÚNICO COM 5 PATINHAS)
+       Único bloco para todas as informações: foto 270px, chips, história,
+       ritmo de busca integrado, ações do tutor e WhatsApp DENTRO do bloco.
+       ZERO EMOJIS COLORIDOS • ZERO BLOCOS EXTRAS EMBAIXO
        ========================================================================= */
     function gerarHtmlSuperCardPet(p, idx = 0, isModal = false) {
       if (!p) return '';
@@ -12923,11 +12918,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const distTxt = (state.userLat && state.userLng && p.lat && p.lng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, p.lat, p.lng)) : '';
       const isLiked = curtidos.includes(p.id);
 
+      const ehDono = (p.autor_token && p.autor_token === state.autorToken) || 
+                     (state.perfilUsuario && state.perfilUsuario.id && (p.usuario_id === state.perfilUsuario.id || p.autor_id === state.perfilUsuario.id));
+
       // Autor e Subtítulo com Rua real e Nome do Tutor
       let autorNome = p.autor_nome || p.fonte_nome || 'Tutor em Cascavel';
       let localRua = p.rua ? p.rua : '';
       let localBairro = p.bairro ? p.bairro : 'Cascavel';
-      let localStr = localRua ? `${localRua} • ${localBairro}` : localBairro;
+      let localStr = localRua ? (localRua + ' • ' + localBairro) : localBairro;
       let autorSub = localStr + ' • ' + tempoRelativo(p.created_at);
       let autorLetra = 'T';
       if (ehImprensa) {
@@ -13014,7 +13012,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
              <svg width="56" height="56" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
            </div>`;
 
-      // Chips de Características do Animal
+      // Chips de Características do Animal (ZERO EMOJIS COLORIDOS - DIRETRIZ RIGO)
       const especieStr = p.especie ? p.especie.charAt(0).toUpperCase() + p.especie.slice(1).toLowerCase() : 'Cão';
       const racaStr = p.raca || 'Sem raça definida (SRD)';
       const porteStr = p.porte || 'Porte Médio';
@@ -13022,12 +13020,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
       const chipsHtml = `
         <div class="pet-card-chips">
-          <span class="pet-card-chip">🐾 ${escapeHtml(especieStr)}</span>
-          <span class="pet-card-chip">🏷️ ${escapeHtml(racaStr)}</span>
-          <span class="pet-card-chip">📏 ${escapeHtml(porteStr)}</span>
-          <span class="pet-card-chip">⚧ ${escapeHtml(sexoStr)}</span>
-          ${p.castrado ? '<span class="pet-card-chip">✂️ Castrado</span>' : ''}
-          ${p.vacinado ? '<span class="pet-card-chip">💉 Vacinado</span>' : ''}
+          <span class="pet-card-chip">${escapeHtml(especieStr)}</span>
+          <span class="pet-card-chip">Raça: ${escapeHtml(racaStr)}</span>
+          <span class="pet-card-chip">Porte: ${escapeHtml(porteStr)}</span>
+          <span class="pet-card-chip">Sexo: ${escapeHtml(sexoStr)}</span>
+          ${p.castrado ? '<span class="pet-card-chip">Castrado</span>' : ''}
+          ${p.vacinado ? '<span class="pet-card-chip">Vacinado</span>' : ''}
         </div>
       `;
 
@@ -13048,28 +13046,86 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         </div>
       `;
 
-      // Caixa de Informações Contextuais no Bloco
+      // Caixa de Informações Contextuais no Bloco (ZERO EMOJIS COLORIDOS)
       let infoBoxHtml = '';
       if (ehPerdido) {
         infoBoxHtml = `
           <div class="pet-card-info-box box-perdido">
-            <div>📍 <strong>Visto por último:</strong> ${escapeHtml(localStr)}</div>
-            <div>🕒 <strong>Desaparecido:</strong> ${escapeHtml(tempoRelativo(p.created_at))}</div>
-            <div style="font-size:10.5px; opacity:0.9; margin-top:2px;">🚨 Avistou? Toque em "Marcar Onde Vi" para alertar o tutor com sua localização via GPS.</div>
+            <div><strong>Visto por último:</strong> ${escapeHtml(localStr)}</div>
+            <div><strong>Desaparecido:</strong> ${escapeHtml(tempoRelativo(p.created_at))}</div>
+            <div style="font-size:10.5px; opacity:0.9; margin-top:2px;">Avistou? Toque em "Marcar Onde Vi" para alertar o tutor com sua localização via GPS.</div>
           </div>
         `;
       } else if (ehAdocao) {
         infoBoxHtml = `
           <div class="pet-card-info-box box-adocao">
-            <div>🏠 <strong>Adoção Responsável em Cascavel - PR</strong></div>
-            <div>❤️ <strong>Requisitos:</strong> Amor, lar seguro, vacinação em dia e posse responsável.</div>
+            <div><strong>Adoção Responsável em Cascavel - PR</strong></div>
+            <div><strong>Requisitos:</strong> Amor, lar seguro, vacinação em dia e posse responsável.</div>
           </div>
         `;
       } else if (ehResgate || av) {
         infoBoxHtml = `
           <div class="pet-card-info-box box-resgatado">
-            <div>🚑 <strong>Animal Resgatado / Avistado</strong></div>
-            <div>📍 <strong>Ponto de Registro:</strong> ${escapeHtml(localStr)}</div>
+            <div><strong>Animal Resgatado / Avistado</strong></div>
+            <div><strong>Ponto de Registro:</strong> ${escapeHtml(localStr)}</div>
+          </div>
+        `;
+      }
+
+      // RITMO DE BUSCA INTEGRADO DIRETAMENTE DENTRO DO CARD (DIRETRIZ SUPREMA RIGO - ZERO BLOCO SEPARADO)
+      let seletorRitmoHtml = '';
+      if (ehPerdido && !ehEncontrado) {
+        const modoAtual = typeof obterModoBuscaPet === 'function' ? obterModoBuscaPet(p.id) : 'padrao';
+        seletorRitmoHtml = `
+          <div style="margin:0 14px 10px; background:rgba(255,255,255,0.65); border:1px solid rgba(0,0,0,0.08); border-radius:12px; padding:10px 12px; position:relative; z-index:2;">
+            <div style="font-size:11px; font-weight:900; letter-spacing:0.5px; text-transform:uppercase; color:#1E293B; margin-bottom:8px;">Ritmo de Busca deste Pet</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+              <button type="button" id="btn-pet-modo-padrao-${p.id}" class="btn-ritmo-pill ${modoAtual === 'padrao' ? 'active' : ''}" onclick="definirModoBuscaPet(${p.id}, 'padrao')">
+                <span style="font-size:11px; font-weight:900;">Padrão</span>
+                <span style="font-size:8.5px; font-weight:700;">24h • 500m</span>
+              </button>
+              <button type="button" id="btn-pet-modo-ativa-${p.id}" class="btn-ritmo-pill ${modoAtual === 'ativa' ? 'active' : ''}" onclick="definirModoBuscaPet(${p.id}, 'ativa')">
+                <span style="font-size:11px; font-weight:900;">Ativa</span>
+                <span style="font-size:8.5px; font-weight:700;">12h • 1.000m</span>
+              </button>
+              <button type="button" id="btn-pet-modo-intensiva-${p.id}" class="btn-ritmo-pill ${modoAtual === 'intensiva' ? 'active' : ''}" onclick="definirModoBuscaPet(${p.id}, 'intensiva')">
+                <span style="font-size:11px; font-weight:900;">Intensiva</span>
+                <span style="font-size:8.5px; font-weight:700;">4h • 2.000m</span>
+              </button>
+            </div>
+            <div style="margin-top:6px; font-size:9.5px; color:#475569; text-align:center; line-height:1.3;">
+              Busca Intensiva: o Copiloto abre o radar para 2.000m e repete alertas na Janela de Busca.
+            </div>
+          </div>
+        `;
+      }
+
+      // Falar com o Tutor no WhatsApp DENTRO DO CARD (se disponível)
+      const temWhatsApp = p.contato || p.whatsapp || p.telefone;
+      let btnWhatsAppHtml = '';
+      if (temWhatsApp && isModal) {
+        btnWhatsAppHtml = `
+          <div style="margin:0 14px 10px; position:relative; z-index:2;">
+            <button type="button" class="btn-full" style="background:#25D366; color:#ffffff; font-weight:900; border:none; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(37,211,102,0.3); cursor:pointer; width:100%; font-size:13px;" onclick="falarComTutorWhatsApp(${p.id})">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z"/></svg>
+              <span>Falar com o Tutor no WhatsApp</span>
+            </button>
+          </div>
+        `;
+      }
+
+      // Ações do Dono DENTRO DO CARD (se for o dono)
+      let acoesDonoHtml = '';
+      if (ehDono && !ehEncontrado && !ehAdotado) {
+        const rotuloDesfecho = ehAdocao ? 'Marcar como Adotado' : 'Marcar como Encontrado';
+        acoesDonoHtml = `
+          <div style="margin:0 14px 10px; display:flex; flex-direction:column; gap:6px; position:relative; z-index:2;">
+            <button type="button" class="btn-full" style="background:#10B981; color:#FFFFFF; font-weight:800; border:none; height:42px; border-radius:12px; font-size:13px; box-shadow:0 3px 10px rgba(16,185,129,0.3); cursor:pointer;" onclick="encerrarMeuPet(${p.id})">
+              <span>${rotuloDesfecho}</span>
+            </button>
+            <button type="button" class="btn-full" style="background:#EDE8DF; color:#2E2417; font-weight:800; border:1px solid #D5C7B5; height:36px; border-radius:12px; font-size:12px;" onclick="renovarMeuPet(${p.id})">
+              <span>Renovar por +48h</span>
+            </button>
           </div>
         `;
       }
@@ -13104,7 +13160,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         actionButtonsHtml = `
           <div class="pet-card-action-btns">
             <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="abrirFichaDetalhesPet(${p.id}, event)">
-              <span>${ehEncontrado ? '🎉 Animal Encontrado • Ver Detalhes' : '🏠 Animal Adotado • Ver Detalhes'}</span>
+              <span>${ehEncontrado ? 'Animal Encontrado • Ver Detalhes' : 'Animal Adotado • Ver Detalhes'}</span>
             </button>
           </div>
         `;
@@ -13160,7 +13216,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
             </div>
           </div>
 
-          <!-- Chips de Características -->
+          <!-- Chips de Características (ZERO EMOJIS COLORIDOS) -->
           ${chipsHtml}
 
           <!-- Espaço Dedicado para a História Completa -->
@@ -13168,6 +13224,15 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
           <!-- Caixa de Informações Integradas de Busca/Adoção -->
           ${infoBoxHtml}
+
+          <!-- Ritmo de Busca Integrado no Bloco -->
+          ${seletorRitmoHtml}
+
+          <!-- Contato WhatsApp Integrado no Bloco -->
+          ${btnWhatsAppHtml}
+
+          <!-- Ações do Dono Integradas no Bloco -->
+          ${acoesDonoHtml}
 
           <!-- Linha Social -->
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
@@ -13221,7 +13286,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const inicial = nome.charAt(0).toUpperCase();
       const localidade = `${p.bairro || 'Centro'} • Cascavel - PR`;
       const ehVoluntario = p.subtipo === 'voluntario' || (p.tipo && p.tipo.includes('voluntario'));
-      const seloTexto = ehVoluntario ? '🤝 VOLUNTÁRIO ATIVO' : '🛡️ PROTETOR HOMOLOGADO';
+      const seloTexto = ehVoluntario ? 'VOLUNTÁRIO ATIVO' : 'PROTETOR HOMOLOGADO';
       const totalResgates = p.total_resgates || p.total_verificados || 14;
       const totalAcolhidos = p.total_acolhidos || 6;
       const bio = p.bio || p.descricao || 'Atuação ativa e voluntária no resgate, cuidados temporários e facilitação de adoções responsáveis de animais em situação de vulnerabilidade em Cascavel.';
@@ -13247,12 +13312,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         ? `<div class="pet-card-media" style="height:210px; min-height:210px; position:relative; z-index:2; background:#EDE3D5;">
              <img src="${escapeAttr(p.banner_url || p.foto_url)}" alt="${escapeAttr(nome)}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
              <div style="position:absolute; bottom:10px; left:12px; background:rgba(30,20,10,0.72); backdrop-filter:blur(4px); color:#F5EFE6; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
-               🐾 Atuando em Cascavel
+               Atuando em Cascavel
              </div>
            </div>`
         : `<div class="pet-card-media" style="height:170px; min-height:170px; position:relative; z-index:2; background:linear-gradient(135deg, #EDE3D5 0%, #DECDB6 100%); display:flex; align-items:center; justify-content:center; border-radius:16px; margin:4px 14px 12px;">
              <div style="text-align:center;">
-               <div style="font-size:36px; margin-bottom:4px; opacity:0.85;">🛡️</div>
+               <div style="font-size:36px; margin-bottom:4px; opacity:0.85;"></div>
                <div style="font-size:13px; font-weight:900; color:#5A4730;">Perfil Verificado da Comunidade Pet</div>
              </div>
            </div>`;
@@ -13282,10 +13347,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
           <!-- Chips de Atuação -->
           <div class="pet-card-chips">
-            <span class="pet-card-chip">🐕 ${totalResgates} Resgates Ativos</span>
-            <span class="pet-card-chip">🏠 ${totalAcolhidos} Animais sob Tutela</span>
-            <span class="pet-card-chip">📍 Cascavel - PR</span>
-            <span class="pet-card-chip">✨ Rede Oficial</span>
+            <span class="pet-card-chip">${totalResgates} Resgates Ativos</span>
+            <span class="pet-card-chip">${totalAcolhidos} Animais sob Tutela</span>
+            <span class="pet-card-chip">Cascavel - PR</span>
+            <span class="pet-card-chip">Rede Oficial</span>
           </div>
 
           <!-- Espaço Dedicado para História e Atuação -->
@@ -13299,7 +13364,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
           <!-- Caixa de Informações Integradas -->
           <div class="pet-card-info-box box-areia">
-            <div>🤝 <strong>Vinculação Institucional:</strong> Rede Colaborativa de Cascavel</div>
+            <div><strong>Vinculação Institucional:</strong> Rede Colaborativa de Cascavel</div>
             <div style="font-size:11px; opacity:0.9;">Apoie o trabalho deste protetor compartilhando casos ou doando ração e medicamentos.</div>
           </div>
 
@@ -13383,14 +13448,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const bannerHtml = `
         <div class="pet-card-media" style="height:190px; min-height:190px; position:relative; z-index:2; background:linear-gradient(135deg, #EDE3D5 0%, #DECDB6 100%); display:flex; align-items:center; justify-content:center; border-radius:16px; margin:4px 14px 12px; overflow:hidden;">
           <div style="text-align:center;">
-            <div style="font-size:48px; opacity:0.9; margin-bottom:4px;">🏛️</div>
+            <div style="font-size:48px; opacity:0.9; margin-bottom:4px;"></div>
             <div style="font-size:14px; font-weight:900; color:#2E2417;">${escapeHtml(nome)}</div>
           </div>
           <div style="position:absolute; bottom:10px; left:12px; background:rgba(30,20,10,0.72); backdrop-filter:blur(4px); color:#F5EFE6; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
-            👥 ${totalProtetores} Protetores Homologados
+            ${totalProtetores} Protetores Homologados
           </div>
           <div style="position:absolute; bottom:10px; right:12px; background:rgba(30,20,10,0.72); backdrop-filter:blur(4px); color:#F5EFE6; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
-            🐾 ${totalTutela} Sob Tutela
+            ${totalTutela} Sob Tutela
           </div>
         </div>
       `;
@@ -13409,7 +13474,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
               </div>
             </div>
             <span style="background:#EDE3D5; color:#5A4730; font-size:10.5px; font-weight:900; padding:5px 9px; border-radius:8px; border:1px solid #DECDB6; white-space:nowrap;">
-              ✓ ONG OFICIAL
+              ONG OFICIAL
             </span>
           </div>
 
@@ -13418,10 +13483,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
           <!-- Chips Institucionais -->
           <div class="pet-card-chips">
-            <span class="pet-card-chip">🏛️ Entidade Registrada</span>
-            <span class="pet-card-chip">⚖️ Presidente: ${escapeHtml(presidente)}</span>
-            <span class="pet-card-chip">📍 Cascavel - PR</span>
-            <span class="pet-card-chip">🐾 Causa Animal</span>
+            <span class="pet-card-chip"> Entidade Registrada</span>
+            <span class="pet-card-chip">Presidente: ${escapeHtml(presidente)}</span>
+            <span class="pet-card-chip">Cascavel - PR</span>
+            <span class="pet-card-chip">Causa Animal</span>
           </div>
 
           <!-- Espaço Dedicado para a Missão da Entidade -->
@@ -13435,8 +13500,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
           <!-- Caixa de Informações e Chave PIX -->
           <div class="pet-card-info-box box-areia">
-            <div>🤝 <strong>Presidente Responsável:</strong> ${escapeHtml(presidente)}</div>
-            ${pix ? `<div style="font-weight:700; color:#2E2417; margin-top:2px;">💳 <strong>Chave PIX de Apoio:</strong> <span style="font-family:monospace; background:#EDE3D5; padding:2px 6px; border-radius:6px;">${escapeHtml(pix)}</span></div>` : ''}
+            <div><strong>Presidente Responsável:</strong> ${escapeHtml(presidente)}</div>
+            ${pix ? `<div style="font-weight:700; color:#2E2417; margin-top:2px;"><strong>Chave PIX de Apoio:</strong> <span style="font-family:monospace; background:#EDE3D5; padding:2px 6px; border-radius:6px;">${escapeHtml(pix)}</span></div>` : ''}
           </div>
 
           <!-- Linha Social -->
@@ -14352,121 +14417,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         // PADRONIZAÇÃO SUPREMA RIGO: Super Card com Informações Completas do Animal (Aba Início, Mini Cards e Feed)
         const cardPetHtml = gerarHtmlSuperCardPet(a, 0, true);
 
-        // Ritmo de Busca para Pets Perdidos Integrado na MESMA Cor do Card (Diretriz Suprema Rigo)
-        let seletorBuscaPetHtml = '';
-        const ehAdocao = (a.tipo === 'pet_adocao') || (a.status_pet === 'adocao');
-        const ehReencontro = (a.tipo === 'pet_reencontro') || (a.tipo === 'pet_reencontrado') || (a.status_pet === 'reencontro') || (a.status_pet === 'encontrado');
-        if (!ehAvistado && !ehAdocao && !ehReencontro && a.tipo !== 'pet_denuncia_maustratos') {
-          const modoAtual = typeof obterModoBuscaPet === 'function' ? obterModoBuscaPet(a.id) : 'padrao';
-          seletorBuscaPetHtml = `
-            <div class="bloco-ritmo-integrado ${temaInfo.tema}">
-              <div style="font-size:12.5px; font-weight:900; margin-bottom:8px; text-align:left;">Seu ritmo de busca para este pet</div>
-              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; padding:2px;">
-                <button type="button" id="btn-pet-modo-padrao-${a.id}" class="btn-ritmo-pill ${modoAtual === 'padrao' ? 'active' : ''}" onclick="definirModoBuscaPet(${a.id}, 'padrao')">
-                  <span style="font-size:11px; font-weight:900;">Padrão</span>
-                  <span style="font-size:8px; font-weight:700;">24h • 500m</span>
-                </button>
-                <button type="button" id="btn-pet-modo-ativa-${a.id}" class="btn-ritmo-pill ${modoAtual === 'ativa' ? 'active' : ''}" onclick="definirModoBuscaPet(${a.id}, 'ativa')">
-                  <span style="font-size:11px; font-weight:900;">Ativa</span>
-                  <span style="font-size:8px; font-weight:700;">12h • 1.000m</span>
-                </button>
-                <button type="button" id="btn-pet-modo-intensiva-${a.id}" class="btn-ritmo-pill ${modoAtual === 'intensiva' ? 'active' : ''}" onclick="definirModoBuscaPet(${a.id}, 'intensiva')">
-                  <span style="font-size:11px; font-weight:900;">Intensiva</span>
-                  <span style="font-size:8px; font-weight:700;">4h • 2.000m</span>
-                </button>
-              </div>
-              <div style="margin-top:6px; font-size:9.5px; opacity:0.85; line-height:1.3; text-align:center;">
-                Na <strong>Busca Intensiva</strong>, o Copiloto abre o radar para 2.000m e repete avisos a cada 4 horas na Janela de Busca.
-              </div>
-            </div>
-          `;
-        }
-
-        const descLimpa = (a.descricao || 'Sem descrição adicional informada.')
-          .replace(/\s*O post.*?apareceu primeiro em.*$/gi, '')
-          .replace(/\s*apareceu primeiro em.*$/gi, '')
-          .replace(/\[…\]$/g, '')
-          .trim();
-
-        const temWhatsApp = a.contato || a.whatsapp || a.telefone;
-
-        // Ficha Técnica e Anamnese Detalhada 100% Monocromática na Cor do Sexo (Zero Areia / Zero Marrom • Diretriz Rigo)
-        const ehAzul = temaInfo.tema.includes('azul') || temaInfo.tema.includes('macho');
-        const ehRosa = temaInfo.tema.includes('rosa') || temaInfo.tema.includes('femea');
-        const corFundoAnamnese = ehAzul ? '#DCF0FF' : (ehRosa ? '#FFE0EE' : '#EAE0FF');
-        const corBordaAnamnese = ehAzul ? 'rgba(59, 130, 246, 0.35)' : (ehRosa ? 'rgba(236, 72, 153, 0.35)' : 'rgba(168, 85, 247, 0.35)');
-        const corItemAnamnese = ehAzul ? 'rgba(219, 234, 254, 0.75)' : (ehRosa ? 'rgba(252, 231, 243, 0.75)' : 'rgba(243, 232, 255, 0.75)');
-        const corTextoAnamnese = ehAzul ? '#1E3A8A' : (ehRosa ? '#831843' : '#581C87');
-        const corSubAnamnese = ehAzul ? '#3B82F6' : (ehRosa ? '#EC4899' : '#9333EA');
-
-        const anamneseHtml = `
-          <div id="secao-anamnese-pet" style="margin-top:12px; background:${corFundoAnamnese}; border-radius:18px; padding:14px; box-shadow:0 3px 12px rgba(0,0,0,0.06); border:1.5px solid ${corBordaAnamnese}; backdrop-filter:blur(6px);">
-            <div style="font-size:13px; font-weight:900; color:${corTextoAnamnese}; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between;">
-              <span>Detalhes e Ficha do Animal</span>
-              <span style="font-size:11px; font-weight:800; color:${corSubAnamnese};">${escapeHtml(a.especie || 'Pet')}</span>
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-              <div style="background:${corItemAnamnese}; padding:8px 10px; border-radius:10px; border:1px solid ${corBordaAnamnese};">
-                <div style="font-size:9px; font-weight:800; color:${corSubAnamnese}; text-transform:uppercase;">Espécie / Porte</div>
-                <div style="font-size:12px; font-weight:900; color:${corTextoAnamnese}; margin-top:2px;">${escapeHtml(a.especie || 'Cão')} • ${escapeHtml(a.porte || 'Médio')}</div>
-              </div>
-              <div style="background:${corItemAnamnese}; padding:8px 10px; border-radius:10px; border:1px solid ${corBordaAnamnese};">
-                <div style="font-size:9px; font-weight:800; color:${corSubAnamnese}; text-transform:uppercase;">Sexo / Raça</div>
-                <div style="font-size:12px; font-weight:900; color:${corTextoAnamnese}; margin-top:2px;">${escapeHtml(a.sexo || 'Macho')} • ${escapeHtml(a.raca || 'SRD')}</div>
-              </div>
-              <div style="background:${corItemAnamnese}; padding:8px 10px; border-radius:10px; border:1px solid ${corBordaAnamnese}; grid-column:span 2;">
-                <div style="font-size:9px; font-weight:800; color:${corSubAnamnese}; text-transform:uppercase;">Local / Bairro / Referência</div>
-                <div style="font-size:12px; font-weight:900; color:${corTextoAnamnese}; margin-top:2px;">${escapeHtml(a.rua ? `${a.rua} • ${a.bairro}` : (a.bairro || 'Cascavel'))}</div>
-              </div>
-            </div>
-
-            <div style="background:${corItemAnamnese}; padding:10px 12px; border-radius:10px; border:1px solid ${corBordaAnamnese}; margin-bottom:10px;">
-              <div style="font-size:9px; font-weight:800; color:${corSubAnamnese}; text-transform:uppercase; margin-bottom:4px;">História / Circunstâncias</div>
-              <div style="font-size:12.5px; color:${corTextoAnamnese}; line-height:1.45; white-space:pre-line;">${escapeHtml(descLimpa)}</div>
-            </div>
-
-            ${temWhatsApp ? `
-              <button type="button" class="btn-full" style="background:#25D366; color:#ffffff; font-weight:900; border:none; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(37,211,102,0.3); cursor:pointer; width:100%; font-size:13px;" onclick="falarComTutorWhatsApp(${a.id})">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z"/></svg>
-                <span>Falar com o Tutor no WhatsApp</span>
-              </button>
-            ` : ''}
-          </div>
-        `;
-
-        let acoesExtrasHtml = '';
-        if (ehDono) {
-          const ehAdocaoPet = (a.tipo === 'pet_adocao') || (a.status_pet === 'adocao');
-          const ehJaResolvido = (a.status_pet === 'encontrado') || (a.status_pet === 'reencontrado') || (a.status_pet === 'adotado') || (a.tipo === 'pet_reencontro');
-          if (!ehJaResolvido) {
-            const rotuloDesfecho = ehAdocaoPet ? '🏠 Marcar como Adotado' : '🎉 Marcar como Encontrado';
-            acoesExtrasHtml += `
-              <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
-                <button type="button" class="btn-full" style="background:#10B981; color:#FFFFFF; font-weight:800; border:none; height:44px; border-radius:12px; font-size:13px; box-shadow:0 3px 10px rgba(16,185,129,0.3); cursor:pointer;" onclick="encerrarMeuPet(${a.id})">${rotuloDesfecho}</button>
-                <button type="button" class="btn-full" style="background:#EDE8DF; color:#2E2417; font-weight:800; border:1px solid #D5C7B5; height:38px; border-radius:12px; font-size:12px;" onclick="renovarMeuPet(${a.id})">Renovar por +48h</button>
-              </div>
-            `;
-          }
-        }
-
-        const timelineSlot = (ehPet && !ehAvistado)
-          ? `<div id="detalhe-timeline-slot" class="timeline-box" style="display:none; margin-top:12px;"></div>`
-          : '';
-
-        let notaTutorImprensa = ehImprensaPet
-          ? `<div style="margin-top:12px; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,0.05); border:1px solid rgba(0,0,0,0.08); font-size:11px; color:#5A4730; line-height:1.4;">
-               <b>Aviso Comunitário:</b> Registro público de proteção animal em Cascavel. Se você é o tutor ou tem informações deste animal, cadastre avistamentos ou envie mensagem de resgate.
-             </div>`
-          : '';
-
+        // PADRONIZACAO SUPREMA RIGO: UNICO BLOCO COM PATINHAS (ZERO BLOCOS EXTRAS EMBAIXO)
         box.innerHTML = `
-          ${cardPetHtml}
-          ${seletorBuscaPetHtml}
-          ${anamneseHtml}
-          ${timelineSlot}
-          ${acoesExtrasHtml}
-          ${notaTutorImprensa}
+          <div style="padding:10px 12px 30px; max-width:560px; margin:0 auto;">
+            ${cardPetHtml}
+          </div>
         `;
       } else {
         // NÃO-PET (Segurança, Trânsito, Defesa Civil)
