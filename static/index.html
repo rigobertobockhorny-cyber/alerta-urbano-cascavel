@@ -532,28 +532,58 @@
       font-weight: 800 !important;
     }
 
-    /* FILTROS DA ABA PETS (OPÇÃO 1 • GAVETA AREIA INSTITUCIONAL) */
-    .btn-filtro-modal-chip {
-      height: 38px;
-      border-radius: 12px;
-      border: 1px solid #D5C4A8;
+    /* FILTROS DA ABA PETS (TELA CHEIA AREIA INSTITUCIONAL • DIRETRIZ RIGO) */
+    .btn-filtro-fs-chip {
+      min-height: 40px;
+      padding: 10px 8px;
       background: #FAF7F2;
-      color: #5A4730;
+      border: 1.5px solid #DED3C4;
+      border-radius: 12px;
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 700;
+      color: #4A3A28;
       cursor: pointer;
+      text-align: center;
       display: flex;
       align-items: center;
       justify-content: center;
       transition: all 0.15s ease;
+      user-select: none;
+      box-sizing: border-box;
     }
-    .btn-filtro-modal-chip.active {
+    .btn-filtro-fs-chip:active {
+      transform: scale(0.97);
+    }
+    .btn-filtro-fs-chip.active {
       background: #2E2417 !important;
       color: #FFFFFF !important;
       border-color: #2E2417 !important;
-      box-shadow: 0 2px 6px rgba(46,36,23,0.25);
+      box-shadow: 0 2px 6px rgba(46,36,23,0.18);
+      font-weight: 800;
     }
-    /* FAB de filtro removido conforme diretriz Rigo */
+
+    .btn-sub-inclusao-filtro-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #EFE8DC;
+      border: 1px solid #D5C4A8;
+      border-radius: 12px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #78350F;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-sub-inclusao-filtro-pill:active {
+      transform: scale(0.96);
+    }
+    .btn-sub-inclusao-filtro-pill.active {
+      background: #2E2417;
+      color: #FFFFFF;
+      border-color: #2E2417;
+    }
 
     [data-theme="dark"] .home-submenu-inclusao-section,
     body.theme-dark .home-submenu-inclusao-section {
@@ -7855,10 +7885,16 @@
 
       <!-- ==================== SUBMENU DA ABA PETS (CONGELADO NO TOPO • DIRETRIZ RIGO) ==================== -->
       <div class="home-submenu-inclusao-section pets-submenu-section" id="pets-submenu">
-        <div class="home-submenu-inclusao-aviso">
-          <span>CATEGORIAS</span>
+        <div class="home-submenu-inclusao-aviso" style="display:flex; justify-content:space-between; align-items:center; padding:0 4px 6px;">
+          <span>CATEGORIAS DE PETS</span>
+          <button type="button" class="btn-sub-inclusao-filtro-pill" id="pill-pets-filtro" onclick="abrirTelaFiltroPets()" title="Filtrar Animais em Tela Cheia">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span id="txt-pill-pets-filtro">Filtro</span>
+          </button>
         </div>
-        <div class="home-submenu-grid">
+        <div class="home-submenu-grid" style="grid-template-columns: repeat(5, 1fr);">
           <!-- 1. Todos -->
           <button type="button" class="btn-sub-inclusao active" id="btn-pets-sub-todos" onclick="alternarPilarPet('todos', this)" title="Todos os Animais">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -7898,77 +7934,14 @@
             </svg>
             <span>Resgates</span>
           </button>
-        </div>
 
-        <!-- PAINEL DE FILTROS DA ABA PETS (DIRETRIZ RIGO: SEM BOTÕES 'TODOS') -->
-        <div id="pets-filtros-linha" style="display:none; flex-direction:column; gap:8px; margin-top:8px; padding:10px 8px 8px; border-top:1px solid rgba(110,90,60,0.18); background:rgba(250,247,242,0.65); border-radius:12px;">
-          
-          <!-- Bloco 1: Espécie (6 espécies sem botão 'Todos') -->
-          <div>
-            <div style="font-size:9.5px; font-weight:800; color:#6B5A43; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px;">Espécie</div>
-            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; margin-bottom:4px;">
-              <button type="button" class="btn-pet-filtro-chip" id="chip-esp-cao" onclick="selecionarFiltroChip('especie', 'cao', this)">Cão</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-esp-gato" onclick="selecionarFiltroChip('especie', 'gato', this)">Gato</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-esp-ave" onclick="selecionarFiltroChip('especie', 'ave', this)">Ave</button>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px;">
-              <button type="button" class="btn-pet-filtro-chip" id="chip-esp-peixe" onclick="selecionarFiltroChip('especie', 'peixe', this)">Peixe</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-esp-coelho" onclick="selecionarFiltroChip('especie', 'coelho', this)">Coelho</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-esp-outro" onclick="selecionarFiltroChip('especie', 'outro', this)">Outros</button>
-            </div>
-          </div>
-
-          <!-- Bloco 2: Porte & Sexo lado a lado (sem botões 'Todos') -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <!-- Porte: P, M, G -->
-            <div>
-              <div style="font-size:9.5px; font-weight:800; color:#6B5A43; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px;">Porte</div>
-              <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:3px;">
-                <button type="button" class="btn-pet-filtro-chip" id="chip-porte-p" onclick="selecionarFiltroChip('porte', 'pequeno', this)" title="Porte Pequeno">P</button>
-                <button type="button" class="btn-pet-filtro-chip" id="chip-porte-m" onclick="selecionarFiltroChip('porte', 'medio', this)" title="Porte Médio">M</button>
-                <button type="button" class="btn-pet-filtro-chip" id="chip-porte-g" onclick="selecionarFiltroChip('porte', 'grande', this)" title="Porte Grande">G</button>
-              </div>
-            </div>
-
-            <!-- Sexo: Macho, Fêmea -->
-            <div>
-              <div style="font-size:9.5px; font-weight:800; color:#6B5A43; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px;">Sexo</div>
-              <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:3px;">
-                <button type="button" class="btn-pet-filtro-chip" id="chip-sexo-macho" onclick="selecionarFiltroChip('sexo', 'macho', this)">Macho</button>
-                <button type="button" class="btn-pet-filtro-chip" id="chip-sexo-femea" onclick="selecionarFiltroChip('sexo', 'femea', this)">Fêmea</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bloco 3: Cores Predominantes (sem botão 'Todas') -->
-          <div>
-            <div style="font-size:9.5px; font-weight:800; color:#6B5A43; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px;">Cor Predominante</div>
-            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; margin-bottom:4px;">
-              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-caramelo" onclick="selecionarFiltroChip('cor', 'caramelo', this)">Caramelo</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-preto" onclick="selecionarFiltroChip('cor', 'preto', this)">Preto</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-branco" onclick="selecionarFiltroChip('cor', 'branco', this)">Branco</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-marrom" onclick="selecionarFiltroChip('cor', 'marrom', this)">Marrom</button>
-            </div>
-            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:4px;">
-              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-cinza" onclick="selecionarFiltroChip('cor', 'cinza', this)">Cinza</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-amarelo" onclick="selecionarFiltroChip('cor', 'amarelo', this)">Amarelo</button>
-              <button type="button" class="btn-pet-filtro-chip" id="chip-cor-rajado" onclick="selecionarFiltroChip('cor', 'rajado', this)">Rajado/Tri</button>
-            </div>
-          </div>
-
-          <!-- Bloco 4: Raça do Animal (Campo de Digitação) e Botão Limpar -->
-          <div style="display:flex; gap:6px; align-items:center;">
-            <div style="flex:1; position:relative; display:flex; align-items:center;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#78350F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:8px; pointer-events:none;">
-                <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input type="text" id="filtro-pet-raca" placeholder="Digite a raça (ex: Pitbull, Siamês, Poodle...)" oninput="aplicarFiltroCirurgicoPets()" style="width:100%; height:32px; border-radius:8px; border:1px solid #D5C4A8; background:#FFFFFF; padding:0 8px 0 28px; font-size:11.5px; color:#2E2417; outline:none; box-sizing:border-box; font-weight:700;">
-            </div>
-            <button type="button" class="btn-pet-filtro-chip" id="chip-limpar-filtros" onclick="limparTodosFiltrosPets()" style="width:auto; padding:0 12px; height:32px; background:#FAF7F2; border:1px dashed #B8A68F; color:#78350F; font-weight:800; flex-shrink:0;">
-              Limpar ✕
-            </button>
-          </div>
-
+          <!-- 5. Filtro (Diretriz Suprema Rigo) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-pets-sub-filtro" onclick="abrirTelaFiltroPets()" title="Abrir Filtro em Tela Cheia">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span id="txt-pets-sub-filtro">Filtro</span>
+          </button>
         </div>
       </div>
 
@@ -10046,6 +10019,123 @@
     </div>
   </div>
 
+  <!-- ==================== TELA CHEIA: FILTROS DE PETS (PADRÃO INSTITUCIONAL RIGO) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="subtela-filtro-pets" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharTelaFiltroPets()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia">Filtros de Pets</div>
+      <button type="button" onclick="limparFiltrosTelaCheia()" style="background:none; border:none; color:#78350F; font-size:13px; font-weight:800; cursor:pointer; padding:6px 10px;">
+        Limpar
+      </button>
+    </div>
+
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      
+      <!-- CARD 1: Categoria / Modalidade (DIRETRIZ RIGO: PRIMEIRA COISA) -->
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+        <div style="font-size:13px; font-weight:800; color:#2E2417; margin-bottom:4px;">
+          1. O que você procura?
+        </div>
+        <div style="font-size:11.5px; color:#6B5A43; margin-bottom:12px;">Selecione a categoria principal de publicação</div>
+        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;" id="grid-filtro-fs-categoria">
+          <button type="button" class="btn-filtro-fs-chip active" data-cat="todos" onclick="selecionarFiltroFs('categoria', 'todos', this)">Todos os Animais</button>
+          <button type="button" class="btn-filtro-fs-chip" data-cat="desaparecidos" onclick="selecionarFiltroFs('categoria', 'desaparecidos', this)">Perdidos</button>
+          <button type="button" class="btn-filtro-fs-chip" data-cat="adocao" onclick="selecionarFiltroFs('categoria', 'adocao', this)">Adoção</button>
+          <button type="button" class="btn-filtro-fs-chip" data-cat="resgatados" onclick="selecionarFiltroFs('categoria', 'resgatados', this)">Resgates</button>
+          <button type="button" class="btn-filtro-fs-chip" data-cat="reencontro" onclick="selecionarFiltroFs('categoria', 'reencontro', this)" style="grid-column: span 2;">Reencontros Felizes</button>
+        </div>
+      </div>
+
+      <!-- CARD 2: Espécie do Animal -->
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+        <div style="font-size:13px; font-weight:800; color:#2E2417; margin-bottom:4px;">
+          2. Espécie do Animal
+        </div>
+        <div style="font-size:11.5px; color:#6B5A43; margin-bottom:12px;">Qual espécie você está procurando?</div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;" id="grid-filtro-fs-especie">
+          <button type="button" class="btn-filtro-fs-chip active" data-val="" onclick="selecionarFiltroFs('especie', '', this)" style="grid-column: span 3;">Todas as Espécies</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="cao" onclick="selecionarFiltroFs('especie', 'cao', this)">Cão</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="gato" onclick="selecionarFiltroFs('especie', 'gato', this)">Gato</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="ave" onclick="selecionarFiltroFs('especie', 'ave', this)">Ave</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="peixe" onclick="selecionarFiltroFs('especie', 'peixe', this)">Peixe</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="coelho" onclick="selecionarFiltroFs('especie', 'coelho', this)">Coelho</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="outro" onclick="selecionarFiltroFs('especie', 'outro', this)">Outros</button>
+        </div>
+      </div>
+
+      <!-- CARD 3: Porte & Sexo -->
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+        <div style="font-size:13px; font-weight:800; color:#2E2417; margin-bottom:4px;">
+          3. Porte do Animal
+        </div>
+        <div style="font-size:11.5px; color:#6B5A43; margin-bottom:10px;">Tamanho aproximado</div>
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:16px;" id="grid-filtro-fs-porte">
+          <button type="button" class="btn-filtro-fs-chip active" data-val="" onclick="selecionarFiltroFs('porte', '', this)">Todos</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="pequeno" onclick="selecionarFiltroFs('porte', 'pequeno', this)">Pequeno (P)</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="medio" onclick="selecionarFiltroFs('porte', 'medio', this)">Médio (M)</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="grande" onclick="selecionarFiltroFs('porte', 'grande', this)">Grande (G)</button>
+        </div>
+
+        <div style="font-size:13px; font-weight:800; color:#2E2417; margin-bottom:4px; border-top:1px solid #F0EAE1; padding-top:12px;">
+          4. Sexo
+        </div>
+        <div style="font-size:11.5px; color:#6B5A43; margin-bottom:10px;">Macho ou fêmea</div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;" id="grid-filtro-fs-sexo">
+          <button type="button" class="btn-filtro-fs-chip active" data-val="" onclick="selecionarFiltroFs('sexo', '', this)">Ambos</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="macho" onclick="selecionarFiltroFs('sexo', 'macho', this)">Macho</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="femea" onclick="selecionarFiltroFs('sexo', 'femea', this)">Fêmea</button>
+        </div>
+      </div>
+
+      <!-- CARD 4: Cor Predominante -->
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+        <div style="font-size:13px; font-weight:800; color:#2E2417; margin-bottom:4px;">
+          5. Cor Predominante
+        </div>
+        <div style="font-size:11.5px; color:#6B5A43; margin-bottom:12px;">Cor da pelagem ou plumagem</div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;" id="grid-filtro-fs-cor">
+          <button type="button" class="btn-filtro-fs-chip active" data-val="" onclick="selecionarFiltroFs('cor', '', this)" style="grid-column: span 3;">Todas as Cores</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="caramelo" onclick="selecionarFiltroFs('cor', 'caramelo', this)">Caramelo</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="preto" onclick="selecionarFiltroFs('cor', 'preto', this)">Preto</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="branco" onclick="selecionarFiltroFs('cor', 'branco', this)">Branco</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="marrom" onclick="selecionarFiltroFs('cor', 'marrom', this)">Marrom</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="cinza" onclick="selecionarFiltroFs('cor', 'cinza', this)">Cinza</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="amarelo" onclick="selecionarFiltroFs('cor', 'amarelo', this)">Amarelo</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="rajado" onclick="selecionarFiltroFs('cor', 'rajado', this)" style="grid-column: span 3;">Rajado / Tricolor / Malhado</button>
+        </div>
+      </div>
+
+      <!-- CARD 5: Raça do Animal (LOCAL MAIOR PARA DIGITAR • DIRETRIZ RIGO) -->
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:20px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+        <div style="font-size:13px; font-weight:800; color:#2E2417; margin-bottom:4px;">
+          6. Raça do Animal
+        </div>
+        <div style="font-size:11.5px; color:#6B5A43; margin-bottom:12px;">Digite o nome da raça para refinar a busca</div>
+        <div style="position:relative; display:flex; align-items:center;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#78350F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:14px; pointer-events:none;">
+            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="filtro-fs-raca" placeholder="Ex: Pitbull, Poodle, Labrador, Siamês, SRD..." style="width:100%; height:48px; border-radius:12px; border:1.5px solid #D5C4A8; background:#FAFAF8; padding:0 14px 0 42px; font-size:13.5px; color:#2E2417; outline:none; box-sizing:border-box; font-weight:700;">
+        </div>
+        <div style="font-size:11px; color:#8C7B65; margin-top:6px; margin-left:4px;">Deixe vazio para ver qualquer raça.</div>
+      </div>
+
+      <!-- BOTÕES DE AÇÃO: APLICAR E LIMPAR -->
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:28px;">
+        <button type="button" class="btn-pet-cta-primary" onclick="aplicarFiltrosTelaCheia()" style="height:50px; font-size:14px; font-weight:900; background:#2E2417; color:#FFFFFF; border-radius:14px; box-shadow:0 4px 12px rgba(46,36,23,0.22); letter-spacing:0.5px; cursor:pointer;">
+          APLICAR FILTROS (VER PETS)
+        </button>
+        <button type="button" onclick="limparFiltrosTelaCheia()" style="height:42px; font-size:13px; font-weight:800; background:#EFE8DC; color:#78350F; border:1px solid #D5C4A8; border-radius:12px; cursor:pointer;">
+          Limpar Todos os Filtros
+        </button>
+      </div>
+
+    </div>
+  </div>
+
   <!-- ==================== TELA CHEIA: SELETOR DE INCLUSÃO (SUBTELA AREIA • DIRETRIZ RIGO) ==================== -->
   <div class="full-screen-view subtela-perfil-fullscreen" id="modal-seletor-inclusao" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
     <div class="subtela-header-areia">
@@ -10314,13 +10404,12 @@
       if (fbTab) fbTab.classList.add('active');
 
       if (aba === 'pets') {
-        // DIRETRIZ RIGO: Ao entrar na aba Pets, abre direto em 'Todos', filtros fechados e lista completa visivel
+        // DIRETRIZ RIGO: Ao entrar na aba Pets, abre direto em 'Todos'
         state.petMainPillar = 'todos';
+        if (window.__filtrosPet) window.__filtrosPet.categoria = 'todos';
         document.querySelectorAll('#pets-submenu .btn-sub-inclusao').forEach(b => b.classList.remove('active'));
         const btnTodos = document.getElementById('btn-pets-sub-todos');
         if (btnTodos) btnTodos.classList.add('active');
-        const lf = document.getElementById('pets-filtros-linha');
-        if (lf) lf.style.display = 'none';
         renderizarPetsAba();
       }
 
@@ -11993,183 +12082,162 @@
       mostrarToast(`⭐ ${m.nome} é parceira oficial do Alerta Pet Brasil em Cascavel!`);
     }
 
-    window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
+    window.__filtrosPet = {
+      categoria: 'todos',
+      especie: '',
+      porte: '',
+      sexo: '',
+      cor: '',
+      raca: ''
+    };
 
     function alternarPilarPet(pilar, el) {
-      const linhaFiltros = document.getElementById('pets-filtros-linha');
-      const isAlreadyActive = el && el.classList.contains('active');
-
       state.petMainPillar = pilar;
+      window.__filtrosPet.categoria = pilar;
+
       document.querySelectorAll('#pets-submenu .btn-sub-inclusao, #pets-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
       const activeBtn = el || document.getElementById(`btn-pets-sub-${pilar}`) || document.getElementById(`btn-pillar-${pilar}`);
       if (activeBtn) activeBtn.classList.add('active');
 
-      // DIRETRIZ SUPREMA RIGO:
-      // Se for 'todos': NUNCA abre a tela de filtros (mantém oculta) e limpa os filtros ativos para ver tudo!
-      // Se for 'desaparecidos' (Perdidos), 'adocao' ou 'resgatados': AÍ SIM abre o painel de filtros!
-      if (linhaFiltros) {
-        if (pilar === 'todos') {
-          linhaFiltros.style.display = 'none';
-        } else {
-          if (isAlreadyActive && linhaFiltros.style.display === 'flex') {
-            linhaFiltros.style.display = 'none';
-          } else {
-            linhaFiltros.style.display = 'flex';
-          }
-        }
-      }
-
       if (typeof sincronizarAlturaHeader === 'function') {
         sincronizarAlturaHeader();
-        setTimeout(sincronizarAlturaHeader, 50);
       }
 
       renderizarPetsAba();
     }
 
-    // ==================== GAVETA DE FILTROS DEDICADA DA ABA PETS (OPÇÃO 1 • DIRETRIZ RIGO) ====================
-    function abrirModalFiltrosPets() {
-      sincronizarChipsModalFiltro();
-      const modal = document.getElementById('modal-filtro-pets-avancado');
-      if (modal) modal.style.display = 'flex';
+    // =========================================================================
+    // TELA CHEIA OFICIAL DE FILTROS DA ABA PETS (DIRETRIZ SUPREMA RIGO)
+    // =========================================================================
+    function abrirTelaFiltroPets() {
+      const tela = document.getElementById('subtela-filtro-pets');
+      if (!tela) return;
+
+      sincronizarBotoesTelaFiltro();
+
+      tela.classList.add('open');
+      tela.style.display = 'flex';
+      try {
+        if (window.history && window.history.pushState) {
+          window.history.pushState({ telaCheiaAberta: 'subtela-filtro-pets' }, '');
+        }
+      } catch(e) {}
     }
 
-    function fecharModalFiltrosPets() {
-      const modal = document.getElementById('modal-filtro-pets-avancado');
-      if (modal) modal.style.display = 'none';
-    }
-
-    function sincronizarChipsModalFiltro() {
-      if (!window.__filtrosPet) window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
-      
-      // Espécie
-      document.querySelectorAll('#modal-filtro-pets-avancado [id^="modal-chip-esp-"]').forEach(b => b.classList.remove('active'));
-      const espTarget = window.__filtrosPet.especie ? document.getElementById('modal-chip-esp-' + window.__filtrosPet.especie) : document.getElementById('modal-chip-esp-todos');
-      if (espTarget) espTarget.classList.add('active');
-
-      // Porte
-      document.querySelectorAll('#modal-filtro-pets-avancado [id^="modal-chip-porte-"]').forEach(b => b.classList.remove('active'));
-      const porteTarget = window.__filtrosPet.porte ? document.getElementById('modal-chip-porte-' + window.__filtrosPet.porte) : document.getElementById('modal-chip-porte-todos');
-      if (porteTarget) porteTarget.classList.add('active');
-
-      // Sexo
-      document.querySelectorAll('#modal-filtro-pets-avancado [id^="modal-chip-sexo-"]').forEach(b => b.classList.remove('active'));
-      const sexoTarget = window.__filtrosPet.sexo ? document.getElementById('modal-chip-sexo-' + window.__filtrosPet.sexo) : document.getElementById('modal-chip-sexo-todos');
-      if (sexoTarget) sexoTarget.classList.add('active');
-
-      // Cor
-      document.querySelectorAll('#modal-filtro-pets-avancado [id^="modal-chip-cor-"]').forEach(b => b.classList.remove('active'));
-      const corTarget = window.__filtrosPet.cor ? document.getElementById('modal-chip-cor-' + window.__filtrosPet.cor) : document.getElementById('modal-chip-cor-todas');
-      if (corTarget) corTarget.classList.add('active');
-
-      // Busca texto
-      const inp = document.getElementById('modal-filtro-busca-input');
-      const realInp = document.getElementById('filtro-pet-busca');
-      if (inp && realInp) inp.value = realInp.value;
-    }
-
-    function selecionarFiltroModal(tipo, valor) {
-      if (!window.__filtrosPet) window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
-      if (window.__filtrosPet[tipo] === valor && valor !== '') {
-        window.__filtrosPet[tipo] = '';
-      } else {
-        window.__filtrosPet[tipo] = valor;
+    function fecharTelaFiltroPets() {
+      const tela = document.getElementById('subtela-filtro-pets');
+      if (tela) {
+        tela.classList.remove('open');
+        tela.style.display = 'none';
       }
-      sincronizarChipsModalFiltro();
     }
 
-    function limparFiltrosPetsAvancado() {
-      window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
-      const inp = document.getElementById('modal-filtro-busca-input');
-      if (inp) inp.value = '';
-      const realInp = document.getElementById('filtro-pet-busca');
-      if (realInp) realInp.value = '';
-      sincronizarChipsModalFiltro();
-      atualizarBadgeFiltrosAtivos();
+    function sincronizarBotoesTelaFiltro() {
+      const f = window.__filtrosPet || { categoria: 'todos', especie: '', porte: '', sexo: '', cor: '', raca: '' };
+      const catAtual = f.categoria || state.petMainPillar || 'todos';
+
+      // 1. Categoria (Primeira coisa na tela conforme Rigo)
+      document.querySelectorAll('#grid-filtro-fs-categoria .btn-filtro-fs-chip').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-cat') === catAtual);
+      });
+
+      // 2. Espécie
+      document.querySelectorAll('#grid-filtro-fs-especie .btn-filtro-fs-chip').forEach(b => {
+        const val = b.getAttribute('data-val') || '';
+        b.classList.toggle('active', (f.especie || '') === val);
+      });
+
+      // 3. Porte
+      document.querySelectorAll('#grid-filtro-fs-porte .btn-filtro-fs-chip').forEach(b => {
+        const val = b.getAttribute('data-val') || '';
+        b.classList.toggle('active', (f.porte || '') === val);
+      });
+
+      // 4. Sexo
+      document.querySelectorAll('#grid-filtro-fs-sexo .btn-filtro-fs-chip').forEach(b => {
+        const val = b.getAttribute('data-val') || '';
+        b.classList.toggle('active', (f.sexo || '') === val);
+      });
+
+      // 5. Cor
+      document.querySelectorAll('#grid-filtro-fs-cor .btn-filtro-fs-chip').forEach(b => {
+        const val = b.getAttribute('data-val') || '';
+        b.classList.toggle('active', (f.cor || '') === val);
+      });
+
+      // 6. Raça (Input maior)
+      const racaInput = document.getElementById('filtro-fs-raca');
+      if (racaInput) racaInput.value = f.raca || '';
+    }
+
+    function selecionarFiltroFs(tipo, valor, el) {
+      if (!window.__filtrosPet) {
+        window.__filtrosPet = { categoria: 'todos', especie: '', porte: '', sexo: '', cor: '', raca: '' };
+      }
+
+      if (tipo === 'categoria') {
+        window.__filtrosPet.categoria = valor;
+        document.querySelectorAll('#grid-filtro-fs-categoria .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
+        if (el) el.classList.add('active');
+        return;
+      }
+
+      // Para espécie, porte, sexo, cor
+      const containerId = `grid-filtro-fs-${tipo}`;
+      document.querySelectorAll(`#${containerId} .btn-filtro-fs-chip`).forEach(b => b.classList.remove('active'));
+      window.__filtrosPet[tipo] = valor;
+      if (el) el.classList.add('active');
+    }
+
+    function aplicarFiltrosTelaCheia() {
+      if (!window.__filtrosPet) {
+        window.__filtrosPet = { categoria: 'todos', especie: '', porte: '', sexo: '', cor: '', raca: '' };
+      }
+
+      const racaInput = document.getElementById('filtro-fs-raca');
+      window.__filtrosPet.raca = (racaInput ? racaInput.value : '').trim();
+
+      const novaCat = window.__filtrosPet.categoria || 'todos';
+      state.petMainPillar = novaCat;
+
+      // Sincroniza botões no submenu da aba Pets
+      document.querySelectorAll('#pets-submenu .btn-sub-inclusao').forEach(b => b.classList.remove('active'));
+      const subBtn = document.getElementById(`btn-pets-sub-${novaCat}`);
+      if (subBtn) subBtn.classList.add('active');
+
+      // Verifica se há filtros refinados ativos para destacar o botão Filtro
+      const temFiltroAtivo = !!(window.__filtrosPet.especie || window.__filtrosPet.porte || window.__filtrosPet.sexo || window.__filtrosPet.cor || window.__filtrosPet.raca);
+      const btnFiltroSub = document.getElementById('btn-pets-sub-filtro');
+      const pillFiltro = document.getElementById('pill-pets-filtro');
+      if (btnFiltroSub) btnFiltroSub.classList.toggle('active', temFiltroAtivo);
+      if (pillFiltro) pillFiltro.classList.toggle('active', temFiltroAtivo);
+
+      fecharTelaFiltroPets();
       renderizarPetsAba();
-      fecharModalFiltrosPets();
-      mostrarToast('Filtros limpos.');
+      if (typeof mostrarToast === 'function') {
+        mostrarToast('Filtros aplicados!');
+      }
+    }
+
+    function limparFiltrosTelaCheia() {
+      window.__filtrosPet = {
+        categoria: 'todos',
+        especie: '',
+        porte: '',
+        sexo: '',
+        cor: '',
+        raca: ''
+      };
+      sincronizarBotoesTelaFiltro();
+      const btnFiltroSub = document.getElementById('btn-pets-sub-filtro');
+      const pillFiltro = document.getElementById('pill-pets-filtro');
+      if (btnFiltroSub) btnFiltroSub.classList.remove('active');
+      if (pillFiltro) pillFiltro.classList.remove('active');
+      if (typeof mostrarToast === 'function') mostrarToast('Filtros redefinidos');
     }
 
     function atualizarBadgeFiltrosAtivos() {
-      const f = window.__filtrosPet || {};
-      const realInp = document.getElementById('filtro-pet-busca');
-      const temBusca = realInp && realInp.value.trim().length > 0;
-      let cont = 0;
-      if (f.especie) cont++;
-      if (f.porte) cont++;
-      if (f.sexo) cont++;
-      if (f.cor) cont++;
-      if (temBusca) cont++;
-
-      // FAB removido conforme diretriz Rigo - filtros agora estao em 3 linhas de selecao
-    }
-
-    function aplicarFiltrosPetsModalEFechar() {
-      const inp = document.getElementById('modal-filtro-busca-input');
-      const realInp = document.getElementById('filtro-pet-busca');
-      if (inp && realInp) {
-        realInp.value = inp.value.trim();
-      }
-      fecharModalFiltrosPets();
-      atualizarBadgeFiltrosAtivos();
-      renderizarPetsAba();
-    }
-
-    function selecionarFiltroChip(tipo, valor, el) {
-      if (!window.__filtrosPet) window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
-      if (window.__filtrosPet[tipo] === valor && valor !== '') {
-        window.__filtrosPet[tipo] = '';
-      } else {
-        window.__filtrosPet[tipo] = valor;
-      }
-      atualizarVisualChipsFiltros();
-      renderizarPetsAba();
-    }
-
-    function atualizarVisualChipsFiltros() {
-      const f = window.__filtrosPet || { especie: '', porte: '', sexo: '', cor: '' };
-
-      // Espécie: se houver ativa, marca; se não, nenhuma fica ativa (significa todas)
-      document.querySelectorAll('#pets-filtros-linha [id^="chip-esp-"]').forEach(b => b.classList.remove('active'));
-      if (f.especie) {
-        const espTarget = document.getElementById('chip-esp-' + f.especie);
-        if (espTarget) espTarget.classList.add('active');
-      }
-
-      // Porte: se houver ativo, marca; se não, nenhum fica ativo
-      document.querySelectorAll('#pets-filtros-linha [id^="chip-porte-"]').forEach(b => b.classList.remove('active'));
-      if (f.porte) {
-        let porteId = '';
-        if (f.porte === 'pequeno') porteId = 'chip-porte-p';
-        else if (f.porte === 'medio') porteId = 'chip-porte-m';
-        else if (f.porte === 'grande') porteId = 'chip-porte-g';
-        const porteTarget = document.getElementById(porteId);
-        if (porteTarget) porteTarget.classList.add('active');
-      }
-
-      // Sexo: se houver ativo, marca; se não, nenhum fica ativo
-      document.querySelectorAll('#pets-filtros-linha [id^="chip-sexo-"]').forEach(b => b.classList.remove('active'));
-      if (f.sexo) {
-        const sexoTarget = document.getElementById('chip-sexo-' + f.sexo);
-        if (sexoTarget) sexoTarget.classList.add('active');
-      }
-
-      // Cor: se houver ativa, marca; se não, nenhuma fica ativa
-      document.querySelectorAll('#pets-filtros-linha [id^="chip-cor-"]').forEach(b => b.classList.remove('active'));
-      if (f.cor) {
-        const corTarget = document.getElementById('chip-cor-' + f.cor);
-        if (corTarget) corTarget.classList.add('active');
-      }
-    }
-
-    function limparTodosFiltrosPets() {
-      window.__filtrosPet = { especie: '', porte: '', sexo: '', cor: '' };
-      const racaInp = document.getElementById('filtro-pet-raca');
-      if (racaInp) racaInp.value = '';
-      atualizarVisualChipsFiltros();
-      renderizarPetsAba();
-      if (typeof mostrarToast === 'function') mostrarToast('Filtros redefinidos');
+      // Compatibilidade
     }
 
     function aplicarFiltroCirurgicoPets() {
@@ -12801,7 +12869,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const fPorte = (window.__filtrosPet?.porte || '').toLowerCase();
       const fSexo = (window.__filtrosPet?.sexo || '').toLowerCase();
       const fCor = (window.__filtrosPet?.cor || '').toLowerCase();
-      const fRaca = (document.getElementById('filtro-pet-raca')?.value || '').toLowerCase().trim();
+      const fRaca = (window.__filtrosPet?.raca || document.getElementById('filtro-fs-raca')?.value || '').toLowerCase().trim();
 
       if (fEsp) {
         pets = pets.filter(p => {
