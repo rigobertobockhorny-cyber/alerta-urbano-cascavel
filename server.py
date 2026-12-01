@@ -371,6 +371,14 @@ def init_db():
         cur.execute("ALTER TABLE usuarios ADD COLUMN instagram TEXT DEFAULT '';")
     if "chave_pix" not in ucols:
         cur.execute("ALTER TABLE usuarios ADD COLUMN chave_pix TEXT DEFAULT '';")
+    if "email" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN email TEXT DEFAULT '';")
+    if "auth_provider" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN auth_provider TEXT DEFAULT '';")
+    if "google_sub" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN google_sub TEXT DEFAULT '';")
+    if "email_verificado" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN email_verificado INTEGER DEFAULT 0;")
     if "total_resgates" not in ucols:
         cur.execute("ALTER TABLE usuarios ADD COLUMN total_resgates INTEGER DEFAULT 0;")
     if "verificado" not in ucols:
@@ -1725,7 +1733,7 @@ def api_perfil():
         if not token:
             return jsonify({"perfil": None})
         conn = get_db()
-        row = conn.execute("SELECT autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id, ong_nome, verificado_ong FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+        row = conn.execute("SELECT autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id, ong_nome, verificado_ong, email, auth_provider, email_verificado FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
         minha_ong = conn.execute("SELECT id, nome, codigo_convite, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
         conn.close()
         perfil_dict = dict(row) if row else None
@@ -1748,14 +1756,17 @@ def api_perfil():
     tipo_perfil = (data.get("tipo_perfil") or "tutor").strip()[:30]
     bio = (data.get("bio") or "").strip()[:600]
     instagram = (data.get("instagram") or "").strip()[:60]
-    chave_pix = (data.get("chave_pix") or "").strip()[:100]
+    chave_pix = ""  # Diretriz Antifraude Rigo: ZERO Pix/dinheiro na plataforma
+    email = (data.get("email") or "").strip().lower()[:150]
+    auth_provider = (data.get("auth_provider") or "").strip().lower()[:30]
+    email_verificado = 1 if (auth_provider == "google" and "@" in email) else 0
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(autor_token) DO UPDATE SET
             nome = excluded.nome,
             whatsapp = excluded.whatsapp,
@@ -1768,12 +1779,60 @@ def api_perfil():
             tipo_perfil = excluded.tipo_perfil,
             bio = excluded.bio,
             instagram = excluded.instagram,
-            chave_pix = excluded.chave_pix,
+            chave_pix = '',
+            email = CASE WHEN excluded.email != '' THEN excluded.email ELSE usuarios.email END,
+            auth_provider = CASE WHEN excluded.auth_provider != '' THEN excluded.auth_provider ELSE usuarios.auth_provider END,
+            email_verificado = CASE WHEN excluded.email_verificado = 1 THEN 1 ELSE usuarios.email_verificado END,
             updated_at = excluded.updated_at
-    """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, agora, agora))
+    """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
     conn.commit()
     conn.close()
-    return jsonify({"status": "ok", "nome": nome, "bairro": bairro, "cidade": cidade, "estado": estado, "tipo_perfil": tipo_perfil})
+    return jsonify({"status": "ok", "nome": nome, "bairro": bairro, "cidade": cidade, "estado": estado, "tipo_perfil": tipo_perfil, "email": email, "auth_provider": auth_provider})
+
+
+@app.route("/api/auth/google-verify", methods=["POST"])
+def api_google_verify_token():
+    """
+    Valida criptograficamente um id_token oficial do Google via Google TokenInfo API
+    para reforço OAuth/Firebase quando GOOGLE_CLIENT_ID estiver configurado.
+    """
+    data = request.json or {}
+    id_token = (data.get("id_token") or "").strip()
+    autor_token = (data.get("autor_token") or "").strip()[:100]
+    if not id_token:
+        return jsonify({"error": "id_token ausente."}), 400
+    try:
+        r = requests.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": id_token}, timeout=8)
+        if r.status_code != 200:
+            return jsonify({"error": "Token Google inválido ou expirado."}), 401
+        info = r.json()
+        expected_aud = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+        if expected_aud and info.get("aud") != expected_aud:
+            return jsonify({"error": "Client ID Google não autorizado."}), 403
+        email = (info.get("email") or "").strip().lower()
+        nome = (info.get("name") or "").strip()[:100]
+        sub = (info.get("sub") or "").strip()[:120]
+        foto = (info.get("picture") or "").strip()[:300]
+        if not email or str(info.get("email_verified")).lower() != "true":
+            return jsonify({"error": "Conta Google sem e-mail verificado."}), 403
+        if autor_token:
+            agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            conn = get_db()
+            conn.execute("""
+                INSERT INTO usuarios (autor_token, nome, foto_url, email, auth_provider, google_sub, email_verificado, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 'google', ?, 1, ?, ?)
+                ON CONFLICT(autor_token) DO UPDATE SET
+                    email = excluded.email,
+                    auth_provider = 'google',
+                    google_sub = excluded.google_sub,
+                    email_verificado = 1,
+                    updated_at = excluded.updated_at
+            """, (autor_token, nome, foto, email, sub, agora, agora))
+            conn.commit()
+            conn.close()
+        return jsonify({"ok": True, "email": email, "nome": nome, "google_sub": sub, "foto_url": foto})
+    except Exception:
+        return jsonify({"error": "Falha ao validar Conta Google."}), 502
 
 
 @app.route("/api/perfil/excluir", methods=["POST"])
@@ -2793,10 +2852,39 @@ def criar_alerta():
     tot_ini = rc_ini["total"] if rc_ini else 2
     cur.execute("UPDATE alertas SET total_apoios = ? WHERE id = ?", (tot_ini, novo_id))
 
+    # ESTRATÉGIA DE PRESTÍGIO RIGO: Notifica automaticamente Protetores e ONGs da cidade quando um pet desaparece
+    fcm_protetores = []
+    if tipo == "pet_perdido" and sigiloso == 0:
+        try:
+            prot_rows = cur.execute("""
+                SELECT fcm_token FROM usuarios
+                WHERE LOWER(COALESCE(cidade, '')) = LOWER(?)
+                  AND (tipo_perfil IN ('protetor', 'ong') OR COALESCE(verificado_ong, 0) = 1)
+                  AND COALESCE(fcm_token, '') != ''
+                  AND autor_token != ?
+                LIMIT 60
+            """, (cidade, autor_token or "")).fetchall()
+            fcm_protetores = [r["fcm_token"] for r in prot_rows if r["fcm_token"]]
+        except Exception:
+            fcm_protetores = []
+
     conn.commit()
     conn.close()
 
-    return jsonify({"status": "ok", "id": novo_id, "pilar": pilar, "tipo": tipo, "sigiloso": sigiloso, "total_apoios": tot_ini}), 201
+    protetores_notificados = 0
+    for tk_prot in fcm_protetores:
+        try:
+            if enviar_push_firebase(
+                tk_prot,
+                f"Novo Pet Perdido em {cidade}",
+                f"{titulo} ({bairro}) — entre na busca e apoie este reencontro pelo Alerta Pet.",
+                {"pet_id": novo_id, "tipo": "alerta_protetor_novo_pet"},
+            ):
+                protetores_notificados += 1
+        except Exception:
+            pass
+
+    return jsonify({"status": "ok", "id": novo_id, "pilar": pilar, "tipo": tipo, "sigiloso": sigiloso, "total_apoios": tot_ini, "protetores_notificados": protetores_notificados}), 201
 
 
 def enviar_push_firebase(fcm_token, titulo, corpo, dados=None):
@@ -3096,7 +3184,12 @@ def denunciar_trote_avistamento(av_id):
             if ut:
                 tutor_nome = ut["nome"] or ""
                 tutor_whats = ut["whatsapp"] or ""
-        suspeito_info = f"{nome_suspeito or 'Não informado'} | WhatsApp: {contato_suspeito or 'Oculto'} | Token: {informante_token or 'N/A'} | IP: {ip_origem}"
+        email_suspeito = ""
+        if informante_token:
+            us = cur.execute("SELECT email FROM usuarios WHERE autor_token = ?", (informante_token,)).fetchone()
+            if us and us["email"]:
+                email_suspeito = us["email"]
+        suspeito_info = f"{nome_suspeito or 'Não informado'} | Google: {email_suspeito or 'N/A'} | WhatsApp: {contato_suspeito or 'Oculto'} | Token: {informante_token or 'N/A'} | IP: {ip_origem}"
         agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cur.execute("""
             INSERT INTO alertas (
