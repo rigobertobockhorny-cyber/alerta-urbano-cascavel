@@ -2180,12 +2180,30 @@ def cockpit_metricas():
     """, (cidade,))
     row_alertas = dict(cur.fetchone() or {})
 
-    # Parceiros cadastrados
+    # Parceiros cadastrados (100% real do banco, sem número mínimo fictício)
     try:
         cur.execute("SELECT COUNT(*) FROM parceiros WHERE ativo = 1")
         parceiros_db = cur.fetchone()[0]
     except Exception:
         parceiros_db = 0
+
+    # ONGs cadastradas (100% real do banco — corrige antigo fallback fixo 6)
+    try:
+        cur.execute("SELECT COUNT(*) FROM ongs WHERE COALESCE(ativo, 1) = 1")
+        ongs_db = cur.fetchone()[0]
+    except Exception:
+        try:
+            cur.execute("SELECT COUNT(*) FROM ongs")
+            ongs_db = cur.fetchone()[0]
+        except Exception:
+            ongs_db = 0
+
+    # Ocorrências ativas totais no banco
+    try:
+        cur.execute("SELECT COUNT(*) FROM alertas WHERE ativo = 1")
+        ocorrencias_ativas_total = cur.fetchone()[0]
+    except Exception:
+        ocorrencias_ativas_total = 0
 
     conn.close()
 
@@ -2194,14 +2212,57 @@ def cockpit_metricas():
         "cidade": cidade,
         "total_perfis": total_usuarios_db,
         "perfis_cadastrados_app": total_usuarios_db,
+        "total_ongs": ongs_db,
+        "ongs": ongs_db,
+        "ocorrencias_total": ocorrencias_ativas_total,
         "animais_perdidos": int(row_alertas.get("pets_desaparecidos") or 0),
         "animais_adocao": int(row_alertas.get("pets_adocao") or 0),
         "animais_encontrados": int(row_alertas.get("pets_encontrados") or 0),
         "denuncias_total": int(row_alertas.get("denuncias_total") or 0),
         "seguranca_total": int(row_alertas.get("seguranca_total") or 0),
         "utilidade_total": int(row_alertas.get("utilidade_total") or 0),
-        "parceiros_total": max(parceiros_db, 45)
+        "parceiros_total": parceiros_db
     })
+
+
+@app.route("/api/mesa/ti/reset-producao", methods=["POST"])
+def mesa_ti_reset_producao():
+    """
+    Reset de Lançamento (Preparação para Operação Real):
+    Exclui os dados de teste/demonstração mantendo 100% do esqueleto do banco,
+    cidades_liberadas, lógica e o perfil oficial alerta_pet_brasil_oficial.
+    Exige confirmacao == 'ZERAR'.
+    """
+    data = request.get_json(silent=True) or {}
+    if str(data.get("confirmacao", "")).strip().upper() != "ZERAR":
+        return jsonify({"ok": False, "error": "Confirmação inválida. Digite ZERAR."}), 400
+
+    manter_rigo = bool(data.get("manter_rigo", True))
+    conn = get_db()
+    cur = conn.cursor()
+    removidos = {}
+
+    for tbl in ["alertas", "apoios_pets", "adocao_aceites", "avistamentos_denuncias", "informantes_bloqueados_tutor", "parceiro_produtos", "parceiros", "leads_cidades"]:
+        try:
+            cur.execute(f"SELECT COUNT(*) FROM {tbl}")
+            removidos[tbl] = cur.fetchone()[0]
+            cur.execute(f"DELETE FROM {tbl}")
+        except Exception:
+            pass
+
+    try:
+        if manter_rigo:
+            cur.execute("DELETE FROM usuarios WHERE autor_token NOT IN ('alerta_pet_brasil_oficial', 'tutor_rodrigo', 'au_ycb93xuab4cmx0l046g')")
+            cur.execute("DELETE FROM ongs WHERE LOWER(COALESCE(nome, '')) NOT LIKE '%trono da promessa%'")
+        else:
+            cur.execute("DELETE FROM usuarios WHERE autor_token != 'alerta_pet_brasil_oficial'")
+            cur.execute("DELETE FROM ongs")
+    except Exception:
+        pass
+
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "removidos": removidos, "manter_rigo": manter_rigo})
 
 
 @app.route("/api/cockpit/feed", methods=["GET"])
@@ -2215,8 +2276,10 @@ def cockpit_feed():
     cur = conn.cursor()
 
     query = """
-        SELECT id, tipo, titulo, descricao, rua, bairro, lat, lng, foto_url, contato, pilar,
-               status_pet, sigiloso, orgao_destino, created_at, ativo, autor_token
+        SELECT id, tipo, titulo, descricao, rua, bairro, cidade, uf, estado,
+               especie, porte, autor_nome, fonte_nome, lat, lng, foto_url, contato, pilar,
+               status_pet, sigiloso, orgao_destino, created_at, ativo, autor_token,
+               denunciante_nome, denunciante_whatsapp, infrator_nome
         FROM alertas
     """
     params = []
@@ -2229,7 +2292,7 @@ def cockpit_feed():
     elif filtro == "utilidade":
         query += " WHERE pilar = 'utilidade'"
 
-    query += " ORDER BY id DESC LIMIT 100"
+    query += " ORDER BY id DESC LIMIT 500"
 
     cur.execute(query, tuple(params))
     rows = [dict(r) for r in cur.fetchall()]

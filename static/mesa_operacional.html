@@ -989,48 +989,65 @@
         <!-- Coluna Direita: Planilha Excel de Ocorrências com Filtro por Cidade e Download CSV -->
         <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px; display:flex; flex-direction:column; overflow:hidden;">
           
-          <!-- Barra de Ferramentas da Planilha -->
-          <div class="excel-toolbar">
+          <!-- Barra de Ferramentas da Planilha (Filtros Excel Separados) -->
+          <div class="excel-toolbar" style="flex-wrap:wrap; gap:8px;">
             <div class="excel-toolbar-group">
-              <span class="excel-label">Cidade / Região:</span>
-              <input type="text" id="filtro-excel-cidade" class="excel-input" placeholder="Todas as cidades..." oninput="filtrarTabelaExcelFeed()">
+              <span class="excel-label">Cidade:</span>
+              <input type="text" id="filtro-excel-cidade" class="excel-input" style="width:120px;" placeholder="Ex.: Cascavel" oninput="filtrarTabelaExcelFeed()">
+            </div>
+            <div class="excel-toolbar-group">
+              <span class="excel-label">UF:</span>
+              <input type="text" id="filtro-excel-uf" class="excel-input" style="width:54px; text-transform:uppercase;" maxlength="2" placeholder="PR" oninput="filtrarTabelaExcelFeed()">
+            </div>
+            <div class="excel-toolbar-group">
+              <span class="excel-label">Bairro:</span>
+              <input type="text" id="filtro-excel-bairro" class="excel-input" style="width:120px;" placeholder="Ex.: Centro" oninput="filtrarTabelaExcelFeed()">
             </div>
             <div class="excel-toolbar-group">
               <span class="excel-label">Status:</span>
               <select id="filtro-excel-status" class="excel-select" onchange="filtrarTabelaExcelFeed()">
-                <option value="todos">Todos os Status</option>
+                <option value="todos">Todos</option>
                 <option value="desaparecido">Desaparecido</option>
+                <option value="avistado">Avistado</option>
                 <option value="adocao">Para Adoção</option>
                 <option value="encontrado">Reencontrado</option>
                 <option value="denuncia">Denúncia</option>
               </select>
             </div>
             <div class="excel-toolbar-group">
+              <span class="excel-label">Animal / Tutor:</span>
+              <input type="text" id="filtro-excel-texto" class="excel-input" style="width:150px;" placeholder="Nome, raça, tutor..." oninput="filtrarTabelaExcelFeed()">
+            </div>
+            <div class="excel-toolbar-group" style="margin-left:auto;">
+              <button type="button" class="btn-excel-tool" onclick="limparFiltrosDiretoriaExcel()">Limpar</button>
               <span id="excel-total-registros" style="font-size:11px; font-weight:800; color:var(--text-dim);">0 registros</span>
-              <button type="button" class="btn-excel-tool primary" onclick="exportarTabelaExcelCSV()" title="Baixar dados para o Microsoft Excel">
+              <button type="button" class="btn-excel-tool primary" onclick="exportarTabelaExcelCSV()" title="Baixar dados filtrados para o Microsoft Excel">
                 Baixar Excel (.CSV)
               </button>
             </div>
           </div>
 
-          <!-- Grade da Planilha Excel -->
+          <!-- Grade da Planilha Excel (Colunas 100% Separadas) -->
           <div class="excel-table-wrap">
             <table class="excel-grid" id="tabela-excel-feed">
               <thead>
                 <tr>
-                  <th style="width:50px;">ID</th>
+                  <th style="width:48px;">ID</th>
                   <th style="width:110px;">Data/Hora</th>
-                  <th style="width:130px;">Cidade / Região</th>
-                  <th style="width:100px;">Tipo</th>
+                  <th style="width:105px;">Cidade</th>
+                  <th style="width:44px;">UF</th>
+                  <th style="width:115px;">Bairro</th>
+                  <th style="width:130px;">Rua / Local</th>
+                  <th style="width:85px;">Espécie</th>
                   <th>Animal / Título</th>
-                  <th>Bairro / Local</th>
-                  <th style="width:90px;">Status</th>
-                  <th style="width:80px; text-align:center;">Ações</th>
+                  <th style="width:120px;">Autor / Tutor</th>
+                  <th style="width:92px;">Status</th>
+                  <th style="width:76px; text-align:center;">Ações</th>
                 </tr>
               </thead>
               <tbody id="tabela-excel-feed-body">
                 <tr>
-                  <td colspan="8" style="text-align:center; padding:24px; color:var(--text-dim);">Carregando registros da planilha...</td>
+                  <td colspan="11" style="text-align:center; padding:24px; color:var(--text-dim);">Carregando registros da planilha...</td>
                 </tr>
               </tbody>
             </table>
@@ -1042,27 +1059,59 @@
 
     </section>
 
-    <!-- VISAO 1: MESA TÁTICA (MAPA + BALÕES ARRASTÁVEIS) -->
+    <!-- VISAO 1: SETOR 2 COMERCIAL — PLANILHA EXCEL COM FILTROS SEPARADOS -->
     <section id="view-tatica" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:14px;">
-      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
           <h2 style="font-size:16px; font-weight:900; color:#000000; margin:0 0 2px 0;">Setor 2: Comercial & Parcerias Institucionais</h2>
-          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Gestão limpa de clínicas veterinárias, pet shops e empresas apoiadoras credenciadas (<span id="count-parc-total">0</span> registros).</p>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Planilha de clínicas veterinárias, pet shops e apoiadores (<span id="count-parc-total">0</span> registros exibidos).</p>
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
-          <button type="button" class="btn-excel-tool primary" onclick="carregarComercialLimpoMesa()">Atualizar Parceiros</button>
+          <button type="button" class="btn-excel-tool" onclick="carregarComercialLimpoMesa()">Atualizar Parceiros</button>
+          <button type="button" class="btn-excel-tool primary" onclick="exportarComercialCSV()">Baixar Excel (.CSV)</button>
         </div>
       </div>
 
-      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="prof-tab-btn active" onclick="filtrarComercialMesa('todos', this)">Todos</button>
-          <button type="button" class="prof-tab-btn" onclick="filtrarComercialMesa('pet', this)">Rede Pet</button>
-          <button type="button" class="prof-tab-btn" onclick="filtrarComercialMesa('geral', this)">Geral</button>
-          <button type="button" class="prof-tab-btn" onclick="filtrarComercialMesa('mapa', this)">No Mapa</button>
+      <!-- Barra de Filtros Granulares estilo Excel -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 16px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:grid; grid-template-columns: 1.3fr 1.1fr 70px 1fr 1fr 1.2fr 115px auto; gap:8px; align-items:end;">
+          <div class="form-group">
+            <label>Nicho / Categoria</label>
+            <select id="com-filtro-nicho" class="form-select" onchange="renderizarTabelaComercialLimpa()">
+              <option value="todos">Todos os Nichos</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Cidade</label>
+            <input type="text" id="com-filtro-cidade" class="form-input" placeholder="Ex.: Cascavel" oninput="renderizarTabelaComercialLimpa()">
+          </div>
+          <div class="form-group">
+            <label>UF</label>
+            <input type="text" id="com-filtro-uf" class="form-input" maxlength="2" style="text-transform:uppercase;" placeholder="PR" oninput="renderizarTabelaComercialLimpa()">
+          </div>
+          <div class="form-group">
+            <label>Região</label>
+            <input type="text" id="com-filtro-regiao" class="form-input" placeholder="Ex.: Oeste" oninput="renderizarTabelaComercialLimpa()">
+          </div>
+          <div class="form-group">
+            <label>Bairro</label>
+            <input type="text" id="com-filtro-bairro" class="form-input" placeholder="Ex.: Centro" oninput="renderizarTabelaComercialLimpa()">
+          </div>
+          <div class="form-group">
+            <label>Empresa / Telefone</label>
+            <input type="text" id="busca-comercial-mesa" class="form-input" placeholder="Buscar nome..." oninput="renderizarTabelaComercialLimpa()">
+          </div>
+          <div class="form-group">
+            <label>Mapa</label>
+            <select id="com-filtro-mapa" class="form-select" onchange="renderizarTabelaComercialLimpa()">
+              <option value="todos">Todos</option>
+              <option value="ativo">No Mapa</option>
+              <option value="sem_pin">Sem Pin</option>
+            </select>
+          </div>
+          <button type="button" class="btn-excel-tool" style="height:34px;" onclick="limparFiltrosComercialMesa()">Limpar</button>
         </div>
-        <input type="text" id="busca-comercial-mesa" class="form-input" style="width:260px;" placeholder="Buscar parceiro, bairro ou cidade..." oninput="renderizarTabelaComercialLimpa()">
       </div>
 
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
@@ -1070,17 +1119,22 @@
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th style="width:54px;">Logo</th>
+                <th style="width:48px;">ID</th>
+                <th style="width:50px;">Logo</th>
                 <th>Parceiro / Empresa</th>
-                <th>Categoria</th>
-                <th>Bairro / Cidade</th>
+                <th>Nicho / Categoria</th>
+                <th>Cidade</th>
+                <th style="width:46px;">UF</th>
+                <th>Região</th>
+                <th>Bairro</th>
+                <th>Endereço</th>
                 <th>WhatsApp</th>
-                <th style="width:100px;">Mapa</th>
-                <th style="width:110px;">Ações</th>
+                <th style="width:76px;">Mapa</th>
+                <th style="width:92px;">Ações</th>
               </tr>
             </thead>
             <tbody id="tbody-comercial-limpo">
-              <tr><td colspan="7" style="text-align:center; padding:18px;">Carregando parceiros...</td></tr>
+              <tr><td colspan="12" style="text-align:center; padding:18px;">Carregando parceiros...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1089,14 +1143,15 @@
 
     <!-- VISAO 2: PAINEL FINANCEIRO -->
     <section id="view-financeiro" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:14px;">
-      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-green); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-green); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <div>
           <h2 style="font-size:16px; font-weight:900; color:#000000; margin:0 0 2px 0;">Setor 3: Financeiro & Custos Operacionais Reais</h2>
-          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Controle transparente de todos os gastos mensais e taxas únicas do Alerta Pet Brasil.</p>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Planilha transparente de todos os gastos mensais e taxas únicas do Alerta Pet Brasil.</p>
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
-          <button type="button" class="btn-excel-tool primary" onclick="renderizarCustosReaisMesa()">Recalcular</button>
+          <button type="button" class="btn-excel-tool" onclick="renderizarCustosReaisMesa()">Recalcular</button>
+          <button type="button" class="btn-excel-tool primary" onclick="exportarFinanceiroCSV()">Baixar Excel (.CSV)</button>
         </div>
       </div>
 
@@ -1127,13 +1182,24 @@
       <!-- Formulário para Rigo Cadastrar Novos Custos Conforme Lembrar -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px 16px;">
         <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">Adicionar Novo Custo / Ferramenta</h3>
-        <div style="display:grid; grid-template-columns: 1.6fr 120px 130px 2fr auto; gap:10px; align-items:end;">
+        <div style="display:grid; grid-template-columns: 1.1fr 1.4fr 110px 115px 1.6fr auto; gap:10px; align-items:end;">
           <div class="form-group">
-            <label>Serviço / Fornecedor *</label>
-            <input type="text" id="fin-novo-servico" class="form-input" placeholder="Ex.: Domínio .com.br, ElevenLabs, etc." />
+            <label>Categoria *</label>
+            <select id="fin-novo-categoria" class="form-select">
+              <option value="Infraestrutura">Infraestrutura</option>
+              <option value="IA & Ferramentas">IA & Ferramentas</option>
+              <option value="Lojas & Taxas">Lojas & Taxas</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Domínio & Serviços">Domínio & Serviços</option>
+              <option value="Outros">Outros</option>
+            </select>
           </div>
           <div class="form-group">
-            <label>Tipo *</label>
+            <label>Serviço / Fornecedor *</label>
+            <input type="text" id="fin-novo-servico" class="form-input" placeholder="Ex.: Domínio .com.br, ElevenLabs..." />
+          </div>
+          <div class="form-group">
+            <label>Frequência *</label>
             <select id="fin-novo-tipo" class="form-select">
               <option value="Mensal">Mensal</option>
               <option value="Anual">Anual</option>
@@ -1154,24 +1220,56 @@
         </div>
       </div>
 
-      <!-- Planilha de Extrato de Custos -->
+      <!-- Planilha de Extrato de Custos com Filtros Individuais -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-        <h4 style="font-size:12px; font-weight:900; color:#000000; text-transform:uppercase; margin:0 0 10px 0;">
-          Extrato Oficial de Custos & Infraestrutura
-        </h4>
-        <table class="excel-grid" style="width:100%;">
-          <thead>
-            <tr>
-              <th style="width:90px;">Frequência</th>
-              <th>Serviço / Fornecedor</th>
-              <th>Finalidade</th>
-              <th style="width:130px;">Valor (R$)</th>
-              <th style="width:110px;">Status</th>
-              <th style="width:90px;">Ação</th>
-            </tr>
-          </thead>
-          <tbody id="tbody-custos-reais-mesa"></tbody>
-        </table>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h4 style="font-size:12px; font-weight:900; color:#000000; text-transform:uppercase; margin:0;">
+            Extrato Oficial de Custos & Infraestrutura (<span id="fin-count-linhas">0</span> itens)
+          </h4>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="fin-filtro-cat" class="form-select" style="width:145px;" onchange="renderizarCustosReaisMesa()">
+              <option value="todos">Todas Categorias</option>
+              <option value="Infraestrutura">Infraestrutura</option>
+              <option value="IA & Ferramentas">IA & Ferramentas</option>
+              <option value="Lojas & Taxas">Lojas & Taxas</option>
+              <option value="Marketing">Marketing</option>
+              <option value="Domínio & Serviços">Domínio & Serviços</option>
+              <option value="Outros">Outros</option>
+            </select>
+            <select id="fin-filtro-freq" class="form-select" style="width:125px;" onchange="renderizarCustosReaisMesa()">
+              <option value="todos">Todas Frequências</option>
+              <option value="Mensal">Mensal</option>
+              <option value="Anual">Anual</option>
+              <option value="Único">Único</option>
+              <option value="Contínuo">Contínuo</option>
+            </select>
+            <select id="fin-filtro-status" class="form-select" style="width:115px;" onchange="renderizarCustosReaisMesa()">
+              <option value="todos">Todos Status</option>
+              <option value="Ativo">Ativo</option>
+              <option value="Pago">Pago</option>
+              <option value="Gratuito">Gratuito</option>
+            </select>
+            <input type="text" id="fin-filtro-busca" class="form-input" style="width:170px;" placeholder="Filtrar fornecedor..." oninput="renderizarCustosReaisMesa()">
+            <button type="button" class="btn-excel-tool" onclick="limparFiltrosFinanceiroMesa()">Limpar</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th style="width:52px;">ID</th>
+                <th style="width:130px;">Categoria</th>
+                <th style="width:92px;">Frequência</th>
+                <th>Serviço / Fornecedor</th>
+                <th>Finalidade / Observação</th>
+                <th style="width:115px;">Valor (R$)</th>
+                <th style="width:90px;">Status</th>
+                <th style="width:86px;">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-custos-reais-mesa"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -1204,9 +1302,12 @@
 
       <!-- Bloco 1: ONGs Aguardando Homologação -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Solicitações de ONGs Aguardando Aprovação (<span id="op-count-ongs-pend">0</span>)</h3>
-          <button type="button" class="btn-excel-tool" onclick="trocarVisao('expansao')">Ver Cidades Liberadas →</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-excel-tool" onclick="exportarOngsPendentesCSV()">Baixar Excel (.CSV)</button>
+            <button type="button" class="btn-excel-tool" onclick="trocarVisao('expansao')">Ver Cidades Liberadas →</button>
+          </div>
         </div>
         <div style="overflow-x:auto;">
           <table class="excel-grid" style="width:100%;">
@@ -1214,14 +1315,16 @@
               <tr>
                 <th>ONG / Instituição</th>
                 <th>Presidente / Responsável</th>
-                <th>Cidade / UF</th>
-                <th>WhatsApp / E-mail</th>
+                <th>Cidade</th>
+                <th style="width:46px;">UF</th>
+                <th>WhatsApp</th>
+                <th>E-mail</th>
                 <th>Status</th>
                 <th>Ações</th>
               </tr>
             </thead>
             <tbody id="tbody-op-ongs-pendentes">
-              <tr><td colspan="6" style="text-align:center; padding:14px;">Carregando solicitações de ONGs...</td></tr>
+              <tr><td colspan="8" style="text-align:center; padding:14px;">Carregando solicitações de ONGs...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1229,31 +1332,67 @@
 
       <!-- Bloco 2: ONGs Ativas Homologadas -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-        <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">ONGs Homologadas Ativas no App (<span id="op-count-ongs-ativas">0</span>)</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">ONGs Homologadas Ativas no App (<span id="op-count-ongs-ativas">0</span>)</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="op-ong-filtro-cidade" class="form-input" style="width:130px;" placeholder="Cidade..." oninput="renderizarOngsAtivasOperacao()">
+            <input type="text" id="op-ong-filtro-uf" class="form-input" style="width:52px; text-transform:uppercase;" maxlength="2" placeholder="UF" oninput="renderizarOngsAtivasOperacao()">
+            <input type="text" id="op-ong-filtro-nome" class="form-input" style="width:160px;" placeholder="Nome da ONG..." oninput="renderizarOngsAtivasOperacao()">
+            <button type="button" class="btn-excel-tool primary" onclick="exportarOngsAtivasCSV()">Baixar Excel (.CSV)</button>
+          </div>
+        </div>
         <div style="overflow-x:auto;">
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
+                <th style="width:48px;">ID</th>
                 <th>Nome da ONG</th>
-                <th>Cidade / UF</th>
+                <th>Responsável</th>
+                <th>Cidade</th>
+                <th style="width:46px;">UF</th>
+                <th>Bairro</th>
                 <th>WhatsApp</th>
                 <th>Código Convite</th>
-                <th>Protetores</th>
+                <th style="width:82px;">Protetores</th>
               </tr>
             </thead>
             <tbody id="tbody-op-ongs-ativas">
-              <tr><td colspan="5" style="text-align:center; padding:14px;">Carregando ONGs ativas...</td></tr>
+              <tr><td colspan="9" style="text-align:center; padding:14px;">Carregando ONGs ativas...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- Bloco 3: Animais Reais do Banco de Dados (ZERO dados fictícios!) -->
+      <!-- Bloco 3: Animais Reais do Banco de Dados (Planilha Excel Separada) -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Animais Reais Ativos no App (<span id="op-count-animais">0</span>)</h3>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <input type="text" id="op-busca-animais" class="form-input" style="width:220px;" placeholder="Filtrar por nome, bairro ou cidade..." oninput="renderizarAnimaisReaisOperacao()">
+          <button type="button" class="btn-excel-tool primary" onclick="exportarOperacaoAnimaisCSV()">Baixar Excel (.CSV)</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 64px 1fr 1fr 1.1fr 1.3fr auto; gap:8px; align-items:end; margin-bottom:12px;">
+          <div class="form-group">
+            <label>Cidade</label>
+            <input type="text" id="op-filtro-cidade" class="form-input" placeholder="Ex.: Cascavel" oninput="renderizarAnimaisReaisOperacao()">
+          </div>
+          <div class="form-group">
+            <label>UF</label>
+            <input type="text" id="op-filtro-uf" class="form-input" maxlength="2" style="text-transform:uppercase;" placeholder="PR" oninput="renderizarAnimaisReaisOperacao()">
+          </div>
+          <div class="form-group">
+            <label>Bairro</label>
+            <input type="text" id="op-filtro-bairro" class="form-input" placeholder="Ex.: Centro" oninput="renderizarAnimaisReaisOperacao()">
+          </div>
+          <div class="form-group">
+            <label>Espécie</label>
+            <select id="op-filtro-especie" class="form-select" onchange="renderizarAnimaisReaisOperacao()">
+              <option value="todos">Todas</option>
+              <option value="cachorro">Cachorro</option>
+              <option value="gato">Gato</option>
+              <option value="outro">Outros</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
             <select id="op-filtro-status" class="form-select" onchange="renderizarAnimaisReaisOperacao()">
               <option value="todos">Todos os Status</option>
               <option value="perdido">Perdidos</option>
@@ -1262,22 +1401,33 @@
               <option value="encontrado">Encontrados</option>
             </select>
           </div>
+          <div class="form-group">
+            <label>Animal / Tutor</label>
+            <input type="text" id="op-busca-animais" class="form-input" placeholder="Nome do pet ou tutor..." oninput="renderizarAnimaisReaisOperacao()">
+          </div>
+          <button type="button" class="btn-excel-tool" style="height:34px;" onclick="limparFiltrosOperacaoAnimais()">Limpar</button>
         </div>
         <div style="overflow-x:auto;">
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th style="width:52px;">Foto</th>
-                <th style="width:55px;">ID</th>
+                <th style="width:50px;">Foto</th>
+                <th style="width:52px;">ID</th>
+                <th style="width:105px;">Data/Hora</th>
+                <th>Cidade</th>
+                <th style="width:46px;">UF</th>
+                <th>Bairro</th>
                 <th>Animal / Título</th>
-                <th>Cidade / Bairro</th>
+                <th>Espécie</th>
+                <th>Porte</th>
                 <th>Autor / Tutor</th>
-                <th style="width:105px;">Status</th>
-                <th style="width:155px;">Ações</th>
+                <th>Contato</th>
+                <th style="width:95px;">Status</th>
+                <th style="width:140px;">Ações</th>
               </tr>
             </thead>
             <tbody id="tbody-op-animais-reais">
-              <tr><td colspan="7" style="text-align:center; padding:16px;">Carregando animais reais do banco...</td></tr>
+              <tr><td colspan="13" style="text-align:center; padding:16px;">Carregando animais reais do banco...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1352,6 +1502,9 @@
           </button>
           <button type="button" onclick="limparPetsTestadores()" class="btn-excel-tool" style="color:var(--brand-red);">
             Limpar Registros de Teste do Banco
+          </button>
+          <button type="button" onclick="executarResetLancamentoMesa()" class="btn-excel-tool" style="color:#FFFFFF; background:#DC2626; border-color:#DC2626; font-weight:900;">
+            Zerar Dados de Teste (Reset de Lançamento)
           </button>
           <a href="https://play.google.com/console" target="_blank" class="btn-excel-tool" style="text-decoration:none;">
             Acessar Google Play Console ↗
@@ -1511,75 +1664,126 @@
         </div>
       </div>
 
-      <!-- Grade: Cidades Liberadas com Pesquisa Ampla Instantânea (Esquerda) e Demanda Nacional (Direita) -->
-      <div style="display:grid; grid-template-columns: 1.55fr 1fr; gap:14px;">
-        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">
-              Cidades Liberadas no App (<span id="exp-count-cidades">0</span>)
-            </h3>
-            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:390px; min-width:220px;">
-              <input type="text" id="exp-busca-cidades-liberadas" class="form-input" style="flex:1; width:100%;" placeholder="Filtrar por cidade, UF, região, reg. metropolitana ou obs..." oninput="renderizarTabelaCidadesLiberadas()" />
-              <button type="button" class="btn-excel-tool" style="height:32px; padding:0 10px; font-size:11px;" onclick="limparFiltroCidadesLiberadas()" title="Limpar filtro">Limpar</button>
-            </div>
-          </div>
-          <div style="overflow-x:auto;">
-            <table class="excel-grid" style="width:100%;">
-              <thead>
-                <tr>
-                  <th>Cidade / UF</th>
-                  <th>Região / Reg. Metropolitana</th>
-                  <th>Informações / Obs.</th>
-                  <th>Módulos</th>
-                  <th>Status</th>
-                  <th style="width:170px;">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-cidades-liberadas">
-                <tr><td colspan="6" style="text-align:center; padding:16px;">Carregando cidades...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-          <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">Demanda Nacional — Fila Prioritária (<span id="exp-count-leads">0</span> leads)</h3>
-          <div style="overflow-x:auto;">
-            <table class="excel-grid" style="width:100%;">
-              <thead>
-                <tr>
-                  <th>Cidade / UF</th>
-                  <th>ONGs</th>
-                  <th>Prot.</th>
-                  <th>Parc.</th>
-                  <th>Ação</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-leads-ranking">
-                <tr><td colspan="5" style="text-align:center; padding:16px;">Nenhum lead de nova cidade ainda.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tabela Detalhada de Leads Recebidos -->
+      <!-- Bloco 1: Cidades Liberadas em Planilha Excel Largura Total (Colunas e Filtros Separados) -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-        <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">Contatos Recebidos de Novas Cidades (ONGs, Protetores e Parceiros)</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">
+            Cidades Liberadas no App (<span id="exp-count-cidades">0</span>)
+          </h3>
+          <button type="button" class="btn-excel-tool primary" onclick="exportarCidadesLiberadasCSV()">Baixar Excel (.CSV)</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1.2fr 64px 1.1fr 1.2fr 110px 1.2fr auto; gap:8px; align-items:end; margin-bottom:12px;">
+          <div class="form-group">
+            <label>Cidade</label>
+            <input type="text" id="exp-filtro-cidade" class="form-input" placeholder="Ex.: Cascavel" oninput="renderizarTabelaCidadesLiberadas()" />
+          </div>
+          <div class="form-group">
+            <label>UF</label>
+            <input type="text" id="exp-filtro-uf" class="form-input" maxlength="2" style="text-transform:uppercase;" placeholder="PR" oninput="renderizarTabelaCidadesLiberadas()" />
+          </div>
+          <div class="form-group">
+            <label>Região</label>
+            <input type="text" id="exp-filtro-regiao" class="form-input" placeholder="Ex.: Oeste" oninput="renderizarTabelaCidadesLiberadas()" />
+          </div>
+          <div class="form-group">
+            <label>Reg. Metropolitana</label>
+            <input type="text" id="exp-filtro-rm" class="form-input" placeholder="Ex.: RMC" oninput="renderizarTabelaCidadesLiberadas()" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="exp-filtro-status" class="form-select" onchange="renderizarTabelaCidadesLiberadas()">
+              <option value="todos">Todos</option>
+              <option value="ativa">Liberada</option>
+              <option value="pausada">Pausada</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Observações / Geral</label>
+            <input type="text" id="exp-busca-cidades-liberadas" class="form-input" placeholder="Obs., ONG, nota..." oninput="renderizarTabelaCidadesLiberadas()" />
+          </div>
+          <button type="button" class="btn-excel-tool" style="height:34px; padding:0 12px;" onclick="limparFiltroCidadesLiberadas()">Limpar</button>
+        </div>
         <div style="overflow-x:auto;">
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th>Data</th>
-                <th>Cidade / UF</th>
-                <th>Tipo</th>
-                <th>Responsável / Entidade</th>
+                <th style="width:48px;">ID</th>
+                <th>Cidade</th>
+                <th style="width:46px;">UF</th>
+                <th>Região</th>
+                <th>Região Metropolitana</th>
+                <th>Módulos</th>
+                <th style="width:92px;">Status</th>
+                <th>Informações / Obs.</th>
+                <th style="width:170px;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-cidades-liberadas">
+              <tr><td colspan="9" style="text-align:center; padding:16px;">Carregando cidades...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bloco 2: Demanda Nacional — Fila Prioritária -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Demanda Nacional — Fila Prioritária (<span id="exp-count-leads">0</span> leads)</h3>
+          <button type="button" class="btn-excel-tool primary" onclick="exportarRankingLeadsCSV()">Baixar Excel (.CSV)</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th>Cidade</th>
+                <th style="width:52px;">UF</th>
+                <th style="width:90px;">Total Leads</th>
+                <th style="width:80px;">ONGs</th>
+                <th style="width:90px;">Protetores</th>
+                <th style="width:90px;">Parceiros</th>
+                <th style="width:130px;">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-leads-ranking">
+              <tr><td colspan="7" style="text-align:center; padding:16px;">Nenhum lead de nova cidade ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bloco 3: Contatos Recebidos de Novas Cidades (Planilha Excel com Filtros) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Contatos Recebidos de Novas Cidades (ONGs, Protetores e Parceiros)</h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="lead-filtro-cidade" class="form-input" style="width:125px;" placeholder="Cidade..." oninput="renderizarLeadsDetalhesMesa()">
+            <input type="text" id="lead-filtro-uf" class="form-input" style="width:52px; text-transform:uppercase;" maxlength="2" placeholder="UF" oninput="renderizarLeadsDetalhesMesa()">
+            <select id="lead-filtro-tipo" class="form-select" style="width:120px;" onchange="renderizarLeadsDetalhesMesa()">
+              <option value="todos">Todos Tipos</option>
+              <option value="ong">ONG</option>
+              <option value="protetor">Protetor</option>
+              <option value="parceiro">Parceiro</option>
+            </select>
+            <input type="text" id="lead-filtro-texto" class="form-input" style="width:155px;" placeholder="Nome / entidade..." oninput="renderizarLeadsDetalhesMesa()">
+            <button type="button" class="btn-excel-tool primary" onclick="exportarLeadsDetalhesCSV()">Baixar Excel (.CSV)</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th style="width:110px;">Data</th>
+                <th>Cidade</th>
+                <th style="width:46px;">UF</th>
+                <th style="width:92px;">Tipo</th>
+                <th>Responsável</th>
+                <th>Entidade</th>
                 <th>WhatsApp</th>
                 <th>Observação</th>
               </tr>
             </thead>
             <tbody id="tbody-leads-detalhes">
-              <tr><td colspan="6" style="text-align:center; padding:16px;">Nenhum contato registrado ainda.</td></tr>
+              <tr><td colspan="8" style="text-align:center; padding:16px;">Nenhum contato registrado ainda.</td></tr>
             </tbody>
           </table>
         </div>
@@ -1600,23 +1804,59 @@
       </div>
 
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h3 style="font-size:12.5px; font-weight:900; color:var(--text-main); margin:0; text-transform:uppercase;">Ocorrências Recebidas (<span id="den-count-total">0</span>)</h3>
+          <button type="button" class="btn-excel-tool primary" onclick="exportarDenunciasCSV()">Baixar Excel (.CSV)</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 64px 1fr 140px 1.4fr auto; gap:8px; align-items:end; margin-bottom:12px;">
+          <div class="form-group">
+            <label>Cidade</label>
+            <input type="text" id="den-filtro-cidade" class="form-input" placeholder="Ex.: Cascavel" oninput="renderizarTabelaDenunciasMesa()">
+          </div>
+          <div class="form-group">
+            <label>UF</label>
+            <input type="text" id="den-filtro-uf" class="form-input" maxlength="2" style="text-transform:uppercase;" placeholder="PR" oninput="renderizarTabelaDenunciasMesa()">
+          </div>
+          <div class="form-group">
+            <label>Bairro</label>
+            <input type="text" id="den-filtro-bairro" class="form-input" placeholder="Ex.: Centro" oninput="renderizarTabelaDenunciasMesa()">
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="den-filtro-status" class="form-select" onchange="renderizarTabelaDenunciasMesa()">
+              <option value="todos">Todos</option>
+              <option value="nova">Nova (Triagem)</option>
+              <option value="encaminhada_ong">Encaminhada ONG</option>
+              <option value="encaminhada_policia">Encaminhada Polícia</option>
+              <option value="concluida">Concluída</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Denunciante / Infrator / Relato</label>
+            <input type="text" id="den-filtro-texto" class="form-input" placeholder="Buscar texto..." oninput="renderizarTabelaDenunciasMesa()">
+          </div>
+          <button type="button" class="btn-excel-tool" style="height:34px;" onclick="limparFiltrosDenunciasMesa()">Limpar</button>
         </div>
         <div style="overflow-x:auto;">
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th>ID / Data</th>
-                <th>Cidade / Endereço</th>
+                <th style="width:48px;">ID</th>
+                <th style="width:105px;">Data/Hora</th>
+                <th>Cidade</th>
+                <th style="width:46px;">UF</th>
+                <th>Bairro</th>
+                <th>Endereço</th>
                 <th>Denunciante (Sigilo)</th>
+                <th>WhatsApp Denunc.</th>
                 <th>Infrator / Suspeito</th>
-                <th>Relato & Evidência</th>
-                <th>Status & Encaminhamento</th>
+                <th>Relato</th>
+                <th style="width:76px;">Evidência</th>
+                <th style="width:170px;">Status & Encaminhamento</th>
               </tr>
             </thead>
             <tbody id="tbody-denuncias-mesa">
-              <tr><td colspan="6" style="text-align:center; padding:18px;">Carregando denúncias sigilosas...</td></tr>
+              <tr><td colspan="12" style="text-align:center; padding:18px;">Carregando denúncias sigilosas...</td></tr>
             </tbody>
           </table>
         </div>
@@ -2585,7 +2825,7 @@
           const elEnc = document.getElementById('metric-encontrados');
           if (elEnc) elEnc.textContent = dados.animais_encontrados || 0;
           const elOngs = document.getElementById('metric-ongs-cont');
-          if (elOngs) elOngs.textContent = (dados.total_ongs !== undefined ? dados.total_ongs : (dados.ongs || 6));
+          if (elOngs) elOngs.textContent = (dados.total_ongs !== undefined ? dados.total_ongs : (dados.ongs !== undefined ? dados.ongs : 0));
           const elOcor = document.getElementById('metric-ocorrencias-total');
           if (elOcor) {
             const tot = (dados.animais_perdidos || 0) + (dados.animais_adocao || 0) + (dados.animais_encontrados || 0);
@@ -5240,6 +5480,919 @@
       } catch (e) {
         alert('Falha de conexão ao liberar cidade.');
       }
+    };
+
+    /* =========================================================================
+       MOTOR UNIVERSAL EXCEL (.CSV) + FILTROS GRANULARES EM TODOS OS SETORES
+       (DIRETRIZ RIGO: COLUNAS SEPARADAS, FILTROS HUMANOS E EXPORTAÇÃO EXCEL)
+       ========================================================================= */
+    window.baixarCSVExcel = function(nomeArquivo, cabecalhos, linhas) {
+      if (!linhas || !linhas.length) {
+        alert('Não há registros exibidos no filtro atual para baixar em Excel.');
+        return;
+      }
+      const escCell = (v) => {
+        const s = String(v === null || v === undefined ? '' : v).replace(/\r?\n/g, ' ').trim();
+        if (s.includes(';') || s.includes('"')) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      };
+      let csv = cabecalhos.map(escCell).join(';') + '\r\n';
+      linhas.forEach(row => {
+        csv += row.map(escCell).join(';') + '\r\n';
+      });
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${nomeArquivo}_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (typeof mostrarNotificacaoToast === 'function') {
+        mostrarNotificacaoToast(`Planilha Excel baixada (${linhas.length} linhas)!`);
+      }
+    };
+
+    function _inferirRegiaoBR(cidade, uf, reg) {
+      if (reg && String(reg).trim()) return String(reg).trim();
+      const c = _normBuscaMesa(cidade);
+      const u = String(uf || '').toUpperCase();
+      if (['cascavel', 'toledo', 'foz do iguacu', 'medianeira', 'marechal candido rondon', 'assis chateaubriand'].includes(c)) return 'Oeste do Paraná';
+      if (u === 'PR' || u === 'SC' || u === 'RS') return 'Sul';
+      if (u === 'SP' || u === 'RJ' || u === 'MG' || u === 'ES') return 'Sudeste';
+      if (u === 'DF' || u === 'GO' || u === 'MT' || u === 'MS') return 'Centro-Oeste';
+      return '-';
+    }
+
+    function _formatarNicho(cat) {
+      const m = {
+        'pet_vet': 'Clínica Veterinária',
+        'pet_shop': 'Pet Shop',
+        'pet_racao': 'Casa de Rações',
+        'pet_farmacia': 'Farmácia Veterinária',
+        'pet_servicos': 'Serviços Pet / Banho & Tosa',
+        'pet_hotel': 'Hotel / Creche Pet',
+        'comercio': 'Comércio Apoiador',
+        'geral': 'Empresa Apoiadora'
+      };
+      return m[String(cat || '').toLowerCase()] || (cat || 'Parceiro');
+    }
+
+    // ---- SETOR 1: DIRETORIA EXECUTIVA (PLANILHA EXCEL 11 COLUNAS) ----
+    window.__diretoriaFiltradosCache = [];
+
+    window.filtrarTabelaExcelFeed = function() {
+      const fCid = _normBuscaMesa(document.getElementById('filtro-excel-cidade')?.value || '');
+      const fUf = _normBuscaMesa(document.getElementById('filtro-excel-uf')?.value || '');
+      const fBairro = _normBuscaMesa(document.getElementById('filtro-excel-bairro')?.value || '');
+      const fSt = (document.getElementById('filtro-excel-status')?.value || 'todos').toLowerCase();
+      const fTxt = _normBuscaMesa(document.getElementById('filtro-excel-texto')?.value || '');
+
+      const filtrados = (listaFeedModeracao || []).filter(item => {
+        const cid = _normBuscaMesa(item.cidade || 'Cascavel');
+        const uf = _normBuscaMesa(item.uf || item.estado || 'PR');
+        const bairro = _normBuscaMesa(item.bairro || '');
+        const txt = _normBuscaMesa(`${item.titulo || ''} ${item.especie || ''} ${item.autor_nome || ''} ${item.fonte_nome || ''} ${item.rua || ''}`);
+        const stPet = String(item.status_pet || '').toLowerCase();
+        const tipo = String(item.tipo || '').toLowerCase();
+
+        if (fCid && !cid.includes(fCid)) return false;
+        if (fUf && !uf.includes(fUf)) return false;
+        if (fBairro && !bairro.includes(fBairro)) return false;
+        if (fTxt && !txt.includes(fTxt)) return false;
+
+        if (fSt === 'desaparecido' && !(stPet === 'desaparecido' || tipo === 'pet_perdido')) return false;
+        if (fSt === 'avistado' && !(stPet === 'avistado' || tipo === 'pet_avistado')) return false;
+        if (fSt === 'adocao' && !(stPet === 'adocao' || tipo === 'pet_adocao')) return false;
+        if (fSt === 'encontrado' && !(stPet === 'encontrado' || stPet === 'reencontrado')) return false;
+        if (fSt === 'denuncia' && !(item.sigiloso || tipo.includes('denuncia'))) return false;
+        return true;
+      });
+
+      window.__diretoriaFiltradosCache = filtrados;
+      renderizarTabelaExcelBody(filtrados);
+    };
+
+    window.limparFiltrosDiretoriaExcel = function() {
+      ['filtro-excel-cidade', 'filtro-excel-uf', 'filtro-excel-bairro', 'filtro-excel-texto'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      const st = document.getElementById('filtro-excel-status');
+      if (st) st.value = 'todos';
+      filtrarTabelaExcelFeed();
+    };
+
+    window.renderizarTabelaExcelBody = function(itens) {
+      const tbody = document.getElementById('tabela-excel-feed-body');
+      const contador = document.getElementById('excel-total-registros');
+      if (contador) contador.textContent = `${itens.length} registro${itens.length !== 1 ? 's' : ''}`;
+      if (!tbody) return;
+
+      if (!itens || itens.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:20px; color:var(--text-dim);">Nenhum registro encontrado para este filtro.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = itens.map(item => {
+        const stPet = String(item.status_pet || '').toLowerCase();
+        const tipo = String(item.tipo || '').toLowerCase();
+        let statusClass = 'desaparecido';
+        let statusText = 'Desaparecido';
+        if (stPet === 'adocao' || tipo === 'pet_adocao') { statusClass = 'adocao'; statusText = 'Para Adoção'; }
+        else if (stPet === 'encontrado' || stPet === 'reencontrado') { statusClass = 'encontrado'; statusText = 'Reencontrado'; }
+        else if (stPet === 'avistado' || tipo === 'pet_avistado') { statusClass = 'encontrado'; statusText = 'Avistado'; }
+        else if (item.sigiloso || tipo.includes('denuncia')) { statusClass = 'status-tag'; statusText = 'Denúncia'; }
+
+        const dataFmt = (item.created_at || '').slice(0, 16).replace('T', ' ');
+        const autor = item.denunciante_nome || item.autor_nome || item.fonte_nome || 'Tutor';
+
+        return `
+          <tr>
+            <td style="font-family:monospace; font-weight:800;">${item.id}</td>
+            <td style="white-space:nowrap; font-size:11px;">${_escMesa(dataFmt || '--')}</td>
+            <td><strong>${_escMesa(item.cidade || 'Cascavel')}</strong></td>
+            <td style="text-align:center; font-weight:800;">${_escMesa((item.uf || item.estado || 'PR').toUpperCase())}</td>
+            <td>${_escMesa(item.bairro || '-')}</td>
+            <td style="font-size:11px; color:var(--text-muted);">${_escMesa(item.rua || '-')}</td>
+            <td>${_escMesa(item.especie || item.tipo || 'Pet')}</td>
+            <td><strong>${_escMesa(item.titulo || 'Sem título')}</strong></td>
+            <td style="font-size:11px;">${_escMesa(autor)}</td>
+            <td><span class="status-tag ${statusClass}">${statusText}</span></td>
+            <td style="text-align:center;">
+              <button type="button" onclick="excluirPostagemCockpit(${item.id})" class="btn-excel-tool" style="color:var(--brand-red); padding:3px 6px; font-size:10px;">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.exportarTabelaExcelCSV = function() {
+      const lista = window.__diretoriaFiltradosCache.length ? window.__diretoriaFiltradosCache : (listaFeedModeracao || []);
+      baixarCSVExcel(
+        'AlertaPet_Diretoria_Ocorrencias',
+        ['ID', 'Data/Hora', 'Cidade', 'UF', 'Bairro', 'Rua/Local', 'Espécie', 'Animal/Título', 'Autor/Tutor', 'Status'],
+        lista.map(i => [
+          i.id,
+          (i.created_at || '').slice(0, 16).replace('T', ' '),
+          i.cidade || 'Cascavel',
+          (i.uf || i.estado || 'PR').toUpperCase(),
+          i.bairro || '',
+          i.rua || '',
+          i.especie || i.tipo || 'Pet',
+          i.titulo || '',
+          i.denunciante_nome || i.autor_nome || i.fonte_nome || 'Tutor',
+          i.status_pet || i.tipo || ''
+        ])
+      );
+    };
+
+    // ---- SETOR 2: COMERCIAL & PARCERIAS (12 COLUNAS + FILTROS INDIVIDUAIS) ----
+    window.__comercialFiltradosCache = [];
+
+    window.carregarComercialLimpoMesa = async function() {
+      try {
+        const resp = await fetch('/api/parceiros?t=' + Date.now());
+        if (resp.ok) {
+          const data = await resp.json();
+          window.__comercialListaMesa = Array.isArray(data) ? data : (data.parceiros || []);
+        }
+      } catch (_) {}
+
+      // Popula select de Nichos automaticamente
+      const sel = document.getElementById('com-filtro-nicho');
+      if (sel) {
+        const atual = sel.value || 'todos';
+        const nichos = Array.from(new Set((window.__comercialListaMesa || []).map(p => String(p.categoria || 'Parceiro')))).sort();
+        sel.innerHTML = '<option value="todos">Todos os Nichos</option>' +
+          nichos.map(n => `<option value="${_escMesa(n)}">${_escMesa(_formatarNicho(n))}</option>`).join('');
+        sel.value = nichos.includes(atual) ? atual : 'todos';
+      }
+      renderizarTabelaComercialLimpa();
+    };
+
+    window.limparFiltrosComercialMesa = function() {
+      ['com-filtro-cidade', 'com-filtro-uf', 'com-filtro-regiao', 'com-filtro-bairro', 'busca-comercial-mesa'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      const selN = document.getElementById('com-filtro-nicho'); if (selN) selN.value = 'todos';
+      const selM = document.getElementById('com-filtro-mapa'); if (selM) selM.value = 'todos';
+      renderizarTabelaComercialLimpa();
+    };
+
+    window.renderizarTabelaComercialLimpa = function() {
+      const tbody = document.getElementById('tbody-comercial-limpo');
+      if (!tbody) return;
+      const fNicho = document.getElementById('com-filtro-nicho')?.value || 'todos';
+      const fCid = _normBuscaMesa(document.getElementById('com-filtro-cidade')?.value || '');
+      const fUf = _normBuscaMesa(document.getElementById('com-filtro-uf')?.value || '');
+      const fReg = _normBuscaMesa(document.getElementById('com-filtro-regiao')?.value || '');
+      const fBairro = _normBuscaMesa(document.getElementById('com-filtro-bairro')?.value || '');
+      const fMapa = document.getElementById('com-filtro-mapa')?.value || 'todos';
+      const fBusca = _normBuscaMesa(document.getElementById('busca-comercial-mesa')?.value || '');
+
+      let lista = (window.__comercialListaMesa || []).filter(p => {
+        const cid = p.cidade || 'Cascavel';
+        const uf = (p.uf || p.estado || 'PR').toUpperCase();
+        const reg = _inferirRegiaoBR(cid, uf, p.regiao);
+        const noMapa = Boolean(p.lat && p.lng && Number(p.lat) !== 0);
+
+        if (fNicho !== 'todos' && String(p.categoria || 'Parceiro') !== fNicho) return false;
+        if (fCid && !_normBuscaMesa(cid).includes(fCid)) return false;
+        if (fUf && !_normBuscaMesa(uf).includes(fUf)) return false;
+        if (fReg && !_normBuscaMesa(reg).includes(fReg)) return false;
+        if (fBairro && !_normBuscaMesa(p.bairro || '').includes(fBairro)) return false;
+        if (fMapa === 'ativo' && !noMapa) return false;
+        if (fMapa === 'sem_pin' && noMapa) return false;
+        if (fBusca && !_normBuscaMesa(`${p.nome || ''} ${p.telefone_whatsapp || p.whatsapp || ''} ${p.endereco || ''}`).includes(fBusca)) return false;
+        return true;
+      });
+
+      window.__comercialFiltradosCache = lista;
+      const cnt = document.getElementById('count-parc-total');
+      if (cnt) cnt.textContent = lista.length;
+
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:18px;">Nenhum parceiro encontrado com estes filtros.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lista.map(p => {
+        const cid = p.cidade || 'Cascavel';
+        const uf = (p.uf || p.estado || 'PR').toUpperCase();
+        const reg = _inferirRegiaoBR(cid, uf, p.regiao);
+        const whats = p.telefone_whatsapp || p.whatsapp || '';
+        const noMapa = Boolean(p.lat && p.lng && Number(p.lat) !== 0);
+        return `
+          <tr>
+            <td style="font-family:monospace; font-weight:800;">${p.id || '-'}</td>
+            <td>
+              <img src="${_escMesa(p.logo_url || '/static/patinha_amarela_vazada.png')}" style="width:34px; height:34px; border-radius:6px; object-fit:cover; display:block; border:1px solid #DECDB6;" onerror="this.src='/static/patinha_amarela_vazada.png'">
+            </td>
+            <td><strong>${_escMesa(p.nome)}</strong></td>
+            <td style="font-size:11px;">${_escMesa(_formatarNicho(p.categoria))}</td>
+            <td><strong>${_escMesa(cid)}</strong></td>
+            <td style="text-align:center; font-weight:800;">${_escMesa(uf)}</td>
+            <td style="font-size:11px;">${_escMesa(reg)}</td>
+            <td>${_escMesa(p.bairro || '-')}</td>
+            <td style="font-size:11px;">${_escMesa(p.endereco || '-')}</td>
+            <td style="font-size:11px; white-space:nowrap;">${_escMesa(whats || '-')}</td>
+            <td><span style="font-weight:800; color:${noMapa ? '#16A34A' : '#64748B'};">${noMapa ? 'Ativo' : 'Sem Pin'}</span></td>
+            <td>
+              ${whats ? `<a href="https://api.whatsapp.com/send?phone=55${String(whats).replace(/\D/g,'')}" target="_blank" class="btn-excel-tool" style="text-decoration:none; font-size:10.5px;">WhatsApp</a>` : '-'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.exportarComercialCSV = function() {
+      const lista = window.__comercialFiltradosCache || [];
+      baixarCSVExcel(
+        'AlertaPet_Comercial_Parceiros',
+        ['ID', 'Empresa/Parceiro', 'Nicho/Categoria', 'Cidade', 'UF', 'Região', 'Bairro', 'Endereço', 'WhatsApp', 'Status Mapa'],
+        lista.map(p => {
+          const cid = p.cidade || 'Cascavel';
+          const uf = (p.uf || p.estado || 'PR').toUpperCase();
+          return [
+            p.id || '',
+            p.nome || '',
+            _formatarNicho(p.categoria),
+            cid,
+            uf,
+            _inferirRegiaoBR(cid, uf, p.regiao),
+            p.bairro || '',
+            p.endereco || '',
+            p.telefone_whatsapp || p.whatsapp || '',
+            (p.lat && p.lng && Number(p.lat) !== 0) ? 'Ativo' : 'Sem Pin'
+          ];
+        })
+      );
+    };
+
+    // ---- SETOR 3: FINANCEIRO & CUSTOS (CATEGORIA + FILTROS + EXCEL) ----
+    window.__finFiltradosCache = [];
+
+    window.obterCustosReaisMesa = function() {
+      const defaults = [
+        { id: 1, categoria: 'IA & Ferramentas', freq: 'Mensal', servico: 'Google Plano Família / Flow', finalidade: 'Plano família Google + ferramentas Flow / IA / Armazenamento', valor: 200.00, status: 'Ativo' },
+        { id: 2, categoria: 'Infraestrutura', freq: 'Mensal', servico: 'Render Cloud Platform (Produção)', finalidade: 'Servidor Web Python + Banco de Dados SQLite (~US$ 25/mês)', valor: 140.00, status: 'Ativo' },
+        { id: 3, categoria: 'Lojas & Taxas', freq: 'Único', servico: 'Google Play Developer Console', finalidade: 'Taxa oficial de registro de desenvolvedor Google Play (US$ 25)', valor: 140.00, status: 'Pago' },
+        { id: 4, categoria: 'Infraestrutura', freq: 'Contínuo', servico: 'OpenStreetMap & Leaflet Nativo', finalidade: 'Mapas e geocodificação open-source', valor: 0.00, status: 'Gratuito' }
+      ];
+      try {
+        const saved = localStorage.getItem('apb_custos_reais_rigo_v1');
+        if (saved) {
+          return JSON.parse(saved).map((c, idx) => ({
+            id: c.id || (idx + 1),
+            categoria: c.categoria || (String(c.servico).toLowerCase().includes('google play') ? 'Lojas & Taxas' : (String(c.servico).toLowerCase().includes('flow') ? 'IA & Ferramentas' : 'Infraestrutura')),
+            freq: c.freq || 'Mensal',
+            servico: c.servico || '',
+            finalidade: c.finalidade || '',
+            valor: Number(c.valor || 0),
+            status: c.status || 'Ativo'
+          }));
+        }
+      } catch (_) {}
+      return defaults;
+    };
+
+    window.limparFiltrosFinanceiroMesa = function() {
+      ['fin-filtro-cat', 'fin-filtro-freq', 'fin-filtro-status'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = 'todos';
+      });
+      const b = document.getElementById('fin-filtro-busca'); if (b) b.value = '';
+      renderizarCustosReaisMesa();
+    };
+
+    window.renderizarCustosReaisMesa = function() {
+      const todos = obterCustosReaisMesa();
+      let somaMensal = 0;
+      let somaUnico = 0;
+      todos.forEach(c => {
+        const v = Number(c.valor || 0);
+        if (c.freq === 'Mensal') somaMensal += v;
+        else if (c.freq === 'Anual') somaMensal += (v / 12);
+        else if (c.freq === 'Único') somaUnico += v;
+      });
+      const elM = document.getElementById('fin-kpi-mensal');
+      const elU = document.getElementById('fin-kpi-unico');
+      if (elM) elM.textContent = 'R$ ' + somaMensal.toFixed(2).replace('.', ',');
+      if (elU) elU.textContent = 'R$ ' + somaUnico.toFixed(2).replace('.', ',');
+
+      const fCat = document.getElementById('fin-filtro-cat')?.value || 'todos';
+      const fFreq = document.getElementById('fin-filtro-freq')?.value || 'todos';
+      const fSt = document.getElementById('fin-filtro-status')?.value || 'todos';
+      const fTxt = _normBuscaMesa(document.getElementById('fin-filtro-busca')?.value || '');
+
+      const filtrados = todos.map((c, idx) => ({ ...c, _origIdx: idx })).filter(c => {
+        if (fCat !== 'todos' && c.categoria !== fCat) return false;
+        if (fFreq !== 'todos' && c.freq !== fFreq) return false;
+        if (fSt !== 'todos' && c.status !== fSt) return false;
+        if (fTxt && !_normBuscaMesa(`${c.servico} ${c.finalidade} ${c.categoria}`).includes(fTxt)) return false;
+        return true;
+      });
+
+      window.__finFiltradosCache = filtrados;
+      const cntEl = document.getElementById('fin-count-linhas');
+      if (cntEl) cntEl.textContent = filtrados.length;
+
+      const tbody = document.getElementById('tbody-custos-reais-mesa');
+      if (!tbody) return;
+      if (!filtrados.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px;">Nenhum custo encontrado para este filtro.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtrados.map((c, i) => `
+        <tr>
+          <td style="font-family:monospace; font-weight:800;">${i + 1}</td>
+          <td><span style="font-weight:800; font-size:11px;">${_escMesa(c.categoria)}</span></td>
+          <td><strong>${_escMesa(c.freq)}</strong></td>
+          <td><strong>${_escMesa(c.servico)}</strong></td>
+          <td style="font-size:11.5px;">${_escMesa(c.finalidade || '-')}</td>
+          <td style="font-weight:900; white-space:nowrap;">R$ ${Number(c.valor || 0).toFixed(2).replace('.', ',')}</td>
+          <td><span style="font-weight:800; color:#16A34A;">${_escMesa(c.status || 'Ativo')}</span></td>
+          <td>
+            <button type="button" class="btn-excel-tool" style="padding:2px 8px; font-size:10.5px; color:#DC2626;" onclick="removerCustoRealMesa(${c._origIdx})">Remover</button>
+          </td>
+        </tr>
+      `).join('');
+    };
+
+    window.adicionarCustoRealMesa = function() {
+      const categoria = document.getElementById('fin-novo-categoria')?.value || 'Outros';
+      const servico = (document.getElementById('fin-novo-servico')?.value || '').trim();
+      const freq = document.getElementById('fin-novo-tipo')?.value || 'Mensal';
+      const valor = parseFloat(document.getElementById('fin-novo-valor')?.value || '0');
+      const finalidade = (document.getElementById('fin-novo-finalidade')?.value || '').trim();
+      if (!servico || isNaN(valor)) {
+        alert('Informe o nome do serviço e o valor em R$.');
+        return;
+      }
+      const lista = obterCustosReaisMesa();
+      lista.push({ id: Date.now(), categoria, freq, servico, finalidade, valor, status: freq === 'Único' ? 'Pago' : 'Ativo' });
+      salvarCustosReaisMesa(lista);
+      document.getElementById('fin-novo-servico').value = '';
+      document.getElementById('fin-novo-valor').value = '';
+      document.getElementById('fin-novo-finalidade').value = '';
+      renderizarCustosReaisMesa();
+    };
+
+    window.exportarFinanceiroCSV = function() {
+      const lista = window.__finFiltradosCache.length ? window.__finFiltradosCache : obterCustosReaisMesa();
+      baixarCSVExcel(
+        'AlertaPet_Financeiro_Custos',
+        ['ID', 'Categoria', 'Frequência', 'Serviço/Fornecedor', 'Finalidade/Observação', 'Valor (R$)', 'Status'],
+        lista.map((c, i) => [
+          i + 1,
+          c.categoria || 'Outros',
+          c.freq || '',
+          c.servico || '',
+          c.finalidade || '',
+          Number(c.valor || 0).toFixed(2).replace('.', ','),
+          c.status || 'Ativo'
+        ])
+      );
+    };
+
+    // ---- SETOR 4: OPERAÇÃO, ONGS & ANIMAIS REAIS (COLUNAS SEPARADAS + EXCEL) ----
+    window.__opOngsPendentesCache = [];
+    window.__opOngsAtivasCache = [];
+    window.__opOngsAtivasFiltradas = [];
+    window.__opAnimaisFiltradosCache = [];
+
+    window.carregarOperacaoRealMesa = async function() {
+      try {
+        const [rPend, rOngs, rPets] = await Promise.all([
+          fetch('/api/ongs/pendentes').catch(() => null),
+          fetch('/api/ongs').catch(() => null),
+          fetch('/api/alertas?cidade=todas').catch(() => null)
+        ]);
+        const dPend = (rPend && rPend.ok) ? await rPend.json() : { ongs: [] };
+        const dOngs = (rOngs && rOngs.ok) ? await rOngs.json() : { ongs: [] };
+        const dPets = (rPets && rPets.ok) ? await rPets.json() : [];
+
+        window.__opOngsPendentesCache = dPend.ongs || dPend.pendentes || [];
+        window.__opOngsAtivasCache = dOngs.ongs || [];
+        window.__opAnimaisReais = Array.isArray(dPets) ? dPets : [];
+
+        const elCP = document.getElementById('op-count-ongs-pend');
+        if (elCP) elCP.textContent = window.__opOngsPendentesCache.length;
+
+        const tbPend = document.getElementById('tbody-op-ongs-pendentes');
+        if (tbPend) {
+          if (!window.__opOngsPendentesCache.length) {
+            tbPend.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:#64748B;">Nenhuma solicitação de ONG pendente no momento.</td></tr>';
+          } else {
+            tbPend.innerHTML = window.__opOngsPendentesCache.map(o => `
+              <tr>
+                <td><strong>${_escMesa(o.nome)}</strong></td>
+                <td>${_escMesa(o.presidente_nome || o.responsavel_nome || '-')}</td>
+                <td><strong>${_escMesa(o.cidade || 'Cascavel')}</strong></td>
+                <td style="text-align:center; font-weight:800;">${_escMesa((o.estado || o.uf || 'PR').toUpperCase())}</td>
+                <td>${_escMesa(o.whatsapp || '-')}</td>
+                <td style="font-size:11px;">${_escMesa(o.email || '-')}</td>
+                <td><span style="color:#D97706; font-weight:800;">Pendente</span></td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:3px 8px;" onclick="if(typeof abrirModalHomologarOngsMesa==='function') abrirModalHomologarOngsMesa();">Analisar</button>
+                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:3px 8px;" onclick="liberarCidadeRapidoMesa('${_escMesa(o.cidade || 'Cascavel')}', '${_escMesa(o.estado || o.uf || 'PR')}')">Liberar Cidade</button>
+                </td>
+              </tr>
+            `).join('');
+          }
+        }
+
+        renderizarOngsAtivasOperacao();
+        renderizarAnimaisReaisOperacao();
+      } catch (err) {
+        console.error('Erro carregarOperacaoRealMesa:', err);
+      }
+    };
+
+    window.renderizarOngsAtivasOperacao = function() {
+      const tbAtiv = document.getElementById('tbody-op-ongs-ativas');
+      const fCid = _normBuscaMesa(document.getElementById('op-ong-filtro-cidade')?.value || '');
+      const fUf = _normBuscaMesa(document.getElementById('op-ong-filtro-uf')?.value || '');
+      const fNome = _normBuscaMesa(document.getElementById('op-ong-filtro-nome')?.value || '');
+
+      const filtradas = (window.__opOngsAtivasCache || []).filter(o => {
+        if (fCid && !_normBuscaMesa(o.cidade || 'Cascavel').includes(fCid)) return false;
+        if (fUf && !_normBuscaMesa(o.estado || o.uf || 'PR').includes(fUf)) return false;
+        if (fNome && !_normBuscaMesa(`${o.nome || ''} ${o.responsavel_nome || ''} ${o.bairro || ''}`).includes(fNome)) return false;
+        return true;
+      });
+      window.__opOngsAtivasFiltradas = filtradas;
+      const elCA = document.getElementById('op-count-ongs-ativas');
+      if (elCA) elCA.textContent = filtradas.length;
+
+      if (!tbAtiv) return;
+      if (!filtradas.length) {
+        tbAtiv.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:14px; color:#64748B;">Nenhuma ONG encontrada para este filtro.</td></tr>';
+        return;
+      }
+      tbAtiv.innerHTML = filtradas.map(o => `
+        <tr>
+          <td style="font-family:monospace; font-weight:800;">${o.id || '-'}</td>
+          <td><strong>${_escMesa(o.nome)}</strong></td>
+          <td style="font-size:11px;">${_escMesa(o.responsavel_nome || o.presidente_nome || '-')}</td>
+          <td><strong>${_escMesa(o.cidade || 'Cascavel')}</strong></td>
+          <td style="text-align:center; font-weight:800;">${_escMesa((o.estado || o.uf || 'PR').toUpperCase())}</td>
+          <td>${_escMesa(o.bairro || '-')}</td>
+          <td style="white-space:nowrap;">${_escMesa(o.whatsapp || '-')}</td>
+          <td><code>${_escMesa(o.codigo_convite || '-')}</code></td>
+          <td style="text-align:center; font-weight:800;">${o.total_verificados || 0}</td>
+        </tr>
+      `).join('');
+    };
+
+    window.limparFiltrosOperacaoAnimais = function() {
+      ['op-filtro-cidade', 'op-filtro-uf', 'op-filtro-bairro', 'op-busca-animais'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      const esp = document.getElementById('op-filtro-especie'); if (esp) esp.value = 'todos';
+      const st = document.getElementById('op-filtro-status'); if (st) st.value = 'todos';
+      renderizarAnimaisReaisOperacao();
+    };
+
+    window.renderizarAnimaisReaisOperacao = function() {
+      const tbody = document.getElementById('tbody-op-animais-reais');
+      if (!tbody) return;
+      const fCid = _normBuscaMesa(document.getElementById('op-filtro-cidade')?.value || '');
+      const fUf = _normBuscaMesa(document.getElementById('op-filtro-uf')?.value || '');
+      const fBairro = _normBuscaMesa(document.getElementById('op-filtro-bairro')?.value || '');
+      const fEsp = (document.getElementById('op-filtro-especie')?.value || 'todos').toLowerCase();
+      const stFilt = (document.getElementById('op-filtro-status')?.value || 'todos').toLowerCase();
+      const q = _normBuscaMesa(document.getElementById('op-busca-animais')?.value || '');
+
+      let lista = (window.__opAnimaisReais || []).filter(a => {
+        const cid = _normBuscaMesa(a.cidade || 'Cascavel');
+        const uf = _normBuscaMesa(a.uf || a.estado || 'PR');
+        const bairro = _normBuscaMesa(a.bairro || '');
+        const esp = _normBuscaMesa(a.especie || a.titulo || '');
+        const stPet = String(a.status_pet || '').toLowerCase();
+        const tipo = String(a.tipo || '').toLowerCase();
+
+        if (fCid && !cid.includes(fCid)) return false;
+        if (fUf && !uf.includes(fUf)) return false;
+        if (fBairro && !bairro.includes(fBairro)) return false;
+        if (fEsp === 'cachorro' && !(esp.includes('cao') || esp.includes('cachorr') || esp.includes('dog'))) return false;
+        if (fEsp === 'gato' && !(esp.includes('gat') || esp.includes('felin'))) return false;
+        if (fEsp === 'outro' && (esp.includes('cao') || esp.includes('cachorr') || esp.includes('gat'))) return false;
+
+        if (stFilt === 'perdido' && ['adocao','avistado','resgatado','encontrado','reencontrado'].includes(stPet)) return false;
+        if (stFilt === 'adocao' && !(tipo === 'pet_adocao' || stPet === 'adocao')) return false;
+        if (stFilt === 'avistado' && !(['avistado','resgatado'].includes(stPet) || tipo === 'pet_avistado')) return false;
+        if (stFilt === 'encontrado' && !['encontrado','reencontrado','reencontro'].includes(stPet)) return false;
+
+        if (q && !_normBuscaMesa(`${a.titulo || ''} ${a.autor_nome || ''} ${a.fonte_nome || ''} ${a.contato || ''}`).includes(q)) return false;
+        return true;
+      });
+
+      window.__opAnimaisFiltradosCache = lista;
+      const cnt = document.getElementById('op-count-animais');
+      if (cnt) cnt.textContent = lista.length;
+
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="13" style="text-align:center; padding:16px;">Nenhum animal real encontrado com este filtro.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lista.slice(0, 200).map(a => {
+        window.__mesaItensInspecao[String(a.id)] = a;
+        const st = String(a.status_pet || (a.tipo === 'pet_avistado' ? 'AVISTADO' : 'PERDIDO')).toUpperCase();
+        let corSt = '#DC2626';
+        if (st.includes('ADOT') || st.includes('ADOC')) corSt = '#2563EB';
+        else if (st.includes('AVIST') || st.includes('RESG') || st.includes('ENCONT')) corSt = '#16A34A';
+        return `
+          <tr>
+            <td>
+              ${a.foto_url ? `<img src="${_escMesa(a.foto_url)}" onclick="abrirFotoGrandeMesa('${_escMesa(a.foto_url)}')" style="width:36px; height:36px; border-radius:6px; object-fit:cover; cursor:pointer; display:block; border:1px solid #DECDB6;" />` : '-'}
+            </td>
+            <td style="font-family:monospace; font-weight:800;">#${a.id}</td>
+            <td style="white-space:nowrap; font-size:10.5px;">${_escMesa((a.created_at || '').slice(0,16).replace('T',' '))}</td>
+            <td><strong>${_escMesa(a.cidade || 'Cascavel')}</strong></td>
+            <td style="text-align:center; font-weight:800;">${_escMesa((a.uf || a.estado || 'PR').toUpperCase())}</td>
+            <td>${_escMesa(a.bairro || '-')}</td>
+            <td style="cursor:pointer;" onclick="abrirInspecaoCardMesa(${a.id})"><strong>${_escMesa(a.titulo)}</strong></td>
+            <td style="font-size:11px;">${_escMesa(a.especie || '-')}</td>
+            <td style="font-size:11px;">${_escMesa(a.porte || '-')}</td>
+            <td style="font-size:11px;">${_escMesa(a.autor_nome || a.fonte_nome || 'Tutor')}</td>
+            <td style="font-size:11px; white-space:nowrap;">${_escMesa(a.contato || '-')}</td>
+            <td><span style="font-weight:900; font-size:10.5px; color:${corSt};">${_escMesa(st)}</span></td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn-excel-tool primary" style="padding:3px 7px; font-size:10.5px;" onclick="abrirInspecaoCardMesa(${a.id})">Ver Card</button>
+              <button type="button" class="btn-excel-tool" style="padding:3px 7px; font-size:10.5px; color:#DC2626;" onclick="excluirPostagemModeracaoMesa(${a.id})">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.exportarOngsPendentesCSV = function() {
+      baixarCSVExcel(
+        'AlertaPet_ONGs_Pendentes',
+        ['ONG/Instituição', 'Responsável', 'Cidade', 'UF', 'WhatsApp', 'E-mail', 'Status'],
+        (window.__opOngsPendentesCache || []).map(o => [o.nome, o.presidente_nome || o.responsavel_nome || '', o.cidade || 'Cascavel', (o.estado || o.uf || 'PR').toUpperCase(), o.whatsapp || '', o.email || '', 'Pendente'])
+      );
+    };
+
+    window.exportarOngsAtivasCSV = function() {
+      baixarCSVExcel(
+        'AlertaPet_ONGs_Homologadas',
+        ['ID', 'Nome da ONG', 'Responsável', 'Cidade', 'UF', 'Bairro', 'WhatsApp', 'Código Convite', 'Protetores'],
+        (window.__opOngsAtivasFiltradas || []).map(o => [o.id || '', o.nome || '', o.responsavel_nome || o.presidente_nome || '', o.cidade || 'Cascavel', (o.estado || o.uf || 'PR').toUpperCase(), o.bairro || '', o.whatsapp || '', o.codigo_convite || '', o.total_verificados || 0])
+      );
+    };
+
+    window.exportarOperacaoAnimaisCSV = function() {
+      baixarCSVExcel(
+        'AlertaPet_Operacao_Animais',
+        ['ID', 'Data/Hora', 'Cidade', 'UF', 'Bairro', 'Animal/Título', 'Espécie', 'Porte', 'Autor/Tutor', 'Contato', 'Status'],
+        (window.__opAnimaisFiltradosCache || []).map(a => [
+          a.id, (a.created_at || '').slice(0,16).replace('T',' '), a.cidade || 'Cascavel', (a.uf || a.estado || 'PR').toUpperCase(),
+          a.bairro || '', a.titulo || '', a.especie || '', a.porte || '', a.autor_nome || a.fonte_nome || 'Tutor', a.contato || '', a.status_pet || a.tipo || ''
+        ])
+      );
+    };
+
+    // ---- SETOR 5 (TI): RESET DE LANÇAMENTO PROTEGIDO ----
+    window.executarResetLancamentoMesa = async function() {
+      const conf = prompt(
+        'ATENÇÃO: Esta ação apaga todos os dados de teste (animais demo, parceiros demo, perfis demo), mantendo 100% da estrutura do sistema, cidades liberadas, sua conta Rigo, sua ONG Trono da Promessa e o perfil oficial Alerta Pet Brasil.\n\nPara confirmar, digite exatamente ZERAR:'
+      );
+      if (!conf || conf.trim().toUpperCase() !== 'ZERAR') {
+        alert('Operação cancelada. Nenhum dado foi apagado.');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/mesa/ti/reset-producao', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirmacao: 'ZERAR', manter_rigo: true })
+        });
+        const j = await resp.json();
+        if (!resp.ok || !j.ok) {
+          alert(j.error || 'Erro ao zerar dados.');
+          return;
+        }
+        alert('Reset de Lançamento concluído! Esqueleto, algoritmos, cidades liberadas e seu perfil/ONG foram preservados. Recarregando métricas...');
+        carregarMetricasCockpit();
+        carregarFeedCockpit();
+      } catch (e) {
+        alert('Falha de conexão ao executar reset.');
+      }
+    };
+
+    // ---- SETOR 6: EXPANSÃO NACIONAL (3 TABELAS EXCEL COM COLUNAS SEPARADAS) ----
+    window.__cidadesFiltradasCache = [];
+    window.__leadsRankingCache = [];
+    window.__leadsDetalhesCache = [];
+    window.__leadsDetalhesFiltrados = [];
+
+    window.renderizarTabelaCidadesLiberadas = function() {
+      const tbCid = document.getElementById('tbody-cidades-liberadas');
+      const elCntCid = document.getElementById('exp-count-cidades');
+      const fCid = _normBuscaMesa(document.getElementById('exp-filtro-cidade')?.value || '');
+      const fUf = _normBuscaMesa(document.getElementById('exp-filtro-uf')?.value || '');
+      const fReg = _normBuscaMesa(document.getElementById('exp-filtro-regiao')?.value || '');
+      const fRm = _normBuscaMesa(document.getElementById('exp-filtro-rm')?.value || '');
+      const fSt = document.getElementById('exp-filtro-status')?.value || 'todos';
+      const fObs = _normBuscaMesa(document.getElementById('exp-busca-cidades-liberadas')?.value || '');
+      const todas = window.__cidadesLiberadasCache || [];
+
+      const filtradas = todas.filter(c => {
+        if (fCid && !_normBuscaMesa(c.cidade).includes(fCid)) return false;
+        if (fUf && !_normBuscaMesa(c.uf).includes(fUf)) return false;
+        if (fReg && !_normBuscaMesa(c.regiao || '').includes(fReg)) return false;
+        if (fRm && !_normBuscaMesa(c.regiao_metropolitana || '').includes(fRm)) return false;
+        if (fSt === 'ativa' && !c.ativa) return false;
+        if (fSt === 'pausada' && c.ativa) return false;
+        if (fObs && !_normBuscaMesa(`${c.observacoes || ''} ${c.cidade || ''} ${c.regiao || ''} ${c.regiao_metropolitana || ''}`).includes(fObs)) return false;
+        return true;
+      });
+
+      window.__cidadesFiltradasCache = filtradas;
+      if (elCntCid) elCntCid.textContent = filtradas.length === todas.length ? String(todas.length) : `${filtradas.length} de ${todas.length}`;
+      if (!tbCid) return;
+      if (!filtradas.length) {
+        tbCid.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:16px; color:#64748B;">Nenhuma cidade encontrada com estes filtros.</td></tr>';
+        return;
+      }
+
+      tbCid.innerHTML = filtradas.map(c => {
+        const mods = [
+          c.modulo_rede ? 'Rede/ONGs' : '',
+          c.modulo_parceiros ? 'Parceiros' : '',
+          c.modulo_denuncias ? 'Denúncias' : ''
+        ].filter(Boolean).join(', ');
+        const ehCascavel = (c.cidade_norm || '').toLowerCase() === 'cascavel';
+        return `
+          <tr>
+            <td style="font-family:monospace; font-weight:800;">${c.id}</td>
+            <td><strong>${_escMesa(c.cidade)}</strong></td>
+            <td style="text-align:center; font-weight:800;">${_escMesa(c.uf)}</td>
+            <td style="font-size:11px;">${_escMesa(c.regiao || '-')}</td>
+            <td style="font-size:11px;">${_escMesa(c.regiao_metropolitana || '-')}</td>
+            <td style="font-size:10.5px;">${_escMesa(mods || 'Básico')}</td>
+            <td><span style="font-weight:900; color:${c.ativa ? '#16A34A' : '#DC2626'};">${c.ativa ? 'LIBERADA' : 'PAUSADA'}</span></td>
+            <td style="font-size:11px; max-width:220px;">${_escMesa(c.observacoes || '-')}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn-excel-tool primary" style="padding:3px 8px; font-size:10.5px;" onclick="abrirModalEditarCidadeMesa(${c.id})">Editar</button>
+              <button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px;" onclick="toggleCidadeLiberadaMesa(${c.id})">${c.ativa ? 'Pausar' : 'Reativar'}</button>
+              ${ehCascavel ? '' : `<button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px; color:#DC2626;" onclick="excluirCidadeLiberadaMesa(${c.id})">Remover</button>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.limparFiltroCidadesLiberadas = function() {
+      ['exp-filtro-cidade', 'exp-filtro-uf', 'exp-filtro-regiao', 'exp-filtro-rm', 'exp-busca-cidades-liberadas'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      const st = document.getElementById('exp-filtro-status'); if (st) st.value = 'todos';
+      renderizarTabelaCidadesLiberadas();
+    };
+
+    window.renderizarLeadsDetalhesMesa = function() {
+      const tbDet = document.getElementById('tbody-leads-detalhes');
+      const fCid = _normBuscaMesa(document.getElementById('lead-filtro-cidade')?.value || '');
+      const fUf = _normBuscaMesa(document.getElementById('lead-filtro-uf')?.value || '');
+      const fTipo = (document.getElementById('lead-filtro-tipo')?.value || 'todos').toLowerCase();
+      const fTxt = _normBuscaMesa(document.getElementById('lead-filtro-texto')?.value || '');
+
+      const filtrados = (window.__leadsDetalhesCache || []).filter(l => {
+        if (fCid && !_normBuscaMesa(l.cidade || '').includes(fCid)) return false;
+        if (fUf && !_normBuscaMesa(l.uf || '').includes(fUf)) return false;
+        if (fTipo !== 'todos' && !_normBuscaMesa(l.tipo_interesse || '').includes(fTipo)) return false;
+        if (fTxt && !_normBuscaMesa(`${l.nome || ''} ${l.entidade || ''} ${l.whatsapp || ''} ${l.observacao || ''}`).includes(fTxt)) return false;
+        return true;
+      });
+      window.__leadsDetalhesFiltrados = filtrados;
+
+      if (!tbDet) return;
+      if (!filtrados.length) {
+        tbDet.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:#64748B;">Nenhum contato encontrado para este filtro.</td></tr>';
+        return;
+      }
+      tbDet.innerHTML = filtrados.map(l => `
+        <tr>
+          <td style="font-size:11px; white-space:nowrap;">${_escMesa((l.created_at || '').slice(0,16))}</td>
+          <td><strong>${_escMesa(l.cidade || '-')}</strong></td>
+          <td style="text-align:center; font-weight:800;">${_escMesa((l.uf || '-').toUpperCase())}</td>
+          <td style="text-transform:uppercase; font-weight:800; font-size:10.5px;">${_escMesa(l.tipo_interesse || '-')}</td>
+          <td><strong>${_escMesa(l.nome || '-')}</strong></td>
+          <td>${_escMesa(l.entidade || '-')}</td>
+          <td style="white-space:nowrap;">${_escMesa(l.whatsapp || '-')}</td>
+          <td style="font-size:11px;">${_escMesa(l.observacao || '-')}</td>
+        </tr>
+      `).join('');
+    };
+
+    window.carregarExpansaoMesa = async function() {
+      try {
+        const [rCid, rLeads] = await Promise.all([
+          fetch('/api/cidades/liberadas?todas=1&t=' + Date.now()),
+          fetch('/api/mesa/cidades/leads?t=' + Date.now())
+        ]);
+        const dCid = rCid.ok ? await rCid.json() : { cidades: [] };
+        const dLeads = rLeads.ok ? await rLeads.json() : { leads: [], ranking: [] };
+
+        window.__cidadesLiberadasCache = dCid.cidades || [];
+        window.__leadsRankingCache = dLeads.ranking || [];
+        window.__leadsDetalhesCache = dLeads.leads || [];
+
+        const elCntLeads = document.getElementById('exp-count-leads');
+        if (elCntLeads) elCntLeads.textContent = window.__leadsDetalhesCache.length;
+
+        renderizarTabelaCidadesLiberadas();
+
+        const tbRank = document.getElementById('tbody-leads-ranking');
+        if (tbRank) {
+          if (!window.__leadsRankingCache.length) {
+            tbRank.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748B;">Nenhuma cidade na fila prioritária ainda.</td></tr>';
+          } else {
+            tbRank.innerHTML = window.__leadsRankingCache.map(r => `
+              <tr>
+                <td><strong>${_escMesa(r.cidade)}</strong></td>
+                <td style="text-align:center; font-weight:800;">${_escMesa(r.uf)}</td>
+                <td style="text-align:center; font-weight:900;">${r.total || 0}</td>
+                <td style="text-align:center;">${r.ongs || 0}</td>
+                <td style="text-align:center;">${r.protetores || 0}</td>
+                <td style="text-align:center;">${r.parceiros || 0}</td>
+                <td>
+                  <button type="button" class="btn-excel-tool primary" style="padding:3px 8px; font-size:10.5px;" onclick="liberarCidadeRapidoMesa('${_escMesa(r.cidade)}', '${_escMesa(r.uf)}')">Liberar Agora</button>
+                </td>
+              </tr>
+            `).join('');
+          }
+        }
+        renderizarLeadsDetalhesMesa();
+      } catch (err) {
+        console.error('Erro carregarExpansaoMesa:', err);
+      }
+    };
+
+    window.exportarCidadesLiberadasCSV = function() {
+      baixarCSVExcel(
+        'AlertaPet_Cidades_Liberadas',
+        ['ID', 'Cidade', 'UF', 'Região', 'Região Metropolitana', 'Módulos', 'Status', 'Informações/Observações'],
+        (window.__cidadesFiltradasCache || []).map(c => [
+          c.id, c.cidade, c.uf, c.regiao || '', c.regiao_metropolitana || '',
+          [c.modulo_rede ? 'Rede/ONGs' : '', c.modulo_parceiros ? 'Parceiros' : '', c.modulo_denuncias ? 'Denúncias' : ''].filter(Boolean).join(', '),
+          c.ativa ? 'LIBERADA' : 'PAUSADA', c.observacoes || ''
+        ])
+      );
+    };
+
+    window.exportarRankingLeadsCSV = function() {
+      baixarCSVExcel(
+        'AlertaPet_Demanda_Nacional_Ranking',
+        ['Cidade', 'UF', 'Total Leads', 'ONGs', 'Protetores', 'Parceiros'],
+        (window.__leadsRankingCache || []).map(r => [r.cidade, r.uf, r.total || 0, r.ongs || 0, r.protetores || 0, r.parceiros || 0])
+      );
+    };
+
+    window.exportarLeadsDetalhesCSV = function() {
+      baixarCSVExcel(
+        'AlertaPet_Contatos_Novas_Cidades',
+        ['Data', 'Cidade', 'UF', 'Tipo', 'Responsável', 'Entidade', 'WhatsApp', 'Observação'],
+        (window.__leadsDetalhesFiltrados || []).map(l => [(l.created_at || '').slice(0,16), l.cidade, l.uf, l.tipo_interesse, l.nome, l.entidade || '', l.whatsapp || '', l.observacao || ''])
+      );
+    };
+
+    // ---- SETOR 7: DENÚNCIAS SIGILOSAS (12 COLUNAS + FILTROS + EXCEL) ----
+    window.__denunciasFiltradasCache = [];
+
+    window.carregarDenunciasMesa = async function() {
+      try {
+        const resp = await fetch('/api/mesa/denuncias?t=' + Date.now());
+        const data = resp.ok ? await resp.json() : { denuncias: [] };
+        window.__denunciasMesaCache = data.denuncias || [];
+        renderizarTabelaDenunciasMesa();
+      } catch (err) {
+        console.error('Erro carregarDenunciasMesa:', err);
+      }
+    };
+
+    window.limparFiltrosDenunciasMesa = function() {
+      ['den-filtro-cidade', 'den-filtro-uf', 'den-filtro-bairro', 'den-filtro-texto'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      const st = document.getElementById('den-filtro-status'); if (st) st.value = 'todos';
+      renderizarTabelaDenunciasMesa();
+    };
+
+    window.renderizarTabelaDenunciasMesa = function() {
+      const tbody = document.getElementById('tbody-denuncias-mesa');
+      const fCid = _normBuscaMesa(document.getElementById('den-filtro-cidade')?.value || '');
+      const fUf = _normBuscaMesa(document.getElementById('den-filtro-uf')?.value || '');
+      const fBairro = _normBuscaMesa(document.getElementById('den-filtro-bairro')?.value || '');
+      const fSt = document.getElementById('den-filtro-status')?.value || 'todos';
+      const fTxt = _normBuscaMesa(document.getElementById('den-filtro-texto')?.value || '');
+
+      const filtradas = (window.__denunciasMesaCache || []).filter(d => {
+        const st = d.status_denuncia || 'nova';
+        if (fCid && !_normBuscaMesa(d.cidade || 'Cascavel').includes(fCid)) return false;
+        if (fUf && !_normBuscaMesa(d.uf || d.estado || 'PR').includes(fUf)) return false;
+        if (fBairro && !_normBuscaMesa(d.bairro || '').includes(fBairro)) return false;
+        if (fSt !== 'todos' && st !== fSt) return false;
+        if (fTxt && !_normBuscaMesa(`${d.denunciante_nome || ''} ${d.infrator_nome || ''} ${d.descricao || ''} ${d.rua || ''}`).includes(fTxt)) return false;
+        return true;
+      });
+      window.__denunciasFiltradasCache = filtradas;
+
+      const cntEl = document.getElementById('den-count-total');
+      if (cntEl) cntEl.textContent = filtradas.length;
+      if (!tbody) return;
+      if (!filtradas.length) {
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:22px; color:#64748B;">Nenhuma denúncia sigilosa encontrada para este filtro.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtradas.map(d => {
+        const st = d.status_denuncia || 'nova';
+        return `
+          <tr>
+            <td style="font-family:monospace; font-weight:800;">#${d.id}</td>
+            <td style="font-size:11px; white-space:nowrap;">${_escMesa((d.created_at || '').slice(0,16).replace('T',' '))}</td>
+            <td><strong>${_escMesa(d.cidade || 'Cascavel')}</strong></td>
+            <td style="text-align:center; font-weight:800;">${_escMesa((d.uf || d.estado || 'PR').toUpperCase())}</td>
+            <td>${_escMesa(d.bairro || '-')}</td>
+            <td style="font-size:11px;">${_escMesa(d.rua || '-')}</td>
+            <td><strong>${_escMesa(d.denunciante_nome || d.autor_nome || 'Não informado')}</strong></td>
+            <td style="white-space:nowrap;">${_escMesa(d.denunciante_whatsapp || 'Não informado')}</td>
+            <td><strong>${_escMesa(d.infrator_nome || 'Não identificado')}</strong></td>
+            <td style="font-size:11px; max-width:210px;">${_escMesa(d.descricao || '-')}</td>
+            <td style="text-align:center;">
+              ${d.foto_url ? `<a href="${_escMesa(d.foto_url)}" target="_blank" style="font-size:11px; font-weight:800; color:#2563EB;">Foto ↗</a>` : '-'}
+            </td>
+            <td style="white-space:nowrap;">
+              <select class="form-select" style="margin-bottom:4px; width:100%;" onchange="atualizarStatusDenunciaMesa(${d.id}, this.value)">
+                <option value="nova" ${st === 'nova' ? 'selected' : ''}>Nova (Triagem)</option>
+                <option value="encaminhada_ong" ${st === 'encaminhada_ong' ? 'selected' : ''}>Encaminhada ONG</option>
+                <option value="encaminhada_policia" ${st === 'encaminhada_policia' ? 'selected' : ''}>Encaminhada Polícia</option>
+                <option value="concluida" ${st === 'concluida' ? 'selected' : ''}>Concluída</option>
+              </select>
+              <button type="button" class="btn-excel-tool primary" style="width:100%; justify-content:center; font-size:10.5px;" onclick="encaminharDenunciaWhatsAppMesa(${d.id})">WhatsApp →</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.exportarDenunciasCSV = function() {
+      baixarCSVExcel(
+        'AlertaPet_Denuncias_Sigilosas',
+        ['ID', 'Data/Hora', 'Cidade', 'UF', 'Bairro', 'Endereço', 'Denunciante', 'WhatsApp Denunciante', 'Infrator/Suspeito', 'Relato', 'Status'],
+        (window.__denunciasFiltradasCache || []).map(d => [
+          d.id, (d.created_at || '').slice(0,16).replace('T',' '), d.cidade || 'Cascavel', (d.uf || d.estado || 'PR').toUpperCase(),
+          d.bairro || '', d.rua || '', d.denunciante_nome || d.autor_nome || '', d.denunciante_whatsapp || '',
+          d.infrator_nome || '', d.descricao || '', d.status_denuncia || 'nova'
+        ])
+      );
     };
   </script>
 </body>
