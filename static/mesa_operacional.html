@@ -1462,8 +1462,8 @@
     <section id="view-expansao" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:16px;">
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-green); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <h2 style="font-size:16px; font-weight:900; color:var(--text-main); margin:0 0 2px 0;">Expansão Nacional — Chave de Liberação de Cidades</h2>
-          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Cidades cadastradas aqui ficam 100% liberadas no aplicativo automaticamente (Rede, Parceiros e Operação Completa). Demais cidades operam em Modo Pioneiro Brasil.</p>
+          <h2 style="font-size:16px; font-weight:900; color:#000000; margin:0 0 2px 0;">Expansão Nacional — Chave de Liberação de Cidades</h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Cidades cadastradas aqui ficam 100% liberadas no aplicativo automaticamente. Cadastre região, região metropolitana e observações para localizar qualquer cidade em segundos.</p>
         </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
@@ -1471,65 +1471,79 @@
         </div>
       </div>
 
-      <!-- Formulário para Liberar Nova Cidade Instantaneamente -->
-      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:16px;">
-        <h3 style="font-size:13px; font-weight:900; color:var(--text-main); margin:0 0 10px 0; text-transform:uppercase;">Liberar Nova Cidade / Região no Aplicativo</h3>
-        <div style="display:grid; grid-template-columns: 2fr 90px 1.6fr 1fr 1fr auto; gap:10px; align-items:end; flex-wrap:wrap;">
+      <!-- Formulário Completo para Liberar Nova Cidade Instantaneamente -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:16px; display:flex; flex-direction:column; gap:10px;">
+        <h3 style="font-size:13px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Liberar Nova Cidade / Região no Aplicativo</h3>
+        <div style="display:grid; grid-template-columns: 1.8fr 80px 1.4fr 1.6fr; gap:10px; align-items:end;">
           <div class="form-group">
             <label>Nome da Cidade *</label>
-            <input type="text" id="exp-cidade-nome" class="form-input" placeholder="Ex.: Toledo, Foz do Iguaçu, Curitiba..." />
+            <input type="text" id="exp-cidade-nome" class="form-input" placeholder="Ex.: Toledo, Curitiba, São José dos Pinhais..." />
           </div>
           <div class="form-group">
             <label>UF *</label>
             <input type="text" id="exp-cidade-uf" class="form-input" value="PR" maxlength="2" style="text-transform:uppercase;" />
           </div>
           <div class="form-group">
-            <label>Região / Observação</label>
-            <input type="text" id="exp-cidade-regiao" class="form-input" placeholder="Ex.: Oeste do Paraná" />
+            <label>Região</label>
+            <input type="text" id="exp-cidade-regiao" class="form-input" placeholder="Ex.: Oeste do Paraná, Sul, Sudeste" />
           </div>
           <div class="form-group">
-            <label>Módulos Ativos</label>
-            <div style="display:flex; gap:8px; align-items:center; height:32px; font-size:11px; font-weight:800;">
+            <label>Região Metropolitana</label>
+            <input type="text" id="exp-cidade-rm" class="form-input" placeholder="Ex.: Grande Curitiba, RMC, Oeste PR" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 2.2fr 1.2fr auto; gap:10px; align-items:end;">
+          <div class="form-group">
+            <label>Informações / Observações / Outros (usado também no filtro)</label>
+            <input type="text" id="exp-cidade-obs" class="form-input" placeholder="Ex.: ONG parceira, clínica fundadora, contato comercial, notas da região..." />
+          </div>
+          <div class="form-group">
+            <label>Módulos Liberados</label>
+            <div style="display:flex; gap:10px; align-items:center; height:34px; font-size:11px; font-weight:800; color:#000000;">
               <label style="display:flex; align-items:center; gap:4px; cursor:pointer; text-transform:none;"><input type="checkbox" id="exp-mod-rede" checked /> Rede/ONGs</label>
               <label style="display:flex; align-items:center; gap:4px; cursor:pointer; text-transform:none;"><input type="checkbox" id="exp-mod-parc" checked /> Parceiros</label>
+              <label style="display:flex; align-items:center; gap:4px; cursor:pointer; text-transform:none;"><input type="checkbox" id="exp-mod-den" checked /> Denúncias</label>
             </div>
           </div>
-          <div class="form-group">
-            <label>Denúncias</label>
-            <div style="display:flex; align-items:center; height:32px; font-size:11px; font-weight:800;">
-              <label style="display:flex; align-items:center; gap:4px; cursor:pointer; text-transform:none;"><input type="checkbox" id="exp-mod-den" checked /> Ativas</label>
-            </div>
-          </div>
-          <button type="button" onclick="liberarNovaCidadeMesa()" class="btn-excel-tool primary" style="height:34px; padding:0 18px; font-weight:900;">
+          <button type="button" onclick="liberarNovaCidadeMesa()" class="btn-excel-tool primary" style="height:36px; padding:0 20px; font-weight:900;">
             + Liberar Cidade Agora
           </button>
         </div>
       </div>
 
-      <!-- Grade: Cidades Liberadas (Esquerda) e Ranking de Leads de Novas Cidades (Direita) -->
-      <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:14px;">
+      <!-- Grade: Cidades Liberadas com Pesquisa Ampla Instantânea (Esquerda) e Demanda Nacional (Direita) -->
+      <div style="display:grid; grid-template-columns: 1.55fr 1fr; gap:14px;">
         <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-          <h3 style="font-size:12.5px; font-weight:900; color:var(--text-main); margin:0 0 10px 0; text-transform:uppercase;">Cidades Liberadas no App (<span id="exp-count-cidades">0</span>)</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">
+              Cidades Liberadas no App (<span id="exp-count-cidades">0</span>)
+            </h3>
+            <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:390px; min-width:220px;">
+              <input type="text" id="exp-busca-cidades-liberadas" class="form-input" style="flex:1; width:100%;" placeholder="Filtrar por cidade, UF, região, reg. metropolitana ou obs..." oninput="renderizarTabelaCidadesLiberadas()" />
+              <button type="button" class="btn-excel-tool" style="height:32px; padding:0 10px; font-size:11px;" onclick="limparFiltroCidadesLiberadas()" title="Limpar filtro">Limpar</button>
+            </div>
+          </div>
           <div style="overflow-x:auto;">
             <table class="excel-grid" style="width:100%;">
               <thead>
                 <tr>
                   <th>Cidade / UF</th>
-                  <th>Região</th>
+                  <th>Região / Reg. Metropolitana</th>
+                  <th>Informações / Obs.</th>
                   <th>Módulos</th>
                   <th>Status</th>
-                  <th>Ações</th>
+                  <th style="width:170px;">Ações</th>
                 </tr>
               </thead>
               <tbody id="tbody-cidades-liberadas">
-                <tr><td colspan="5" style="text-align:center; padding:16px;">Carregando cidades...</td></tr>
+                <tr><td colspan="6" style="text-align:center; padding:16px;">Carregando cidades...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
 
         <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-          <h3 style="font-size:12.5px; font-weight:900; color:var(--text-main); margin:0 0 10px 0; text-transform:uppercase;">Demanda Nacional — Fila Prioritária (<span id="exp-count-leads">0</span> leads)</h3>
+          <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">Demanda Nacional — Fila Prioritária (<span id="exp-count-leads">0</span> leads)</h3>
           <div style="overflow-x:auto;">
             <table class="excel-grid" style="width:100%;">
               <thead>
@@ -1551,7 +1565,7 @@
 
       <!-- Tabela Detalhada de Leads Recebidos -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-        <h3 style="font-size:12.5px; font-weight:900; color:var(--text-main); margin:0 0 10px 0; text-transform:uppercase;">Contatos Recebidos de Novas Cidades (ONGs, Protetores e Parceiros)</h3>
+        <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">Contatos Recebidos de Novas Cidades (ONGs, Protetores e Parceiros)</h3>
         <div style="overflow-x:auto;">
           <table class="excel-grid" style="width:100%;">
             <thead>
@@ -4939,6 +4953,293 @@
           </tr>
         `;
       }).join('');
+    };
+  </script>
+
+  <!-- ==================== MODAL EDITAR CIDADE LIBERADA NA MESA ==================== -->
+  <div id="modal-editar-cidade-mesa" onclick="if(event.target===this) fecharModalEditarCidadeMesa()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:999999; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#FAF7F2; border:2px solid #DECDB6; border-radius:14px; width:100%; max-width:520px; padding:20px; color:#000000; box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; border-bottom:1px solid #DECDB6; padding-bottom:10px;">
+        <div style="font-size:15px; font-weight:900; color:#000000;">Editar Cidade Liberada</div>
+        <button type="button" onclick="fecharModalEditarCidadeMesa()" style="background:#DECDB6; border:none; width:30px; height:30px; border-radius:50%; font-weight:900; cursor:pointer; color:#000000;">✕</button>
+      </div>
+      <input type="hidden" id="edit-cid-id" />
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:grid; grid-template-columns: 1fr 84px; gap:10px;">
+          <div class="form-group">
+            <label>Nome da Cidade *</label>
+            <input type="text" id="edit-cid-nome" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>UF *</label>
+            <input type="text" id="edit-cid-uf" class="form-input" maxlength="2" style="text-transform:uppercase;" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label>Região</label>
+            <input type="text" id="edit-cid-regiao" class="form-input" placeholder="Ex.: Oeste do Paraná" />
+          </div>
+          <div class="form-group">
+            <label>Região Metropolitana</label>
+            <input type="text" id="edit-cid-rm" class="form-input" placeholder="Ex.: Grande Curitiba" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Informações / Observações / Outros</label>
+          <textarea id="edit-cid-obs" class="form-input" style="min-height:68px; resize:vertical;" placeholder="Observações, contato local, ONG parceira..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Módulos Ativos no Aplicativo</label>
+          <div style="display:flex; gap:14px; align-items:center; padding-top:4px; font-size:12px; font-weight:800; color:#000000;">
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; text-transform:none;"><input type="checkbox" id="edit-cid-mod-rede" /> Rede / ONGs</label>
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; text-transform:none;"><input type="checkbox" id="edit-cid-mod-parc" /> Parceiros</label>
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; text-transform:none;"><input type="checkbox" id="edit-cid-mod-den" /> Denúncias</label>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="btn-excel-tool" style="flex:1; justify-content:center; height:38px;" onclick="fecharModalEditarCidadeMesa()">Cancelar</button>
+          <button type="button" class="btn-excel-tool primary" style="flex:1.4; justify-content:center; height:38px; font-weight:900;" onclick="salvarEdicaoCidadeMesa()">Salvar Alterações</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__cidadesLiberadasCache = [];
+
+    function _normBuscaMesa(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    window.renderizarTabelaCidadesLiberadas = function() {
+      const tbCid = document.getElementById('tbody-cidades-liberadas');
+      const elCntCid = document.getElementById('exp-count-cidades');
+      const termo = _normBuscaMesa(document.getElementById('exp-busca-cidades-liberadas')?.value || '');
+      const todas = window.__cidadesLiberadasCache || [];
+
+      const filtradas = !termo ? todas : todas.filter(c => {
+        const mods = [
+          c.modulo_rede ? 'rede ongs' : '',
+          c.modulo_parceiros ? 'parceiros' : '',
+          c.modulo_denuncias ? 'denuncias' : ''
+        ].join(' ');
+        const textoTotal = _normBuscaMesa([
+          c.cidade,
+          c.uf,
+          c.regiao,
+          c.regiao_metropolitana,
+          c.observacoes,
+          mods,
+          c.ativa ? 'liberada ativa' : 'pausada'
+        ].join(' '));
+        // Suporta pesquisar por múltiplas palavras (ex.: "curitiba pr")
+        return termo.split(/\s+/).every(tok => textoTotal.includes(tok));
+      });
+
+      if (elCntCid) {
+        elCntCid.textContent = termo ? `${filtradas.length} de ${todas.length}` : String(todas.length);
+      }
+
+      if (!tbCid) return;
+      if (!filtradas.length) {
+        tbCid.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748B;">Nenhuma cidade encontrada com esse filtro.</td></tr>';
+        return;
+      }
+
+      tbCid.innerHTML = filtradas.map(c => {
+        const mods = [
+          c.modulo_rede ? 'Rede/ONGs' : '',
+          c.modulo_parceiros ? 'Parceiros' : '',
+          c.modulo_denuncias ? 'Denúncias' : ''
+        ].filter(Boolean).join(', ');
+        const ehCascavel = (c.cidade_norm || '').toLowerCase() === 'cascavel';
+        const regStr = [c.regiao, c.regiao_metropolitana].filter(Boolean).join(' • ') || '-';
+        return `
+          <tr>
+            <td><strong>${_escMesa(c.cidade)} - ${_escMesa(c.uf)}</strong></td>
+            <td style="font-size:11px;">${_escMesa(regStr)}</td>
+            <td style="font-size:11px; max-width:200px;">${_escMesa(c.observacoes || '-')}</td>
+            <td style="font-size:10.5px;">${_escMesa(mods || 'Básico')}</td>
+            <td>
+              <span style="font-weight:900; color:${c.ativa ? '#16A34A' : '#DC2626'};">
+                ${c.ativa ? 'LIBERADA' : 'PAUSADA'}
+              </span>
+            </td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn-excel-tool primary" style="padding:3px 8px; font-size:10.5px;" onclick="abrirModalEditarCidadeMesa(${c.id})">Editar</button>
+              <button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px;" onclick="toggleCidadeLiberadaMesa(${c.id})">
+                ${c.ativa ? 'Pausar' : 'Reativar'}
+              </button>
+              ${ehCascavel ? '' : `<button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px; color:#DC2626;" onclick="excluirCidadeLiberadaMesa(${c.id})">Remover</button>`}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.limparFiltroCidadesLiberadas = function() {
+      const inp = document.getElementById('exp-busca-cidades-liberadas');
+      if (inp) inp.value = '';
+      renderizarTabelaCidadesLiberadas();
+    };
+
+    window.abrirModalEditarCidadeMesa = function(id) {
+      const c = (window.__cidadesLiberadasCache || []).find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('edit-cid-id').value = c.id;
+      document.getElementById('edit-cid-nome').value = c.cidade || '';
+      document.getElementById('edit-cid-uf').value = c.uf || 'PR';
+      document.getElementById('edit-cid-regiao').value = c.regiao || '';
+      document.getElementById('edit-cid-rm').value = c.regiao_metropolitana || '';
+      document.getElementById('edit-cid-obs').value = c.observacoes || '';
+      document.getElementById('edit-cid-mod-rede').checked = Boolean(c.modulo_rede);
+      document.getElementById('edit-cid-mod-parc').checked = Boolean(c.modulo_parceiros);
+      document.getElementById('edit-cid-mod-den').checked = Boolean(c.modulo_denuncias);
+      const m = document.getElementById('modal-editar-cidade-mesa');
+      if (m) m.style.display = 'flex';
+    };
+
+    window.fecharModalEditarCidadeMesa = function() {
+      const m = document.getElementById('modal-editar-cidade-mesa');
+      if (m) m.style.display = 'none';
+    };
+
+    window.salvarEdicaoCidadeMesa = async function() {
+      const id = document.getElementById('edit-cid-id').value;
+      const cidade = (document.getElementById('edit-cid-nome').value || '').trim();
+      const uf = (document.getElementById('edit-cid-uf').value || 'PR').trim().toUpperCase();
+      const regiao = (document.getElementById('edit-cid-regiao').value || '').trim();
+      const regiao_metropolitana = (document.getElementById('edit-cid-rm').value || '').trim();
+      const observacoes = (document.getElementById('edit-cid-obs').value || '').trim();
+      const modulo_rede = Boolean(document.getElementById('edit-cid-mod-rede').checked);
+      const modulo_parceiros = Boolean(document.getElementById('edit-cid-mod-parc').checked);
+      const modulo_denuncias = Boolean(document.getElementById('edit-cid-mod-den').checked);
+
+      if (!cidade) {
+        alert('O nome da cidade não pode ficar em branco.');
+        return;
+      }
+      try {
+        const resp = await fetch(`/api/mesa/cidades/${id}/editar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cidade, uf, regiao, regiao_metropolitana, observacoes, modulo_rede, modulo_parceiros, modulo_denuncias })
+        });
+        const j = await resp.json();
+        if (!resp.ok) {
+          alert(j.error || 'Erro ao salvar edição da cidade.');
+          return;
+        }
+        fecharModalEditarCidadeMesa();
+        carregarExpansaoMesa();
+        alert(`Alterações salvas! ${cidade} - ${uf} continua sincronizada no aplicativo.`);
+      } catch (_) {
+        alert('Falha de conexão ao salvar edição.');
+      }
+    };
+
+    // Sobrescrever carregarExpansaoMesa e liberarNovaCidadeMesa para usar cache, novos campos e filtro amplo
+    window.carregarExpansaoMesa = async function() {
+      try {
+        const [rCid, rLeads] = await Promise.all([
+          fetch('/api/cidades/liberadas?todas=1&t=' + Date.now()),
+          fetch('/api/mesa/cidades/leads?t=' + Date.now())
+        ]);
+        const dCid = rCid.ok ? await rCid.json() : { cidades: [] };
+        const dLeads = rLeads.ok ? await rLeads.json() : { leads: [], ranking: [] };
+
+        window.__cidadesLiberadasCache = dCid.cidades || [];
+        const ranking = dLeads.ranking || [];
+        const leads = dLeads.leads || [];
+
+        const elCntLeads = document.getElementById('exp-count-leads');
+        if (elCntLeads) elCntLeads.textContent = leads.length;
+
+        renderizarTabelaCidadesLiberadas();
+
+        const tbRank = document.getElementById('tbody-leads-ranking');
+        if (tbRank) {
+          if (!ranking.length) {
+            tbRank.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748B;">Nenhuma cidade na fila prioritária ainda.</td></tr>';
+          } else {
+            tbRank.innerHTML = ranking.map(r => `
+              <tr>
+                <td><strong>${_escMesa(r.cidade)} - ${_escMesa(r.uf)}</strong> (${r.total})</td>
+                <td style="text-align:center;">${r.ongs || 0}</td>
+                <td style="text-align:center;">${r.protetores || 0}</td>
+                <td style="text-align:center;">${r.parceiros || 0}</td>
+                <td>
+                  <button type="button" class="btn-excel-tool primary" style="padding:3px 8px; font-size:10.5px;" onclick="liberarCidadeRapidoMesa('${_escMesa(r.cidade)}', '${_escMesa(r.uf)}')">
+                    Liberar Agora
+                  </button>
+                </td>
+              </tr>
+            `).join('');
+          }
+        }
+
+        const tbDet = document.getElementById('tbody-leads-detalhes');
+        if (tbDet) {
+          if (!leads.length) {
+            tbDet.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748B;">Nenhum contato de nova cidade registrado ainda.</td></tr>';
+          } else {
+            tbDet.innerHTML = leads.map(l => `
+              <tr>
+                <td style="font-size:11px;">${_escMesa((l.created_at || '').slice(0,16))}</td>
+                <td><strong>${_escMesa(l.cidade)} - ${_escMesa(l.uf)}</strong></td>
+                <td style="text-transform:uppercase; font-weight:800; font-size:10.5px;">${_escMesa(l.tipo_interesse)}</td>
+                <td><strong>${_escMesa(l.nome)}</strong>${l.entidade ? `<br><span style="font-size:11px; color:#64748B;">${_escMesa(l.entidade)}</span>` : ''}</td>
+                <td>${_escMesa(l.whatsapp)}</td>
+                <td style="font-size:11px;">${_escMesa(l.observacao || '-')}</td>
+              </tr>
+            `).join('');
+          }
+        }
+      } catch (err) {
+        console.error('Erro carregarExpansaoMesa:', err);
+      }
+    };
+
+    window.liberarNovaCidadeMesa = async function() {
+      const cidade = (document.getElementById('exp-cidade-nome')?.value || '').trim();
+      const uf = (document.getElementById('exp-cidade-uf')?.value || 'PR').trim().toUpperCase();
+      const regiao = (document.getElementById('exp-cidade-regiao')?.value || '').trim();
+      const regiao_metropolitana = (document.getElementById('exp-cidade-rm')?.value || '').trim();
+      const observacoes = (document.getElementById('exp-cidade-obs')?.value || '').trim();
+      const modRede = Boolean(document.getElementById('exp-mod-rede')?.checked);
+      const modParc = Boolean(document.getElementById('exp-mod-parc')?.checked);
+      const modDen = Boolean(document.getElementById('exp-mod-den')?.checked);
+
+      if (!cidade) {
+        alert('Digite o nome da cidade para liberar.');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/mesa/cidades/liberar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cidade, uf, regiao, regiao_metropolitana, observacoes,
+            modulo_rede: modRede,
+            modulo_parceiros: modParc,
+            modulo_denuncias: modDen
+          })
+        });
+        const j = await resp.json();
+        if (!resp.ok) {
+          alert(j.error || 'Erro ao liberar cidade.');
+          return;
+        }
+        document.getElementById('exp-cidade-nome').value = '';
+        document.getElementById('exp-cidade-regiao').value = '';
+        document.getElementById('exp-cidade-rm').value = '';
+        document.getElementById('exp-cidade-obs').value = '';
+        carregarExpansaoMesa();
+        alert(`Cidade ${cidade} - ${uf} liberada automaticamente no aplicativo!`);
+      } catch (e) {
+        alert('Falha de conexão ao liberar cidade.');
+      }
     };
   </script>
 </body>

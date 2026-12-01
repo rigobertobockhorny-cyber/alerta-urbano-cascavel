@@ -210,6 +210,13 @@ def init_db():
         VALUES
             ('Cascavel', 'cascavel', 'PR', 'Oeste do Paraná (Cidade-Piloto)', -24.9555, -53.4552, 1, 1, 1, 1)
     """)
+    cur.execute("PRAGMA table_info(cidades_liberadas)")
+    cid_cols = {r[1] for r in cur.fetchall()}
+    if "regiao_metropolitana" not in cid_cols:
+        cur.execute("ALTER TABLE cidades_liberadas ADD COLUMN regiao_metropolitana TEXT DEFAULT '';")
+    if "observacoes" not in cid_cols:
+        cur.execute("ALTER TABLE cidades_liberadas ADD COLUMN observacoes TEXT DEFAULT '';")
+    cur.execute("UPDATE cidades_liberadas SET regiao_metropolitana = 'Região Metropolitana de Cascavel (Oeste PR)' WHERE cidade_norm = 'cascavel' AND COALESCE(regiao_metropolitana, '') = ''")
 
     # Tabela de Leads de Expansão Nacional (ONGs, Protetores e Parceiros interessados em novas cidades)
     cur.execute('''
@@ -4712,6 +4719,8 @@ def api_mesa_liberar_cidade():
     cidade = (data.get("cidade") or "").strip()[:80]
     uf = (data.get("uf") or "PR").strip().upper()[:4]
     regiao = (data.get("regiao") or "").strip()[:120]
+    regiao_metropolitana = (data.get("regiao_metropolitana") or "").strip()[:140]
+    observacoes = (data.get("observacoes") or "").strip()[:300]
     if not cidade:
         return jsonify({"error": "Informe o nome da cidade."}), 400
 
@@ -4731,20 +4740,73 @@ def api_mesa_liberar_cidade():
     cur = conn.cursor()
     cur.execute("""
         INSERT INTO cidades_liberadas
-            (cidade, cidade_norm, uf, regiao, lat, lng, modulo_rede, modulo_parceiros, modulo_denuncias, ativa)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            (cidade, cidade_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng, modulo_rede, modulo_parceiros, modulo_denuncias, ativa)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         ON CONFLICT(cidade_norm, uf) DO UPDATE SET
             cidade=excluded.cidade,
             regiao=excluded.regiao,
+            regiao_metropolitana=excluded.regiao_metropolitana,
+            observacoes=excluded.observacoes,
             lat=excluded.lat,
             lng=excluded.lng,
             modulo_rede=excluded.modulo_rede,
             modulo_parceiros=excluded.modulo_parceiros,
             modulo_denuncias=excluded.modulo_denuncias,
             ativa=1
-    """, (cidade, cid_norm, uf, regiao, lat, lng, mod_rede, mod_parc, mod_den))
+    """, (cidade, cid_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng, mod_rede, mod_parc, mod_den))
     conn.commit()
     cur.execute("SELECT * FROM cidades_liberadas WHERE cidade_norm = ? AND uf = ?", (cid_norm, uf))
+    saved = dict(cur.fetchone())
+    conn.close()
+    return jsonify({"status": "ok", "cidade": saved})
+
+
+
+
+@app.route("/api/mesa/cidades/<int:cid_id>/editar", methods=["POST"])
+def api_mesa_editar_cidade(cid_id):
+    data = request.json or {}
+    cidade = (data.get("cidade") or "").strip()[:80]
+    uf = (data.get("uf") or "PR").strip().upper()[:4]
+    regiao = (data.get("regiao") or "").strip()[:120]
+    regiao_metropolitana = (data.get("regiao_metropolitana") or "").strip()[:140]
+    observacoes = (data.get("observacoes") or "").strip()[:300]
+    if not cidade:
+        return jsonify({"error": "Informe o nome da cidade."}), 400
+
+    cid_norm = normalizar_chave_cidade(cidade)
+    mod_rede = 1 if data.get("modulo_rede", True) else 0
+    mod_parc = 1 if data.get("modulo_parceiros", True) else 0
+    mod_den = 1 if data.get("modulo_denuncias", True) else 0
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM cidades_liberadas WHERE id = ?", (cid_id,))
+    atual = cur.fetchone()
+    if not atual:
+        conn.close()
+        return jsonify({"error": "Cidade não encontrada."}), 404
+
+    lat = atual["lat"]
+    lng = atual["lng"]
+    if normalizar_chave_cidade(atual["cidade"]) != cid_norm or (atual["uf"] or "").upper() != uf:
+        lat, lng = geocodificar_cidade_nominatim(cidade, uf)
+
+    try:
+        cur.execute("""
+            UPDATE cidades_liberadas
+            SET cidade = ?, cidade_norm = ?, uf = ?, regiao = ?,
+                regiao_metropolitana = ?, observacoes = ?,
+                lat = ?, lng = ?,
+                modulo_rede = ?, modulo_parceiros = ?, modulo_denuncias = ?
+            WHERE id = ?
+        """, (cidade, cid_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng, mod_rede, mod_parc, mod_den, cid_id))
+        conn.commit()
+    except Exception as e:
+        conn.close()
+        return jsonify({"error": f"Já existe outra cidade com esse nome/UF ou erro ao salvar: {e}"}), 400
+
+    cur.execute("SELECT * FROM cidades_liberadas WHERE id = ?", (cid_id,))
     saved = dict(cur.fetchone())
     conn.close()
     return jsonify({"status": "ok", "cidade": saved})
