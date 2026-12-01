@@ -887,6 +887,7 @@
           <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Painel de controle institucional e auditoria em tempo real do banco de dados.</p>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
           <button type="button" class="btn-excel-tool" onclick="carregarMetricasCockpit(); carregarFeedCockpit();">
             Atualizar Métricas
           </button>
@@ -943,8 +944,8 @@
           </h3>
 
           <div style="border:1px solid var(--border-grid); border-radius:4px; padding:8px; background:var(--bg-canvas);">
-            <button type="button" onclick="trocarVisao('pets');" class="btn-excel-tool primary" style="width:100%; justify-content:center; margin-bottom:4px;">
-              Gerenciar Animais & Mapa
+            <button type="button" onclick="trocarVisao('pets');" class="btn-excel-tool" style="width:100%; justify-content:center; margin-bottom:4px;">
+              Gerenciar Animais & ONGs
             </button>
             <div style="font-size:10.5px; color:var(--text-muted); line-height:1.35;">
               Visualizar mapa georreferenciado de pets desaparecidos, posicionar alfinete e filtrar por bairros.
@@ -1042,368 +1043,135 @@
     </section>
 
     <!-- VISAO 1: MESA TÁTICA (MAPA + BALÕES ARRASTÁVEIS) -->
-    <section id="view-tatica" style="display:none;">
-      <div class="breadcrumb-nav-bar">
-        <div class="breadcrumb-left">
-          <span>SETOR 2: COMERCIAL & PARCERIAS INSTITUCIONAIS</span>
+    <section id="view-tatica" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:14px;">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size:16px; font-weight:900; color:#000000; margin:0 0 2px 0;">Setor 2: Comercial & Parcerias Institucionais</h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Gestão limpa de clínicas veterinárias, pet shops e empresas apoiadoras credenciadas (<span id="count-parc-total">0</span> registros).</p>
         </div>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-breadcrumb-voltar" onclick="trocarVisao('painel_geral')">
-            ← Voltar para a Diretoria Executiva
-          </button>
-          <button type="button" class="btn-breadcrumb-voltar" onclick="trocarVisao('hub')">
-            ← Voltar ao Hub Geral
-          </button>
-        </div>
-      </div>
-    
-      <!-- Bandeja Lateral de Parceiros Cadastrados -->
-      <aside class="balloon-tray" style="width: 350px;">
-        <div class="balloon-tray-header">
-          <h2>Parceiros & Apoiadores Institucionais (<span id="count-parc-total">0</span>)</h2>
-          <p>Selecione ou posicione o apoiador institucional no mapa da cidade.</p>
-          <div class="profile-filter-tabs" style="margin-top: 8px;">
-            <button type="button" class="prof-tab-btn active" onclick="filtrarParceirosView('todos', this)">Todos</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarParceirosView('pet', this)">Rede Pet</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarParceirosView('auto', this)">Geral</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarParceirosView('fixado', this)">No Mapa</button>
-          </div>
-        </div>
-        <div class="balloon-list" id="balloon-list-tray">
-          <!-- Inserido dinamicamente via JS -->
-        </div>
-      </aside>
-
-      <!-- Área do Mapa -->
-      <div class="map-container-wrap">
-        <div id="map-mesa"></div>
-      </div>
-
-      <!-- Drawer Lateral de Edição do Parceiro -->
-      <aside class="partner-drawer closed" id="partner-drawer" style="width: 385px; overflow-x: hidden !important;">
-        <div class="drawer-header">
-          <div class="drawer-title" id="drawer-title">🏢 Editar Parceiro Comercial</div>
-          <button type="button" class="btn-close-drawer" onclick="fecharDrawer()">✕</button>
-        </div>
-
-        <div class="drawer-body">
-          <input type="hidden" id="edit-id">
-
-          <!-- Inputs Ocultos de Upload de Arquivos -->
-          <input type="file" id="file-upload-logo" accept="image/*" style="display:none;" onchange="executarUploadArquivo('file-upload-logo', 'edit-logo-url', 'preview-logo-img')">
-          <input type="file" id="file-upload-banner" accept="image/*" style="display:none;" onchange="executarUploadArquivo('file-upload-banner', 'edit-banner-url', 'preview-banner-img')">
-          <input type="file" id="file-upload-prod1" accept="image/*" style="display:none;" onchange="executarUploadArquivo('file-upload-prod1', 'edit-prod1-foto', 'preview-prod1-img')">
-          <input type="file" id="file-upload-prod2" accept="image/*" style="display:none;" onchange="executarUploadArquivo('file-upload-prod2', 'edit-prod2-foto', 'preview-prod2-img')">
-
-          <div class="drawer-section-title">1. Dados Comerciais</div>
-
-          <div class="form-group">
-            <label>Nome Comercial da Empresa</label>
-            <input type="text" class="form-input" id="edit-nome" placeholder="Ex: Auto Center Cascavel">
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>Segmento de Atuação</label>
-              <select class="form-select" id="edit-categoria" onchange="atualizarIconeSegmento()">
-                <option value="pet_vet">🐾 Clínica Veterinária</option>
-                <option value="pet_shop">🐕 Pet Shop & Ração</option>
-                <option value="banho_tosa">🛁 Banho e Tosa</option>
-                <option value="auto_center">🚗 Auto Center & Pneus</option>
-                <option value="borracharia">🛞 Borracharia</option>
-                <option value="posto">⛽ Posto de Combustível</option>
-                <option value="moto_mecanica">🏍️ Mecânica de Moto</option>
-                <option value="carro_mecanica">🔧 Mecânica de Carro</option>
-                <option value="alimentacao">🍔 Lanches & Alimentação</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Bairro de Cascavel</label>
-              <input type="text" class="form-input" id="edit-bairro" placeholder="Ex: Centro">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Endereço Completo</label>
-            <div style="display:flex; gap:6px;">
-              <input type="text" class="form-input" id="edit-endereco" placeholder="Ex: Av. Brasil, 4500" style="flex:1;" onkeydown="if(event.key==='Enter'){event.preventDefault(); buscarEnderecoDigitado();}">
-              <button type="button" onclick="buscarEnderecoDigitado()" style="background:#2563EB; color:#fff; border:none; padding:0 10px; border-radius:8px; font-weight:800; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:4px; white-space:nowrap;" title="Localizar endereço e marcar alfinete no mapa">
-                📍 Buscar
-              </button>
-            </div>
-            <span style="font-size:9.5px; color:var(--text-dim); margin-top:2px;">
-              Digite a rua e clique em <strong>📍 Buscar</strong> ou clique direto na rua no mapa.
-            </span>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>WhatsApp de Contato</label>
-              <input type="text" class="form-input" id="edit-whats" placeholder="(45) 99999-0000">
-            </div>
-            <div class="form-group">
-              <label>Selo Oficial</label>
-              <select class="form-select" id="edit-selo">
-                <option value="ouro">⭐ Ouro (Amigo da Cidade)</option>
-                <option value="prata">🛡️ Prata (Empresa Confiável)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>Latitude GPS</label>
-              <input type="text" class="form-input" id="edit-lat" readonly>
-            </div>
-            <div class="form-group">
-              <label>Longitude GPS</label>
-              <input type="text" class="form-input" id="edit-lng" readonly>
-            </div>
-          </div>
-
-          <div class="drawer-section-title">2. Identidade Visual (Logo e Banner)</div>
-
-          <!-- Logo do Parceiro -->
-          <div class="form-group" style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 8px; border: 1px solid var(--border);">
-            <label style="display:flex; justify-content:space-between; align-items:center;">
-              <span>Logo da Empresa</span>
-              <button type="button" style="background:#FED700; color:#000; border:none; padding:3px 8px; border-radius:4px; font-size:10px; font-weight:900; cursor:pointer;" onclick="document.getElementById('file-upload-logo').click()">
-                📤 Subir Logo
-              </button>
-            </label>
-            <div style="display:flex; gap:10px; align-items:center; margin-top:6px;">
-              <img id="preview-logo-img" src="/static/logo_bolha_pura.png" style="width:48px; height:48px; border-radius:10px; object-fit:cover; border:2px solid var(--border); background:#18181b;" onerror="this.src='/static/logo_bolha_pura.png'">
-              <input type="text" class="form-input" id="edit-logo-url" placeholder="/static/parceiros/.../logo.png" style="flex:1; font-size:11px;" onchange="document.getElementById('preview-logo-img').src=this.value">
-            </div>
-          </div>
-
-          <!-- Banner Promocional -->
-          <div class="form-group" style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 8px; border: 1px solid var(--border); margin-top:8px;">
-            <label style="display:flex; justify-content:space-between; align-items:center;">
-              <span>Banner Promocional</span>
-              <button type="button" style="background:#FED700; color:#000; border:none; padding:3px 8px; border-radius:4px; font-size:10px; font-weight:900; cursor:pointer;" onclick="document.getElementById('file-upload-banner').click()">
-                📤 Subir Banner
-              </button>
-            </label>
-            <div style="display:flex; gap:10px; align-items:center; margin-top:6px;">
-              <img id="preview-banner-img" src="/static/logo_bolha_pura.png" style="width:80px; height:40px; border-radius:6px; object-fit:cover; border:2px solid var(--border); background:#18181b;" onerror="this.src='/static/logo_bolha_pura.png'">
-              <input type="text" class="form-input" id="edit-banner-url" placeholder="/static/parceiros/.../banner.png" style="flex:1; font-size:11px;" onchange="document.getElementById('preview-banner-img').src=this.value">
-            </div>
-          </div>
-
-          <div class="drawer-section-title">3. Produtos & Ofertas em Promoção (App)</div>
-
-          <!-- Produto 1 -->
-          <div class="drawer-prods-box" style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px;">
-            <div style="font-size:11px; font-weight:800; color:#FED700; margin-bottom:6px;">Oferta 01</div>
-            <div class="form-group">
-              <label>Nome do Produto / Serviço</label>
-              <input type="text" class="form-input" id="edit-prod1-nome" placeholder="Ex: Ração Premier 15kg">
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>De (R$)</label>
-                <input type="text" class="form-input" id="edit-prod1-de" placeholder="R$ 250,00">
-              </div>
-              <div class="form-group">
-                <label>Por (R$)</label>
-                <input type="text" class="form-input" id="edit-prod1-por" placeholder="R$ 199,90">
-              </div>
-              <div class="form-group">
-                <label>Tag</label>
-                <input type="text" class="form-input" id="edit-prod1-tag" placeholder="20% OFF">
-              </div>
-            </div>
-            <div class="form-group" style="margin-top:6px;">
-              <label style="display:flex; justify-content:space-between; align-items:center;">
-                <span>Foto do Produto 01</span>
-                <button type="button" style="background:#22C55E; color:#fff; border:none; padding:2px 7px; border-radius:4px; font-size:9.5px; font-weight:800; cursor:pointer;" onclick="document.getElementById('file-upload-prod1').click()">
-                  📤 Subir Foto
-                </button>
-              </label>
-              <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
-                <img id="preview-prod1-img" src="/static/logo_bolha_pura.png" style="width:36px; height:36px; border-radius:6px; object-fit:cover; border:1px solid var(--border);" onerror="this.src='/static/logo_bolha_pura.png'">
-                <input type="text" class="form-input" id="edit-prod1-foto" placeholder="/static/parceiros/.../produto_01.png" style="flex:1; font-size:10.5px;" onchange="document.getElementById('preview-prod1-img').src=this.value">
-              </div>
-            </div>
-          </div>
-
-          <!-- Produto 2 -->
-          <div class="drawer-prods-box" style="background: rgba(0,0,0,0.25); padding: 10px; border-radius: 8px; border: 1px solid var(--border);">
-            <div style="font-size:11px; font-weight:800; color:#38BDF8; margin-bottom:6px;">Oferta 02</div>
-            <div class="form-group">
-              <label>Nome do Produto / Serviço</label>
-              <input type="text" class="form-input" id="edit-prod2-nome" placeholder="Ex: Vacina V10 Importada">
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>De (R$)</label>
-                <input type="text" class="form-input" id="edit-prod2-de" placeholder="R$ 150,00">
-              </div>
-              <div class="form-group">
-                <label>Por (R$)</label>
-                <input type="text" class="form-input" id="edit-prod2-por" placeholder="R$ 119,00">
-              </div>
-              <div class="form-group">
-                <label>Tag</label>
-                <input type="text" class="form-input" id="edit-prod2-tag" placeholder="PROMO">
-              </div>
-            </div>
-            <div class="form-group" style="margin-top:6px;">
-              <label style="display:flex; justify-content:space-between; align-items:center;">
-                <span>Foto do Produto 02</span>
-                <button type="button" style="background:#22C55E; color:#fff; border:none; padding:2px 7px; border-radius:4px; font-size:9.5px; font-weight:800; cursor:pointer;" onclick="document.getElementById('file-upload-prod2').click()">
-                  📤 Subir Foto
-                </button>
-              </label>
-              <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
-                <img id="preview-prod2-img" src="/static/logo_bolha_pura.png" style="width:36px; height:36px; border-radius:6px; object-fit:cover; border:1px solid var(--border);" onerror="this.src='/static/logo_bolha_pura.png'">
-                <input type="text" class="form-input" id="edit-prod2-foto" placeholder="/static/parceiros/.../produto_02.png" style="flex:1; font-size:10.5px;" onchange="document.getElementById('preview-prod2-img').src=this.value">
-              </div>
-            </div>
-          </div>
-
-          <div class="drawer-section-title" style="margin-top:14px;">4. Controle Financeiro & Mensalidade</div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>Mensalidade (R$)</label>
-              <input type="number" class="form-input" id="edit-mensalidade" placeholder="250.00" step="10">
-            </div>
-            <div class="form-group">
-              <label>Dia Vencimento</label>
-              <select class="form-select" id="edit-dia-venc">
-                <option value="5">Dia 05</option>
-                <option value="10" selected>Dia 10</option>
-                <option value="15">Dia 15</option>
-                <option value="20">Dia 20</option>
-                <option value="25">Dia 25</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>Status do Pagamento</label>
-              <select class="form-select" id="edit-status-pagamento">
-                <option value="pago">🟢 Pago (Em dia)</option>
-                <option value="pendente">🟡 Pendente / A Vencer</option>
-                <option value="atrasado">🔴 Em Atraso</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Total Já Pago (R$)</label>
-              <input type="number" class="form-input" id="edit-total-pago" placeholder="0.00">
-            </div>
-          </div>
-
-          <div class="form-group" style="margin-top:10px;">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-              <input type="checkbox" id="edit-destaque-esteira" checked>
-              <span>Exibir este parceiro na esteira rolante do App</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="drawer-footer" style="display:flex; gap:8px; align-items:center;">
-          <button type="button" class="btn-del-parc" onclick="excluirParceiroAtual()">Excluir</button>
-          <button type="button" id="btn-toggle-visivel-mapa" onclick="alternarVisibilidadeMapaAtual()" style="background:rgba(239,68,68,0.15); color:#EF4444; border:1px solid rgba(239,68,68,0.3); padding:10px 12px; border-radius:8px; font-weight:800; font-size:11px; cursor:pointer; display:flex; align-items:center; gap:6px; white-space:nowrap;">
-            👁️ Ocultar do Mapa
-          </button>
-          <button type="button" class="btn-save-parc" onclick="salvarParceiroDrawer()" style="background:#22C55E; color:#fff; flex:1;">💾 Salvar na Mesa & Sincronizar App</button>
-        </div>
-      </aside>
-    </section>
-
-    <!-- VISAO 2: PAINEL FINANCEIRO -->
-    <section id="view-financeiro" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:0; box-sizing:border-box;">
-      <div class="breadcrumb-nav-bar">
-        <div class="breadcrumb-left">
-          <span>SETOR 3: FINANCEIRO & CUSTOS OPERACIONAIS</span>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-breadcrumb-voltar" onclick="trocarVisao('painel_geral')">
-            ← Voltar para a Diretoria Executiva
-          </button>
-          <button type="button" class="btn-breadcrumb-voltar" onclick="trocarVisao('hub')">
-            ← Voltar ao Hub Geral
-          </button>
+          <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
+          <button type="button" class="btn-excel-tool primary" onclick="carregarComercialLimpoMesa()">Atualizar Parceiros</button>
         </div>
       </div>
 
-      <div style="padding:20px 28px; display:flex; flex-direction:column; gap:16px;">
-        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 16px; display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <h3 style="font-size:14px; font-weight:900; color:var(--text-main); margin:0 0 2px 0;">Painel de Infraestrutura & Custos Transparentes</h3>
-            <p style="font-size:11px; color:var(--text-muted); margin:0;">Acompanhamento institucional de custos da nuvem Render, licenças do Google Play e servidores.</p>
-          </div>
-          <span style="font-size:11px; font-weight:800; background:var(--bg-subtle); border:1px solid var(--border-grid); padding:3px 8px; border-radius:4px; color:var(--brand-green);">BALANÇO EM DIA</span>
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="prof-tab-btn active" onclick="filtrarComercialMesa('todos', this)">Todos</button>
+          <button type="button" class="prof-tab-btn" onclick="filtrarComercialMesa('pet', this)">Rede Pet</button>
+          <button type="button" class="prof-tab-btn" onclick="filtrarComercialMesa('geral', this)">Geral</button>
+          <button type="button" class="prof-tab-btn" onclick="filtrarComercialMesa('mapa', this)">No Mapa</button>
         </div>
+        <input type="text" id="busca-comercial-mesa" class="form-input" style="width:260px;" placeholder="Buscar parceiro, bairro ou cidade..." oninput="renderizarTabelaComercialLimpa()">
+      </div>
 
-        <!-- Cards de Custos Operacionais -->
-        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:12px;">
-          <div class="kpi-office-card">
-            <span class="kpi-title">Nuvem Render Cloud</span>
-            <span class="kpi-num" style="color:var(--text-main);">$ 7,00</span>
-            <span class="kpi-sub">Servidor Web Python / SQLite</span>
-          </div>
-          <div class="kpi-office-card">
-            <span class="kpi-title">Google Play Developer</span>
-            <span class="kpi-num" style="color:var(--brand-green);">Ativa</span>
-            <span class="kpi-sub">Conta de Produção Google Play</span>
-          </div>
-          <div class="kpi-office-card">
-            <span class="kpi-title">APIs de Mapa & Geocoding</span>
-            <span class="kpi-num" style="color:var(--brand-green);">R$ 0,00</span>
-            <span class="kpi-sub">OpenStreetMap / Nominatim Grátis</span>
-          </div>
-          <div class="kpi-office-card">
-            <span class="kpi-title">Taxa Comercial no App</span>
-            <span class="kpi-num" style="color:var(--brand-yellow-dark);">R$ 0,00</span>
-            <span class="kpi-sub">Zero Cotas / Apoio Direto às ONGs</span>
-          </div>
-        </div>
-
-        <!-- Tabela de Custos Operacionais Estilo Excel -->
-        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
-          <h4 style="font-size:12px; font-weight:900; color:var(--text-main); text-transform:uppercase; margin-bottom:10px;">
-            Extrato de Infraestrutura & Custos
-          </h4>
-          <table class="excel-grid">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th style="width:70px;">Data</th>
-                <th>Serviço / Fornecedor</th>
-                <th>Finalidade</th>
-                <th style="width:120px;">Valor</th>
-                <th style="width:100px;">Status</th>
+                <th style="width:54px;">Logo</th>
+                <th>Parceiro / Empresa</th>
+                <th>Categoria</th>
+                <th>Bairro / Cidade</th>
+                <th>WhatsApp</th>
+                <th style="width:100px;">Mapa</th>
+                <th style="width:110px;">Ações</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td>Mensal</td>
-                <td><strong>Render Cloud Platform</strong></td>
-                <td>Hospedagem Web Service e Banco SQLite Cascavel</td>
-                <td>$ 7.00 / mês</td>
-                <td><span class="status-tag encontrado">Liquidado</span></td>
-              </tr>
-              <tr>
-                <td>Vitalício</td>
-                <td><strong>Google Play Developer Console</strong></td>
-                <td>Taxa oficial de publicação de aplicativo Android</td>
-                <td>$ 25.00</td>
-                <td><span class="status-tag encontrado">Liquidado</span></td>
-              </tr>
-              <tr>
-                <td>Contínuo</td>
-                <td><strong>OpenStreetMap & Leaflet Nativo</strong></td>
-                <td>Mapeamento georreferenciado e tiles da cidade</td>
-                <td>R$ 0,00</td>
-                <td><span class="status-tag">Livre / Open-Source</span></td>
-              </tr>
+            <tbody id="tbody-comercial-limpo">
+              <tr><td colspan="7" style="text-align:center; padding:18px;">Carregando parceiros...</td></tr>
             </tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- VISAO 2: PAINEL FINANCEIRO -->
+    <section id="view-financeiro" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:14px;">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-green); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size:16px; font-weight:900; color:#000000; margin:0 0 2px 0;">Setor 3: Financeiro & Custos Operacionais Reais</h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Controle transparente de todos os gastos mensais e taxas únicas do Alerta Pet Brasil.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
+          <button type="button" class="btn-excel-tool primary" onclick="renderizarCustosReaisMesa()">Recalcular</button>
+        </div>
+      </div>
+
+      <!-- KPIs Reais Calculados Automaticamente -->
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:12px;">
+        <div class="kpi-office-card">
+          <span class="kpi-title">Total Mensal Recorrente</span>
+          <span class="kpi-num" id="fin-kpi-mensal" style="color:#DC2626;">R$ 340,00</span>
+          <span class="kpi-sub">Soma de todos os custos mensais</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Render Cloud (Servidor)</span>
+          <span class="kpi-num" style="color:#000000;">R$ 140,00</span>
+          <span class="kpi-sub">Plano Produção (~US$ 25/mês)</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Google Família / Flow</span>
+          <span class="kpi-num" style="color:#000000;">R$ 200,00</span>
+          <span class="kpi-sub">IA, Flow e Armazenamento mensal</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Investimentos Únicos</span>
+          <span class="kpi-num" id="fin-kpi-unico" style="color:#16A34A;">R$ 140,00</span>
+          <span class="kpi-sub">Google Play Developer (US$ 25)</span>
+        </div>
+      </div>
+
+      <!-- Formulário para Rigo Cadastrar Novos Custos Conforme Lembrar -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px 16px;">
+        <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">Adicionar Novo Custo / Ferramenta</h3>
+        <div style="display:grid; grid-template-columns: 1.6fr 120px 130px 2fr auto; gap:10px; align-items:end;">
+          <div class="form-group">
+            <label>Serviço / Fornecedor *</label>
+            <input type="text" id="fin-novo-servico" class="form-input" placeholder="Ex.: Domínio .com.br, ElevenLabs, etc." />
+          </div>
+          <div class="form-group">
+            <label>Tipo *</label>
+            <select id="fin-novo-tipo" class="form-select">
+              <option value="Mensal">Mensal</option>
+              <option value="Anual">Anual</option>
+              <option value="Único">Único</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Valor (R$) *</label>
+            <input type="number" id="fin-novo-valor" class="form-input" step="0.01" placeholder="Ex.: 40.00" />
+          </div>
+          <div class="form-group">
+            <label>Finalidade / Observação</label>
+            <input type="text" id="fin-novo-finalidade" class="form-input" placeholder="Para que serve este gasto" />
+          </div>
+          <button type="button" onclick="adicionarCustoRealMesa()" class="btn-excel-tool primary" style="height:34px; padding:0 16px;">
+            + Adicionar
+          </button>
+        </div>
+      </div>
+
+      <!-- Planilha de Extrato de Custos -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
+        <h4 style="font-size:12px; font-weight:900; color:#000000; text-transform:uppercase; margin:0 0 10px 0;">
+          Extrato Oficial de Custos & Infraestrutura
+        </h4>
+        <table class="excel-grid" style="width:100%;">
+          <thead>
+            <tr>
+              <th style="width:90px;">Frequência</th>
+              <th>Serviço / Fornecedor</th>
+              <th>Finalidade</th>
+              <th style="width:130px;">Valor (R$)</th>
+              <th style="width:110px;">Status</th>
+              <th style="width:90px;">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-custos-reais-mesa"></tbody>
+        </table>
       </div>
     </section>
 
@@ -1422,192 +1190,147 @@
     </section>
 
     <!-- VISAO 4: INCLUSÃO OPERACIONAL DE PETS (PONTOS DE GPS) -->
-    <section id="view-pets">
-      <div class="breadcrumb-nav-bar">
-        <div class="breadcrumb-left">
-          <span>SETOR 4: OPERAÇÃO, ONGS & MAPA DE OCORRÊNCIAS</span>
+    <section id="view-pets" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:16px;">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size:16px; font-weight:900; color:#000000; margin:0 0 2px 0;">Setor 4: Operação, ONGs & Animais Reais do Aplicativo</h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Homologação de ONGs (interligada com a Expansão de Cidades) e listagem 100% real dos animais cadastrados no banco de dados.</p>
         </div>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-breadcrumb-voltar" onclick="trocarVisao('painel_geral')">
-            ← Voltar para a Diretoria Executiva
-          </button>
-          <button type="button" class="btn-breadcrumb-voltar" onclick="trocarVisao('hub')">
-            ← Voltar ao Hub Geral
-          </button>
+          <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
+          <button type="button" class="btn-excel-tool primary" onclick="carregarOperacaoRealMesa()">Atualizar Operação</button>
         </div>
       </div>
-    
-      <!-- Bandeja Lateral de Perfis Cadastrados -->
-      <aside class="profile-tray">
-        <div class="profile-tray-header">
-          <h2>Perfis & Ocorrências Regionais</h2>
-          <p>Localize a cidade, filtre ocorrências e gerencie o posicionamento no mapa.</p>
-          
-          <!-- Filtro por Cidade com Busca Automática e Centralização de Mapa -->
-          <div style="display:flex; gap:6px; margin-top:8px; margin-bottom:8px;">
-            <input type="text" id="operacao-input-cidade" class="excel-input" style="flex:1; font-size:11px;" placeholder="Digitar Cidade (ex: Cascavel, Toledo)" onkeydown="if(event.key==='Enter'){event.preventDefault(); pularMapaParaCidade();}">
-            <button type="button" class="btn-excel-tool primary" onclick="pularMapaParaCidade()">
-              Ir p/ Cidade
-            </button>
-          </div>
 
-          <div class="profile-filter-tabs">
-            <button type="button" class="prof-tab-btn active" onclick="filtrarPerfisView('todos', this)">Todos (<span id="count-prof-todos">0</span>)</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('desaparecido', this)">Perdidos (<span id="count-prof-desap">0</span>)</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('adocao', this)">Adoção (<span id="count-prof-adoc">0</span>)</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('reencontrado', this)">Reencontrados (<span id="count-prof-reencontro">0</span>)</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('ong', this)">ONGs (<span id="count-prof-ong">0</span>)</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('protetor', this)">Protetores (<span id="count-prof-protetor">0</span>)</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('tutores', this)">Tutores (<span id="count-prof-tutores">0</span>)</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('fixado', this)">No Mapa (<span id="count-prof-mapa">0</span>)</button>
-            <button type="button" class="prof-tab-btn" onclick="filtrarPerfisView('ongs_pendentes', this)">ONGs Pendentes (<span id="count-prof-ongs-pendentes">0</span>)</button>
-          </div>
-
-          <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
-            <button type="button" class="btn-excel-tool primary" onclick="abrirDrawerNovoPet()" style="width:100%; justify-content:center; padding:7px;">
-              + Cadastrar Novo Pet Desaparecido
-            </button>
-          </div>
+      <!-- Bloco 1: ONGs Aguardando Homologação -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Solicitações de ONGs Aguardando Aprovação (<span id="op-count-ongs-pend">0</span>)</h3>
+          <button type="button" class="btn-excel-tool" onclick="trocarVisao('expansao')">Ver Cidades Liberadas →</button>
         </div>
-        <div class="profile-list" id="profile-list-tray">
-          <!-- Inserido dinamicamente via JS -->
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th>ONG / Instituição</th>
+                <th>Presidente / Responsável</th>
+                <th>Cidade / UF</th>
+                <th>WhatsApp / E-mail</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-op-ongs-pendentes">
+              <tr><td colspan="6" style="text-align:center; padding:14px;">Carregando solicitações de ONGs...</td></tr>
+            </tbody>
+          </table>
         </div>
-      </aside>
-
-      <!-- Área do Mapa de Perfis -->
-      <div class="map-container-wrap">
-        <div id="map-pets"></div>
       </div>
 
-      <!-- Drawer Lateral de Posicionamento do Perfil -->
-      <aside class="partner-drawer closed" id="perfil-drawer" style="width: 375px; overflow-x: hidden !important;">
-        <div class="drawer-header" style="border-bottom-color: rgba(239, 68, 68, 0.4);">
-          <div class="drawer-title" id="perfil-drawer-title">📍 Fixar Ocorrência na Rua</div>
-          <button type="button" class="btn-close-drawer" onclick="fecharPerfilDrawer()">✕</button>
+      <!-- Bloco 2: ONGs Ativas Homologadas -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
+        <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">ONGs Homologadas Ativas no App (<span id="op-count-ongs-ativas">0</span>)</h3>
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th>Nome da ONG</th>
+                <th>Cidade / UF</th>
+                <th>WhatsApp</th>
+                <th>Código Convite</th>
+                <th>Protetores</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-op-ongs-ativas">
+              <tr><td colspan="5" style="text-align:center; padding:14px;">Carregando ONGs ativas...</td></tr>
+            </tbody>
+          </table>
         </div>
+      </div>
 
-        <div class="drawer-body">
-          <input type="hidden" id="perfil-edit-id">
-          <input type="file" id="file-upload-novopet" accept="image/*" style="display:none;" onchange="executarUploadArquivo('file-upload-novopet', 'novo-pet-fotourl', 'novo-pet-preview-img')">
-
-          <!-- Card de Resumo do Tutor & Pet -->
-          <div class="perfil-summary-card" id="perfil-summary-card">
-            <!-- Preenchido dinamicamente via JS -->
-          </div>
-
-          <!-- Busca de Endereço com Botão Alfinete -->
-          <div class="form-group" style="margin-top: 14px;">
-            <label>Endereço em Cascavel (Rua, Número, Bairro)</label>
-            <div style="display: flex; gap: 6px;">
-              <input type="text" id="perfil-edit-endereco" class="form-input" placeholder="Ex: Av. Brasil, 4500, Centro" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarEnderecoPerfil();}">
-              <button type="button" class="btn-slim" onclick="buscarEnderecoPerfil()" style="background: #FED700; color: #000; font-weight: 900; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;">📍 Buscar</button>
-            </div>
-            <span style="font-size: 10px; color: var(--text-muted); margin-top: 3px; display: block;">
-              💡 Digite a rua e clique em Buscar, ou clique diretamente na rua no mapa.
-            </span>
-          </div>
-
-          <!-- Pílulas de Bairros para Direcionamento Imediato -->
-          <div style="margin-top: 6px; margin-bottom: 10px;">
-            <span style="font-size: 10px; color: var(--text-dim); display:block; margin-bottom:4px;">📍 Pular Alfinete Direto para o Bairro:</span>
-            <div style="display:flex; flex-wrap:wrap; gap:4px;">
-              <button type="button" class="btn-bairro-pill" onclick="pularAlfineteParaBairro('Centro')">Centro</button>
-              <button type="button" class="btn-bairro-pill" onclick="pularAlfineteParaBairro('Coqueiral')">Coqueiral</button>
-              <button type="button" class="btn-bairro-pill" onclick="pularAlfineteParaBairro('Neva')">Neva</button>
-              <button type="button" class="btn-bairro-pill" onclick="pularAlfineteParaBairro('Cancelli')">Cancelli</button>
-              <button type="button" class="btn-bairro-pill" onclick="pularAlfineteParaBairro('São Cristóvão')">São Cristóvão</button>
-              <button type="button" class="btn-bairro-pill" onclick="pularAlfineteParaBairro('Alto Alegre')">Alto Alegre</button>
-              <button type="button" class="btn-bairro-pill" onclick="pularAlfineteParaBairro('Claudete')">Claudete</button>
-              <button type="button" class="btn-bairro-pill" onclick="pularAlfineteParaBairro('Parque São Paulo')">Pq. São Paulo</button>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label>Latitude (GPS)</label>
-              <input type="text" class="form-input" id="perfil-edit-lat" placeholder="-24.9558" readonly>
-            </div>
-            <div class="form-group">
-              <label>Longitude (GPS)</label>
-              <input type="text" class="form-input" id="perfil-edit-lng" placeholder="-53.4552" readonly>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Bairro de Cascavel</label>
-            <input type="text" class="form-input" id="perfil-edit-bairro" placeholder="Ex: Centro, Coqueiral, Neva...">
-          </div>
-
-          <div class="form-group">
-            <label>Ponto de Referência / Detalhes</label>
-            <input type="text" class="form-input" id="perfil-edit-referencia" placeholder="Ex: Próximo à praça, visto correndo sentido parque...">
-          </div>
-
-          <!-- Teste de Áudio do Copiloto TTS -->
-          <div style="margin-top: 12px; padding: 10px; background: rgba(0,0,0,0.25); border-radius: 8px; border: 1px solid rgba(255,255,255,0.06);">
-            <div style="font-size: 10.5px; font-weight: 800; color: #FED700; margin-bottom: 4px;">🔊 Simulação Copiloto no Carro (Raio 450m)</div>
-            <button type="button" class="btn-test-tts" onclick="testarVozCopilotoPerfil()" style="padding: 7px 10px; font-size: 11px;">
-              Ouvir Alerta Falado do Copiloto
-            </button>
-          </div>
-
-          <div class="drawer-footer" style="padding: 16px 0 0 0; border-top: 1px solid var(--border); margin-top: 16px;">
-            <button type="button" class="btn-del-parc" onclick="removerPerfilDoMapaAtual()">Retirar do Mapa</button>
-            <button type="button" class="btn-save-parc" onclick="salvarPosicaoPerfilNoMapa()" style="background: #22C55E; color: #fff;">💾 Fixar na Rua</button>
+      <!-- Bloco 3: Animais Reais do Banco de Dados (ZERO dados fictícios!) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Animais Reais Ativos no App (<span id="op-count-animais">0</span>)</h3>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="op-busca-animais" class="form-input" style="width:220px;" placeholder="Filtrar por nome, bairro ou cidade..." oninput="renderizarAnimaisReaisOperacao()">
+            <select id="op-filtro-status" class="form-select" onchange="renderizarAnimaisReaisOperacao()">
+              <option value="todos">Todos os Status</option>
+              <option value="perdido">Perdidos</option>
+              <option value="adocao">Adoção</option>
+              <option value="avistado">Avistados / Resgates</option>
+              <option value="encontrado">Encontrados</option>
+            </select>
           </div>
         </div>
-      </aside>
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th style="width:52px;">Foto</th>
+                <th style="width:55px;">ID</th>
+                <th>Animal / Título</th>
+                <th>Cidade / Bairro</th>
+                <th>Autor / Tutor</th>
+                <th style="width:105px;">Status</th>
+                <th style="width:155px;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-op-animais-reais">
+              <tr><td colspan="7" style="text-align:center; padding:16px;">Carregando animais reais do banco...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- VISAO 5: CENTRAL DE MODERAÇÃO & SEGURANÇA (ANTI-SPAM / ANTI-PORNOGRAFIA) -->
-    <section id="view-moderacao" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:24px 32px; box-sizing:border-box; gap:18px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-card); border:1px solid var(--border); border-radius:16px; padding:18px 24px; flex-shrink:0;">
+    <section id="view-moderacao" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-red); border-radius:4px; padding:14px 18px; flex-shrink:0;">
         <div>
-          <h2 style="font-size:18px; font-weight:900; color:#FFF; margin:0; display:flex; align-items:center; gap:8px;">
-            🛡️ Central de Moderação & Segurança Operacional
-          </h2>
-          <p style="font-size:12px; color:var(--text-muted); margin:4px 0 0 0;">
-            Fiscalize todas as postagens feitas por usuários. Se houver pornografia, spam ou conteúdo ofensivo, exclua do ar com 1 clique ou bana o autor.
-          </p>
+          <h2 style="font-size:16px; font-weight:900; color:#000000; margin:0 0 2px 0;">Central de Moderação & Anti-Spam</h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Clique em qualquer foto ou em "Ver Card" para inspecionar exatamente o que aparece na tela do celular antes de excluir ou banir.</p>
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
           <button type="button" class="prof-tab-btn active" onclick="filtrarFeedModeracao('todos', this)">Todos</button>
-          <button type="button" class="prof-tab-btn" onclick="filtrarFeedModeracao('pet', this)">🐾 Pets</button>
-          <button type="button" class="prof-tab-btn" onclick="filtrarFeedModeracao('denuncia', this)">🚨 Denúncias</button>
-          <button type="button" class="prof-tab-btn" onclick="filtrarFeedModeracao('seguranca', this)">👮 Segurança</button>
+          <button type="button" class="prof-tab-btn" onclick="filtrarFeedModeracao('pet', this)">Pets</button>
+          <button type="button" class="prof-tab-btn" onclick="filtrarFeedModeracao('denuncia', this)">Denúncias</button>
+          <button type="button" class="prof-tab-btn" onclick="filtrarFeedModeracao('seguranca', this)">Segurança</button>
         </div>
       </div>
 
-      <div class="table-card" style="width:100% !important; flex:1;">
-        <table class="fin-table">
-          <thead>
-            <tr>
-              <th style="width:60px;">ID</th>
-              <th style="width:60px;">Foto</th>
-              <th>Título / Conteúdo da Publicação</th>
-              <th>Tipo / Pilar</th>
-              <th>Bairro / Local</th>
-              <th>Data Envio</th>
-              <th>Status</th>
-              <th>Ações de Moderação (Imediato)</th>
-            </tr>
-          </thead>
-          <tbody id="moderacao-table-body">
-            <!-- Linhas inseridas dinamicamente via JS -->
-          </tbody>
-        </table>
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th style="width:56px;">ID</th>
+                <th style="width:56px;">Foto</th>
+                <th>Perfil / Autor</th>
+                <th>Publicação / Conteúdo</th>
+                <th>Cidade / Local</th>
+                <th style="width:100px;">Status</th>
+                <th style="width:210px;">Decisão</th>
+              </tr>
+            </thead>
+            <tbody id="moderacao-table-body">
+              <tr><td colspan="7" style="text-align:center; padding:24px;">Carregando postagens do aplicativo...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
     <!-- SETOR 5: ENGENHARIA & SISTEMAS (TI) -->
-    <section id="view-engenharia" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:24px 32px; box-sizing:border-box; gap:20px; background:#0B0F19;">
+    <section id="view-engenharia" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:16px; background:var(--bg-canvas);">
       <div class="breadcrumb-nav-bar">
         <div class="breadcrumb-left">
           <span>SETOR 5: ENGENHARIA, SISTEMAS & INFRAESTRUTURA (TI)</span>
         </div>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-breadcrumb-voltar" onclick="trocarVisao('painel_geral')">
-            ← Voltar para a Diretoria Executiva
+          <button type="button" class="btn-breadcrumb-voltar" onclick="voltarTelaAnteriorMesa()">
+            ← Voltar
           </button>
           <button type="button" class="btn-breadcrumb-voltar" onclick="trocarVisao('hub')">
             ← Voltar ao Hub Geral
@@ -1743,7 +1466,7 @@
           <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Cidades cadastradas aqui ficam 100% liberadas no aplicativo automaticamente (Rede, Parceiros e Operação Completa). Demais cidades operam em Modo Pioneiro Brasil.</p>
         </div>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-excel-tool" onclick="trocarVisao('hub')">← Hub Geral</button>
+          <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
           <button type="button" class="btn-excel-tool primary" onclick="carregarExpansaoMesa()">Atualizar Dados</button>
         </div>
       </div>
@@ -1857,7 +1580,7 @@
           <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Todas as denúncias são invisíveis no feed/mapa público. Somente a Mesa Operacional visualiza denunciante, suspeito, endereço e evidências para encaminhar à ONG ou autoridade.</p>
         </div>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-excel-tool" onclick="trocarVisao('hub')">← Hub Geral</button>
+          <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
           <button type="button" class="btn-excel-tool primary" onclick="carregarDenunciasMesa()">Atualizar Denúncias</button>
         </div>
       </div>
@@ -3460,7 +3183,7 @@
 
     async function carregarPerfisCompletos() {
       try {
-        const resp = await fetch('/static/darkplanner_perfis_completos.json?t=' + Date.now());
+        const resp = { ok: false }; // Purgado catálogo fictício (Paçoca) — 100% banco real agora!
         if (resp.ok) {
           perfisOcorrencias = await resp.json();
         }
@@ -4752,6 +4475,471 @@
       atualizarStatusDenunciaMesa(denId, 'encaminhada_ong');
       carregarDenunciasMesa();
     }
+  </script>
+
+  <!-- ==================== MODAL DE INSPEÇÃO DO CARD (ESPELHO DO CELULAR NA MESA) ==================== -->
+  <div id="modal-inspecao-card-mesa" onclick="if(event.target===this) fecharInspecaoCardMesa()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:999999; align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#FAF7F2; border:2px solid #DECDB6; border-radius:16px; width:100%; max-width:460px; max-height:92vh; overflow-y:auto; padding:18px; color:#000000; box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border-bottom:1px solid #DECDB6; padding-bottom:10px;">
+        <div style="font-size:15px; font-weight:900; color:#000000;">Inspeção da Publicação (Tela do Celular)</div>
+        <button type="button" onclick="fecharInspecaoCardMesa()" style="background:#DECDB6; border:none; width:30px; height:30px; border-radius:50%; font-weight:900; cursor:pointer; color:#000000;">✕</button>
+      </div>
+      <div id="inspecao-card-mesa-conteudo"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ZOOM FOTO GRANDE NA MESA -->
+  <div id="modal-foto-grande-mesa" onclick="this.style.display='none'" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:1000000; align-items:center; justify-content:center; padding:24px; cursor:pointer;">
+    <img id="img-foto-grande-mesa" src="" style="max-width:92vw; max-height:88vh; border-radius:12px; box-shadow:0 12px 40px rgba(0,0,0,0.5);" />
+  </div>
+
+  <script>
+    /* =====================================================================
+       HISTÓRICO DE NAVEGAÇÃO REAL (BOTÃO ← VOLTAR EM TODAS AS TELAS)
+       ===================================================================== */
+    window.__mesaHistory = [];
+    window.__mesaVisaoAtual = 'hub';
+
+    (function instalarHistoricoMesa() {
+      const origTrocar = window.trocarVisao;
+      window.trocarVisao = function(visao, ignorarHistorico) {
+        if (!ignorarHistorico && window.__mesaVisaoAtual && window.__mesaVisaoAtual !== visao) {
+          window.__mesaHistory.push(window.__mesaVisaoAtual);
+          if (window.__mesaHistory.length > 30) window.__mesaHistory.shift();
+        }
+        window.__mesaVisaoAtual = visao;
+        if (typeof origTrocar === 'function') origTrocar(visao);
+
+        // Disparar carregadores limpos de cada tela
+        if (visao === 'tatica') carregarComercialLimpoMesa();
+        else if (visao === 'financeiro') renderizarCustosReaisMesa();
+        else if (visao === 'pets') carregarOperacaoRealMesa();
+        else if (visao === 'moderacao') carregarFeedModeracao();
+      };
+    })();
+
+    window.voltarTelaAnteriorMesa = function() {
+      if (window.__mesaHistory && window.__mesaHistory.length > 0) {
+        const anterior = window.__mesaHistory.pop();
+        window.trocarVisao(anterior, true);
+      } else {
+        window.trocarVisao('hub', true);
+      }
+    };
+
+    /* =====================================================================
+       MODAL DE INSPEÇÃO DO CARD (VER EXATAMENTE O QUE APARECE NO CELULAR)
+       ===================================================================== */
+    window.__mesaItensInspecao = {};
+
+    function abrirFotoGrandeMesa(url) {
+      if (!url) return;
+      const m = document.getElementById('modal-foto-grande-mesa');
+      const img = document.getElementById('img-foto-grande-mesa');
+      if (img) img.src = url;
+      if (m) m.style.display = 'flex';
+    }
+
+    function fecharInspecaoCardMesa() {
+      const m = document.getElementById('modal-inspecao-card-mesa');
+      if (m) m.style.display = 'none';
+    }
+
+    function abrirInspecaoCardMesa(itemId) {
+      const item = window.__mesaItensInspecao[String(itemId)];
+      if (!item) return;
+      const box = document.getElementById('inspecao-card-mesa-conteudo');
+      const modal = document.getElementById('modal-inspecao-card-mesa');
+      if (!box || !modal) return;
+
+      const st = String(item.status_pet || item.tipo || 'perdido').toLowerCase();
+      let stLabel = 'PERDIDO';
+      let stColor = '#DC2626';
+      if (st.includes('adocao')) { stLabel = 'ADOÇÃO'; stColor = '#2563EB'; }
+      else if (st.includes('avistado') || st.includes('resgat') || st.includes('encontr')) { stLabel = st.toUpperCase(); stColor = '#16A34A'; }
+      else if (st.includes('maustratos') || st.includes('denuncia')) { stLabel = 'DENÚNCIA'; stColor = '#DC2626'; }
+
+      const autor = item.denunciante_nome || item.autor_nome || item.fonte_nome || 'Usuário do App';
+      const contato = item.denunciante_whatsapp || item.contato || item.whatsapp || 'Não informado';
+      const local = [item.rua, item.bairro, `${item.cidade || 'Cascavel'} - ${item.uf || item.estado || 'PR'}`].filter(Boolean).join(' • ');
+
+      box.innerHTML = `
+        <div style="background:#FFFFFF; border:1.5px solid #DECDB6; border-radius:14px; overflow:hidden;">
+          <div style="padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #EDE6DA;">
+            <div>
+              <div style="font-size:13px; font-weight:900; color:#000000;">${_escMesa(autor)}</div>
+              <div style="font-size:11px; color:#5A4A33;">ID #${item.id} • ${_escMesa((item.created_at || '').slice(0,16))}</div>
+            </div>
+            <span style="font-size:12px; font-weight:900; color:${stColor};">${_escMesa(stLabel)}</span>
+          </div>
+          ${item.foto_url ? `
+            <div style="background:#000000; text-align:center; cursor:pointer;" onclick="abrirFotoGrandeMesa('${_escMesa(item.foto_url)}')" title="Clique para ampliar">
+              <img src="${_escMesa(item.foto_url)}" style="width:100%; max-height:280px; object-fit:contain; display:block;" />
+            </div>
+          ` : '<div style="padding:24px; text-align:center; background:#F5EFE6; font-size:12px; font-weight:700;">Sem foto anexada</div>'}
+          <div style="padding:14px; display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:16px; font-weight:900; color:#000000;">${_escMesa(item.titulo || 'Sem título')}</div>
+            <div style="font-size:12px; font-weight:700; color:#000000;"><strong>Local:</strong> ${_escMesa(local)}</div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${item.especie ? `<span style="background:#EDE6DA; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:800;">Espécie: ${_escMesa(item.especie)}</span>` : ''}
+              ${item.porte ? `<span style="background:#EDE6DA; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:800;">Porte: ${_escMesa(item.porte)}</span>` : ''}
+              ${item.sexo ? `<span style="background:#EDE6DA; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:800;">Sexo: ${_escMesa(item.sexo)}</span>` : ''}
+            </div>
+            <div style="background:#FAF7F2; border:1px solid #DECDB6; border-radius:10px; padding:10px; font-size:12.5px; line-height:1.45; color:#000000;">
+              ${_escMesa(item.descricao || 'Sem descrição adicional.')}
+            </div>
+            <div style="background:#F5EFE6; border:1px solid #DECDB6; border-radius:10px; padding:10px; font-size:12px; color:#000000;">
+              <div><strong>Perfil / Autor:</strong> ${_escMesa(autor)}</div>
+              <div><strong>Contato / WhatsApp:</strong> ${_escMesa(contato)}</div>
+              ${item.infrator_nome ? `<div><strong>Infrator / Suspeito:</strong> ${_escMesa(item.infrator_nome)}</div>` : ''}
+            </div>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <button type="button" class="btn-excel-tool" style="flex:1; justify-content:center; color:#DC2626; border-color:#DC2626;" onclick="excluirPostagemModeracaoMesa(${item.id})">
+                Excluir do App
+              </button>
+              ${item.autor_token ? `<button type="button" class="btn-excel-tool" style="flex:1; justify-content:center; color:#000000;" onclick="banirAutorModeracaoMesa('${_escMesa(item.autor_token)}', '${_escMesa(autor)}')">Banir Autor</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      modal.style.display = 'flex';
+    }
+
+    async function excluirPostagemModeracaoMesa(id) {
+      if (!confirm('Deseja realmente excluir esta publicação do aplicativo?')) return;
+      try {
+        const resp = await fetch(`/api/cockpit/post/${id}/excluir`, { method: 'POST' });
+        if (resp.ok) {
+          fecharInspecaoCardMesa();
+          if (window.__mesaVisaoAtual === 'moderacao') carregarFeedModeracao();
+          if (window.__mesaVisaoAtual === 'pets') carregarOperacaoRealMesa();
+          if (typeof carregarFeedCockpit === 'function') carregarFeedCockpit();
+          alert('Publicação excluída com sucesso.');
+        }
+      } catch (_) {}
+    }
+
+    async function banirAutorModeracaoMesa(token, nome) {
+      const motivo = prompt(`Motivo do banimento para ${nome}:`, 'Violação das regras / spam');
+      if (!motivo) return;
+      try {
+        const resp = await fetch('/api/cockpit/usuario/banir', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, motivo })
+        });
+        if (resp.ok) {
+          fecharInspecaoCardMesa();
+          alert('Autor bloqueado com sucesso.');
+        }
+      } catch (_) {}
+    }
+
+    /* =====================================================================
+       SETOR 2: COMERCIAL & PARCERIAS LIMPO (SEM SCROLL DENTRO DE SCROLL!)
+       ===================================================================== */
+    window.__comercialListaMesa = [];
+    window.__comercialFiltroMesa = 'todos';
+
+    async function carregarComercialLimpoMesa() {
+      try {
+        const resp = await fetch('/api/parceiros?t=' + Date.now());
+        if (resp.ok) {
+          const data = await resp.json();
+          window.__comercialListaMesa = Array.isArray(data) ? data : (data.parceiros || []);
+        }
+      } catch (_) {}
+      const cnt = document.getElementById('count-parc-total');
+      if (cnt) cnt.textContent = window.__comercialListaMesa.length;
+      renderizarTabelaComercialLimpa();
+    }
+
+    function filtrarComercialMesa(filtro, btn) {
+      window.__comercialFiltroMesa = filtro;
+      if (btn) {
+        btn.parentElement.querySelectorAll('.prof-tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      renderizarTabelaComercialLimpa();
+    }
+
+    function renderizarTabelaComercialLimpa() {
+      const tbody = document.getElementById('tbody-comercial-limpo');
+      if (!tbody) return;
+      const q = (document.getElementById('busca-comercial-mesa')?.value || '').toLowerCase().trim();
+      let lista = window.__comercialListaMesa || [];
+      if (window.__comercialFiltroMesa === 'pet') {
+        lista = lista.filter(p => String(p.categoria || '').includes('pet'));
+      } else if (window.__comercialFiltroMesa === 'geral') {
+        lista = lista.filter(p => !String(p.categoria || '').includes('pet'));
+      } else if (window.__comercialFiltroMesa === 'mapa') {
+        lista = lista.filter(p => p.lat && p.lng && Number(p.lat) !== 0);
+      }
+      if (q) {
+        lista = lista.filter(p => `${p.nome} ${p.bairro} ${p.cidade} ${p.categoria}`.toLowerCase().includes(q));
+      }
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:18px;">Nenhum parceiro encontrado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(p => `
+        <tr>
+          <td>
+            <img src="${_escMesa(p.logo_url || '/static/patinha_amarela_vazada.png')}" style="width:38px; height:38px; border-radius:6px; object-fit:cover; display:block; border:1px solid #DECDB6;" onerror="this.src='/static/patinha_amarela_vazada.png'">
+          </td>
+          <td><strong>${_escMesa(p.nome)}</strong></td>
+          <td style="font-size:11px;">${_escMesa(p.categoria || 'Parceiro')}</td>
+          <td style="font-size:11.5px;">${_escMesa(p.bairro || '-')} • ${_escMesa(p.cidade || 'Cascavel')}</td>
+          <td style="font-size:11.5px;">${_escMesa(p.whatsapp || '-')}</td>
+          <td><span style="font-weight:800; color:${(p.lat && p.lng) ? '#16A34A' : '#64748B'};">${(p.lat && p.lng) ? 'Ativo' : 'Sem Pin'}</span></td>
+          <td>
+            ${p.whatsapp ? `<a href="https://api.whatsapp.com/send?phone=55${String(p.whatsapp).replace(/\D/g,'')}" target="_blank" class="btn-excel-tool" style="text-decoration:none; font-size:11px;">WhatsApp</a>` : '-'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    /* =====================================================================
+       SETOR 3: FINANCEIRO & CUSTOS REAIS DO RIGO (EDITÁVEL)
+       ===================================================================== */
+    const CUSTOS_PADRAO_RIGO = [
+      { id: 1, freq: 'Mensal', servico: 'Google Plano Família / Flow', finalidade: 'Plano família Google + ferramentas Flow / IA / Armazenamento', valor: 200.00, status: 'Ativo' },
+      { id: 2, freq: 'Mensal', servico: 'Render Cloud Platform (Produção)', finalidade: 'Servidor Web Python + Banco de Dados SQLite (~US$ 25/mês)', valor: 140.00, status: 'Ativo' },
+      { id: 3, freq: 'Único', servico: 'Google Play Developer Console', finalidade: 'Taxa oficial de registro de desenvolvedor Google Play (US$ 25)', valor: 140.00, status: 'Pago' },
+      { id: 4, freq: 'Contínuo', servico: 'OpenStreetMap & Leaflet Nativo', finalidade: 'Mapas e geocodificação open-source', valor: 0.00, status: 'Gratuito' }
+    ];
+
+    function obterCustosReaisMesa() {
+      try {
+        const saved = localStorage.getItem('apb_custos_reais_rigo_v1');
+        if (saved) return JSON.parse(saved);
+      } catch (_) {}
+      return CUSTOS_PADRAO_RIGO.slice();
+    }
+
+    function salvarCustosReaisMesa(lista) {
+      try { localStorage.setItem('apb_custos_reais_rigo_v1', JSON.stringify(lista)); } catch (_) {}
+    }
+
+    function renderizarCustosReaisMesa() {
+      const lista = obterCustosReaisMesa();
+      const tbody = document.getElementById('tbody-custos-reais-mesa');
+      let somaMensal = 0;
+      let somaUnico = 0;
+      lista.forEach(c => {
+        const v = Number(c.valor || 0);
+        if (c.freq === 'Mensal') somaMensal += v;
+        else if (c.freq === 'Anual') somaMensal += (v / 12);
+        else if (c.freq === 'Único') somaUnico += v;
+      });
+      const elM = document.getElementById('fin-kpi-mensal');
+      const elU = document.getElementById('fin-kpi-unico');
+      if (elM) elM.textContent = 'R$ ' + somaMensal.toFixed(2).replace('.', ',');
+      if (elU) elU.textContent = 'R$ ' + somaUnico.toFixed(2).replace('.', ',');
+
+      if (!tbody) return;
+      tbody.innerHTML = lista.map((c, idx) => `
+        <tr>
+          <td><strong>${_escMesa(c.freq)}</strong></td>
+          <td><strong>${_escMesa(c.servico)}</strong></td>
+          <td style="font-size:11.5px;">${_escMesa(c.finalidade || '-')}</td>
+          <td style="font-weight:900;">R$ ${Number(c.valor || 0).toFixed(2).replace('.', ',')}</td>
+          <td><span style="font-weight:800; color:#16A34A;">${_escMesa(c.status || 'Ativo')}</span></td>
+          <td>
+            <button type="button" class="btn-excel-tool" style="padding:2px 8px; font-size:10.5px; color:#DC2626;" onclick="removerCustoRealMesa(${idx})">Remover</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function adicionarCustoRealMesa() {
+      const servico = (document.getElementById('fin-novo-servico')?.value || '').trim();
+      const freq = document.getElementById('fin-novo-tipo')?.value || 'Mensal';
+      const valor = parseFloat(document.getElementById('fin-novo-valor')?.value || '0');
+      const finalidade = (document.getElementById('fin-novo-finalidade')?.value || '').trim();
+      if (!servico || isNaN(valor)) {
+        alert('Informe o nome do serviço e o valor em R$.');
+        return;
+      }
+      const lista = obterCustosReaisMesa();
+      lista.push({ id: Date.now(), freq, servico, finalidade, valor, status: 'Ativo' });
+      salvarCustosReaisMesa(lista);
+      document.getElementById('fin-novo-servico').value = '';
+      document.getElementById('fin-novo-valor').value = '';
+      document.getElementById('fin-novo-finalidade').value = '';
+      renderizarCustosReaisMesa();
+    }
+
+    function removerCustoRealMesa(idx) {
+      if (!confirm('Remover este custo do extrato?')) return;
+      const lista = obterCustosReaisMesa();
+      lista.splice(idx, 1);
+      salvarCustosReaisMesa(lista);
+      renderizarCustosReaisMesa();
+    }
+
+    /* =====================================================================
+       SETOR 4: OPERAÇÃO REAL (ONGS + ANIMAIS REAIS — ZERO PAÇOCA FALSO!)
+       ===================================================================== */
+    window.__opAnimaisReais = [];
+
+    async function carregarOperacaoRealMesa() {
+      try {
+        const [rPend, rOngs, rPets] = await Promise.all([
+          fetch('/api/ongs/pendentes').catch(() => null),
+          fetch('/api/ongs').catch(() => null),
+          fetch('/api/alertas?cidade=todas').catch(() => null)
+        ]);
+        const dPend = (rPend && rPend.ok) ? await rPend.json() : { ongs: [] };
+        const dOngs = (rOngs && rOngs.ok) ? await rOngs.json() : { ongs: [] };
+        const dPets = (rPets && rPets.ok) ? await rPets.json() : [];
+
+        const pendentes = dPend.ongs || dPend.pendentes || [];
+        const ativas = dOngs.ongs || [];
+        window.__opAnimaisReais = Array.isArray(dPets) ? dPets : [];
+
+        const elCP = document.getElementById('op-count-ongs-pend');
+        const elCA = document.getElementById('op-count-ongs-ativas');
+        if (elCP) elCP.textContent = pendentes.length;
+        if (elCA) elCA.textContent = ativas.length;
+
+        const tbPend = document.getElementById('tbody-op-ongs-pendentes');
+        if (tbPend) {
+          if (!pendentes.length) {
+            tbPend.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748B;">Nenhuma solicitação de ONG pendente no momento.</td></tr>';
+          } else {
+            tbPend.innerHTML = pendentes.map(o => `
+              <tr>
+                <td><strong>${_escMesa(o.nome)}</strong></td>
+                <td>${_escMesa(o.presidente_nome || '-')}</td>
+                <td><strong>${_escMesa(o.cidade || 'Cascavel')} - ${_escMesa(o.estado || o.uf || 'PR')}</strong></td>
+                <td style="font-size:11px;">${_escMesa(o.whatsapp || '-')}<br>${_escMesa(o.email || '')}</td>
+                <td><span style="color:#D97706; font-weight:800;">Pendente</span></td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:3px 8px;" onclick="if(typeof abrirModalHomologarOngsMesa==='function') abrirModalHomologarOngsMesa();">Analisar / Aprovar</button>
+                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:3px 8px;" onclick="liberarCidadeRapidoMesa('${_escMesa(o.cidade || 'Cascavel')}', '${_escMesa(o.estado || o.uf || 'PR')}')">Liberar Cidade</button>
+                </td>
+              </tr>
+            `).join('');
+          }
+        }
+
+        const tbAtiv = document.getElementById('tbody-op-ongs-ativas');
+        if (tbAtiv) {
+          if (!ativas.length) {
+            tbAtiv.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:14px; color:#64748B;">Nenhuma ONG homologada ainda.</td></tr>';
+          } else {
+            tbAtiv.innerHTML = ativas.map(o => `
+              <tr>
+                <td><strong>${_escMesa(o.nome)}</strong></td>
+                <td>${_escMesa(o.cidade || 'Cascavel')} - ${_escMesa(o.estado || o.uf || 'PR')}</td>
+                <td>${_escMesa(o.whatsapp || '-')}</td>
+                <td><code>${_escMesa(o.codigo_convite || '-')}</code></td>
+                <td>${o.total_verificados || 0}</td>
+              </tr>
+            `).join('');
+          }
+        }
+
+        renderizarAnimaisReaisOperacao();
+      } catch (err) {
+        console.error('Erro carregarOperacaoRealMesa:', err);
+      }
+    }
+
+    function renderizarAnimaisReaisOperacao() {
+      const tbody = document.getElementById('tbody-op-animais-reais');
+      if (!tbody) return;
+      const q = (document.getElementById('op-busca-animais')?.value || '').toLowerCase().trim();
+      const stFilt = document.getElementById('op-filtro-status')?.value || 'todos';
+      let lista = window.__opAnimaisReais || [];
+
+      if (stFilt === 'perdido') lista = lista.filter(a => !['adocao','avistado','resgatado','encontrado','reencontrado'].includes(String(a.status_pet || '').toLowerCase()));
+      else if (stFilt === 'adocao') lista = lista.filter(a => a.tipo === 'pet_adocao' || a.status_pet === 'adocao');
+      else if (stFilt === 'avistado') lista = lista.filter(a => ['avistado','resgatado'].includes(String(a.status_pet || '').toLowerCase()));
+      else if (stFilt === 'encontrado') lista = lista.filter(a => ['encontrado','reencontrado','reencontro'].includes(String(a.status_pet || '').toLowerCase()));
+
+      if (q) {
+        lista = lista.filter(a => `${a.titulo} ${a.bairro} ${a.cidade} ${a.autor_nome}`.toLowerCase().includes(q));
+      }
+
+      const cnt = document.getElementById('op-count-animais');
+      if (cnt) cnt.textContent = lista.length;
+
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:16px;">Nenhum animal real encontrado com este filtro.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lista.slice(0, 120).map(a => {
+        window.__mesaItensInspecao[String(a.id)] = a;
+        const st = String(a.status_pet || 'perdido').toUpperCase();
+        let corSt = '#DC2626';
+        if (st.includes('ADOT') || st.includes('ADOC')) corSt = '#2563EB';
+        else if (st.includes('AVIST') || st.includes('RESG') || st.includes('ENCONT')) corSt = '#16A34A';
+        return `
+          <tr>
+            <td>
+              ${a.foto_url ? `<img src="${_escMesa(a.foto_url)}" onclick="abrirFotoGrandeMesa('${_escMesa(a.foto_url)}')" style="width:40px; height:40px; border-radius:6px; object-fit:cover; cursor:pointer; display:block; border:1px solid #DECDB6;" />` : '-'}
+            </td>
+            <td><strong>#${a.id}</strong></td>
+            <td style="cursor:pointer;" onclick="abrirInspecaoCardMesa(${a.id})"><strong>${_escMesa(a.titulo)}</strong></td>
+            <td style="font-size:11.5px;">${_escMesa(a.cidade || 'Cascavel')} • ${_escMesa(a.bairro || '-')}</td>
+            <td style="font-size:11.5px;">${_escMesa(a.autor_nome || a.fonte_nome || 'Tutor')}</td>
+            <td><span style="font-weight:900; font-size:11px; color:${corSt};">${_escMesa(st)}</span></td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn-excel-tool primary" style="padding:3px 8px; font-size:11px;" onclick="abrirInspecaoCardMesa(${a.id})">Ver Card</button>
+              <button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:11px; color:#DC2626;" onclick="excluirPostagemModeracaoMesa(${a.id})">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* =====================================================================
+       SOBRESCRITA LIMPA DE renderizarTabelaModeracao (ZERO EMOJI + FOTO + PERFIL + VER CARD)
+       ===================================================================== */
+    window.renderizarTabelaModeracao = function() {
+      const tbody = document.getElementById('moderacao-table-body');
+      if (!tbody) return;
+
+      if (!listaFeedModeracao || listaFeedModeracao.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:26px; color:#64748B;">Nenhuma postagem encontrada nesta categoria.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = listaFeedModeracao.map(item => {
+        window.__mesaItensInspecao[String(item.id)] = item;
+        const autor = item.denunciante_nome || item.autor_nome || item.fonte_nome || 'Usuário do App';
+        const fotoHtml = item.foto_url
+          ? `<img src="${_escMesa(item.foto_url)}" onclick="abrirFotoGrandeMesa('${_escMesa(item.foto_url)}')" style="width:42px; height:42px; border-radius:6px; object-fit:cover; cursor:pointer; display:block; border:1px solid #DECDB6;" title="Ampliar foto" />`
+          : '<span style="font-size:10.5px; color:#64748B;">Sem foto</span>';
+        const statusHtml = item.ativo
+          ? '<span style="color:#16A34A; font-weight:900; font-size:11px;">Ativo no App</span>'
+          : '<span style="color:#DC2626; font-weight:900; font-size:11px;">Removido</span>';
+
+        return `
+          <tr>
+            <td><strong>#${item.id}</strong></td>
+            <td>${fotoHtml}</td>
+            <td style="font-size:11.5px;">
+              <strong>${_escMesa(autor)}</strong>
+              ${item.denunciante_whatsapp || item.contato ? `<br><span style="color:#64748B; font-size:10.5px;">${_escMesa(item.denunciante_whatsapp || item.contato)}</span>` : ''}
+            </td>
+            <td style="cursor:pointer;" onclick="abrirInspecaoCardMesa(${item.id})">
+              <div style="font-weight:800; color:#000000;">${_escMesa(item.titulo || 'Sem título')}</div>
+              <div style="font-size:11px; color:#475569; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${_escMesa(item.descricao || '')}</div>
+            </td>
+            <td style="font-size:11.5px;">${_escMesa(item.cidade || 'Cascavel')} • ${_escMesa(item.bairro || '-')}</td>
+            <td>${statusHtml}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn-excel-tool primary" style="padding:3px 8px; font-size:11px;" onclick="abrirInspecaoCardMesa(${item.id})">Ver Card</button>
+              <button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:11px; color:#DC2626;" onclick="excluirPostagemModeracaoMesa(${item.id})">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
   </script>
 </body>
 </html>
