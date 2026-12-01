@@ -13867,6 +13867,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
 
       // Regra Rigo: Status em Palavra Colorida sem Pílula (PERDIDO / ADOÇÃO / ENCONTRADO / ADOTADO)
+      // Palavra de status (Diretriz Rigo: apenas PERDIDO, ADOÇÃO, RESGATADO + substatus Avistado embaixo de PERDIDO)
       let statusWordLabel = 'PERDIDO';
       let statusWordClass = 'status-txt-perdido';
       if (ehEncontrado) {
@@ -13878,13 +13879,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       } else if (ehAdocao) {
         statusWordLabel = 'ADOÇÃO';
         statusWordClass = 'status-txt-adocao';
-      } else if (ehResgate) {
+      } else if (ehResgate || av) {
         statusWordLabel = 'RESGATADO';
         statusWordClass = 'status-txt-resgatado';
-      } else if (av) {
-        statusWordLabel = 'AVISTADO';
-        statusWordClass = 'status-txt-resgatado';
       }
+      const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
+      const podeCompartilharPet = !ehEncontrado && !ehAdotado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
       // Foto estilo Facebook com preenchimento limpo e sem tarjas pretas
       const mediaHtml = p.foto_url
@@ -13983,9 +13983,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
           <!-- Conteúdo: Nome do Pet e Descrição com Palavra Colorida de Status (SEM PÍLULA • Diretriz Rigo) -->
           <div class="pet-card-content" style="position:relative; z-index:2;" ${acaoCardClick}>
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:6px;">
               <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
-              <span class="pet-card-status-text ${statusWordClass}">${statusWordLabel}</span>
+              <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0;">
+                <span class="pet-card-status-text ${statusWordClass}">${statusWordLabel}</span>
+                ${temSubstatusAvistado ? `<span style="font-size:10.5px; font-weight:800; color:#000000; margin-top:2px;">Avistado</span>` : ''}
+              </div>
             </div>
             <div class="pet-card-desc">${escapeHtml(descLimpa)}</div>
           </div>
@@ -14014,6 +14017,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                 <span class="coment-count coment-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_comentarios || 0)}</span>
               </button>
             </div>
+            ${podeCompartilharPet ? `
             <div>
               <button type="button" class="btn-pet-icon" onclick="compartilharPet(${p.id}, event)">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -14026,6 +14030,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                 <span style="font-weight:800;">Compartilhar</span>
               </button>
             </div>
+            ` : '<div></div>'}
           </div>
 
           <!-- Botões Principais de Ação -->
@@ -14123,6 +14128,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
 
       // Palavra de status em texto colorida (SEM PÍLULA)
+      // Palavra de status (Diretriz Rigo: apenas PERDIDO, ADOÇÃO, RESGATADO + substatus Avistado embaixo de PERDIDO)
       let statusWordLabel = 'PERDIDO';
       let statusWordClass = 'status-txt-perdido';
       if (ehEncontrado) {
@@ -14134,13 +14140,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       } else if (ehAdocao) {
         statusWordLabel = 'ADOÇÃO';
         statusWordClass = 'status-txt-adocao';
-      } else if (ehResgate) {
+      } else if (ehResgate || av) {
         statusWordLabel = 'RESGATADO';
         statusWordClass = 'status-txt-resgatado';
-      } else if (av) {
-        statusWordLabel = 'AVISTADO';
-        statusWordClass = 'status-txt-resgatado';
       }
+      const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
+      const podeCompartilharPet = !ehEncontrado && !ehAdotado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
       // Imagem cinematográfica de 270px
       const mediaHtml = p.foto_url
@@ -14346,11 +14351,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           <!-- Mídia Cinematográfica de 270px -->
           ${mediaHtml}
 
-          <!-- Título e Status sem Pílula -->
+          <!-- Título e Status sem Pílula (com substatus Avistado embaixo de PERDIDO quando houver avistamento) -->
           <div class="pet-card-content" style="position:relative; z-index:2; padding:0 14px 6px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
               <div class="pet-card-pet-name" style="font-size:18px; font-weight:900;">${escapeHtml(petNomeExibicao)}</div>
-              <span class="pet-card-status-text ${statusWordClass}">${statusWordLabel}</span>
+              <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0;">
+                <span class="pet-card-status-text ${statusWordClass}">${statusWordLabel}</span>
+                ${temSubstatusAvistado ? `<span style="font-size:11px; font-weight:800; color:#000000; margin-top:2px;">Avistado</span>` : ''}
+              </div>
             </div>
           </div>
 
@@ -14396,6 +14404,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                 <span class="coment-count coment-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_comentarios || 0)}</span>
               </button>
             </div>
+            ${podeCompartilharPet ? `
             <div>
               <button type="button" class="btn-pet-icon" onclick="compartilharPet(${p.id}, event)">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -14408,6 +14417,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                 <span style="font-weight:800;">Compartilhar</span>
               </button>
             </div>
+            ` : '<div></div>'}
           </div>
 
           <!-- Botões Principais de Ação -->
@@ -14820,6 +14830,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const ehAdocao = (tipoRaw === 'pet_adocao') || (stRaw === 'adocao');
       const ehResgatado = (tipoRaw === 'pet_resgatado') || (stRaw === 'resgatado') || (tipoRaw === 'pet_avistado') || (stRaw === 'avistado');
       const ehEncontrado = (stRaw === 'encontrado') || (stRaw === 'reencontrado') || (stRaw === 'reencontro') || (tipoRaw === 'pet_reencontro') || (tipoRaw === 'pet_encontrado');
+      const ehAdotado = (stRaw === 'adotado') || (tipoRaw === 'pet_adotado');
+      const podeCompartilharOpcao = !ehEncontrado && !ehAdotado && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
 
       let statusPalavra = 'Perdido';
       if (ehAdocao) statusPalavra = 'Para Adotar';
@@ -14919,6 +14931,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
 
+          ${podeCompartilharOpcao ? `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
             <div class="menu-icon-wrap">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
@@ -14929,6 +14942,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             </div>
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
+          ` : ''}
 
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); excluirPetCard(${petId})">
             <div class="menu-icon-wrap">
@@ -14964,6 +14978,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
 
+          ${podeCompartilharOpcao ? `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
             <div class="menu-icon-wrap">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
@@ -14974,6 +14989,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             </div>
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
+          ` : ''}
 
           <button type="button" class="btn-fullscreen-menu-item" onclick="abrirModalDenunciaPet(${petId})">
             <div class="menu-icon-wrap">
@@ -15506,11 +15522,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       } else if (ehAdocao) {
         statusLabel = 'PARA ADOÇÃO';
         statusColor = '#2563EB'; // Azul
-      } else if (ehResgate) {
+      } else if (ehResgate || ehAvistado) {
         statusLabel = 'RESGATADO';
-        statusColor = '#16A34A'; // Verde
-      } else if (ehAvistado) {
-        statusLabel = 'AVISTADO';
         statusColor = '#16A34A'; // Verde
       }
 
@@ -15831,21 +15844,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     function gerarTextoWhatsAppOficialPet(pet) {
       if (!pet) return '';
       const ehAdocao = (pet.tipo === 'pet_adocao') || (pet.status_pet === 'adocao');
-      const ehResgate = (pet.tipo === 'pet_resgatado') || (pet.status_pet === 'resgatado');
-      const ehEncontrado = (pet.status_pet === 'encontrado') || (pet.status_pet === 'reencontrado') || (pet.status_pet === 'reencontro');
-      const ehAdotado = (pet.status_pet === 'adotado') || (pet.tipo === 'pet_adotado');
-      const ehAvistado = (pet.status_pet === 'avistado') || (pet.tipo === 'pet_avistado');
-
-      let statusStr = 'PERDIDO';
-      if (ehEncontrado) statusStr = 'ENCONTRADO';
-      else if (ehAdotado) statusStr = 'ADOTADO';
-      else if (ehAdocao) statusStr = 'PARA ADOÇÃO';
-      else if (ehResgate) statusStr = 'RESGATADO';
-      else if (ehAvistado) statusStr = 'AVISTADO';
+      const ehResgate = (pet.tipo === 'pet_resgatado') || (pet.status_pet === 'resgatado') || (pet.tipo === 'pet_avistado') || (pet.status_pet === 'avistado');
 
       const nome = (pet.titulo || 'Animal').split('•')[0].trim();
-      const bairro = pet.bairro ? pet.bairro : 'Cascavel';
-      return `${statusStr}: ${nome} (${bairro} - Cascavel). Veja no app Alerta Pet Brasil: https://alertaurbano.com.br/?pet=${pet.id}`;
+      const bairro = pet.bairro ? pet.bairro : 'Centro';
+      const cidade = pet.cidade || (state.perfil && state.perfil.cidade) || 'Cascavel';
+      const uf = (pet.estado || pet.uf || (state.perfil && (state.perfil.estado || state.perfil.uf)) || 'PR').toUpperCase();
+      const linkPlayStore = 'https://play.google.com/store/apps/details?id=com.alertaurbano.cascavel';
+
+      if (ehAdocao) {
+        return `PARA ADOÇÃO: ${nome} — ${bairro}, ${cidade} - ${uf}.\nAjude este animal a encontrar um lar responsável.\n\nBaixe o Alerta Pet na Google Play:\n${linkPlayStore}`;
+      }
+      if (ehResgate) {
+        return `RESGATADO: ${nome} — ${bairro}, ${cidade} - ${uf}.\nProcurando o tutor ou lar seguro.\n\nBaixe o Alerta Pet na Google Play:\n${linkPlayStore}`;
+      }
+      return `PERDIDO: ${nome} — ${bairro}, ${cidade} - ${uf}.\nAjude a encontrar compartilhando este alerta.\n\nBaixe o Alerta Pet na Google Play:\n${linkPlayStore}`;
     }
 
     function obterNomeArquivoFolder(pet) {

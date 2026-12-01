@@ -714,6 +714,12 @@ def init_db():
                OR LOWER(COALESCE(fonte_nome, '')) LIKE '%tarob%'
                OR LOWER(COALESCE(fonte_nome, '')) LIKE '%rpc%'
         """)
+        # Diretriz Rigo: AVISTADO nao e categoria principal -> animais recolhidos/encontrados na rua sao RESGATADO
+        cur.execute("""
+            UPDATE alertas
+            SET tipo = 'pet_resgatado', status_pet = 'resgatado'
+            WHERE tipo = 'pet_avistado' OR LOWER(COALESCE(status_pet, '')) = 'avistado'
+        """)
     except Exception:
         pass
 
