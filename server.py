@@ -161,6 +161,7 @@ def init_db():
         ("ultimo_avistamento_lng", "REAL DEFAULT 0"),
         ("ultimo_avistamento_bairro", "TEXT DEFAULT ''"),
         ("total_apoios", "INTEGER DEFAULT 0"),
+        ("total_comentarios", "INTEGER DEFAULT 0"),
         ("denunciante_nome", "TEXT DEFAULT ''"),
         ("denunciante_whatsapp", "TEXT DEFAULT ''"),
         ("infrator_nome", "TEXT DEFAULT ''"),
@@ -172,6 +173,26 @@ def init_db():
 
     # Índices para performance do Dashboard Slim e Mapa de Calor
     cur.execute("CREATE INDEX IF NOT EXISTS idx_alertas_ativo_pilar ON alertas (ativo, pilar, cidade);")
+
+    # Tabela Escalável de Comentários nos Animais (Rede Social de Busca e Proteção Animal • Diretriz Rigo)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS comentarios_pets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alerta_id INTEGER NOT NULL,
+            autor_token TEXT NOT NULL,
+            autor_nome TEXT NOT NULL,
+            autor_foto TEXT DEFAULT '',
+            autor_papel TEXT DEFAULT 'usuario',
+            texto TEXT NOT NULL,
+            fixado INTEGER DEFAULT 0,
+            denunciado INTEGER DEFAULT 0,
+            motivo_denuncia TEXT DEFAULT '',
+            ativo INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_comentarios_alerta_ordem ON comentarios_pets (alerta_id, ativo, fixado DESC, id DESC);")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_comentarios_autor_tempo ON comentarios_pets (autor_token, created_at DESC);")
     
     # Tabela de Apoios a Pets na Rede de Busca
     cur.execute('''
@@ -5036,6 +5057,199 @@ def api_mesa_atualizar_status_denuncia(den_id):
     conn.commit()
     conn.close()
     return jsonify({"status": "ok", "id": den_id, "status_denuncia": novo_status})
+
+
+# ==============================================================================
+# SISTEMA DE COMENTÁRIOS DOS CARDS & SUPER CARDS (REDE SOCIAL ALERTA PET BRASIL)
+# - Escalável: tabela indexada + paginação (20/página) + contador em cache
+# - Regras Rigo: somente cadastrados comentam, fixado no topo pelo Tutor/ONG,
+#   mantém aberto em Encontrado/Adotado, anti-spam 10s, denúncia e moderação.
+# ==============================================================================
+
+@app.route("/api/alertas/<int:alerta_id>/comentarios", methods=["GET"])
+def api_listar_comentarios_pet(alerta_id):
+    try:
+        limit = max(1, min(50, int(request.args.get("limit", 20))))
+        offset = max(0, int(request.args.get("offset", 0)))
+    except Exception:
+        limit, offset = 20, 0
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1", (alerta_id,))
+    total = cur.fetchone()[0]
+
+    cur.execute("""
+        SELECT id, alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, created_at
+        FROM comentarios_pets
+        WHERE alerta_id = ? AND ativo = 1
+        ORDER BY fixado DESC, id DESC
+        LIMIT ? OFFSET ?
+    """, (alerta_id, limit, offset))
+    itens = [dict(r) for r in cur.fetchall()]
+    conn.close()
+
+    return jsonify({
+        "ok": True,
+        "alerta_id": alerta_id,
+        "total": total,
+        "has_more": (offset + len(itens)) < total,
+        "comentarios": itens
+    })
+
+
+@app.route("/api/alertas/<int:alerta_id>/comentarios", methods=["POST"])
+def api_criar_comentario_pet(alerta_id):
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or "").strip()[:120]
+    autor_nome = (data.get("autor_nome") or "").strip()[:80]
+    autor_foto = (data.get("autor_foto") or "").strip()[:300]
+    texto = (data.get("texto") or "").strip()
+
+    # Regra Rigo: somente usuários com cadastro preenchido podem comentar
+    if not autor_token or not autor_nome or len(autor_nome) < 2:
+        return jsonify({
+            "ok": False,
+            "code": "CADASTRO_OBRIGATORIO",
+            "error": "Complete seu cadastro no Perfil para comentar nas publicações."
+        }), 403
+
+    if not texto:
+        return jsonify({"ok": False, "error": "Escreva um comentário antes de enviar."}), 400
+    if len(texto) > 400:
+        texto = texto[:400]
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    cur.execute("SELECT id, autor_token FROM alertas WHERE id = ?", (alerta_id,))
+    alerta = cur.fetchone()
+    if not alerta:
+        conn.close()
+        return jsonify({"ok": False, "error": "Publicação não encontrada."}), 404
+
+    # Proteção anti-spam: mínimo 8 segundos entre comentários do mesmo usuário
+    cur.execute("""
+        SELECT (strftime('%s', 'now') - strftime('%s', created_at)) AS segs
+        FROM comentarios_pets
+        WHERE autor_token = ? AND ativo = 1
+        ORDER BY id DESC LIMIT 1
+    """, (autor_token,))
+    ult = cur.fetchone()
+    if ult and ult["segs"] is not None and ult["segs"] < 8:
+        conn.close()
+        return jsonify({"ok": False, "error": "Aguarde alguns segundos antes de enviar outro comentário."}), 429
+
+    # Descobre papel institucional do autor (Tutor do post / ONG / Protetor / Usuário)
+    autor_papel = "usuario"
+    if alerta["autor_token"] and alerta["autor_token"] == autor_token:
+        autor_papel = "tutor"
+    else:
+        cur.execute("SELECT tipo_perfil, foto_url, nome FROM usuarios WHERE autor_token = ?", (autor_token,))
+        u = cur.fetchone()
+        if u:
+            if not autor_foto and u["foto_url"]:
+                autor_foto = u["foto_url"]
+            tp = (u["tipo_perfil"] or "").lower()
+            if tp in ("ong", "protetor"):
+                autor_papel = tp
+
+    cur.execute("""
+        INSERT INTO comentarios_pets (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, ativo)
+        VALUES (?, ?, ?, ?, ?, ?, 0, 1)
+    """, (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto))
+    novo_id = cur.lastrowid
+
+    cur.execute("SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1", (alerta_id,))
+    total = cur.fetchone()[0]
+    cur.execute("UPDATE alertas SET total_comentarios = ? WHERE id = ?", (total, alerta_id))
+
+    cur.execute("""
+        SELECT id, alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, created_at
+        FROM comentarios_pets WHERE id = ?
+    """, (novo_id,))
+    criado = dict(cur.fetchone())
+
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "comentario": criado, "total": total}), 201
+
+
+@app.route("/api/comentarios/<int:comentario_id>/fixar", methods=["POST"])
+def api_fixar_comentario_pet(comentario_id):
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or "").strip()
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT id, alerta_id, fixado FROM comentarios_pets WHERE id = ? AND ativo = 1", (comentario_id,))
+    com = cur.fetchone()
+    if not com:
+        conn.close()
+        return jsonify({"ok": False, "error": "Comentário não encontrado."}), 404
+
+    cur.execute("SELECT autor_token FROM alertas WHERE id = ?", (com["alerta_id"],))
+    alerta = cur.fetchone()
+    eh_dono = bool(alerta and alerta["autor_token"] and alerta["autor_token"] == autor_token)
+    eh_admin = autor_token in ("token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g", "tutor_rodrigo", "alerta_pet_brasil_oficial")
+
+    if not (eh_dono or eh_admin):
+        conn.close()
+        return jsonify({"ok": False, "error": "Apenas o tutor da publicação ou administração pode fixar comentários."}), 403
+
+    novo_estado = 0 if com["fixado"] else 1
+    if novo_estado == 1:
+        # Garante no máximo 1 comentário fixado por animal
+        cur.execute("UPDATE comentarios_pets SET fixado = 0 WHERE alerta_id = ?", (com["alerta_id"],))
+    cur.execute("UPDATE comentarios_pets SET fixado = ? WHERE id = ?", (novo_estado, comentario_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": comentario_id, "fixado": novo_estado})
+
+
+@app.route("/api/comentarios/<int:comentario_id>", methods=["DELETE"])
+def api_excluir_comentario_pet(comentario_id):
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or request.args.get("autor_token") or "").strip()
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT id, alerta_id, autor_token FROM comentarios_pets WHERE id = ? AND ativo = 1", (comentario_id,))
+    com = cur.fetchone()
+    if not com:
+        conn.close()
+        return jsonify({"ok": False, "error": "Comentário não encontrado."}), 404
+
+    cur.execute("SELECT autor_token FROM alertas WHERE id = ?", (com["alerta_id"],))
+    alerta = cur.fetchone()
+
+    eh_autor_com = bool(com["autor_token"] and com["autor_token"] == autor_token)
+    eh_dono_post = bool(alerta and alerta["autor_token"] and alerta["autor_token"] == autor_token)
+    eh_admin = autor_token in ("token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g", "tutor_rodrigo", "alerta_pet_brasil_oficial")
+
+    if not (eh_autor_com or eh_dono_post or eh_admin):
+        conn.close()
+        return jsonify({"ok": False, "error": "Sem permissão para excluir este comentário."}), 403
+
+    cur.execute("UPDATE comentarios_pets SET ativo = 0, fixado = 0 WHERE id = ?", (comentario_id,))
+    cur.execute("SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1", (com["alerta_id"],))
+    total = cur.fetchone()[0]
+    cur.execute("UPDATE alertas SET total_comentarios = ? WHERE id = ?", (total, com["alerta_id"]))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": comentario_id, "total": total})
+
+
+@app.route("/api/comentarios/<int:comentario_id>/denunciar", methods=["POST"])
+def api_denunciar_comentario_pet(comentario_id):
+    data = request.get_json(silent=True) or {}
+    motivo = (data.get("motivo") or "Conteúdo impróprio / spam").strip()[:200]
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE comentarios_pets SET denunciado = 1, motivo_denuncia = ? WHERE id = ?", (motivo, comentario_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": comentario_id})
 
 
 if __name__ == "__main__":

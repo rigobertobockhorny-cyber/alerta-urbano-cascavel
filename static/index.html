@@ -4776,7 +4776,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 14px 10px;
+      gap: 2px;
+      padding: 8px 8px 10px;
       border-top: 1px solid rgba(0, 0, 0, 0.10);
       margin-top: 8px;
     }
@@ -4786,22 +4787,75 @@
     .pet-social-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 6px;
     }
     .btn-pet-icon {
       background: transparent;
       border: none;
-      color: #0F172A !important;
+      color: #000000 !important;
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 13px !important;
+      gap: 4px;
+      font-size: 12px !important;
       font-weight: 800 !important;
+      white-space: nowrap;
       cursor: pointer;
-      padding: 5px 8px;
+      padding: 5px 4px;
       border-radius: 8px;
       transition: color 0.15s, transform 0.15s;
       -webkit-tap-highlight-color: transparent;
+    }
+    /* Gaveta de Comentários estilo Instagram/Facebook na Paleta Areia (Diretriz Rigo) */
+    .coment-drawer-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2850;
+      background: rgba(28, 22, 14, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .coment-drawer-sheet {
+      width: 100%;
+      max-width: 540px;
+      height: 84vh;
+      max-height: 88vh;
+      background: #EDE8DF;
+      border-radius: 22px 22px 0 0;
+      border-top: 1.5px solid #D5C4A8;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 34px rgba(46, 36, 23, 0.25);
+      color: #2E2417;
+    }
+    .coment-drawer-handle {
+      width: 42px;
+      height: 4px;
+      border-radius: 99px;
+      background: #BFA782;
+      margin: 10px auto 4px;
+      flex-shrink: 0;
+    }
+    .coment-item-card {
+      background: #F5EFE6;
+      border: 1px solid #DECDB6;
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+    .coment-item-card.fixado {
+      background: #E4D5BC;
+      border: 1.5px solid #9E8560;
+    }
+    .coment-btn-acao {
+      background: transparent;
+      border: none;
+      color: #5A4730;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      cursor: pointer;
     }
     [data-theme="dark"] .btn-pet-icon {
       color: #E2E8F0 !important;
@@ -13913,7 +13967,16 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                   <path d="M439.1 170.0 L417.9 170.0 L398.7 179.6 L382.4 196.9 L371.8 218.0 L368.9 231.5 L368.9 251.7 L370.9 261.3 L376.6 272.8 L382.4 279.5 L393.0 286.3 L401.6 289.2 L414.1 289.2 L426.6 285.3 L435.2 280.5 L451.6 265.1 L464.1 243.0 L468.9 222.8 L468.9 209.4 L464.1 192.1 L453.5 177.7 Z"/>
                 </svg>
                 <span class="like-label" style="font-weight:800;">Na Busca</span>
-                <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12.5px; margin-left:2px;">${Number(p.total_apoios || 2)}</span>
+                <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_apoios || 2)}</span>
+              </button>
+            </div>
+            <div style="display:flex; justify-content:center;">
+              <button type="button" class="btn-pet-icon btn-coment-${p.id}" onclick="abrirComentariosPet(${p.id}, event)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                </svg>
+                <span style="font-weight:800;">Comentários</span>
+                <span class="coment-count coment-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_comentarios || 0)}</span>
               </button>
             </div>
             <div>
@@ -14285,7 +14348,16 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                   <path d="M439.1 170.0 L417.9 170.0 L398.7 179.6 L382.4 196.9 L371.8 218.0 L368.9 231.5 L368.9 251.7 L370.9 261.3 L376.6 272.8 L382.4 279.5 L393.0 286.3 L401.6 289.2 L414.1 289.2 L426.6 285.3 L435.2 280.5 L451.6 265.1 L464.1 243.0 L468.9 222.8 L468.9 209.4 L464.1 192.1 L453.5 177.7 Z"/>
                 </svg>
                 <span class="like-label" style="font-weight:800;">Na Busca</span>
-                <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12.5px; margin-left:2px;">${Number(p.total_apoios || 2)}</span>
+                <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_apoios || 2)}</span>
+              </button>
+            </div>
+            <div style="display:flex; justify-content:center;">
+              <button type="button" class="btn-pet-icon btn-coment-${p.id}" onclick="abrirComentariosPet(${p.id}, event)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                </svg>
+                <span style="font-weight:800;">Comentários</span>
+                <span class="coment-count coment-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_comentarios || 0)}</span>
               </button>
             </div>
             <div>
@@ -20437,6 +20509,13 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         return;
       }
 
+      // 1.5 Se a Gaveta de Comentários estiver aberta
+      const modalComent = document.getElementById('modal-comentarios-pet');
+      if (modalComent && modalComent.style.display === 'flex') {
+        if (typeof fecharComentariosPet === 'function') fecharComentariosPet();
+        return;
+      }
+
       // 2. Se o Drawer Lateral estiver aberto
       const backdrop = document.getElementById('drawer-lateral-backdrop');
       if (backdrop && backdrop.classList.contains('open')) {
@@ -20775,6 +20854,329 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       <!-- Preenchido via abrirMenuPetCard -->
     </div>
   </div>
+
+  <!-- ==================== GAVETA DE COMENTÁRIOS ESTILO INSTAGRAM/FACEBOOK (PALETA AREIA • DIRETRIZ RIGO) ==================== -->
+  <div class="coment-drawer-overlay" id="modal-comentarios-pet" onclick="if(event.target===this) fecharComentariosPet()">
+    <div class="coment-drawer-sheet" role="dialog" aria-label="Comentários da publicação">
+      <div class="coment-drawer-handle"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 16px 12px; border-bottom:1px solid #D5C4A8; flex-shrink:0;">
+        <div style="min-width:0; flex:1;">
+          <div id="coment-drawer-titulo" style="font-size:15.5px; font-weight:900; color:#2E2417; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Comentários</div>
+          <div id="coment-drawer-subtitulo" style="font-size:12px; font-weight:800; color:#5A4730; margin-top:1px;">Perdido • 0 comentários</div>
+        </div>
+        <button type="button" onclick="fecharComentariosPet()" style="width:32px; height:32px; border-radius:50%; border:none; background:#E4D5BC; color:#2E2417; font-size:15px; font-weight:900; cursor:pointer; flex-shrink:0;">✕</button>
+      </div>
+
+      <div id="coment-drawer-lista" style="flex:1; overflow-y:auto; padding:12px 14px; -webkit-overflow-scrolling:touch;">
+        <!-- Comentários carregados sob demanda via API -->
+      </div>
+
+      <div id="coment-drawer-rodape" style="padding:10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); background:#E4D5BC; border-top:1px solid #D5C4A8; flex-shrink:0;">
+        <!-- Campo de digitar (se cadastrado) ou convite para completar perfil -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       MOTOR DE COMENTÁRIOS DOS CARDS & SUPER CARDS (REDE SOCIAL ALERTA PET)
+       - Gaveta estilo Instagram/Facebook na paleta Areia
+       - Somente usuários com cadastro preenchido comentam
+       - Comentário fixado no topo pelo Tutor/Admin
+       - Mantém aberto mesmo após Encontrado / Adotado
+       ========================================================================= */
+    window.__comentPetIdAtual = null;
+    window.__comentOffsetAtual = 0;
+    window.__comentItensAtuais = [];
+    window.__comentTotalAtual = 0;
+
+    function _formatarTempoComentario(isoStr) {
+      if (!isoStr) return 'agora';
+      try {
+        const dt = new Date(String(isoStr).replace(' ', 'T') + (String(isoStr).includes('Z') ? '' : 'Z'));
+        const diffSec = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
+        if (diffSec < 60) return 'agora';
+        if (diffSec < 3600) return `há ${Math.floor(diffSec / 60)} min`;
+        if (diffSec < 86400) return `há ${Math.floor(diffSec / 3600)} h`;
+        return `há ${Math.floor(diffSec / 86400)} d`;
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function _obterDadosUsuarioCadastroComent() {
+      const p = (window.state && (state.perfil || state.perfilUsuario)) || {};
+      let nome = (p.nome || p.nome_completo || '').trim();
+      let foto = (p.foto_url || p.avatar || '').trim();
+      if (!nome) {
+        try {
+          const raw = JSON.parse(localStorage.getItem('au_perfil') || '{}');
+          if (raw && raw.nome) nome = String(raw.nome).trim();
+          if (raw && raw.foto_url) foto = String(raw.foto_url).trim();
+        } catch (_) {}
+      }
+      const token = (window.state && state.autorToken) || localStorage.getItem('au_autor_token') || '';
+      const cadastrado = Boolean(token && nome && nome.length >= 2 && nome.toLowerCase() !== 'visitante');
+      return { cadastrado, nome, foto, token };
+    }
+
+    function atualizarContadorComentariosCards(petId, novoTotal) {
+      document.querySelectorAll(`.coment-count-${petId}`).forEach(el => {
+        el.textContent = String(novoTotal);
+      });
+      if (window.state && Array.isArray(state.alertas)) {
+        const item = state.alertas.find(a => a.id === petId);
+        if (item) item.total_comentarios = novoTotal;
+      }
+    }
+
+    function fecharComentariosPet() {
+      const m = document.getElementById('modal-comentarios-pet');
+      if (m) m.style.display = 'none';
+      window.__comentPetIdAtual = null;
+    }
+
+    function abrirComentariosPet(petId, event) {
+      if (event) event.stopPropagation();
+      const pet = (window.state && Array.isArray(state.alertas)) ? state.alertas.find(a => a.id === petId) : null;
+      window.__comentPetIdAtual = petId;
+      window.__comentOffsetAtual = 0;
+      window.__comentItensAtuais = [];
+
+      const stRaw = String((pet && pet.status_pet) || '').toLowerCase();
+      const tipoRaw = String((pet && pet.tipo) || '').toLowerCase();
+      let statusPalavra = 'Perdido';
+      if (tipoRaw === 'pet_adocao' || stRaw === 'adocao') statusPalavra = 'Para Adotar';
+      else if (['encontrado', 'reencontrado', 'reencontro'].includes(stRaw) || tipoRaw.includes('reencontro')) statusPalavra = 'Encontrado';
+      else if (['resgatado', 'avistado'].includes(stRaw) || tipoRaw === 'pet_resgatado' || tipoRaw === 'pet_avistado') statusPalavra = 'Resgatado';
+
+      const titEl = document.getElementById('coment-drawer-titulo');
+      const subEl = document.getElementById('coment-drawer-subtitulo');
+      if (titEl) titEl.textContent = (pet && (pet.nome_pet || pet.titulo)) ? (pet.nome_pet || pet.titulo) : 'Comentários';
+      if (subEl) subEl.dataset.statusPalavra = statusPalavra;
+      if (subEl) subEl.textContent = `${statusPalavra} • carregando...`;
+
+      // Renderiza rodapé conforme status de cadastro (somente cadastrados comentam!)
+      const rodape = document.getElementById('coment-drawer-rodape');
+      const usr = _obterDadosUsuarioCadastroComent();
+      if (rodape) {
+        if (usr.cadastrado) {
+          rodape.innerHTML = `
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input type="text" id="input-novo-comentario-pet" maxlength="400" placeholder="Escreva um comentário sobre a busca ou adoção..." onkeydown="if(event.key==='Enter'){event.preventDefault(); enviarComentarioPet();}" style="flex:1; height:40px; border-radius:12px; border:1px solid #CBB596; background:#F5EFE6; padding:0 12px; font-size:13px; color:#2E2417; outline:none; font-weight:600;" />
+              <button type="button" id="btn-enviar-comentario-pet" onclick="enviarComentarioPet()" style="height:40px; padding:0 16px; border-radius:12px; border:1.5px solid #8A724E; background:#9E8560; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; flex-shrink:0;">Enviar</button>
+            </div>
+          `;
+        } else {
+          rodape.innerHTML = `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div style="font-size:12px; font-weight:800; color:#2E2417; line-height:1.3;">
+                Apenas usuários cadastrados podem comentar.
+              </div>
+              <button type="button" onclick="fecharComentariosPet(); if(typeof abrirPerfil==='function') abrirPerfil();" style="height:36px; padding:0 14px; border-radius:10px; border:1.5px solid #8A724E; background:#9E8560; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap;">
+                Completar Perfil
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      const listaEl = document.getElementById('coment-drawer-lista');
+      if (listaEl) {
+        listaEl.innerHTML = '<div style="text-align:center; padding:28px 12px; font-size:12.5px; font-weight:700; color:#5A4730;">Carregando comentários...</div>';
+      }
+
+      const modal = document.getElementById('modal-comentarios-pet');
+      if (modal) modal.style.display = 'flex';
+      try { history.pushState({ modal: 'comentarios_pet' }, ''); } catch (_) {}
+
+      carregarComentariosPet(petId, false);
+    }
+
+    async function carregarComentariosPet(petId, anexar = false) {
+      const offset = anexar ? window.__comentOffsetAtual : 0;
+      try {
+        const resp = await fetch(`/api/alertas/${petId}/comentarios?limit=20&offset=${offset}&t=${Date.now()}`);
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error('Falha ao carregar');
+
+        const novos = data.comentarios || [];
+        window.__comentTotalAtual = Number(data.total || 0);
+        if (anexar) {
+          window.__comentItensAtuais = window.__comentItensAtuais.concat(novos);
+        } else {
+          window.__comentItensAtuais = novos;
+        }
+        window.__comentOffsetAtual = window.__comentItensAtuais.length;
+
+        atualizarContadorComentariosCards(petId, window.__comentTotalAtual);
+        renderizarListaComentariosDrawer(Boolean(data.has_more));
+      } catch (e) {
+        const listaEl = document.getElementById('coment-drawer-lista');
+        if (listaEl && !anexar) {
+          listaEl.innerHTML = '<div style="text-align:center; padding:24px; font-size:12.5px; font-weight:700; color:#5A4730;">Não foi possível carregar os comentários agora.</div>';
+        }
+      }
+    }
+
+    function renderizarListaComentariosDrawer(hasMore) {
+      const petId = window.__comentPetIdAtual;
+      const pet = (window.state && Array.isArray(state.alertas)) ? state.alertas.find(a => a.id === petId) : null;
+      const usr = _obterDadosUsuarioCadastroComent();
+      const ehDonoPost = Boolean(pet && pet.autor_token && usr.token && pet.autor_token === usr.token);
+      const ehAdmin = ['token_teste_rigo_presidente', 'au_ycb93xuab4cmx0l046g', 'tutor_rodrigo', 'alerta_pet_brasil_oficial'].includes(usr.token);
+
+      const subEl = document.getElementById('coment-drawer-subtitulo');
+      if (subEl) {
+        const stPal = subEl.dataset.statusPalavra || 'Perdido';
+        const tot = window.__comentTotalAtual;
+        subEl.textContent = `${stPal} • ${tot} ${tot === 1 ? 'comentário' : 'comentários'}`;
+      }
+
+      const listaEl = document.getElementById('coment-drawer-lista');
+      if (!listaEl) return;
+
+      const itens = window.__comentItensAtuais || [];
+      if (!itens.length) {
+        listaEl.innerHTML = `
+          <div style="text-align:center; padding:34px 16px; color:#5A4730;">
+            <div style="font-size:14px; font-weight:900; color:#2E2417; margin-bottom:4px;">Nenhum comentário ainda</div>
+            <div style="font-size:12px; font-weight:600; line-height:1.4;">Compartilhe uma pista da busca, tire dúvidas sobre adoção ou deixe uma mensagem de apoio.</div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = itens.map(c => {
+        const inicial = (c.autor_nome || 'U').charAt(0).toUpperCase();
+        const papelTxt = c.autor_papel === 'tutor' ? 'Tutor' : (c.autor_papel === 'ong' ? 'ONG' : (c.autor_papel === 'protetor' ? 'Protetor' : ''));
+        const podeFixar = ehDonoPost || ehAdmin;
+        const podeExcluir = ehDonoPost || ehAdmin || (c.autor_token && usr.token && c.autor_token === usr.token);
+        const tempo = _formatarTempoComentario(c.created_at);
+
+        return `
+          <div class="coment-item-card ${c.fixado ? 'fixado' : ''}">
+            ${c.fixado ? `<div style="font-size:10.5px; font-weight:900; color:#5A4730; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">Comentário Fixado</div>` : ''}
+            <div style="display:flex; align-items:flex-start; gap:10px;">
+              <div style="width:32px; height:32px; border-radius:50%; background:#D5C4A8; color:#2E2417; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; flex-shrink:0; overflow:hidden;">
+                ${c.autor_foto ? `<img src="${escapeAttr(c.autor_foto)}" style="width:100%; height:100%; object-fit:cover;" onerror="this.style.display='none'">` : inicial}
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-size:12.5px; font-weight:900; color:#2E2417;">${escapeHtml(c.autor_nome || 'Usuário')}</span>
+                  ${papelTxt ? `<span style="font-size:10px; font-weight:800; color:#5A4730; background:#EDE8DF; border:1px solid #CBB596; padding:1px 6px; border-radius:6px;">${papelTxt}</span>` : ''}
+                  <span style="font-size:10.5px; font-weight:700; color:#6B5A43;">${tempo}</span>
+                </div>
+                <div style="font-size:13px; font-weight:600; color:#2E2417; line-height:1.45; margin-top:4px; word-break:break-word;">${escapeHtml(c.texto)}</div>
+                <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+                  ${podeFixar ? `<button type="button" class="coment-btn-acao" onclick="fixarComentarioPet(${c.id})">${c.fixado ? 'Desafixar' : 'Fixar no topo'}</button>` : ''}
+                  ${podeExcluir ? `<button type="button" class="coment-btn-acao" onclick="excluirComentarioPet(${c.id})">Excluir</button>` : `<button type="button" class="coment-btn-acao" onclick="denunciarComentarioPet(${c.id})">Denunciar</button>`}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (hasMore) {
+        html += `
+          <div style="text-align:center; padding:6px 0 12px;">
+            <button type="button" onclick="carregarComentariosPet(${petId}, true)" style="background:#E4D5BC; border:1px solid #CBB596; color:#2E2417; font-size:12px; font-weight:800; padding:8px 16px; border-radius:10px; cursor:pointer;">
+              Carregar comentários anteriores
+            </button>
+          </div>
+        `;
+      }
+
+      listaEl.innerHTML = html;
+    }
+
+    async function enviarComentarioPet() {
+      const petId = window.__comentPetIdAtual;
+      if (!petId) return;
+      const usr = _obterDadosUsuarioCadastroComent();
+      if (!usr.cadastrado) {
+        mostrarToast('Complete seu cadastro no Perfil para comentar.');
+        return;
+      }
+      const inp = document.getElementById('input-novo-comentario-pet');
+      const btn = document.getElementById('btn-enviar-comentario-pet');
+      const texto = (inp ? inp.value : '').trim();
+      if (!texto) return;
+
+      if (btn) btn.disabled = true;
+      try {
+        const resp = await fetch(`/api/alertas/${petId}/comentarios`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: usr.token,
+            autor_nome: usr.nome,
+            autor_foto: usr.foto,
+            texto
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          mostrarToast(data.error || 'Não foi possível enviar o comentário.');
+          return;
+        }
+        if (inp) inp.value = '';
+        await carregarComentariosPet(petId, false);
+      } catch (_) {
+        mostrarToast('Falha de conexão ao enviar comentário.');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function fixarComentarioPet(comentarioId) {
+      const usr = _obterDadosUsuarioCadastroComent();
+      try {
+        const resp = await fetch(`/api/comentarios/${comentarioId}/fixar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: usr.token })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          mostrarToast(data.error || 'Sem permissão para fixar.');
+          return;
+        }
+        mostrarToast(data.fixado ? 'Comentário fixado no topo.' : 'Comentário desafixado.');
+        if (window.__comentPetIdAtual) carregarComentariosPet(window.__comentPetIdAtual, false);
+      } catch (_) {}
+    }
+
+    async function excluirComentarioPet(comentarioId) {
+      if (!confirm('Deseja excluir este comentário?')) return;
+      const usr = _obterDadosUsuarioCadastroComent();
+      try {
+        const resp = await fetch(`/api/comentarios/${comentarioId}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: usr.token })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.ok) {
+          mostrarToast('Comentário excluído.');
+          if (window.__comentPetIdAtual) carregarComentariosPet(window.__comentPetIdAtual, false);
+        }
+      } catch (_) {}
+    }
+
+    async function denunciarComentarioPet(comentarioId) {
+      if (!confirm('Reportar este comentário para moderação?')) return;
+      try {
+        await fetch(`/api/comentarios/${comentarioId}/denunciar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ motivo: 'Denunciado pela comunidade no app' })
+        });
+        mostrarToast('Comentário enviado para moderação.');
+      } catch (_) {}
+    }
+  </script>
 
   <!-- ==================== TELA CHEIA: GAVETA DE FILTROS DEDICADA DA ABA PETS (OPÇÃO 1 • DIRETRIZ RIGO) ==================== -->
   <div class="full-screen-view subtela-perfil-fullscreen" id="modal-filtro-pets-avancado" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
