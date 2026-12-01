@@ -8398,6 +8398,22 @@
 
       <section class="tab-pane map-pane" id="tab-mapa">
         <div id="map"></div>
+        <!-- Aviso Elegante Modo Pioneiro para Parceiros (Fora de Cidade Liberada • Diretriz 19 Rigo) -->
+        <div id="mapa-aviso-pioneiro-parceiros" style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); z-index:950; width:88%; max-width:360px; background:#FAF7F2; border:2px solid #DECDB6; border-radius:20px; padding:20px 18px; box-shadow:0 12px 32px rgba(0,0,0,0.22); text-align:center;">
+          <div style="font-size:15px; font-weight:900; color:#000000; margin-bottom:6px;" id="mapa-pioneiro-titulo">Parceiros chegando na sua região</div>
+          <div style="font-size:12.5px; font-weight:600; color:#000000; opacity:0.85; line-height:1.45; margin-bottom:14px;" id="mapa-pioneiro-desc">
+            Ainda não temos parceiros comerciais homologados nesta cidade. O mapa de animais desaparecidos e o Mapa do Rastro já estão 100% liberados para você.
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="abrirModalLeadCidade('parceiro')" style="flex:1; height:42px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:none; font-size:12.5px; font-weight:900; cursor:pointer;">
+              Indicar / Reservar Vaga
+            </button>
+            <button type="button" onclick="filtrarMapa('pet')" style="height:42px; padding:0 14px; border-radius:12px; background:#EDE6DA; color:#000000; border:1.5px solid #DECDB6; font-size:12px; font-weight:800; cursor:pointer;">
+              Ver Pets
+            </button>
+          </div>
+        </div>
+
 
         <div class="trail-bar" id="trail-bar" style="background:#E4D5BC; border:1.5px solid rgba(110,90,60,0.28); border-radius:14px; box-shadow:0 4px 14px rgba(74,46,27,0.15);">
           <div style="min-width:0;">
@@ -9050,6 +9066,14 @@
           <div class="form-group" id="wrap-pet-recompensa" style="margin-bottom:14px;">
             <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Recompensa (Opcional)</label>
             <input type="text" class="form-input" id="pet-recompensa" placeholder="Ex.: R$ 200 ou A combinar" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+          </div>
+
+          <div class="form-group" id="wrap-pet-denuncia-infrator" style="display:none; margin-bottom:14px; background:#F5EFE6; border:1.5px solid #DECDB6; border-radius:14px; padding:12px;">
+            <label class="form-label" style="font-size:11px; font-weight:900; color:#000000; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Nome / Identificação de Quem Pratica Maus-Tratos (Opcional)</label>
+            <input type="text" id="pet-infrator-nome" placeholder="Ex.: Nome do responsável, morador, placa ou referência" style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #DECDB6; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#000000; box-sizing:border-box; margin-bottom:8px;">
+            <div style="font-size:11px; font-weight:600; color:#000000; line-height:1.4;">
+              Sigilo absoluto para o público e para o denunciado. Apenas a Central Alerta Pet Brasil visualiza seus dados de cadastro para encaminhar com responsabilidade à ONG ou autoridade da região.
+            </div>
           </div>
 
           <div class="form-group" style="margin-bottom:14px;">
@@ -10584,7 +10608,57 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="/static/vendor/leaflet.js"></script>
+  
+
+  <!-- ==================== MODAL LISTA PRIORITÁRIA — EXPANSÃO NACIONAL (DIRETRIZ 19 RIGO) ==================== -->
+  <div class="sheet-backdrop" id="modal-lead-cidade" onclick="if(event.target===this) fecharModalLeadCidade()" style="display:none; z-index:10600;">
+    <div class="sheet" style="background:#FAF7F2; color:#000000; border-radius:24px 24px 0 0; padding:18px 18px calc(env(safe-area-inset-bottom, 0px) + 28px); max-width:480px; max-height:92vh; overflow-y:auto; box-shadow:0 -8px 32px rgba(0,0,0,0.25); border-top:1px solid rgba(110,90,60,0.2);">
+      <div class="sheet-handle" style="width:36px; height:4px; background:#D4C3A3; border-radius:999px; margin:0 auto 12px;"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <div>
+          <div style="font-size:16px; font-weight:900; color:#000000;">Lista Prioritária na Sua Cidade</div>
+          <div style="font-size:11.5px; font-weight:600; color:#5A4A33;">Traga a rede oficial do Alerta Pet Brasil para sua região</div>
+        </div>
+        <button type="button" onclick="fecharModalLeadCidade()" style="background:#DECDB6; border:none; width:30px; height:30px; border-radius:50%; font-weight:900; cursor:pointer; color:#000000;">✕</button>
+      </div>
+      <form id="form-lead-cidade" onsubmit="enviarLeadCidade(event)" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:grid; grid-template-columns:1fr 80px; gap:8px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#000000; display:block; margin-bottom:4px;">CIDADE *</label>
+            <input type="text" id="lead-cidade-nome" required style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #DECDB6; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#000000; box-sizing:border-box;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#000000; display:block; margin-bottom:4px;">UF *</label>
+            <input type="text" id="lead-cidade-uf" maxlength="2" required style="width:100%; height:42px; padding:0 10px; border-radius:10px; border:1.5px solid #DECDB6; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#000000; text-transform:uppercase; box-sizing:border-box;">
+          </div>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#000000; display:block; margin-bottom:4px;">VOCÊ REPRESENTA *</label>
+          <select id="lead-cidade-tipo" style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #DECDB6; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#000000; box-sizing:border-box;">
+            <option value="ong">ONG / Associação de Proteção Animal</option>
+            <option value="protetor">Protetor(a) Independente</option>
+            <option value="parceiro">Empresa / Clínica Veterinária / Pet Shop</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#000000; display:block; margin-bottom:4px;">NOME DA ENTIDADE / EMPRESA (OPCIONAL)</label>
+          <input type="text" id="lead-cidade-entidade" placeholder="Ex.: ONG Patas do Bem ou Clínica Vet" style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #DECDB6; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#000000; box-sizing:border-box;">
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#000000; display:block; margin-bottom:4px;">SEU NOME *</label>
+          <input type="text" id="lead-cidade-resp" required placeholder="Nome completo" style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #DECDB6; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#000000; box-sizing:border-box;">
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#000000; display:block; margin-bottom:4px;">SEU WHATSAPP *</label>
+          <input type="tel" id="lead-cidade-wa" required placeholder="(00) 99999-9999" style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #DECDB6; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#000000; box-sizing:border-box;">
+        </div>
+        <button type="submit" style="margin-top:6px; height:48px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer;">
+          Reservar Vaga Prioritária
+        </button>
+      </form>
+    </div>
+  </div>
+<script src="/static/vendor/leaflet.js"></script>
   <script src="/static/vendor/leaflet.markercluster.js"></script>
   <script src="/static/vendor/leaflet-heat.js"></script>
 
@@ -10774,6 +10848,7 @@
           if (map) {
             map.invalidateSize();
             if (!state.modoRastro) {
+              if (!window.__espiandoPiloto) centralizarMapaNaCidadeDoUsuario();
               renderizarMapa();
             }
           }
@@ -10930,7 +11005,15 @@
         map.flyTo([state.userLat, state.userLng], 15, { duration: 0.6 });
       } else {
         tentarReconectarGPS(true);
-        map.flyTo(CASCAVEL_CENTER, 13, { duration: 0.6 });
+        const pLat = parseFloat(localStorage.getItem('au_perfil_lat') || '');
+        const pLng = parseFloat(localStorage.getItem('au_perfil_lng') || '');
+        if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0) {
+          map.flyTo([pLat, pLng], 14, { duration: 0.6 });
+        } else if (state.cidadeStatus && state.cidadeStatus.lat && state.cidadeStatus.lng) {
+          map.flyTo([state.cidadeStatus.lat, state.cidadeStatus.lng], 13, { duration: 0.6 });
+        } else {
+          map.flyTo(CASCAVEL_CENTER, 13, { duration: 0.6 });
+        }
       }
     }
 
@@ -10961,7 +11044,7 @@
       if (state.mapaFilter === 'pet') {
         const petsParaMarcar = filtrados.filter(p => {
           if (p.pilar !== 'pet') return false;
-          if (p.fonte_tipo === 'imprensa' || (p.foto_url && p.foto_url.includes('cgn')) || (p.link_noticia && p.link_noticia.includes('cgn'))) return false;
+          // Todos os pets ativos da cidade aparecem no mapa
           return p.tipo !== 'pet_adocao' && p.status_pet !== 'adocao';
         });
         petsParaMarcar.forEach(p => {
@@ -10989,6 +11072,15 @@
 
       // 2. Marcadores de ONGs Oficiais (Filtro 'ongs' - Diretriz 15 Rigo)
       if (state.mapaFilter === 'ongs') {
+        if (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_rede) {
+          const { cidade, uf } = obterCidadeUsuarioAtiva();
+          const titEl = document.getElementById('mapa-pioneiro-titulo');
+          const descEl = document.getElementById('mapa-pioneiro-desc');
+          if (titEl) titEl.textContent = `ONGs chegando em ${cidade} - ${uf}`;
+          if (descEl) descEl.textContent = `A homologação oficial de ONGs em ${cidade} está em fila prioritária. O mapa de animais desaparecidos e o Mapa do Rastro já estão 100% liberados!`;
+          if (elAvisoParcMapa) elAvisoParcMapa.style.display = 'block';
+          return;
+        }
         const ongsParaMarcar = (state.ongs && state.ongs.length) ? state.ongs : [
           { id: 1, nome: 'ONG Sou Amigo', bairro: 'Centro', lat: -24.9575, lng: -53.4590, whatsapp: '45999990003', bio: 'Acolhimento, castração e feiras de adoção responsável.' },
           { id: 2, nome: 'Associação de Proteção Animal Cascavel', bairro: 'Coqueiral', lat: -24.9450, lng: -53.4800, whatsapp: '45999990004', bio: 'Resgate de animais feridos e fiscalização de denúncias.' },
@@ -11053,8 +11145,21 @@
         return;
       }
 
-      // 3. Marcadores de Empresas Parceiras (Filtro 'parceiros' - 45 parceiros de Cascavel)
+      // Controla aviso Modo Pioneiro no filtro Parceiros fora de cidade liberada
+      const elAvisoParcMapa = document.getElementById('mapa-aviso-pioneiro-parceiros');
+      if (elAvisoParcMapa) elAvisoParcMapa.style.display = 'none';
+
+      // 3. Marcadores de Empresas Parceiras (Somente em cidades com módulo Parceiros liberado na Mesa)
       if (state.mapaFilter === 'parceiros') {
+        if (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_parceiros) {
+          const { cidade, uf } = obterCidadeUsuarioAtiva();
+          const titEl = document.getElementById('mapa-pioneiro-titulo');
+          const descEl = document.getElementById('mapa-pioneiro-desc');
+          if (titEl) titEl.textContent = `Parceiros chegando em ${cidade} - ${uf}`;
+          if (descEl) descEl.textContent = `Ainda não temos parceiros comerciais homologados em ${cidade}. O mapa de animais desaparecidos e o Mapa do Rastro já estão 100% liberados para você.`;
+          if (elAvisoParcMapa) elAvisoParcMapa.style.display = 'block';
+          return;
+        }
         const parceirosParaMarcar = state.parceiros || [];
         parceirosParaMarcar.forEach(parc => {
           let pLat = Number(parc.lat);
@@ -11151,6 +11256,212 @@
     }
 
     /* ==================== DADOS & RENDERIZAÇÃO v3.1 ==================== */
+    
+    /* =========================================================================
+       MOTOR DE EXPANSÃO NACIONAL (DIRETRIZ 19 RIGO: CASCAVEL FULL / BRASIL CORE)
+       - Consulta /api/cidades/status para saber se a cidade está 100% liberada
+       - Trava o mapa automaticamente no endereço/cidade cadastrado do usuário
+       - Gerencia Modo Pioneiro, Leads de Novas Cidades e espiada na Cidade-Piloto
+       ========================================================================= */
+    window.__espiandoPiloto = false;
+    state.cidadeStatus = {
+      liberada: true,
+      modo: 'completa',
+      cidade: 'Cascavel',
+      uf: 'PR',
+      modulo_rede: true,
+      modulo_parceiros: true,
+      modulo_denuncias: true,
+      lat: -24.9555,
+      lng: -53.4552
+    };
+
+    function obterCidadeUsuarioAtiva() {
+      const cid = (state.perfil && state.perfil.cidade && state.perfil.cidade.trim())
+        || localStorage.getItem('au_cidade_ativa')
+        || 'Cascavel';
+      const uf = (state.perfil && (state.perfil.estado || state.perfil.uf) && (state.perfil.estado || state.perfil.uf).trim())
+        || localStorage.getItem('au_uf_ativa')
+        || 'PR';
+      return { cidade: cid, uf: uf.toUpperCase() };
+    }
+
+    async function geocodificarETravarMapaPerfil(endereco, bairro, cidade, uf) {
+      const q = [endereco, bairro, cidade, uf, 'Brasil'].filter(Boolean).join(', ');
+      try {
+        const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
+        if (resp.ok) {
+          const arr = await resp.json();
+          if (arr && arr.length > 0) {
+            const lat = parseFloat(arr[0].lat);
+            const lng = parseFloat(arr[0].lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+              localStorage.setItem('au_perfil_lat', String(lat));
+              localStorage.setItem('au_perfil_lng', String(lng));
+              state.perfilLat = lat;
+              state.perfilLng = lng;
+              if (map) {
+                map.flyTo([lat, lng], 14, { duration: 0.7 });
+              }
+              return [lat, lng];
+            }
+          }
+        }
+      } catch (_) {}
+      // Fallback: tentar apenas cidade + uf
+      try {
+        const resp2 = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(`${cidade}, ${uf}, Brasil`));
+        if (resp2.ok) {
+          const arr2 = await resp2.json();
+          if (arr2 && arr2.length > 0) {
+            const lat = parseFloat(arr2[0].lat);
+            const lng = parseFloat(arr2[0].lon);
+            if (!isNaN(lat) && !isNaN(lng)) {
+              localStorage.setItem('au_perfil_lat', String(lat));
+              localStorage.setItem('au_perfil_lng', String(lng));
+              state.perfilLat = lat;
+              state.perfilLng = lng;
+              if (map) map.flyTo([lat, lng], 13, { duration: 0.7 });
+              return [lat, lng];
+            }
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function centralizarMapaNaCidadeDoUsuario() {
+      if (!map) return;
+      const pLat = parseFloat(localStorage.getItem('au_perfil_lat') || '');
+      const pLng = parseFloat(localStorage.getItem('au_perfil_lng') || '');
+      if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0) {
+        map.setView([pLat, pLng], 13);
+        return;
+      }
+      if (state.cidadeStatus && state.cidadeStatus.lat && state.cidadeStatus.lng) {
+        map.setView([state.cidadeStatus.lat, state.cidadeStatus.lng], 13);
+      }
+    }
+
+    async function sincronizarStatusCidadeAtiva(forcarCentralizarMapa = false) {
+      const { cidade, uf } = obterCidadeUsuarioAtiva();
+      localStorage.setItem('au_cidade_ativa', cidade);
+      localStorage.setItem('au_uf_ativa', uf);
+      try {
+        const resp = await fetch(`/api/cidades/status?cidade=${encodeURIComponent(cidade)}&uf=${encodeURIComponent(uf)}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          state.cidadeStatus = Object.assign({
+            liberada: false,
+            modo: 'pioneiro',
+            cidade,
+            uf,
+            modulo_rede: false,
+            modulo_parceiros: false,
+            modulo_denuncias: true
+          }, data);
+        }
+      } catch (_) {}
+
+      // Se fora de cidade liberada e ainda sem coords de perfil, geocodifica cidade para travar o mapa nela
+      if (!state.cidadeStatus.liberada) {
+        const pLat = localStorage.getItem('au_perfil_lat');
+        const lastCidGeo = localStorage.getItem('au_perfil_geo_cidade');
+        if (!pLat || lastCidGeo !== `${cidade}|${uf}`) {
+          localStorage.setItem('au_perfil_geo_cidade', `${cidade}|${uf}`);
+          await geocodificarETravarMapaPerfil(state.perfil?.endereco || '', state.perfil?.bairro || '', cidade, uf);
+        }
+      }
+      if (forcarCentralizarMapa) {
+        centralizarMapaNaCidadeDoUsuario();
+      }
+      return state.cidadeStatus;
+    }
+
+    function ativarEspiarCidadePiloto() {
+      window.__espiandoPiloto = true;
+      mostrarToast('Visualizando Cidade-Piloto (Cascavel - PR)');
+      carregarDados();
+    }
+
+    function voltarParaMinhaCidade() {
+      window.__espiandoPiloto = false;
+      const { cidade, uf } = obterCidadeUsuarioAtiva();
+      mostrarToast(`Voltando para ${cidade} - ${uf}`);
+      carregarDados();
+    }
+
+    function gerarHtmlCardModoPioneiroVazio(contexto) {
+      const { cidade, uf } = obterCidadeUsuarioAtiva();
+      return `
+        <div class="pet-card tema-areia" style="padding:22px 18px; text-align:center; border:2px solid #DECDB6; background:#FAF7F2; border-radius:20px;">
+          <div style="font-size:11px; font-weight:900; letter-spacing:0.6px; text-transform:uppercase; color:#000000; opacity:0.7; margin-bottom:6px;">MODO PIONEIRO • ${escapeHtml(cidade.toUpperCase())} - ${escapeHtml(uf)}</div>
+          <div style="font-size:17px; font-weight:900; color:#000000; margin-bottom:8px;">Nenhum animal registrado em ${escapeHtml(cidade)} ainda</div>
+          <div style="font-size:13px; font-weight:600; color:#000000; line-height:1.45; margin-bottom:16px;">
+            As buscas, mapa do rastro, patinha Na Busca e folder para WhatsApp já estão 100% liberados na sua cidade. Seja o primeiro a ativar a rede em ${escapeHtml(cidade)}!
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <button type="button" onclick="abrirModalPet('pet_perdido')" style="height:44px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer;">
+              + Cadastrar Primeiro Alerta em ${escapeHtml(cidade)}
+            </button>
+            <button type="button" onclick="ativarEspiarCidadePiloto()" style="height:42px; border-radius:12px; background:#EDE6DA; color:#000000; border:1.5px solid #DECDB6; font-size:12.5px; font-weight:800; cursor:pointer;">
+              Explorar Cidade-Piloto (Cascavel - PR)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function abrirModalLeadCidade(tipoPadrao) {
+      const { cidade, uf } = obterCidadeUsuarioAtiva();
+      const inpCid = document.getElementById('lead-cidade-nome');
+      const inpUf = document.getElementById('lead-cidade-uf');
+      const selTipo = document.getElementById('lead-cidade-tipo');
+      const inpResp = document.getElementById('lead-cidade-resp');
+      const inpWa = document.getElementById('lead-cidade-wa');
+      if (inpCid) inpCid.value = cidade;
+      if (inpUf) inpUf.value = uf;
+      if (selTipo && tipoPadrao) selTipo.value = tipoPadrao;
+      if (inpResp && state.perfil?.nome) inpResp.value = state.perfil.nome;
+      if (inpWa && state.perfil?.whatsapp) inpWa.value = state.perfil.whatsapp;
+      const m = document.getElementById('modal-lead-cidade');
+      if (m) m.style.display = 'flex';
+    }
+
+    function fecharModalLeadCidade() {
+      const m = document.getElementById('modal-lead-cidade');
+      if (m) m.style.display = 'none';
+    }
+
+    async function enviarLeadCidade(e) {
+      if (e) e.preventDefault();
+      const cidade = (document.getElementById('lead-cidade-nome')?.value || '').trim();
+      const uf = (document.getElementById('lead-cidade-uf')?.value || '').trim().toUpperCase();
+      const tipo_interesse = (document.getElementById('lead-cidade-tipo')?.value || 'ong').trim();
+      const entidade = (document.getElementById('lead-cidade-entidade')?.value || '').trim();
+      const nome = (document.getElementById('lead-cidade-resp')?.value || '').trim();
+      const whatsapp = (document.getElementById('lead-cidade-wa')?.value || '').trim();
+      try {
+        const resp = await fetch('/api/cidades/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cidade, uf, tipo_interesse, entidade, nome, whatsapp,
+            autor_token: state.autorToken || ''
+          })
+        });
+        const j = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          mostrarToast(j.error || 'Preencha todos os campos obrigatórios.');
+          return;
+        }
+        fecharModalLeadCidade();
+        mostrarAlertaCentral(`Cadastro registrado na fila prioritária de ${cidade} - ${uf}. Nossa equipe entrará em contato assim que a homologação oficial abrir na sua cidade.`, 'sucesso', 'Vaga Reservada');
+      } catch (_) {
+        mostrarToast('Falha de conexão ao enviar cadastro.');
+      }
+    }
+
     async function carregarDados() {
       try {
       // 0. Carrega cache local imediato para zero delay
@@ -11195,7 +11506,10 @@
       } catch (_) {}
 
       try {
-        const rAlertas = await fetch('/api/alertas?cidade=todas&autor_token=' + encodeURIComponent(state.autorToken || '')).catch(() => null);
+        await sincronizarStatusCidadeAtiva(false);
+        const cidadeObjAtiva = obterCidadeUsuarioAtiva();
+        const cidadeQuery = window.__espiandoPiloto ? 'Cascavel' : (cidadeObjAtiva.cidade || 'Cascavel');
+        const rAlertas = await fetch('/api/alertas?cidade=' + encodeURIComponent(cidadeQuery) + '&autor_token=' + encodeURIComponent(state.autorToken || '')).catch(() => null);
         if (rAlertas && rAlertas.ok) {
           state.alertas = await rAlertas.json();
           try { localStorage.setItem('apb_cached_alertas', JSON.stringify(state.alertas)); } catch(_) {}
@@ -11583,16 +11897,12 @@
 
         const petsVisiveis = pets.filter(p => !postsOcultos.includes(p.id) && !autoresBloqueados.includes(p.autor_nome || p.autor));
 
+        const storiesSec = document.querySelector('.stories-reel-section');
+        if (storiesSec) storiesSec.style.display = petsVisiveis.length ? '' : 'none';
         if (!petsVisiveis.length) {
-          feedContainer.innerHTML = `
-            <div style="padding:32px 16px; text-align:center; background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px;">
-              <div style="margin-bottom:8px; display:flex; justify-content:center;">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#786955" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-              </div>
-              <div style="font-size:15px; font-weight:900; color:#2E2417; margin-bottom:4px;">Nenhum animal registrado</div>
-              <div style="font-size:12px; color:#786955;">Seja o primeiro a publicar um pet perdido ou para adoção.</div>
-            </div>
-          `;
+          const trackBelt = document.getElementById('belt-pets-track');
+          if (trackBelt) trackBelt.innerHTML = '';
+          feedContainer.innerHTML = gerarHtmlCardModoPioneiroVazio('inicio');
         } else {
           feedContainer.innerHTML = petsVisiveis.map((p, idx) => gerarHtmlCardPet(p, idx, false)).join('');
         }
@@ -13272,6 +13582,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
       const el = document.getElementById('pets-full-list');
       if (!pets.length) {
+        if (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.liberada && pilarAtivo === 'todos') {
+          el.innerHTML = gerarHtmlCardModoPioneiroVazio('pets');
+          return;
+        }
         if (pilarAtivo === 'adocao') {
           el.innerHTML = `<div class="empty-box" style="padding:28px 16px; text-align:center; background:#E4D5BC; border:1px solid rgba(110,90,60,0.22); border-radius:18px;">
             <div style="font-size:15px; font-weight:800; color:#2E2417; margin-bottom:6px;">Nenhum pet para adoção no momento</div>
@@ -15056,7 +15370,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         ctx.font = '900 31px "Inter", "Segoe UI", Arial, sans-serif';
         ctx.fillText('ALERTA PET BRASIL', padX + 82, 68);
         ctx.font = '700 20px "Inter", "Segoe UI", Arial, sans-serif';
-        ctx.fillText('CASCAVEL • PARANÁ', padX + 82, 97);
+        const cidFld = (pet.cidade || state.perfil?.cidade || 'Cascavel').toUpperCase();
+        const ufFld = (pet.estado || pet.uf || state.perfil?.estado || state.perfil?.uf || 'PR').toUpperCase();
+        ctx.fillText(`${cidFld} • ${ufFld}`, padX + 82, 97);
 
         // Palavra de Status à direita (ÚNICA COR DE TEXTO!)
         ctx.textAlign = 'right';
@@ -15132,7 +15448,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         // Local / Bairro
         const localRua = pet.rua ? pet.rua : '';
         const localBairro = pet.bairro ? pet.bairro : 'Cascavel';
-        const localStr = localRua ? (localRua.toLowerCase().includes(localBairro.toLowerCase()) ? (localRua + ' • Cascavel - PR') : (localRua + ' • ' + localBairro + ' • Cascavel - PR')) : (localBairro + ' • Cascavel - PR');
+        const cidLoc = pet.cidade || state.perfil?.cidade || 'Cascavel';
+        const ufLoc = (pet.estado || pet.uf || state.perfil?.estado || state.perfil?.uf || 'PR').toUpperCase();
+        const sufixoCid = ` • ${cidLoc} - ${ufLoc}`;
+        const localStr = localRua ? (localRua.toLowerCase().includes(localBairro.toLowerCase()) ? (localRua + sufixoCid) : (localRua + ' • ' + localBairro + sufixoCid)) : (localBairro + sufixoCid);
         ctx.font = '700 24px "Inter", "Segoe UI", Arial, sans-serif';
         ctx.fillStyle = '#000000';
         const linhasLocal = quebrarLinhasCanvas(ctx, 'Local: ' + localStr, photoW, 1);
@@ -16169,6 +16488,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const isSos = (modo === 'pet_sos_rua' || modo === 'pet_denuncia_maustratos');
       const isMaustratos = (modo === 'pet_denuncia_maustratos');
       const isResgate = (modo === 'pet_resgatado');
+      const wrapInfrator = document.getElementById('wrap-pet-denuncia-infrator');
+      if (wrapInfrator) wrapInfrator.style.display = isMaustratos ? 'block' : 'none';
 
       const wrapPai = document.getElementById('wrap-pet-pai');
       const wrapRec = document.getElementById('wrap-pet-recompensa');
@@ -16428,7 +16749,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               faixa_etaria,
               sexo,
               sigiloso,
-              orgao_destino: sigiloso ? 'sema_156_policia' : ''
+              orgao_destino: sigiloso ? 'mesa_central_alerta_pet' : '',
+              autor_nome: (state.perfil && state.perfil.nome) ? state.perfil.nome : '',
+              denunciante_nome: (state.perfil && state.perfil.nome) ? state.perfil.nome : '',
+              denunciante_whatsapp: (state.perfil && state.perfil.whatsapp) ? state.perfil.whatsapp : (contato || ''),
+              infrator_nome: (document.getElementById('pet-infrator-nome')?.value || '').trim()
             })
           });
         }
@@ -18625,7 +18950,16 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         return;
       }
 
+      const cidadeMudou = ((state.perfil?.cidade || '') !== cidade) || ((state.perfil?.endereco || '') !== endereco) || ((state.perfil?.bairro || '') !== bairro);
       state.perfil = Object.assign({}, state.perfil, { nome, whatsapp, bairro, cidade, estado, endereco });
+      localStorage.setItem('au_cidade_ativa', cidade);
+      localStorage.setItem('au_uf_ativa', estado);
+      window.__espiandoPiloto = false;
+      if (cidadeMudou) {
+        geocodificarETravarMapaPerfil(endereco, bairro, cidade, estado).then(() => {
+          carregarDados();
+        });
+      }
       try {
         localStorage.setItem('au_perfil', JSON.stringify(state.perfil));
         if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarPerfilNativo === 'function') {
@@ -19135,6 +19469,35 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     async function renderizarAbaRede() {
       const carrosselEl = document.getElementById('rede-carrossel-perfis');
       const feedPostsEl = document.getElementById('rede-feed-posts');
+
+      // DIRETRIZ 19 RIGO: Fora de cidade liberada na Mesa, exibe Modo Pioneiro com captura de leads (ONG / Protetor / Parceiro)
+      if (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_rede) {
+        const { cidade, uf } = obterCidadeUsuarioAtiva();
+        if (carrosselEl) carrosselEl.innerHTML = '';
+        if (feedPostsEl) {
+          feedPostsEl.innerHTML = `
+            <div class="pet-card tema-areia" style="padding:22px 18px; text-align:center; border:2px solid #DECDB6; background:#FAF7F2; border-radius:20px;">
+              <div style="font-size:11px; font-weight:900; letter-spacing:0.6px; text-transform:uppercase; color:#000000; opacity:0.75; margin-bottom:6px;">MODO PIONEIRO • ${escapeHtml(cidade.toUpperCase())} - ${escapeHtml(uf)}</div>
+              <div style="font-size:18px; font-weight:900; color:#000000; margin-bottom:8px;">Rede Oficial chegando em ${escapeHtml(cidade)}</div>
+              <div style="font-size:13px; font-weight:600; color:#000000; line-height:1.5; margin-bottom:16px;">
+                A busca por animais perdidos, adoção, mapa do rastro e folder para WhatsApp já funcionam 100% em ${escapeHtml(cidade)}. A homologação de ONGs, Protetores e Empresas Parceiras está sendo liberada gradualmente por região.
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <button type="button" onclick="abrirModalLeadCidade('ong')" style="height:44px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:none; font-size:13px; font-weight:900; cursor:pointer;">
+                  Sou uma ONG — Reservar Homologação
+                </button>
+                <button type="button" onclick="abrirModalLeadCidade('protetor')" style="height:44px; border-radius:12px; background:#EDE6DA; color:#000000; border:1.5px solid #DECDB6; font-size:13px; font-weight:900; cursor:pointer;">
+                  Sou Protetor(a) Independente
+                </button>
+                <button type="button" onclick="abrirModalLeadCidade('parceiro')" style="height:44px; border-radius:12px; background:#EDE6DA; color:#000000; border:1.5px solid #DECDB6; font-size:13px; font-weight:900; cursor:pointer;">
+                  Sou Empresa / Pet Shop / Clínica
+                </button>
+              </div>
+            </div>
+          `;
+        }
+        return;
+      }
 
       try {
         const [rP, rO] = await Promise.all([

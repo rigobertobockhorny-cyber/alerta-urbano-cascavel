@@ -161,6 +161,10 @@ def init_db():
         ("ultimo_avistamento_lng", "REAL DEFAULT 0"),
         ("ultimo_avistamento_bairro", "TEXT DEFAULT ''"),
         ("total_apoios", "INTEGER DEFAULT 0"),
+        ("denunciante_nome", "TEXT DEFAULT ''"),
+        ("denunciante_whatsapp", "TEXT DEFAULT ''"),
+        ("infrator_nome", "TEXT DEFAULT ''"),
+        ("status_denuncia", "TEXT DEFAULT 'nova'"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -181,6 +185,49 @@ def init_db():
         )
     ''')
     cur.execute("CREATE INDEX IF NOT EXISTS idx_apoios_pets_pet_id ON apoios_pets (pet_id);")
+
+    # Tabela de Cidades Liberadas (Chave Dinâmica na Mesa Operacional • Diretriz 19 Rigo)
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS cidades_liberadas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            cidade TEXT NOT NULL,
+            cidade_norm TEXT NOT NULL,
+            uf TEXT DEFAULT 'PR',
+            regiao TEXT DEFAULT '',
+            lat REAL DEFAULT -24.9555,
+            lng REAL DEFAULT -53.4552,
+            modulo_rede INTEGER DEFAULT 1,
+            modulo_parceiros INTEGER DEFAULT 1,
+            modulo_denuncias INTEGER DEFAULT 1,
+            ativa INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(cidade_norm, uf)
+        )
+    ''')
+    cur.execute("""
+        INSERT OR IGNORE INTO cidades_liberadas
+            (cidade, cidade_norm, uf, regiao, lat, lng, modulo_rede, modulo_parceiros, modulo_denuncias, ativa)
+        VALUES
+            ('Cascavel', 'cascavel', 'PR', 'Oeste do Paraná (Cidade-Piloto)', -24.9555, -53.4552, 1, 1, 1, 1)
+    """)
+
+    # Tabela de Leads de Expansão Nacional (ONGs, Protetores e Parceiros interessados em novas cidades)
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS leads_cidades (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            cidade TEXT NOT NULL,
+            cidade_norm TEXT NOT NULL,
+            uf TEXT DEFAULT '',
+            tipo_interesse TEXT DEFAULT 'ong',
+            nome TEXT DEFAULT '',
+            whatsapp TEXT DEFAULT '',
+            email TEXT DEFAULT '',
+            entidade TEXT DEFAULT '',
+            observacao TEXT DEFAULT '',
+            autor_token TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
 
     # Tabela de Aceite Digital de Adoção Responsável (Lei Sansão 14.064/2020)
     cur.execute('''
@@ -2317,10 +2364,15 @@ def listar_alertas():
     cur = conn.cursor()
 
     params = []
-    cidade_clause = ""
+    def _norm_cid(s):
+        import unicodedata
+        s = unicodedata.normalize("NFD", str(s or "").strip().lower())
+        return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+
+    cidade_alvo_norm = ""
     if cidade and cidade.lower() not in ("todas", "global", "brasil", "all", "todas as cidades", "todas_as_cidades"):
-        cidade_clause = " AND LOWER(COALESCE(cidade, '')) = LOWER(?)"
-        params.append(cidade)
+        cidade_alvo_norm = _norm_cid(cidade)
+    cidade_clause = ""
 
     pilar_clause = ""
     if pilar in ("pet", "seguranca", "utilidade", "transito"):
@@ -2345,6 +2397,8 @@ def listar_alertas():
         LIMIT 500
     """, params)
     rows = [dict(r) for r in cur.fetchall()]
+    if cidade_alvo_norm:
+        rows = [r for r in rows if _norm_cid(r.get("cidade") or "Cascavel") == cidade_alvo_norm]
 
     # Anexa contagem de avistamentos para cada pet desaparecido
     cur.execute("""
@@ -2382,6 +2436,10 @@ def listar_alertas():
         if not eh_adocao:
             r["contato"] = ""
         r["contato_avistador"] = ""
+        # Nunca expõe dados sigilosos de denúncias na API pública
+        r["denunciante_nome"] = ""
+        r["denunciante_whatsapp"] = ""
+        r["infrator_nome"] = ""
 
     return jsonify(rows)
 
@@ -2501,24 +2559,42 @@ def criar_alerta():
         if "cgn" in fonte_nome.lower() or "catve" in fonte_nome.lower() or "imprensa" in fonte_nome.lower():
             fonte_nome = padrao_fonte
 
+    autor_nome_req = (data.get("autor_nome") or "").strip()[:100]
+    denunciante_nome = (data.get("denunciante_nome") or autor_nome_req or "").strip()[:120]
+    denunciante_whatsapp = (data.get("denunciante_whatsapp") or data.get("whatsapp_denunciante") or contato_bruto or "").strip()[:40]
+    infrator_nome = (data.get("infrator_nome") or "").strip()[:140]
+
     conn = get_db()
     cur = conn.cursor()
+    if autor_token and (not autor_nome_req or (tipo == "pet_denuncia_maustratos" and (not denunciante_nome or not denunciante_whatsapp))):
+        cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (autor_token,))
+        u_row = cur.fetchone()
+        if u_row:
+            if not autor_nome_req and u_row["nome"]:
+                autor_nome_req = u_row["nome"]
+            if not denunciante_nome and u_row["nome"]:
+                denunciante_nome = u_row["nome"]
+            if not denunciante_whatsapp and u_row["whatsapp"]:
+                denunciante_whatsapp = u_row["whatsapp"]
+
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, estado, uf, titulo, descricao, rua, bairro, lat, lng,
-            peso, foto_url, contato, recompensa, link_noticia, autor_token,
+            peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
             fonte_tipo, fonte_nome, especie, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
-            sexo, sigiloso, orgao_destino, created_at
+            sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
+            infrator_nome, status_denuncia, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?)
     """, (
         tipo, pilar, cidade, estado, estado, titulo, descricao, rua, bairro, float(lat), float(lng),
-        foto_url, contato, recompensa, link_noticia, autor_token,
+        foto_url, contato, recompensa, link_noticia, autor_token, autor_nome_req,
         fonte_tipo, fonte_nome, especie, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
-        sexo, sigiloso, orgao_destino, agora,
+        sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
+        infrator_nome, agora,
     ))
     novo_id = cur.lastrowid
 
@@ -4537,6 +4613,266 @@ def gerenciar_denuncias_publicacoes():
 
 
 init_db()
+
+
+
+# =============================================================================
+# EXPANSÃO NACIONAL (DIRETRIZ 19 RIGO): CIDADES LIBERADAS, LEADS E DENÚNCIAS MESA
+# =============================================================================
+def normalizar_chave_cidade(texto):
+    import unicodedata
+    s = unicodedata.normalize("NFD", str(texto or "").strip().lower())
+    return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+
+
+def geocodificar_cidade_nominatim(cidade, uf=""):
+    import urllib.request, urllib.parse
+    try:
+        q = f"{cidade}, {uf}, Brasil" if uf else f"{cidade}, Brasil"
+        url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + urllib.parse.quote(q)
+        req = urllib.request.Request(url, headers={"User-Agent": "AlertaPetBrasil/3.0 (contato@alertapetbrasil.com.br)"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            arr = json.loads(resp.read().decode("utf-8"))
+            if arr and len(arr) > 0:
+                return float(arr[0]["lat"]), float(arr[0]["lon"])
+    except Exception:
+        pass
+    return -24.9555, -53.4552
+
+
+@app.route("/api/cidades/liberadas", methods=["GET"])
+def api_listar_cidades_liberadas():
+    conn = get_db()
+    cur = conn.cursor()
+    apenas_ativas = request.args.get("todas", "") != "1"
+    if apenas_ativas:
+        cur.execute("SELECT * FROM cidades_liberadas WHERE ativa = 1 ORDER BY id ASC")
+    else:
+        cur.execute("SELECT * FROM cidades_liberadas ORDER BY ativa DESC, id ASC")
+    rows = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return jsonify({"status": "ok", "cidades": rows})
+
+
+@app.route("/api/cidades/status", methods=["GET"])
+def api_status_cidade():
+    cidade = (request.args.get("cidade") or "Cascavel").strip()
+    uf = (request.args.get("uf") or "").strip().upper()
+    cid_norm = normalizar_chave_cidade(cidade)
+
+    conn = get_db()
+    cur = conn.cursor()
+    if uf:
+        cur.execute("SELECT * FROM cidades_liberadas WHERE cidade_norm = ? AND UPPER(uf) = ? AND ativa = 1", (cid_norm, uf))
+    else:
+        cur.execute("SELECT * FROM cidades_liberadas WHERE cidade_norm = ? AND ativa = 1", (cid_norm,))
+    row = cur.fetchone()
+    if not row:
+        cur.execute("SELECT * FROM cidades_liberadas WHERE cidade_norm = ? AND ativa = 1", (cid_norm,))
+        row = cur.fetchone()
+
+    # Contar quantos pets ativos existem nessa cidade
+    cur.execute("SELECT cidade FROM alertas WHERE ativo = 1 AND pilar = 'pet' AND COALESCE(sigiloso, 0) = 0")
+    total_pets_cidade = sum(1 for r in cur.fetchall() if normalizar_chave_cidade(r["cidade"] or "Cascavel") == cid_norm)
+    conn.close()
+
+    if row:
+        d = dict(row)
+        return jsonify({
+            "status": "ok",
+            "liberada": True,
+            "modo": "completa",
+            "cidade": d["cidade"],
+            "uf": d["uf"],
+            "regiao": d.get("regiao") or "",
+            "lat": d["lat"],
+            "lng": d["lng"],
+            "modulo_rede": bool(d["modulo_rede"]),
+            "modulo_parceiros": bool(d["modulo_parceiros"]),
+            "modulo_denuncias": bool(d["modulo_denuncias"]),
+            "total_pets_cidade": total_pets_cidade,
+        })
+
+    return jsonify({
+        "status": "ok",
+        "liberada": False,
+        "modo": "pioneiro",
+        "cidade": cidade,
+        "uf": uf,
+        "modulo_rede": False,
+        "modulo_parceiros": False,
+        "modulo_denuncias": True,
+        "total_pets_cidade": total_pets_cidade,
+    })
+
+
+@app.route("/api/mesa/cidades/liberar", methods=["POST"])
+def api_mesa_liberar_cidade():
+    data = request.json or {}
+    cidade = (data.get("cidade") or "").strip()[:80]
+    uf = (data.get("uf") or "PR").strip().upper()[:4]
+    regiao = (data.get("regiao") or "").strip()[:120]
+    if not cidade:
+        return jsonify({"error": "Informe o nome da cidade."}), 400
+
+    cid_norm = normalizar_chave_cidade(cidade)
+    lat = data.get("lat")
+    lng = data.get("lng")
+    if lat in (None, "", 0) or lng in (None, "", 0):
+        lat, lng = geocodificar_cidade_nominatim(cidade, uf)
+    else:
+        lat, lng = float(lat), float(lng)
+
+    mod_rede = 1 if data.get("modulo_rede", True) else 0
+    mod_parc = 1 if data.get("modulo_parceiros", True) else 0
+    mod_den = 1 if data.get("modulo_denuncias", True) else 0
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        INSERT INTO cidades_liberadas
+            (cidade, cidade_norm, uf, regiao, lat, lng, modulo_rede, modulo_parceiros, modulo_denuncias, ativa)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+        ON CONFLICT(cidade_norm, uf) DO UPDATE SET
+            cidade=excluded.cidade,
+            regiao=excluded.regiao,
+            lat=excluded.lat,
+            lng=excluded.lng,
+            modulo_rede=excluded.modulo_rede,
+            modulo_parceiros=excluded.modulo_parceiros,
+            modulo_denuncias=excluded.modulo_denuncias,
+            ativa=1
+    """, (cidade, cid_norm, uf, regiao, lat, lng, mod_rede, mod_parc, mod_den))
+    conn.commit()
+    cur.execute("SELECT * FROM cidades_liberadas WHERE cidade_norm = ? AND uf = ?", (cid_norm, uf))
+    saved = dict(cur.fetchone())
+    conn.close()
+    return jsonify({"status": "ok", "cidade": saved})
+
+
+@app.route("/api/mesa/cidades/<int:cid_id>/toggle", methods=["POST"])
+def api_mesa_toggle_cidade(cid_id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT id, cidade_norm, ativa FROM cidades_liberadas WHERE id = ?", (cid_id,))
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Cidade não encontrada."}), 404
+    novo = 0 if row["ativa"] else 1
+    cur.execute("UPDATE cidades_liberadas SET ativa = ? WHERE id = ?", (novo, cid_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok", "id": cid_id, "ativa": bool(novo)})
+
+
+@app.route("/api/mesa/cidades/<int:cid_id>", methods=["DELETE"])
+def api_mesa_excluir_cidade(cid_id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT cidade_norm FROM cidades_liberadas WHERE id = ?", (cid_id,))
+    row = cur.fetchone()
+    if row and row["cidade_norm"] == "cascavel":
+        conn.close()
+        return jsonify({"error": "Cascavel (Cidade-Piloto) não pode ser removida."}), 400
+    cur.execute("DELETE FROM cidades_liberadas WHERE id = ?", (cid_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/cidades/leads", methods=["POST"])
+def api_registrar_lead_cidade():
+    data = request.json or {}
+    cidade = (data.get("cidade") or "").strip()[:80]
+    uf = (data.get("uf") or "").strip().upper()[:4]
+    tipo = (data.get("tipo_interesse") or "ong").strip().lower()[:30]
+    nome = (data.get("nome") or "").strip()[:100]
+    whatsapp = (data.get("whatsapp") or "").strip()[:40]
+    email = (data.get("email") or "").strip()[:120]
+    entidade = (data.get("entidade") or "").strip()[:120]
+    obs = (data.get("observacao") or "").strip()[:300]
+    autor_token = (data.get("autor_token") or "").strip()[:100]
+
+    if not cidade or not nome or not whatsapp:
+        return jsonify({"error": "Informe cidade, seu nome e WhatsApp para entrarmos em contato."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        INSERT INTO leads_cidades (cidade, cidade_norm, uf, tipo_interesse, nome, whatsapp, email, entidade, observacao, autor_token)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (cidade, normalizar_chave_cidade(cidade), uf, tipo, nome, whatsapp, email, entidade, obs, autor_token))
+    lead_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok", "id": lead_id}), 201
+
+
+@app.route("/api/mesa/cidades/leads", methods=["GET"])
+def api_mesa_listar_leads_cidades():
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM leads_cidades ORDER BY created_at DESC LIMIT 300")
+    leads = [dict(r) for r in cur.fetchall()]
+    cur.execute("""
+        SELECT cidade, uf, cidade_norm,
+               COUNT(*) as total,
+               SUM(CASE WHEN tipo_interesse = 'ong' THEN 1 ELSE 0 END) as ongs,
+               SUM(CASE WHEN tipo_interesse = 'protetor' THEN 1 ELSE 0 END) as protetores,
+               SUM(CASE WHEN tipo_interesse IN ('parceiro', 'empresa') THEN 1 ELSE 0 END) as parceiros
+        FROM leads_cidades
+        GROUP BY cidade_norm, uf
+        ORDER BY total DESC
+    """)
+    ranking = [dict(r) for r in cur.fetchall()]
+    conn.close()
+    return jsonify({"status": "ok", "leads": leads, "ranking": ranking})
+
+
+@app.route("/api/mesa/denuncias", methods=["GET"])
+def api_mesa_listar_denuncias():
+    """
+    Lista TODAS as denúncias sigilosas de maus-tratos (Cascavel e Brasil)
+    com dados completos do denunciante, infrator, endereço e foto — acesso exclusivo da Mesa Operacional.
+    """
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, titulo, descricao, rua, bairro, cidade, estado, uf, lat, lng,
+               foto_url, orgao_destino, autor_token, autor_nome,
+               denunciante_nome, denunciante_whatsapp, infrator_nome,
+               COALESCE(status_denuncia, 'nova') as status_denuncia,
+               created_at
+        FROM alertas
+        WHERE ativo = 1 AND (tipo = 'pet_denuncia_maustratos' OR COALESCE(sigiloso, 0) = 1)
+        ORDER BY created_at DESC
+        LIMIT 200
+    """)
+    denuncias = [dict(r) for r in cur.fetchall()]
+    # Enriquecer dados do denunciante caso faltem, buscando na tabela usuarios
+    for d in denuncias:
+        if d.get("autor_token") and (not d.get("denunciante_nome") or not d.get("denunciante_whatsapp")):
+            cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (d["autor_token"],))
+            ur = cur.fetchone()
+            if ur:
+                if not d.get("denunciante_nome"): d["denunciante_nome"] = ur["nome"] or ""
+                if not d.get("denunciante_whatsapp"): d["denunciante_whatsapp"] = ur["whatsapp"] or ""
+    conn.close()
+    return jsonify({"status": "ok", "denuncias": denuncias})
+
+
+@app.route("/api/mesa/denuncias/<int:den_id>/status", methods=["POST"])
+def api_mesa_atualizar_status_denuncia(den_id):
+    data = request.json or {}
+    novo_status = (data.get("status_denuncia") or "encaminhada_ong").strip()[:40]
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE alertas SET status_denuncia = ? WHERE id = ?", (novo_status, den_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok", "id": den_id, "status_denuncia": novo_status})
+
 
 if __name__ == "__main__":
     print("Iniciando Alerta Urbano v3.0 na porta 5000...")
