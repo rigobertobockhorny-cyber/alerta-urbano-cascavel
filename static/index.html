@@ -13909,6 +13909,51 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
        Compartilhado entre: Feed da Aba Pet e Ficha Detalhada (Modal Detalhe)
        Cores temáticas de sexo (Rosa/Azul/Roxo) • Zero Marrom nos botões do animal
        ========================================================================= */
+    /* =========================================================================
+       BLOCO ÚNICO PADRONIZADO DE STATUS & FIM DE CICLO (DIRETRIZ RIGO)
+       Garante posição, respiro e hierarquia IDÊNTICOS no Card e no Super Card:
+       - Ciclo aberto: PERDIDO (+ Avistado embaixo se visto) | ADOÇÃO | RESGATADO
+       - Ciclo cumprido: categoria original riscada em cima (ex.: PERDIDO / ADOÇÃO / RESGATADO)
+         + desfecho nítido embaixo (Encontrado / Adotado) — impossível confundir a ordem!
+       ========================================================================= */
+    function gerarBlocoStatusCardPet(p) {
+      if (!p) return '';
+      const tipoRaw = String(p.tipo || '').toLowerCase();
+      const stRaw = String(p.status_pet || '').toLowerCase();
+      const ehEncontrado = stRaw === 'encontrado' || stRaw === 'reencontrado' || stRaw === 'reencontro' || tipoRaw === 'pet_reencontro' || tipoRaw === 'pet_reencontrado';
+      const ehAdotado = stRaw === 'adotado' || tipoRaw === 'pet_adotado';
+      const ehAdocao = tipoRaw === 'pet_adocao' || stRaw === 'adocao';
+      const ehResgate = tipoRaw === 'pet_resgatado' || stRaw === 'resgatado' || tipoRaw === 'pet_avistado' || stRaw === 'avistado';
+
+      let catLabel = 'PERDIDO';
+      let catClass = 'status-txt-perdido';
+      if (ehAdocao || (ehAdotado && !ehResgate)) {
+        catLabel = 'ADOÇÃO';
+        catClass = 'status-txt-adocao';
+      } else if (ehResgate) {
+        catLabel = 'RESGATADO';
+        catClass = 'status-txt-resgatado';
+      }
+
+      if (ehEncontrado || ehAdotado) {
+        const desfechoLabel = ehAdotado ? 'Adotado' : 'Encontrado';
+        return `
+          <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0; padding-top:1px;">
+            <span class="pet-card-status-text ${catClass}" style="text-decoration:line-through; opacity:0.58; font-size:10.5px;">${catLabel}</span>
+            <span class="pet-card-status-text status-txt-encontrado" style="font-size:12px; font-weight:900; margin-top:2px;">${desfechoLabel}</span>
+          </div>
+        `;
+      }
+
+      const temSubstatusAvistado = (catLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
+      return `
+        <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0; padding-top:1px;">
+          <span class="pet-card-status-text ${catClass}">${catLabel}</span>
+          ${temSubstatusAvistado ? `<span style="font-size:11px; font-weight:800; color:#000000; margin-top:2px;">Avistado</span>` : ''}
+        </div>
+      `;
+    }
+
     function gerarHtmlCardPet(p, idx = 0, isModal = false) {
       if (!p) return '';
       let curtidos = [];
@@ -14091,14 +14136,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           <!-- Mídia com Fundo Preto de Letterbox -->
           ${mediaHtml}
 
-          <!-- Conteúdo: Nome do Pet e Descrição com Palavra Colorida de Status (SEM PÍLULA • Diretriz Rigo) -->
-          <div class="pet-card-content" style="position:relative; z-index:2;" ${acaoCardClick}>
+          <!-- Conteúdo: Nome do Pet e Status Padronizado (mesma posição no Card e no Super Card • Diretriz Rigo) -->
+          <div class="pet-card-content" style="position:relative; z-index:2; padding:12px 14px 6px;" ${acaoCardClick}>
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:6px;">
               <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
-              <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0;">
-                <span class="pet-card-status-text ${statusWordClass}">${statusWordLabel}</span>
-                ${temSubstatusAvistado ? `<span style="font-size:10.5px; font-weight:800; color:#000000; margin-top:2px;">Avistado</span>` : ''}
-              </div>
+              ${gerarBlocoStatusCardPet(p)}
             </div>
             <div class="pet-card-desc">${escapeHtml(descLimpa)}</div>
           </div>
@@ -14459,14 +14501,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           <!-- Mídia Cinematográfica de 270px -->
           ${mediaHtml}
 
-          <!-- Título e Status sem Pílula (com substatus Avistado embaixo de PERDIDO quando houver avistamento) -->
-          <div class="pet-card-content" style="position:relative; z-index:2; padding:0 14px 6px;">
-            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+          <!-- Título e Status Padronizado (MESMA posição e respiro de 12px do Card da Aba Início • Diretriz Rigo) -->
+          <div class="pet-card-content" style="position:relative; z-index:2; padding:12px 14px 6px;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:4px;">
               <div class="pet-card-pet-name" style="font-size:18px; font-weight:900;">${escapeHtml(petNomeExibicao)}</div>
-              <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0;">
-                <span class="pet-card-status-text ${statusWordClass}">${statusWordLabel}</span>
-                ${temSubstatusAvistado ? `<span style="font-size:11px; font-weight:800; color:#000000; margin-top:2px;">Avistado</span>` : ''}
-              </div>
+              ${gerarBlocoStatusCardPet(p)}
             </div>
           </div>
 
@@ -17739,7 +17778,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const ehAdocao = pet && (pet.tipo === 'pet_adocao' || pet.status_pet === 'adocao');
       const nomePet = pet ? (pet.titulo || 'Animal').split('•')[0].trim() : 'Animal';
 
-      mostrarToast(ehAdocao ? 'Atualizando para Adotado...' : 'Atualizando para Encontrado...');
       try {
         const resp = await fetch(`/api/alertas/${id}/confirmar-reencontro`, {
           method: 'POST',
@@ -21801,23 +21839,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
   </div>
 
 
-  <!-- ==================== MODAL LIMPO DE CONFIRMAÇÃO DE DESFECHO (ENCONTRADO / ADOTADO) ==================== -->
-  <div class="full-screen-view" id="modal-feedback-reencontro" style="display:none; background:rgba(0,0,0,0.55); z-index:2800; align-items:center; justify-content:center; padding:16px;">
-    <div style="max-width:380px; width:100%; background:#FAF7F2; border-radius:20px; padding:24px 20px; box-shadow:0 12px 36px rgba(0,0,0,0.25); text-align:center; border:1px solid #E8DFD3; box-sizing:border-box;">
-      <div style="margin-bottom:12px; display:flex; justify-content:center;">
-        <div style="width:52px; height:52px; border-radius:50%; background:#D1FAE5; display:flex; align-items:center; justify-content:center; color:#10B981;">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
-      </div>
-      <h3 id="modal-reencontro-titulo" style="font-size:18px; font-weight:900; color:#2E2417; margin:0 0 8px;">Animal Encontrado?</h3>
-      <p id="modal-reencontro-sub" style="font-size:13px; color:#5A4730; margin:0 0 20px; line-height:1.45;">
-        Confirmar que o animalzinho foi encontrado com sucesso? A ocorrência será atualizada e exibida com o status ENCONTRADO na Aba Início.
+  <!-- ==================== MODAL LIMPO DE CONFIRMAÇÃO DE DESFECHO (PALETA AREIA OFICIAL • DIRETRIZ RIGO) ==================== -->
+  <div class="full-screen-view" id="modal-feedback-reencontro" style="display:none; background:rgba(30,22,12,0.62); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); z-index:2800; align-items:center; justify-content:center; padding:16px;">
+    <div style="max-width:380px; width:100%; background:#E4D5BC; border-radius:22px; padding:22px 20px 20px; box-shadow:0 18px 44px rgba(46,36,23,0.34); text-align:center; border:2px solid #9E8560; box-sizing:border-box; font-family:'Plus Jakarta Sans', sans-serif;">
+      <div style="font-size:10px; font-weight:900; letter-spacing:1.4px; color:#7A6242; text-transform:uppercase; margin-bottom:6px;">ALERTA PET</div>
+      <h3 id="modal-reencontro-titulo" style="font-size:17px; font-weight:900; color:#2E2417; margin:0 0 12px;">Animal Encontrado?</h3>
+      <p id="modal-reencontro-sub" style="background:#EDE8DF; border:1px solid rgba(110,90,60,0.24); border-radius:14px; padding:14px 15px; font-size:13px; color:#2E2417; margin:0 0 18px; line-height:1.48; font-weight:600;">
+        Confirmar que o animalzinho foi encontrado com sucesso? O ciclo será concluído e atualizado na Aba Início.
       </p>
       <div style="display:flex; gap:10px;">
-        <button type="button" onclick="fecharModalFeedbackReencontro()" style="flex:1; height:44px; background:#EDE8DF; color:#5A4730; font-size:13px; font-weight:800; border:1px solid #D5C7B5; border-radius:12px; cursor:pointer;">
+        <button type="button" onclick="fecharModalFeedbackReencontro()" style="flex:1; height:44px; background:#EDE8DF; color:#2E2417; font-size:13px; font-weight:800; border:1px solid #9E8560; border-radius:12px; cursor:pointer;">
           Cancelar
         </button>
-        <button type="button" id="btn-confirmar-desfecho-pet" onclick="submeterFeedbackReencontro(event)" style="flex:1.4; height:44px; background:#10B981; color:#FFFFFF; font-size:13px; font-weight:900; border:none; border-radius:12px; cursor:pointer; box-shadow:0 4px 12px rgba(16,185,129,0.35);">
+        <button type="button" id="btn-confirmar-desfecho-pet" onclick="submeterFeedbackReencontro(event)" style="flex:1.4; height:44px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; font-size:13px; font-weight:900; border:1px solid #8A724E; border-radius:12px; cursor:pointer; box-shadow:0 4px 12px rgba(110,90,60,0.3);">
           Sim, Confirmar
         </button>
       </div>
