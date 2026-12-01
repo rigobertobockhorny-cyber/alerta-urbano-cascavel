@@ -317,6 +317,26 @@ def init_db():
             UNIQUE(tutor_token, informante_token)
         );
     ''')
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS usuarios_bloqueados (
+            token TEXT PRIMARY KEY,
+            motivo TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    ''')
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS leads_parceiros (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome_empresa TEXT NOT NULL,
+            responsavel TEXT DEFAULT '',
+            whatsapp TEXT NOT NULL,
+            segmento TEXT DEFAULT '',
+            cidade TEXT DEFAULT 'Cascavel',
+            mensagem TEXT DEFAULT '',
+            status TEXT DEFAULT 'novo',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    ''')
 
     # Tabela de Perfil / Cadastro do Cidadão (v3.1 + FCM Push)
     cur.execute("""
@@ -3243,9 +3263,9 @@ def registrar_avistamento_pet(pet_id):
 
     push_enviado = False
     if tutor_fcm:
-        push_titulo = f"🛟 POSSÍVEL RESGATE: {pet_pai['titulo']}!" if eh_resgate else f"🐾 {pet_pai['titulo']} foi avistado!"
+        push_titulo = f"POSSÍVEL RESGATE: {pet_pai['titulo']}" if eh_resgate else f"Avistamento: {pet_pai['titulo']}"
         push_corpo = (
-            f"Alguém segurou um animal parecido em {bairro} e enviou foto para você confirmar!"
+            f"Alguém segurou um animal parecido em {bairro} e enviou foto para você confirmar."
             if eh_resgate else f"Alguém marcou Visto Aqui agora em {bairro}. Toque para ver a trilha no mapa."
         )
         push_enviado = enviar_push_firebase(
@@ -3426,7 +3446,10 @@ def desativar_alerta(alerta_id):
         """, (novo_status, origem, feedback, agora_iso, alerta_id, alerta_id))
     elif eh_exclusao_definitiva:
         # Exclusão definitiva do app, mapa, trilha e mesa operacional (Diretriz Rigo)
-        cur.execute("DELETE FROM avistamentos_trilha WHERE pet_id = ?", (alerta_id,))
+        try:
+            cur.execute("DELETE FROM avistamentos_trilha WHERE pet_id = ?", (alerta_id,))
+        except Exception:
+            pass
         cur.execute("DELETE FROM alertas WHERE id = ? OR pet_pai_id = ?", (alerta_id, alerta_id))
     else:
         cur.execute("""
@@ -3436,10 +3459,6 @@ def desativar_alerta(alerta_id):
                 contato_avistador = '' 
             WHERE id = ? OR pet_pai_id = ?
         """, (alerta_id, alerta_id))
-
-    conn.commit()
-    conn.close()
-    return jsonify({"status": "ok", "desativado": alerta_id, "excluido": eh_exclusao_definitiva, "encontrado": eh_encontrado, "origem": origem})
 
     conn.commit()
     conn.close()
