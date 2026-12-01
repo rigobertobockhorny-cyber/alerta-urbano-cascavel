@@ -16603,9 +16603,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           petMarker.setLatLng([lat, lng]);
           petMiniMap.setView([lat, lng], 15);
         }
-        if (typeof mostrarToast === 'function') {
-          mostrarToast('Localização GPS capturada');
-        }
       };
 
       if (navigator.geolocation) {
@@ -17474,13 +17471,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       fecharAlertaCentral();
       fecharModal('modal-perfil');
       fecharModal('modal-detalhe');
-      trocarAba('pets');
       const pet = state.alertas.find(a => a.id === Number(petId));
       const ehImprensa = pet && (pet.fonte_tipo === 'imprensa' || (!pet.tem_tutor_notificavel && pet.link_noticia));
       if (ehImprensa && pet) {
+        trocarAba('pets');
         abrirDetalhe(pet);
         return;
       }
+      // Abre direto a tela "Apenas Avistei" sem renderizar/piscar a Aba Pets antes (Diretriz Rigo)
       abrirModalAvistamento(Number(petId), false, 'avistamento');
     }
 
@@ -20686,7 +20684,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     function uploadFotoCapaPerfil(input) {
       if (!input || !input.files || !input.files[0]) return;
       const file = input.files[0];
-      mostrarToast('Processando foto de capa...');
       const reader = new FileReader();
       reader.onload = function(e) {
         const rawDataUrl = e.target.result;
