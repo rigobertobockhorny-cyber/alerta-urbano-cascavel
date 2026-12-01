@@ -696,26 +696,26 @@ def init_db():
             except Exception as e_cgn:
                 print("Erro ao sincronizar animais da imprensa local:", e_cgn)
 
-        # Diretriz Suprema Rigo: nunca exibir nomes de veículos de imprensa (CGN/Catve/Tarobá/RPC) no app -> sempre "Imprensa Local"
-        try:
-            cur.execute("""
-                UPDATE alertas
-                SET autor_nome = 'Imprensa Local'
-                WHERE LOWER(COALESCE(autor_nome, '')) LIKE '%cgn%'
-                   OR LOWER(COALESCE(autor_nome, '')) LIKE '%catve%'
-                   OR LOWER(COALESCE(autor_nome, '')) LIKE '%tarob%'
-                   OR LOWER(COALESCE(autor_nome, '')) LIKE '%rpc%'
-            """)
-            cur.execute("""
-                UPDATE alertas
-                SET fonte_nome = 'Imprensa Local'
-                WHERE LOWER(COALESCE(fonte_nome, '')) LIKE '%cgn%'
-                   OR LOWER(COALESCE(fonte_nome, '')) LIKE '%catve%'
-                   OR LOWER(COALESCE(fonte_nome, '')) LIKE '%tarob%'
-                   OR LOWER(COALESCE(fonte_nome, '')) LIKE '%rpc%'
-            """)
-        except Exception:
-            pass
+    # Diretriz Suprema Rigo: nunca exibir nomes de veículos de imprensa (CGN/Catve/Tarobá/RPC) no app -> sempre "Imprensa Local"
+    try:
+        cur.execute("""
+            UPDATE alertas
+            SET autor_nome = 'Imprensa Local'
+            WHERE LOWER(COALESCE(autor_nome, '')) LIKE '%cgn%'
+               OR LOWER(COALESCE(autor_nome, '')) LIKE '%catve%'
+               OR LOWER(COALESCE(autor_nome, '')) LIKE '%tarob%'
+               OR LOWER(COALESCE(autor_nome, '')) LIKE '%rpc%'
+        """)
+        cur.execute("""
+            UPDATE alertas
+            SET fonte_nome = 'Imprensa Local'
+            WHERE LOWER(COALESCE(fonte_nome, '')) LIKE '%cgn%'
+               OR LOWER(COALESCE(fonte_nome, '')) LIKE '%catve%'
+               OR LOWER(COALESCE(fonte_nome, '')) LIKE '%tarob%'
+               OR LOWER(COALESCE(fonte_nome, '')) LIKE '%rpc%'
+        """)
+    except Exception:
+        pass
 
     cur.execute("SELECT COUNT(*) FROM parceiros WHERE ativo = 1 AND lat != 0.0 AND endereco NOT LIKE 'Rua em Cascavel%'")
     count_parc = cur.fetchone()[0]
