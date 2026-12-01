@@ -2676,7 +2676,7 @@ def criar_alerta():
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or data.get("uf") or "PR").strip()[:10]
     foto_url = (data.get("foto_url") or "").strip()
-    recompensa = (data.get("recompensa") or "").strip()[:60]
+    recompensa = ""  # Diretriz Antifraude Rigo: campo Recompensa excluído (ZERO valores/dinheiro na plataforma)
     autor_token = (data.get("autor_token") or "").strip()[:100]
 
     # Checagem de banimento e moderação ativa do Rigo
@@ -3029,18 +3029,26 @@ def descartar_avistamento_tutor(av_id):
 @app.route("/api/avistamentos/<int:av_id>/denunciar-trote", methods=["POST"])
 def denunciar_trote_avistamento(av_id):
     """
-    Permite EXCLUSIVAMENTE ao tutor do pet reportar um avistamento como falso/trote e bloquear o informante.
-    Protege o tutor contra assédio, informações falsas e perda de tempo cruzando a cidade (Diretriz Suprema Rigo).
+    Permite EXCLUSIVAMENTE ao tutor do pet reportar um avistamento como falso/trote OU tentativa de golpe/chantagem.
+    - Em caso de golpe/chantagem: remove imediatamente, bloqueia globalmente o suspeito e gera Dossiê Sigiloso
+      direto na Central de Denúncias da Mesa Operacional (com IP, token, contato e relato para apoio à Polícia Civil).
     """
     data = request.json or {}
     tutor_token = (data.get("autor_token") or "").strip()
-    motivo = (data.get("motivo") or "Informação falsa / Trote").strip()[:200]
+    tipo_denuncia = (data.get("tipo_denuncia") or "trote").strip().lower()
+    eh_golpe = tipo_denuncia in ("golpe_chantagem", "golpe", "extorsao")
+    motivo = (data.get("motivo") or (
+        "Tentativa de golpe / chantagem em resgate" if eh_golpe else "Informação falsa / Trote"
+    )).strip()[:200]
     bloquear_informante = bool(data.get("bloquear_informante", True))
+    ip_origem = request.headers.get("X-Forwarded-For", request.remote_addr or "")
 
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT a.id, a.autor_token as informante_token, a.pet_pai_id, p.autor_token as pet_tutor_token
+        SELECT a.id, a.autor_token as informante_token, a.pet_pai_id, a.descricao, a.bairro, a.cidade,
+               a.lat, a.lng, a.foto_url, a.contato_avistador, a.avistador_nome,
+               p.autor_token as pet_tutor_token, p.titulo as pet_titulo
         FROM alertas a
         JOIN alertas p ON a.pet_pai_id = p.id
         WHERE a.id = ?
@@ -3052,9 +3060,11 @@ def denunciar_trote_avistamento(av_id):
 
     if row["pet_tutor_token"] and tutor_token != row["pet_tutor_token"] and tutor_token != ADMIN_TOKEN:
         conn.close()
-        return jsonify({"error": "Apenas o tutor deste animal pode reportar este avistamento como falso."}), 403
+        return jsonify({"error": "Apenas o tutor deste animal pode reportar este avistamento."}), 403
 
     informante_token = row["informante_token"] or ""
+    contato_suspeito = row["contato_avistador"] or ""
+    nome_suspeito = row["avistador_nome"] or ""
 
     # Remove o avistamento da trilha e do mapa
     cur.execute("UPDATE alertas SET ativo = 0, contato_avistador = '' WHERE id = ?", (av_id,))
@@ -3072,8 +3082,49 @@ def denunciar_trote_avistamento(av_id):
             VALUES (?, ?, ?)
         """, (tutor_token, informante_token, motivo))
 
-    # Se o mesmo informante acumular 3 denúncias de tutores distintos, suspende globalmente
-    if informante_token:
+    # Se for GOLPE/CHANTAGEM: bloqueio global imediato + Dossiê Sigiloso na Central de Denúncias da Mesa Operacional
+    if eh_golpe:
+        if informante_token:
+            cur.execute("""
+                INSERT OR REPLACE INTO usuarios_bloqueados (token, motivo)
+                VALUES (?, 'Bloqueio imediato Escudo Antigolpe: denúncia de chantagem/extorsão em resgate')
+            """, (informante_token,))
+        tutor_nome = ""
+        tutor_whats = ""
+        if tutor_token:
+            ut = cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (tutor_token,)).fetchone()
+            if ut:
+                tutor_nome = ut["nome"] or ""
+                tutor_whats = ut["whatsapp"] or ""
+        suspeito_info = f"{nome_suspeito or 'Não informado'} | WhatsApp: {contato_suspeito or 'Oculto'} | Token: {informante_token or 'N/A'} | IP: {ip_origem}"
+        agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cur.execute("""
+            INSERT INTO alertas (
+                tipo, pilar, cidade, titulo, descricao, rua, bairro, lat, lng,
+                peso, foto_url, autor_token, autor_nome, fonte_tipo, fonte_nome,
+                sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
+                infrator_nome, status_denuncia, created_at
+            )
+            VALUES ('pet_denuncia_golpe', 'pet', ?, ?, ?, ?, ?, ?, ?, 5, ?, ?, ?, 'escudo_antigolpe', 'Escudo Antigolpe',
+                    1, 'Polícia Civil / Escudo Antigolpe', ?, ?, ?, 'nova', ?)
+        """, (
+            row["cidade"] or "Cascavel",
+            f"DENÚNCIA ANTIGOLPE: {row['pet_titulo'] or 'Pet'}",
+            f"{motivo}. Relato original do avistamento #{av_id}: {row['descricao'] or '-'}",
+            row["bairro"] or "Cascavel",
+            row["bairro"] or "Cascavel",
+            row["lat"] or -24.9555,
+            row["lng"] or -53.4552,
+            row["foto_url"] or "",
+            tutor_token,
+            tutor_nome,
+            tutor_nome,
+            tutor_whats,
+            suspeito_info[:250],
+            agora,
+        ))
+    elif informante_token:
+        # Se acumular 3 denúncias de trote de tutores distintos, suspende globalmente
         cur.execute("""
             SELECT COUNT(DISTINCT tutor_token) as total_denunciantes
             FROM avistamentos_denuncias
@@ -3090,8 +3141,9 @@ def denunciar_trote_avistamento(av_id):
     conn.close()
     return jsonify({
         "status": "ok",
-        "message": "Avistamento removido e informante bloqueado com sucesso.",
-        "avistamento_id": av_id
+        "message": "Denúncia de golpe registrada e suspeito bloqueado imediatamente." if eh_golpe else "Avistamento removido e informante bloqueado com sucesso.",
+        "avistamento_id": av_id,
+        "golpe_registrado": eh_golpe,
     })
 
 

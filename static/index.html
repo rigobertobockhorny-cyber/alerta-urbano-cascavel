@@ -9141,10 +9141,7 @@
             </div>
           </div>
 
-          <div class="form-group" id="wrap-pet-recompensa" style="margin-bottom:14px;">
-            <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Recompensa (Opcional)</label>
-            <input type="text" class="form-input" id="pet-recompensa" placeholder="Ex.: R$ 200 ou A combinar" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
-          </div>
+          <!-- Campo Recompensa removido permanentemente (Diretriz Antifraude Rigo: ZERO dinheiro/recompensa na plataforma) -->
 
           <div class="form-group" id="wrap-pet-denuncia-infrator" style="display:none; margin-bottom:14px; background:#F5EFE6; border:1.5px solid #DECDB6; border-radius:14px; padding:12px;">
             <label class="form-label" style="font-size:11px; font-weight:900; color:#000000; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Nome / Identificação de Quem Pratica Maus-Tratos (Opcional)</label>
@@ -9472,7 +9469,7 @@
       </div>
 
       <div id="av-modal-desc" style="font-size:12px; color:#44403C; line-height:1.45; margin-bottom:14px; font-weight:600; background:#EDE8DF; padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,0.12);">
-        Seu ponto será marcado na trilha do mapa e o tutor será notificado. O número do WhatsApp do tutor não será exposto.
+        O ponto indicado será marcado na trilha do mapa e o tutor será notificado. Nenhum número de WhatsApp será exposto sem autorização.
       </div>
 
       <input type="hidden" id="av-pet-id" value="">
@@ -9896,6 +9893,26 @@
 
             <div class="nav-divider-fb"></div>
 
+            <!-- Linha 3.6: Minhas Notificações (Fotos, Avistamentos & Resgates • Diretriz Antifraude Rigo) -->
+            <div class="perfil-nav-item-fb" onclick="abrirTelaMinhasNotificacoes()">
+              <div class="nav-icon-fb">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+              </div>
+              <div class="nav-text-fb">
+                <div class="nav-title-fb" style="display:flex; align-items:center; gap:8px;">
+                  <span>Minhas Notificações</span>
+                  <span id="perfil-badge-notificacoes-qtd" style="display:none; background:#9E8560; color:#FFFFFF; font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:999px;">0</span>
+                </div>
+                <div class="nav-sub-fb" id="perfil-resumo-notificacoes">Fotos, pontos de avistamento e resgates recebidos</div>
+              </div>
+              <div class="nav-arrow-fb">›</div>
+            </div>
+
+            <div class="nav-divider-fb"></div>
+
             <!-- Linha 4: Rede de ONGs / Vínculo -->
             <div class="perfil-nav-item-fb" onclick="abrirSubtelaPerfil('ongs')">
               <div class="nav-icon-fb">
@@ -10047,6 +10064,51 @@
 
       <div id="lista-animais-minha-busca" style="display:flex; flex-direction:column; gap:10px;">
         <!-- Preenchido dinamicamente por renderizarTelaAnimaisNaBusca() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBTELA 2.6: MINHAS NOTIFICAÇÕES — FOTOS, AVISTAMENTOS E RESGATES RECEBIDOS (DIRETRIZ ANTIFRAUDE RIGO) -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-subtela-notificacoes" style="display:none; z-index:2760; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharTelaMinhasNotificacoes()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia">Minhas Notificações</div>
+      <div id="perfil-total-avistamentos" style="font-size:11px; font-weight:800; color:#5A4730; white-space:nowrap;">0 avisos</div>
+    </div>
+
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 36px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <!-- Banner Fixo Escudo Antigolpe Alerta Pet (Paleta Areia Oficial — ZERO cores externas/emojis) -->
+      <div style="background:#E4D5BC; border:1.5px solid #9E8560; border-radius:14px; padding:13px 14px; margin-bottom:14px;">
+        <div style="font-size:11px; font-weight:900; letter-spacing:0.8px; color:#5A4730; text-transform:uppercase; margin-bottom:4px;">ESCUDO ANTIGOLPE • ALERTA PET</div>
+        <div style="font-size:12px; font-weight:700; color:#2E2417; line-height:1.45;">
+          Nunca faça Pix ou transferência antecipada antes de ver seu animal pessoalmente. Combine entregas em local público movimentado ou com apoio de um Protetor/ONG. Qualquer cobrança ou chantagem é crime — use <strong>Denunciar Golpe</strong> e acione a Polícia (190).
+        </div>
+      </div>
+
+      <div id="perfil-lista-avistamentos" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="empty-box" style="padding:18px; background:#EDE8DF; border:1px dashed rgba(110,90,60,0.35); color:#5A4730; font-weight:700;">
+          Carregando notificações recebidas...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CENTRAL: ESCUDO ANTIGOLPE ANTES DE COMBINAR ENTREGA (DIRETRIZ SUPREMA RIGO) -->
+  <div class="sheet-backdrop" id="modal-escudo-antigolpe" style="display:none; z-index:10550; align-items:center; justify-content:center; background:rgba(30,22,12,0.65); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);" onclick="if(event.target===this) fecharEscudoAntigolpe()">
+    <div style="background:#E4D5BC; border:2px solid #9E8560; border-radius:22px; padding:22px 20px 20px; width:88vw; max-width:390px; box-shadow:0 18px 44px rgba(46,36,23,0.35); text-align:left; font-family:'Plus Jakarta Sans', sans-serif;">
+      <div style="text-align:center; font-size:10px; font-weight:900; letter-spacing:1.4px; color:#7A6242; text-transform:uppercase; margin-bottom:6px;">ESCUDO ANTIGOLPE • ALERTA PET</div>
+      <div style="text-align:center; font-size:16px; font-weight:900; color:#2E2417; margin-bottom:12px;">Orientações de Entrega Segura</div>
+      <div style="background:#EDE8DF; border:1px solid rgba(110,90,60,0.24); border-radius:14px; padding:14px; font-size:12.5px; color:#2E2417; line-height:1.5; margin-bottom:14px; font-weight:600;">
+        <div style="margin-bottom:8px;"><strong>1. Proibido dinheiro ou Pix antecipado:</strong> o Alerta Pet é 100% gratuito e não autoriza taxas, fretes ou recompensas obrigatórias.</div>
+        <div style="margin-bottom:8px;"><strong>2. Encontro em local público:</strong> marque sempre durante o dia em praça movimentada, clínica veterinária, mercado ou acompanhado de um Protetor/ONG.</div>
+        <div><strong>3. Chantagem é crime (Art. 158 CP):</strong> se exigirem dinheiro para devolver seu pet, interrompa o contato, clique em <strong>Denunciar Golpe</strong> e ligue para a Polícia (190).</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" onclick="fecharEscudoAntigolpe()" style="flex:1; height:44px; border-radius:12px; background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-size:13px; font-weight:800; cursor:pointer;">Cancelar</button>
+        <button type="button" onclick="confirmarEscudoAntigolpeEContatar()" style="flex:1.4; height:44px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:13px; font-weight:900; cursor:pointer;">Li e concordo</button>
       </div>
     </div>
   </div>
@@ -10299,22 +10361,23 @@
         <p style="font-size:12px; margin-bottom:8px;"><strong>3.1. Tutor do Pet:</strong> O tutor que publica o desaparecimento de seu animal doméstico é o único responsável pelas características, fotos e dados inseridos. O tutor compromete-se solemnemente a clicar no botão <em>"Finalizar / Pet Encontrado"</em> tão logo o animal seja resgatado, momento no qual o sistema oculta e expurga seus contatos telefônicos de qualquer visualização pública.</p>
         <p style="font-size:12px; margin-bottom:8px;"><strong>3.2. Avistamento por Cidadãos:</strong> Qualquer condutor ou morador que avistar um animal na rua pode registrar o ponto geográfico e fotos, agindo com espírito de solidariedade cidadã e abstendo-se de entrar em propriedades particulares ou se expor a riscos em vias de tráfego rápido.</p>
 
-        <div style="background:#FEF2F2; border-left:4px solid #DC2626; padding:12px; border-radius:6px; margin:12px 0; font-size:12px; color:#7F1D1D;">
-          <strong style="color:#991B1B;">PROIBIÇÃO ABSOLUTA DE COMÉRCIO DE ANIMAIS:</strong><br>
-          É terminantemente proibido utilizar o aplicativo para venda, leilão, compra, criadouros comerciais, canis/gatis clandestinos, cobrança de recompensas abusivas, taxas de resgate ou cruza paga. O aplicativo destina-se exclusivamente ao reencontro e doação voluntária, em estrita observância à Lei Federal nº 9.605/1998 e Lei Sansão nº 14.064/2020. Infrações acarretam banimento imediato e notificação formal à SEMA Cascavel e Polícia Civil.
+        <div style="background:#E4D5BC; border-left:4px solid #9E8560; padding:12px; border-radius:8px; margin:12px 0; font-size:12px; color:#2E2417;">
+          <strong style="color:#2E2417;">PROIBIÇÃO ABSOLUTA DE COMÉRCIO, RECOMPENSAS E EXTORSÃO:</strong><br>
+          O Alerta Pet Brasil é uma rede 100% gratuita de utilidade pública. É terminantemente proibido utilizar o aplicativo para venda, leilão, compra, criadouros comerciais, canis/gatis clandestinos, cobrança de taxas de resgate, exigência ou oferta de recompensas em dinheiro, chantagem ou extorsão (Art. 158 do Código Penal). Infrações acarretam banimento imediato, preservação integral de logs (conta Google, IP e data/hora) e encaminhamento formal à Polícia Civil e órgãos competentes.
         </div>
 
-        <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">4. Dever de Veracidade e Responsabilidade Penal</h4>
-        <p style="font-size:12px; margin-bottom:8px;">O usuário declara que todas as ocorrências cadastradas são autênticas e verificáveis. O envio voluntário de dados inverídicos sujeita o autor aos rigores da legislação penal brasileira, em especial:</p>
+        <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">4. Dever de Veracidade, Política Antigolpe e Responsabilidade Penal</h4>
+        <p style="font-size:12px; margin-bottom:8px;">A utilização do aplicativo depende da concordância integral com estes Termos e com a Política Antigolpe. O usuário declara que todas as ocorrências, fotos e avistamentos enviados são autênticos. O envio de informações falsas, trotes ou tentativas de fraude sujeita o autor às penas da lei brasileira:</p>
         <ul style="font-size:12px; padding-left:18px; margin-bottom:10px; color:#27272A;">
+          <li><strong>Extorsão e Estelionato (Arts. 158 e 171 do Código Penal):</strong> Exigir vantagem econômica ou aplicar golpe usando desaparecimento de animais (reclusão de 1 a 10 anos e multa);</li>
           <li><strong>Falsa Comunicação de Crime ou Contravenção (Art. 340 do Código Penal):</strong> Pena de detenção de 1 a 6 meses, ou multa;</li>
           <li><strong>Falsidade Ideológica (Art. 299 do Código Penal):</strong> Omitir declaração que devia constar ou inserir declaração falsa (Pena de reclusão de 1 a 5 anos e multa);</li>
           <li><strong>Calúnia, Difamação e Injúria (Arts. 138, 139 e 140 do CP):</strong> Imputar falsamente a terceiros fato definido como crime ou ofender a dignidade alheia.</li>
         </ul>
 
-        <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">5. Isenção e Limitação de Responsabilidade</h4>
-        <p style="font-size:12px; margin-bottom:8px;"><strong>5.1. Não Substituição dos Serviços de Emergência:</strong> O Alerta Urbano Cascavel não presta socorro emergencial. Diante de crimes em andamento, sinistros ou acidentes, ligue imediatamente para a <strong>Polícia Militar (190)</strong>, <strong>Guarda Municipal (153)</strong>, <strong>Bombeiros (193)</strong>, <strong>Defesa Civil (199)</strong> ou <strong>SAMU (192)</strong>.</p>
-        <p style="font-size:12px; margin-bottom:8px;"><strong>5.2. Encontros de Devolução de Pets:</strong> A Vórtice Mídia atua como provedora de tecnologia conectando informações públicas. A plataforma não participa e não se responsabiliza por encontros presenciais entre munícipes. O usuário deve sempre marcar encontros de resgate em locais públicos e movimentados durante o dia (praças, clínicas veterinárias, postos policiais) e nunca realizar depósitos ou transferências PIX antecipadas a título de frete ou combustível.</p>
+        <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">5. Isenção, Entrega Segura e Cooperação Policial</h4>
+        <p style="font-size:12px; margin-bottom:8px;"><strong>5.1. Não Substituição dos Serviços de Emergência:</strong> O Alerta Pet Brasil não presta socorro emergencial nem realiza intermediação financeira. Diante de crimes, ameaças ou extorsão, ligue imediatamente para a <strong>Polícia Militar (190)</strong>, <strong>Guarda Municipal (153)</strong> ou registre Boletim de Ocorrência na <strong>Polícia Civil</strong>.</p>
+        <p style="font-size:12px; margin-bottom:8px;"><strong>5.2. Encontros de Devolução e Isenção de Valores:</strong> O Alerta Pet Brasil atua exclusivamente como rede gratuita de utilidade pública para divulgação e rastreamento comunitário. A plataforma não participa de negociações particulares, não garante nem intermedia qualquer recompensa financeira e recomenda expressamente que todo encontro de devolução ocorra em local público movimentado durante o dia ou com acompanhamento voluntário de um Protetor/ONG parceira, jamais realizando PIX ou pagamento antecipado. A plataforma coopera integralmente com autoridades policiais e judiciais mediante requisição legal.</p>
 
         <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">6. Propriedade Intelectual</h4>
         <p style="font-size:12px; margin-bottom:8px;">A marca Alerta Urbano, o logotipo, código-fonte nativo, interface visual, mapas dinâmicos e bases de dados pertencem exclusivamente à <strong>Vórtice Mídia</strong>, amparados pela Lei de Software (nº 9.609/1998) e Direitos Autorais (nº 9.610/1998). É vedada qualquer cópia, engenharia reversa ou raspagem automatizada (scraping) de dados da plataforma.</p>
@@ -12699,12 +12762,15 @@
       // 1. Frases base da campanha oficial padronizadas (máximo 12 palavras)
       const frasesCampanha = [
         { tipo: 'campanha', texto: "Alerta Pet: a primeira rede social de busca e proteção animal.", cor: "", icone: "" },
-        { tipo: 'campanha', texto: "Alerta Pet • O amigo do seu pet", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Quem ama cuida e procura junto: proteja e resgate seu melhor amigo!", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Tem um pet de raça? Adote também um cãozinho sem lar.", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Adote um companheiro de quatro patas e transforme uma vida.", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Castração e vacinação em dia: o maior ato de amor.", cor: "", icone: "🐾" },
-        { tipo: 'campanha', texto: "Dê uma chance: acolha e salve um animalzinho de rua.", cor: "", icone: "🐾" }
+        { tipo: 'campanha', texto: "Segurança Alerta Pet: nunca faça Pix antecipado para resgatar seu animal.", cor: "", icone: "" },
+        { tipo: 'campanha', texto: "Alerta Pet • O amigo do seu pet", cor: "", icone: "" },
+        { tipo: 'campanha', texto: "Entrega segura: combine sempre em local público ou com apoio de um Protetor.", cor: "", icone: "" },
+        { tipo: 'campanha', texto: "Chantagem ou pedido de dinheiro é crime: denuncie no app e ligue 190.", cor: "", icone: "" },
+        { tipo: 'campanha', texto: "Quem ama cuida e procura junto: proteja e resgate seu melhor amigo!", cor: "", icone: "" },
+        { tipo: 'campanha', texto: "Tem um pet de raça? Adote também um cãozinho sem lar.", cor: "", icone: "" },
+        { tipo: 'campanha', texto: "Adote um companheiro de quatro patas e transforme uma vida.", cor: "", icone: "" },
+        { tipo: 'campanha', texto: "Castração e vacinação em dia: o maior ato de amor.", cor: "", icone: "" },
+        { tipo: 'campanha', texto: "Dê uma chance: acolha e salve um animalzinho de rua.", cor: "", icone: "" }
       ];
 
       // 2. Extração dos alertas climáticos com frases de advertência e cores correspondentes
@@ -12898,7 +12964,10 @@
     // =========================================================================
     const CAMPANHAS_ROTATIVAS = [
       "Alerta Pet: a primeira rede social de busca e proteção animal.",
+      "Escudo Antigolpe: nunca faça Pix antecipado para resgatar seu animal.",
       "Alerta Pet • O amigo do seu pet",
+      "Entrega segura: combine em local público ou peça apoio de um Protetor ou ONG.",
+      "Exigir dinheiro para devolver pet é crime: denuncie no app e acione a Polícia (190).",
       "Quem ama, cuida e procura junto: a maior rede de proteção, resgate e reencontro animal.",
       "Tem um animal de raça? Dê amor em dobro: adote também um cãozinho de rua.",
       "Adote um melhor amigo para o seu filho de quatro patas.",
@@ -16752,12 +16821,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       if (wrapInfrator) wrapInfrator.style.display = isMaustratos ? 'block' : 'none';
 
       const wrapPai = document.getElementById('wrap-pet-pai');
-      const wrapRec = document.getElementById('wrap-pet-recompensa');
       const wrapAdo = document.getElementById('wrap-adocao-fields');
       const wrapSig = document.getElementById('wrap-sigilo-aviso');
 
       if (wrapPai) wrapPai.style.display = (modo === 'pet_avistado') ? 'block' : 'none';
-      if (wrapRec) wrapRec.style.display = (modo === 'pet_perdido') ? 'block' : 'none';
       if (wrapAdo) wrapAdo.style.display = isAdocao ? 'block' : 'none';
       if (wrapSig) wrapSig.style.display = isMaustratos ? 'block' : 'none';
 
@@ -16930,7 +16997,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const estado = (document.getElementById('pet-estado')?.value || state.perfil?.estado || state.perfil?.uf || 'PR').trim();
       const bairro = (document.getElementById('pet-bairro')?.value || 'Centro').trim();
       const rua = (document.getElementById('pet-rua')?.value || '').trim();
-      const recompensa = document.getElementById('pet-recompensa').value.trim();
+      const recompensa = ''; // Diretriz Antifraude Rigo: campo Recompensa excluído permanentemente
       const descricao = document.getElementById('pet-descricao').value.trim();
       const raca = (document.getElementById('pet-raca')?.value || '').trim();
       const cor = (document.getElementById('pet-cor')?.value || '').trim();
@@ -17229,7 +17296,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       document.getElementById('av-modal-title').textContent = 'Marcar Onde Vi';
       document.getElementById('av-modal-desc').innerHTML = ehResg
         ? 'Tire uma foto do animal que você resgatou. Somente o tutor receberá a foto para confirmar se é o pet dele e entrar em contato.'
-        : 'Seu ponto será marcado na trilha do mapa e o tutor será notificado. O número do WhatsApp do tutor não será exposto.';
+        : 'O ponto indicado será marcado na trilha do mapa e o tutor será notificado. Nenhum número de WhatsApp será exposto sem autorização.';
       document.getElementById('av-foto-label').textContent = ehResg ? 'Foto do Animal Resgatado (Recomendado)' : 'Foto do Animal (Opcional)';
       document.getElementById('btn-confirmar-av').textContent = ehResg ? 'Enviar Foto de Resgate ao Tutor' : 'Enviar Aqui ao Tutor';
 
@@ -17390,70 +17457,157 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       } catch (_) {}
     }
 
-    async function denunciarTroteAvistamento(avId) {
-      if (!confirm('Deseja reportar este avistamento como FALSO ou TROTE?\n\nO ponto será removido imediatamente do mapa e este informante será impedido de enviar novas mensagens para você.')) return;
+    let _escudoContatoPendente = null;
+
+    function abrirTelaMinhasNotificacoes() {
+      if (!verificarUsuarioLogado("ver suas notificações")) return;
+      const m = document.getElementById('modal-subtela-notificacoes');
+      if (!m) return;
+      m.style.display = 'flex';
+      m.classList.add('open');
+      carregarMeusAvistamentosTutor();
+    }
+
+    function fecharTelaMinhasNotificacoes() {
+      const m = document.getElementById('modal-subtela-notificacoes');
+      if (m) {
+        m.style.display = 'none';
+        m.classList.remove('open');
+      }
+    }
+
+    function abrirEscudoAntigolpeContato(wa, petTitulo) {
+      _escudoContatoPendente = { wa: wa || '', petTitulo: petTitulo || 'Pet' };
+      const m = document.getElementById('modal-escudo-antigolpe');
+      if (m) m.style.display = 'flex';
+    }
+
+    function fecharEscudoAntigolpe() {
+      const m = document.getElementById('modal-escudo-antigolpe');
+      if (m) m.style.display = 'none';
+      _escudoContatoPendente = null;
+    }
+
+    function confirmarEscudoAntigolpeEContatar() {
+      const pend = _escudoContatoPendente;
+      fecharEscudoAntigolpe();
+      if (!pend || !pend.wa) return;
+      const msg = `Olá! Sou o tutor de ${pend.petTitulo} no Alerta Pet. Vi a foto e o ponto que você registrou para combinarmos a entrega segura em local público.`;
+      abrirWhatsAppUniversal(pend.wa, msg);
+    }
+
+    function solicitarMediacaoOngNotificacao(petTitulo) {
+      fecharTelaMinhasNotificacoes();
+      fecharModal('modal-perfil');
+      trocarAba('rede');
+      mostrarAlertaCentral(
+        `Escolha uma ONG ou Protetor Homologado da sua região na aba Rede para solicitar acompanhamento voluntário na entrega segura de ${petTitulo || 'seu animal'}.`,
+        'aviso',
+        'Apoio de Protetor / ONG'
+      );
+    }
+
+    async function denunciarTroteAvistamento(avId, tipoDenuncia) {
+      const ehGolpe = tipoDenuncia === 'golpe_chantagem';
+      const pergunta = ehGolpe
+        ? 'Confirmar DENÚNCIA DE GOLPE OU CHANTAGEM?\n\nO aviso será removido imediatamente, o perfil suspeito será bloqueado na plataforma e o dossiê completo será enviado à Central de Segurança do Alerta Pet para apoio à Polícia Civil.'
+        : 'Deseja reportar este avistamento como FALSO ou TROTE?\n\nO ponto será removido imediatamente do mapa e este informante será bloqueado para você.';
+      if (!confirm(pergunta)) return;
       try {
         const resp = await fetch(`/api/avistamentos/${avId}/denunciar-trote`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ autor_token: state.autorToken, motivo: 'Informação falsa / Trote', bloquear_informante: true })
+          body: JSON.stringify({
+            autor_token: state.autorToken,
+            tipo_denuncia: ehGolpe ? 'golpe_chantagem' : 'trote',
+            motivo: ehGolpe ? 'Tentativa de golpe / extorsão / pedido de dinheiro em resgate' : 'Informação falsa / Trote',
+            bloquear_informante: true
+          })
         });
         if (resp.ok) {
-          mostrarToast('Avistamento falso removido e informante bloqueado.');
+          mostrarAlertaCentral(
+            ehGolpe
+              ? 'Denúncia de golpe registrada na Central de Segurança e perfil suspeito bloqueado imediatamente. Em caso de ameaça ou extorsão, acione também a Polícia (190) e registre Boletim de Ocorrência.'
+              : 'Avistamento falso removido e informante bloqueado com sucesso.',
+            'sucesso',
+            ehGolpe ? 'Golpe Denunciado' : 'Registro Removido'
+          );
           carregarMeusAvistamentosTutor();
           carregarDados();
         } else {
           const d = await resp.json().catch(() => ({}));
-          mostrarToast(d.error || 'Erro ao processar denúncia.');
+          mostrarAlertaCentral(d.error || 'Erro ao processar denúncia.', 'erro', 'Atenção');
         }
       } catch (_) {
-        mostrarToast('Erro de conexão ao reportar trote');
+        mostrarAlertaCentral('Erro de conexão ao registrar denúncia.', 'erro', 'Sem Conexão');
       }
     }
 
     async function carregarMeusAvistamentosTutor() {
       const box = document.getElementById('perfil-lista-avistamentos');
       const tot = document.getElementById('perfil-total-avistamentos');
-      if (!box) return;
+      const badge = document.getElementById('perfil-badge-notificacoes-qtd');
+      const resumo = document.getElementById('perfil-resumo-notificacoes');
+      if (!state.autorToken) return;
       try {
         const resp = await fetch(`/api/meus-avistamentos?autor_token=${encodeURIComponent(state.autorToken)}`);
         if (!resp.ok) return;
         const lista = await resp.json();
-        if (tot) tot.textContent = `${lista.length} ${lista.length === 1 ? 'aviso' : 'avisos'}`;
-        if (!lista.length) {
-          box.innerHTML = '<div class="empty-box" style="padding:14px;">Nenhum avistamento ou resgate recebido ainda.</div>';
+        const qtd = Array.isArray(lista) ? lista.length : 0;
+
+        if (tot) tot.textContent = `${qtd} ${qtd === 1 ? 'aviso' : 'avisos'}`;
+        if (badge) {
+          badge.textContent = String(qtd);
+          badge.style.display = qtd > 0 ? 'inline-block' : 'none';
+        }
+        if (resumo) {
+          resumo.textContent = qtd === 0
+            ? 'Fotos, pontos de avistamento e resgates recebidos'
+            : `${qtd} ${qtd === 1 ? 'notificação recebida' : 'notificações recebidas'} • toque para ver fotos e mapa`;
+        }
+        if (!box) return;
+        if (!qtd) {
+          box.innerHTML = '<div class="empty-box" style="padding:20px; background:#EDE8DF; border:1px dashed rgba(110,90,60,0.35); color:#5A4730; font-weight:700;">Nenhuma notificação de avistamento ou resgate recebida ainda.</div>';
           return;
         }
         box.innerHTML = lista.map(av => {
           const ehResg = av.subtipo_evento === 'resgatado';
           const mapsUrl = `https://maps.google.com/?q=${av.lat},${av.lng}`;
           const fotoHtml = av.foto_url
-            ? `<img src="${escapeAttr(av.foto_url)}" style="width:100%;max-height:170px;object-fit:cover;border-radius:12px;margin:8px 0;" alt="Foto enviada">`
+            ? `<img src="${escapeAttr(av.foto_url)}" style="width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin:10px 0; border:1px solid rgba(110,90,60,0.22);" alt="Foto enviada">`
             : '';
           const waBtn = av.contato_avistador
-            ? `<button type="button" onclick="abrirWhatsAppUniversal('${escapeAttr(av.contato_avistador)}', 'Olá! Sou o tutor de ${escapeAttr(av.pet_titulo || 'Pet')} no Alerta Urbano. Vi seu aviso!')" class="btn-slim ok" style="cursor:pointer; border:none;">Falar no WhatsApp</button>`
-            : `<span style="font-size:10px; color:var(--text-dim);">Contato privado (somente ponto no mapa)</span>`;
+            ? `<button type="button" onclick="abrirEscudoAntigolpeContato('${escapeAttr(av.contato_avistador)}', '${escapeAttr(av.pet_titulo || 'Pet')}')" style="flex:1; min-width:140px; padding:9px 10px; border-radius:10px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;">Combinar Entrega Segura</button>`
+            : `<div style="width:100%; font-size:11px; color:#5A4730; font-weight:700; margin-top:2px;">Contato privado: apenas ponto no mapa e foto enviados pelo aplicativo.</div>`;
           const acoesResgate = ehResg
-            ? `<div style="display:flex; gap:6px; margin-top:8px;">
-                 <button type="button" class="btn-slim ok" style="flex:1;" onclick="encerrarMeuPet(${av.pet_pai_id})">Sim, é meu Pet!</button>
-                 <button type="button" class="btn-slim" style="flex:1; color:var(--accent-seg);" onclick="descartarAvistamento(${av.id})">Não é o meu</button>
+            ? `<div style="display:flex; gap:8px; margin-top:10px;">
+                 <button type="button" style="flex:1; padding:9px 10px; border-radius:10px; background:#9E8560; color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;" onclick="fecharTelaMinhasNotificacoes(); encerrarMeuPet(${av.pet_pai_id})">Sim, é meu Pet</button>
+                 <button type="button" style="flex:1; padding:9px 10px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); font-size:12px; font-weight:800; cursor:pointer;" onclick="descartarAvistamento(${av.id})">Não é o meu</button>
                </div>`
             : '';
           return `
-            <div class="perfil-card-box" style="margin-bottom:0; padding:12px; ${ehResg ? 'border-color:var(--accent-ok);' : ''}">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:12px; color:${ehResg ? 'var(--accent-ok)' : 'var(--accent-pet)'};">${ehResg ? 'POSSÍVEL RESGATE' : 'VISTO AQUI'} • ${escapeHtml(av.pet_titulo)}</strong>
-                <span class="feed-time">${formatarHora(av.created_at)}</span>
+            <div style="background:#EDE8DF; border:1.5px solid ${ehResg ? '#9E8560' : 'rgba(110,90,60,0.24)'}; border-radius:16px; padding:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <div style="font-size:10px; font-weight:900; letter-spacing:0.8px; color:#7A6242; text-transform:uppercase;">${ehResg ? 'PET RESGATADO' : 'AVISTAMENTO NO MAPA'}</div>
+                  <div style="font-size:14px; font-weight:900; color:#2E2417; margin-top:2px;">${escapeHtml(av.pet_titulo)}</div>
+                </div>
+                <span style="font-size:11px; font-weight:700; color:#5A4730; white-space:nowrap;">${formatarHora(av.created_at)}</span>
               </div>
               ${fotoHtml}
-              <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${escapeHtml(av.descricao || '')}</div>
-              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center;">
-                <a href="${mapsUrl}" target="_blank" class="btn-slim pet" style="text-decoration:none;">Localização GPS</a>
-                <button type="button" class="btn-slim" onclick="fecharModal('modal-perfil'); verTrilhaPetNoMapa(${av.pet_pai_id})">Ver Trilha</button>
-                <button type="button" class="btn-slim" style="color:#DC2626; border:1px solid rgba(220,38,38,0.35); cursor:pointer;" onclick="denunciarTroteAvistamento(${av.id})">Reportar Falso / Trote</button>
+              <div style="font-size:12.5px; color:#2E2417; line-height:1.45; margin-top:6px; font-weight:600;">${escapeHtml(av.descricao || '')}</div>
+              ${av.bairro ? `<div style="font-size:11px; color:#5A4730; font-weight:700; margin-top:4px;">Região: ${escapeHtml(av.bairro)}</div>` : ''}
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center;">
+                <a href="${mapsUrl}" target="_blank" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; text-decoration:none;">Ver no Mapa</a>
+                <button type="button" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="fecharTelaMinhasNotificacoes(); fecharModal('modal-perfil'); verTrilhaPetNoMapa(${av.pet_pai_id})">Ver Trilha</button>
+                <button type="button" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="solicitarMediacaoOngNotificacao('${escapeAttr(av.pet_titulo || 'seu animal')}')">Apoio Protetor / ONG</button>
                 ${waBtn}
               </div>
               ${acoesResgate}
+              <div style="display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid rgba(110,90,60,0.18);">
+                <button type="button" style="flex:1; padding:7px 8px; border-radius:9px; background:#E4D5BC; color:#5A4730; border:1px solid rgba(110,90,60,0.28); font-size:11px; font-weight:800; cursor:pointer;" onclick="denunciarTroteAvistamento(${av.id}, 'trote')">Reportar Falso / Trote</button>
+                <button type="button" style="flex:1; padding:7px 8px; border-radius:9px; background:#DFCEB7; color:#2E2417; border:1px solid #9E8560; font-size:11px; font-weight:900; cursor:pointer;" onclick="denunciarTroteAvistamento(${av.id}, 'golpe_chantagem')">Denunciar Golpe / Chantagem</button>
+              </div>
             </div>
           `;
         }).join('');
@@ -21360,6 +21514,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         subPerfil.textContent = qtd === 0
           ? 'Nenhum animal marcado na busca no momento'
           : `${qtd} ${qtd === 1 ? 'animal acompanhado' : 'animais acompanhados'} • gerencie seus alertas`;
+      }
+      if (typeof carregarMeusAvistamentosTutor === 'function') {
+        carregarMeusAvistamentosTutor();
       }
       const badgeCop = document.getElementById('badge-pets-personalizados-cont');
       if (badgeCop) {
