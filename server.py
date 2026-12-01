@@ -694,6 +694,33 @@ def init_db():
             for i in adocao_ids[4:8]: cur.execute("UPDATE alertas SET autor_token = 'protetor_patinhas_oeste' WHERE id = ?", (i,))
             for i in adocao_ids[8:12]: cur.execute("UPDATE alertas SET autor_token = 'protetor_carlos_saofrancisco' WHERE id = ?", (i,))
 
+    # REGRA OFICIAL RIGO: Perfil oficial do Alerta Pet Brasil + todo animal nasce com 2 Na Busca (Alerta Pet Brasil + Tutor)
+    cur.execute("""
+        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, tipo_perfil, bio, verificado)
+        VALUES ('alerta_pet_brasil_oficial', 'Alerta Pet Brasil', '', 'Central', 'Cascavel', 'institucional',
+                'Perfil oficial do Alerta Pet Brasil. Sempre o primeiro a entrar na busca por cada animalzinho.', 1)
+        ON CONFLICT(autor_token) DO UPDATE SET nome='Alerta Pet Brasil', tipo_perfil='institucional', verificado=1
+    """)
+
+    cur.execute("SELECT id, autor_token FROM alertas WHERE ativo = 1")
+    for al in cur.fetchall():
+        al_id = al[0]
+        al_tok = (al[1] or "").strip() or f"tutor_pet_{al_id}"
+        if al_tok == "alerta_pet_brasil_oficial":
+            al_tok = f"tutor_pet_{al_id}"
+        cur.execute("""
+            INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca)
+            VALUES (?, 'alerta_pet_brasil_oficial', 'normal')
+        """, (al_id,))
+        cur.execute("""
+            INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca)
+            VALUES (?, ?, 'normal')
+        """, (al_id, al_tok))
+        cur.execute("""
+            UPDATE alertas SET total_apoios = (SELECT COUNT(*) FROM apoios_pets WHERE pet_id = ?)
+            WHERE id = ?
+        """, (al_id, al_id))
+
     conn.commit()
     conn.close()
 
@@ -2279,7 +2306,8 @@ def listar_alertas():
     """)
     avistamentos_map = {r["pet_pai_id"]: r["total"] for r in cur.fetchall()}
 
-    # Anexa contagem de apoios da rede de busca
+    # Anexa contagem de apoios da rede de busca e status do usuario atual
+    user_apoios_set = set()
     try:
         cur.execute("""
             SELECT pet_id, COUNT(*) as total
@@ -2287,6 +2315,9 @@ def listar_alertas():
             GROUP BY pet_id
         """)
         apoios_map = {r["pet_id"]: r["total"] for r in cur.fetchall()}
+        if autor_token:
+            cur.execute("SELECT pet_id FROM apoios_pets WHERE autor_token = ?", (autor_token,))
+            user_apoios_set = {r["pet_id"] for r in cur.fetchall()}
     except Exception:
         apoios_map = {}
     conn.close()
@@ -2294,6 +2325,7 @@ def listar_alertas():
     for r in rows:
         r["avistamentos_count"] = avistamentos_map.get(r["id"], 0)
         r["total_apoios"] = max(r.get("total_apoios") or 0, apoios_map.get(r["id"], 0))
+        r["na_busca_por_mim"] = (r["id"] in user_apoios_set)
         r["tem_tutor_notificavel"] = bool(r.get("autor_token")) and r.get("fonte_tipo") != "imprensa"
         # Se for pet para adoção solidária e tutor autorizou LGPD, disponibiliza flag de contato
         eh_adocao = r.get("tipo") == "pet_adocao" or r.get("status_pet") == "adocao"
@@ -2440,10 +2472,29 @@ def criar_alerta():
         sexo, sigiloso, orgao_destino, agora,
     ))
     novo_id = cur.lastrowid
+
+    # REGRA OFICIAL RIGO: Ao cadastrar qualquer animal, ja entram 2 Na Busca:
+    # 1) Alerta Pet Brasil (perfil oficial) + 2) O proprio Tutor/Criador
+    cur.execute("""
+        INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca)
+        VALUES (?, 'alerta_pet_brasil_oficial', 'normal')
+    """, (novo_id,))
+    tutor_tok = (autor_token or "").strip() or f"tutor_pet_{novo_id}"
+    if tutor_tok == "alerta_pet_brasil_oficial":
+        tutor_tok = f"tutor_pet_{novo_id}"
+    cur.execute("""
+        INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca)
+        VALUES (?, ?, 'normal')
+    """, (novo_id, tutor_tok))
+    cur.execute("SELECT COUNT(*) as total FROM apoios_pets WHERE pet_id = ?", (novo_id,))
+    rc_ini = cur.fetchone()
+    tot_ini = rc_ini["total"] if rc_ini else 2
+    cur.execute("UPDATE alertas SET total_apoios = ? WHERE id = ?", (tot_ini, novo_id))
+
     conn.commit()
     conn.close()
 
-    return jsonify({"status": "ok", "id": novo_id, "pilar": pilar, "tipo": tipo, "sigiloso": sigiloso}), 201
+    return jsonify({"status": "ok", "id": novo_id, "pilar": pilar, "tipo": tipo, "sigiloso": sigiloso, "total_apoios": tot_ini}), 201
 
 
 def enviar_push_firebase(fcm_token, titulo, corpo, dados=None):

@@ -4886,15 +4886,23 @@
       transform: scale(1.15);
     }
     .btn-pet-icon.liked {
-      color: #DC2626 !important;
+      color: #000000 !important;
+    }
+    [data-theme="dark"] .btn-pet-icon.liked {
+      color: #FFFFFF !important;
     }
     .btn-pet-icon.liked svg {
-      fill: #DC2626 !important;
-      stroke: #DC2626 !important;
+      fill: #FACC15 !important;
+      stroke: #B45309 !important;
     }
-    .btn-pet-icon.liked .like-label {
-      color: #DC2626 !important;
+    .btn-pet-icon.liked .like-label,
+    .btn-pet-icon.liked .like-count {
+      color: #000000 !important;
       font-weight: 900 !important;
+    }
+    [data-theme="dark"] .btn-pet-icon.liked .like-label,
+    [data-theme="dark"] .btn-pet-icon.liked .like-count {
+      color: #FFFFFF !important;
     }
     .pet-card-action-btns {
       position: relative;
@@ -10917,7 +10925,7 @@
       } catch (_) {}
 
       try {
-        const rAlertas = await fetch('/api/alertas?cidade=todas').catch(() => null);
+        const rAlertas = await fetch('/api/alertas?cidade=todas&autor_token=' + encodeURIComponent(state.autorToken || '')).catch(() => null);
         if (rAlertas && rAlertas.ok) {
           state.alertas = await rAlertas.json();
           try { localStorage.setItem('apb_cached_alertas', JSON.stringify(state.alertas)); } catch(_) {}
@@ -12931,7 +12939,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const ehPerdido = !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
       const distTxt = (state.userLat && state.userLng && p.lat && p.lng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, p.lat, p.lng)) : '';
-      const isLiked = curtidos.includes(p.id);
+      const isLiked = curtidos.includes(p.id) || Boolean(p.na_busca_por_mim);
 
       // Autor e Subtítulo com Rua real e Nome do Tutor
       let autorNome = p.autor_nome || p.fonte_nome || 'Tutor em Cascavel';
@@ -13008,7 +13016,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
 
       // Foto estilo Facebook com preenchimento limpo e sem tarjas pretas
       const mediaHtml = p.foto_url
-        ? `<div class="pet-card-media" style="position:relative; z-index:2; background:var(--cor-botao-areia, #DECDB6);" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')">
+        ? `<div class="pet-card-media" style="position:relative; z-index:2; background:var(--cor-botao-areia, #DECDB6); cursor:pointer;" onclick="${isModal ? `abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')` : `abrirDetalheById(${p.id})`}">
              <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(p.titulo)}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
              ${distTxt ? `<div class="pet-card-dist-badge">${distTxt}</div>` : ''}
            </div>`
@@ -13116,17 +13124,15 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-${p.id} ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="${isLiked ? '#DC2626' : 'none'}" stroke="${isLiked ? '#DC2626' : 'currentColor'}" stroke-width="2.5">
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                <svg class="paw-btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="${isLiked ? '#FACC15' : 'none'}" stroke="${isLiked ? '#B45309' : 'currentColor'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="4.5" cy="11.5" rx="2.1" ry="2.8" transform="rotate(-22 4.5 11.5)"></ellipse>
+                  <ellipse cx="9.2" cy="7.2" rx="2.2" ry="3" transform="rotate(-8 9.2 7.2)"></ellipse>
+                  <ellipse cx="14.8" cy="7.2" rx="2.2" ry="3" transform="rotate(8 14.8 7.2)"></ellipse>
+                  <ellipse cx="19.5" cy="11.5" rx="2.1" ry="2.8" transform="rotate(22 19.5 11.5)"></ellipse>
+                  <path d="M12 12.2c-2.6 0-5.4 2.4-5.4 5.2 0 1.8 1.3 3.1 3 3.1 1 0 1.7-.4 2.4-.4s1.4.4 2.4.4c1.7 0 3-1.3 3-3.1 0-2.8-2.8-5.2-5.4-5.2z"></path>
                 </svg>
-                <span class="like-label" style="font-weight:800; ${isLiked ? 'color:#DC2626;' : ''}">${isLiked ? 'Apoiado' : 'Apoiar'}</span>
-                <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:2px; ${isLiked ? 'color:#DC2626;' : ''}">${Number(p.total_apoios || 0)}</span>
-              </button>
-              <button type="button" class="btn-pet-icon" onclick="abrirFichaDetalhesPet(${p.id}, event)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
-                <span style="font-weight:800;">Detalhes</span>
+                <span class="like-label" style="font-weight:800;">Na Busca</span>
+                <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12.5px; margin-left:2px;">${Number(p.total_apoios || 2)}</span>
               </button>
             </div>
             <div>
@@ -13170,7 +13176,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const ehPerdido = !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
       const distTxt = (state.userLat && state.userLng && p.lat && p.lng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, p.lat, p.lng)) : '';
-      const isLiked = curtidos.includes(p.id);
+      const isLiked = curtidos.includes(p.id) || Boolean(p.na_busca_por_mim);
 
       const ehDono = (p.autor_token && p.autor_token === state.autorToken) || 
                      (state.perfilUsuario && state.perfilUsuario.id && (p.usuario_id === state.perfilUsuario.id || p.autor_id === state.perfilUsuario.id));
@@ -13492,17 +13498,15 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-${p.id} ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="${isLiked ? '#DC2626' : 'none'}" stroke="${isLiked ? '#DC2626' : 'currentColor'}" stroke-width="2.5">
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                <svg class="paw-btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="${isLiked ? '#FACC15' : 'none'}" stroke="${isLiked ? '#B45309' : 'currentColor'}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="4.5" cy="11.5" rx="2.1" ry="2.8" transform="rotate(-22 4.5 11.5)"></ellipse>
+                  <ellipse cx="9.2" cy="7.2" rx="2.2" ry="3" transform="rotate(-8 9.2 7.2)"></ellipse>
+                  <ellipse cx="14.8" cy="7.2" rx="2.2" ry="3" transform="rotate(8 14.8 7.2)"></ellipse>
+                  <ellipse cx="19.5" cy="11.5" rx="2.1" ry="2.8" transform="rotate(22 19.5 11.5)"></ellipse>
+                  <path d="M12 12.2c-2.6 0-5.4 2.4-5.4 5.2 0 1.8 1.3 3.1 3 3.1 1 0 1.7-.4 2.4-.4s1.4.4 2.4.4c1.7 0 3-1.3 3-3.1 0-2.8-2.8-5.2-5.4-5.2z"></path>
                 </svg>
-                <span class="like-label" style="font-weight:800; ${isLiked ? 'color:#DC2626;' : ''}">${isLiked ? 'Apoiado' : 'Apoiar'}</span>
-                <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:2px; ${isLiked ? 'color:#DC2626;' : ''}">${Number(p.total_apoios || 0)}</span>
-              </button>
-              <button type="button" class="btn-pet-icon" onclick="abrirFichaDetalhesPet(${p.id}, event)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                </svg>
-                <span style="font-weight:800;">Detalhes</span>
+                <span class="like-label" style="font-weight:800;">Na Busca</span>
+                <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12.5px; margin-left:2px;">${Number(p.total_apoios || 2)}</span>
               </button>
             </div>
             <div>
@@ -13627,8 +13631,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-humano-${p.id || 0}" onclick="apoiarProtetor(${p.id || 0}, this, event)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                <svg class="paw-btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="4.5" cy="11.5" rx="2.1" ry="2.8" transform="rotate(-22 4.5 11.5)"></ellipse>
+                  <ellipse cx="9.2" cy="7.2" rx="2.2" ry="3" transform="rotate(-8 9.2 7.2)"></ellipse>
+                  <ellipse cx="14.8" cy="7.2" rx="2.2" ry="3" transform="rotate(8 14.8 7.2)"></ellipse>
+                  <ellipse cx="19.5" cy="11.5" rx="2.1" ry="2.8" transform="rotate(22 19.5 11.5)"></ellipse>
+                  <path d="M12 12.2c-2.6 0-5.4 2.4-5.4 5.2 0 1.8 1.3 3.1 3 3.1 1 0 1.7-.4 2.4-.4s1.4.4 2.4.4c1.7 0 3-1.3 3-3.1 0-2.8-2.8-5.2-5.4-5.2z"></path>
                 </svg>
                 <span class="like-label" style="font-weight:800;">Apoiar</span>
                 <span class="like-count like-count-humano-${p.id || 0}" style="font-weight:900; font-size:12px; margin-left:2px;">${Number(p.total_apoios || p.apoios_count || 0)}</span>
@@ -13764,8 +13772,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-ong-${o.id || 0}" onclick="apoiarOng(${o.id || 0}, this, event)">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                <svg class="paw-btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="4.5" cy="11.5" rx="2.1" ry="2.8" transform="rotate(-22 4.5 11.5)"></ellipse>
+                  <ellipse cx="9.2" cy="7.2" rx="2.2" ry="3" transform="rotate(-8 9.2 7.2)"></ellipse>
+                  <ellipse cx="14.8" cy="7.2" rx="2.2" ry="3" transform="rotate(8 14.8 7.2)"></ellipse>
+                  <ellipse cx="19.5" cy="11.5" rx="2.1" ry="2.8" transform="rotate(22 19.5 11.5)"></ellipse>
+                  <path d="M12 12.2c-2.6 0-5.4 2.4-5.4 5.2 0 1.8 1.3 3.1 3 3.1 1 0 1.7-.4 2.4-.4s1.4.4 2.4.4c1.7 0 3-1.3 3-3.1 0-2.8-2.8-5.2-5.4-5.2z"></path>
                 </svg>
                 <span class="like-label" style="font-weight:800;">Apoiar</span>
                 <span class="like-count like-count-ong-${o.id || 0}" style="font-weight:900; font-size:12px; margin-left:2px;">${Number(o.total_apoios || o.apoios_count || 0)}</span>
@@ -13816,20 +13828,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         let cur = Number(el.textContent || 0);
         let nxt = novoEstado ? cur + 1 : Math.max(0, cur - 1);
         el.textContent = nxt;
-        el.style.color = novoEstado ? '#DC2626' : '';
+        el.style.color = '';
       });
 
       const btnEls = document.querySelectorAll(`.btn-apoio-humano-${id}`);
       btnEls.forEach(b => {
-        const txt = b.querySelector('.like-label') || b.querySelector('span');
         const svg = b.querySelector('svg');
         if (novoEstado) {
           b.classList.add('liked');
-          if (txt) { txt.textContent = 'Apoiado'; txt.style.color = '#DC2626'; }
-          if (svg) { svg.setAttribute('fill', '#DC2626'); svg.setAttribute('stroke', '#DC2626'); }
+          if (svg) { svg.setAttribute('fill', '#FACC15'); svg.setAttribute('stroke', '#B45309'); }
         } else {
           b.classList.remove('liked');
-          if (txt) { txt.textContent = 'Apoiar'; txt.style.color = ''; }
           if (svg) { svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); }
         }
       });
@@ -13853,20 +13862,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         let cur = Number(el.textContent || 0);
         let nxt = novoEstado ? cur + 1 : Math.max(0, cur - 1);
         el.textContent = nxt;
-        el.style.color = novoEstado ? '#DC2626' : '';
+        el.style.color = '';
       });
 
       const btnEls = document.querySelectorAll(`.btn-apoio-ong-${id}`);
       btnEls.forEach(b => {
-        const txt = b.querySelector('.like-label') || b.querySelector('span');
         const svg = b.querySelector('svg');
         if (novoEstado) {
           b.classList.add('liked');
-          if (txt) { txt.textContent = 'Apoiado'; txt.style.color = '#DC2626'; }
-          if (svg) { svg.setAttribute('fill', '#DC2626'); svg.setAttribute('stroke', '#DC2626'); }
+          if (svg) { svg.setAttribute('fill', '#FACC15'); svg.setAttribute('stroke', '#B45309'); }
         } else {
           b.classList.remove('liked');
-          if (txt) { txt.textContent = 'Apoiar'; txt.style.color = ''; }
           if (svg) { svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); }
         }
       });
@@ -14168,32 +14174,33 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
       const pId = Number(petId);
       const pet = (state.alertas || []).find(a => a.id === pId);
       const idx = curtidos.indexOf(pId);
-      const jaApoiado = idx > -1;
-      const novoEstado = !jaApoiado;
+      const jaNaBusca = (idx > -1) || Boolean(pet && pet.na_busca_por_mim) || Boolean(btn && btn.classList.contains('liked'));
+      const novoEstado = !jaNaBusca;
 
       // 1. Atualiza localStorage imediatamente
       if (novoEstado) {
-        curtidos.push(pId);
+        if (idx === -1) curtidos.push(pId);
       } else {
-        curtidos.splice(idx, 1);
+        if (idx > -1) curtidos.splice(idx, 1);
       }
       try { localStorage.setItem('alerta_pets_curtidos', JSON.stringify(curtidos)); } catch(e) {}
 
       // 2. Atualiza contagem localmente de forma otimista
-      let novoTotal = 0;
+      let novoTotal = 2;
       if (pet) {
-        let curTotal = Number(pet.total_apoios || 0);
-        novoTotal = novoEstado ? (curTotal + 1) : Math.max(0, curTotal - 1);
+        let curTotal = Number(pet.total_apoios || 2);
+        novoTotal = novoEstado ? (curTotal + 1) : Math.max(1, curTotal - 1);
         pet.total_apoios = novoTotal;
+        pet.na_busca_por_mim = novoEstado;
       }
 
-      // 3. Atualiza todos os botões e contadores desse pet na tela
+      // 3. Atualiza todos os botoes e contadores desse pet na tela (patinha amarela, texto sempre "Na Busca")
       atualizarVisualApoioPet(pId, novoEstado, novoTotal);
 
-      // 4. Feedback elegante sem emojis coloridos
-      mostrarToast(novoEstado ? 'Você apoiou este animal!' : 'Apoio removido.');
+      // 4. Feedback limpo sem emojis
+      mostrarToast(novoEstado ? 'Você entrou na busca por este animal!' : 'Você saiu da busca por este animal.');
 
-      // 5. Sincroniza com a API do servidor
+      // 5. Sincroniza com o servidor
       try {
         const autorTok = state.autorToken || localStorage.getItem('au_autor_token') || '';
         const resp = await fetch(`/api/pets/${pId}/apoio`, {
@@ -14208,43 +14215,42 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato! 🐾`;
         if (resp.ok) {
           const resJson = await resp.json();
           if (typeof resJson.total_apoios === 'number') {
-            if (pet) pet.total_apoios = resJson.total_apoios;
-            atualizarVisualApoioPet(pId, novoEstado, resJson.total_apoios);
+            if (pet) {
+              pet.total_apoios = resJson.total_apoios;
+              pet.na_busca_por_mim = Boolean(resJson.apoiando);
+            }
+            atualizarVisualApoioPet(pId, Boolean(resJson.apoiando), resJson.total_apoios);
           }
         }
       } catch (err) {
-        console.warn('Erro ao sincronizar apoio com o servidor:', err);
+        console.warn('Erro ao sincronizar busca com o servidor:', err);
       }
     }
 
-    function atualizarVisualApoioPet(petId, apoiando, total) {
+    function atualizarVisualApoioPet(petId, naBusca, total) {
       const pId = Number(petId);
       const countEls = document.querySelectorAll(`.like-count-${pId}`);
       countEls.forEach(el => {
         el.textContent = total;
-        el.style.color = apoiando ? '#DC2626' : '';
+        el.style.color = '';
       });
 
       const btnEls = document.querySelectorAll(`.btn-apoio-${pId}`);
       btnEls.forEach(b => {
         const label = b.querySelector('.like-label');
         const svg = b.querySelector('svg');
-        if (apoiando) {
+        if (label) {
+          label.textContent = 'Na Busca';
+          label.style.color = '';
+        }
+        if (naBusca) {
           b.classList.add('liked');
-          if (label) {
-            label.textContent = 'Apoiado';
-            label.style.color = '#DC2626';
-          }
           if (svg) {
-            svg.setAttribute('fill', '#DC2626');
-            svg.setAttribute('stroke', '#DC2626');
+            svg.setAttribute('fill', '#FACC15');
+            svg.setAttribute('stroke', '#B45309');
           }
         } else {
           b.classList.remove('liked');
-          if (label) {
-            label.textContent = 'Apoiar';
-            label.style.color = '';
-          }
           if (svg) {
             svg.setAttribute('fill', 'none');
             svg.setAttribute('stroke', 'currentColor');
