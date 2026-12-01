@@ -14939,11 +14939,13 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const ehResgatado = (tipoRaw === 'pet_resgatado') || (stRaw === 'resgatado') || (tipoRaw === 'pet_avistado') || (stRaw === 'avistado');
       const ehEncontrado = (stRaw === 'encontrado') || (stRaw === 'reencontrado') || (stRaw === 'reencontro') || (tipoRaw === 'pet_reencontro') || (tipoRaw === 'pet_encontrado');
       const ehAdotado = (stRaw === 'adotado') || (tipoRaw === 'pet_adotado');
+      const ehPerdidoMenu = !ehAdocao && !ehResgatado && !ehEncontrado && !ehAdotado;
       const podeCompartilharOpcao = !ehEncontrado && !ehAdotado && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
 
       let statusPalavra = 'Perdido';
-      if (ehAdocao) statusPalavra = 'Para Adotar';
+      if (ehAdotado) statusPalavra = 'Adotado';
       else if (ehEncontrado) statusPalavra = 'Encontrado';
+      else if (ehAdocao) statusPalavra = 'Para Adotar';
       else if (ehResgatado) statusPalavra = 'Resgatado';
 
       const nomeAnimalLimpo = (pet.nome_pet || pet.titulo || 'Animal').trim();
@@ -14957,8 +14959,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         </div>
       `;
 
-      // Bloco 1: Ritmo de Busca (100% Paleta Areia igual à Aba Copiloto — zero botão preto, zero texto colorido)
-      if (!ehAdocao) {
+      // Bloco 1: Ritmo de Busca — ESTRITAMENTE para Animais PERDIDOS (Diretriz Rigo: zero Ritmo em Adoção/Resgate/Finalizados)
+      if (ehPerdidoMenu) {
         html += `
           <div style="background:#E4D5BC; border:1px solid rgba(110,90,60,0.22); border-radius:15px; padding:14px; margin-bottom:14px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
@@ -15028,6 +15030,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
 
+          ${ehPerdidoMenu ? `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); verTrilhaPetNoMapa(${petId});">
             <div class="menu-icon-wrap">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
@@ -15038,6 +15041,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             </div>
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
+          ` : ''}
 
           ${podeCompartilharOpcao ? `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
@@ -15045,8 +15049,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             </div>
             <div style="flex:1;">
-              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Compartilhar publicação</div>
-              <div style="font-size:11px; color:#5A4730;">Gerar folder oficial para WhatsApp e Instagram</div>
+              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Divulgar Folder / Compartilhar</div>
+              <div style="font-size:11px; color:#5A4730;">Gerar folder oficial para WhatsApp, Status e Redes Sociais</div>
             </div>
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
@@ -15064,6 +15068,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         `;
       } else {
         html += `
+          ${ehPerdidoMenu ? `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirModalAvistamento(${petId}, false, 'avistamento');">
             <div class="menu-icon-wrap">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -15085,6 +15090,33 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             </div>
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
+          ` : ''}
+
+          ${ehResgatado ? `
+          <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirContatoAdocao(${petId});">
+            <div class="menu-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">É o meu animal / Quero Acolher</div>
+              <div style="font-size:11px; color:#5A4730;">Identificar seu pet ou manifestar interesse em acolhimento</div>
+            </div>
+          </button>
+          <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
+          ` : ''}
+
+          ${ehAdocao ? `
+          <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirContatoAdocao(${petId});">
+            <div class="menu-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Quero Adotar</div>
+              <div style="font-size:11px; color:#5A4730;">Abrir protocolo oficial de adoção responsável</div>
+            </div>
+          </button>
+          <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
+          ` : ''}
 
           ${podeCompartilharOpcao ? `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
@@ -15092,8 +15124,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             </div>
             <div style="flex:1;">
-              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Compartilhar publicação</div>
-              <div style="font-size:11px; color:#5A4730;">Gerar folder oficial para WhatsApp e Instagram</div>
+              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Divulgar Folder / Compartilhar</div>
+              <div style="font-size:11px; color:#5A4730;">Gerar folder oficial para WhatsApp, Status e Redes Sociais</div>
             </div>
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
