@@ -14470,10 +14470,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const localidade = `${o.bairro || 'Centro'} • ${o.cidade || 'Cascavel'} - ${o.estado || 'PR'}`;
       const totalProtetores = o.total_verificados || 8;
       const totalTutela = o.total_tutela || 26;
-      const presidente = o.presidente_nome || (o.id === 3 ? 'Rigoberto Bockhorny' : 'Diretoria Executiva');
+      const presidente = o.responsavel_nome || o.presidente_nome || (o.id === 3 ? 'Rigoberto Bockhorny' : 'Diretoria Executiva');
       const bio = o.bio || o.descricao || 'Atuação institucional voltada ao resgate, abrigo, cuidados veterinários, castração em massa e encaminhamento responsável de animais em Cascavel e região.';
       const zap = o.whatsapp ? String(o.whatsapp).replace(/\D/g, '') : '';
-      const pix = o.pix_chave || (o.id === 3 ? 'trono.da.promessa@gmail.com' : '');
+      const pix = o.chave_pix || o.pix_chave || '';
+      const logoSrc = o.logo_url || o.foto_url || '';
+      const capaSrc = o.foto_url || '';
 
       const coresPatasAreia = ['#D9C7AC', '#CBB596', '#E0CEB5', '#D3BEA2', '#C4AD8E'];
       const patasHtml = `
@@ -14486,20 +14488,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         </div>
       `;
 
-      const logoHtml = o.foto_url
-        ? `<img src="${escapeAttr(o.foto_url)}" alt="${escapeAttr(nome)}" style="width:52px; height:52px; border-radius:12px; object-fit:cover; border:2px solid #9E8560; flex-shrink:0;">`
+      const logoHtml = logoSrc
+        ? `<img src="${escapeAttr(logoSrc)}" alt="${escapeAttr(nome)}" style="width:52px; height:52px; border-radius:12px; object-fit:cover; border:2px solid #9E8560; flex-shrink:0; background:#FFFFFF;">`
         : `<div style="width:52px; height:52px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; border:2px solid #EDE8DF; flex-shrink:0;">${inicial}</div>`;
 
       const bannerHtml = `
-        <div class="pet-card-media" style="height:190px; min-height:190px; position:relative; z-index:2; background:linear-gradient(135deg, #EDE3D5 0%, #DECDB6 100%); display:flex; align-items:center; justify-content:center; border-radius:16px; margin:4px 14px 12px; overflow:hidden;">
-          <div style="text-align:center;">
-            <div style="font-size:48px; opacity:0.9; margin-bottom:4px;"></div>
-            <div style="font-size:14px; font-weight:900; color:#2E2417;">${escapeHtml(nome)}</div>
-          </div>
-          <div style="position:absolute; bottom:10px; left:12px; background:rgba(30,20,10,0.72); backdrop-filter:blur(4px); color:#F5EFE6; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
+        <div class="pet-card-media" style="height:210px; min-height:210px; position:relative; z-index:2; background:linear-gradient(135deg, #EDE3D5 0%, #DECDB6 100%); display:flex; align-items:center; justify-content:center; border-radius:16px; margin:4px 14px 12px; overflow:hidden;">
+          ${capaSrc
+            ? `<img src="${escapeAttr(capaSrc)}" alt="${escapeAttr(nome)}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none'">`
+            : `<div style="text-align:center;"><div style="font-size:15px; font-weight:900; color:#2E2417;">${escapeHtml(nome)}</div></div>`
+          }
+          <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.02) 45%, rgba(0,0,0,0.62) 100%); pointer-events:none;"></div>
+          <div style="position:absolute; bottom:10px; left:12px; background:rgba(30,20,10,0.78); backdrop-filter:blur(4px); color:#F5EFE6; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
             ${totalProtetores} Protetores Homologados
           </div>
-          <div style="position:absolute; bottom:10px; right:12px; background:rgba(30,20,10,0.72); backdrop-filter:blur(4px); color:#F5EFE6; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
+          <div style="position:absolute; bottom:10px; right:12px; background:rgba(30,20,10,0.78); backdrop-filter:blur(4px); color:#F5EFE6; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
             ${totalTutela} Sob Tutela
           </div>
         </div>
@@ -14514,11 +14517,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             <div style="display:flex; align-items:center; gap:12px; min-width:0;">
               ${logoHtml}
               <div style="min-width:0;">
-                <div style="font-size:16px; font-weight:900; color:#2E2417; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</div>
-                <div style="font-size:11.5px; font-weight:700; color:#6B5A43;">${escapeHtml(localidade)}</div>
+                <div style="font-size:16px; font-weight:900; color:#000000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</div>
+                <div style="font-size:11.5px; font-weight:700; color:#000000;">${escapeHtml(localidade)}</div>
               </div>
             </div>
-            <span style="background:#EDE3D5; color:#5A4730; font-size:10.5px; font-weight:900; padding:5px 9px; border-radius:8px; border:1px solid #DECDB6; white-space:nowrap;">
+            <span style="background:#EDE3D5; color:#000000; font-size:10.5px; font-weight:900; padding:5px 9px; border-radius:8px; border:1px solid #DECDB6; white-space:nowrap;">
               ONG OFICIAL
             </span>
           </div>
@@ -14528,10 +14531,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
           <!-- Chips Institucionais -->
           <div class="pet-card-chips">
-            <span class="pet-card-chip"> Entidade Registrada</span>
-            <span class="pet-card-chip">Presidente: ${escapeHtml(presidente)}</span>
-            <span class="pet-card-chip">Cascavel - PR</span>
-            <span class="pet-card-chip">Causa Animal</span>
+            <span class="pet-card-chip">Entidade Registrada</span>
+            <span class="pet-card-chip">Responsável: ${escapeHtml(presidente)}</span>
+            <span class="pet-card-chip">${escapeHtml(o.cidade || 'Cascavel')} - ${escapeHtml(o.estado || 'PR')}</span>
+            ${o.instagram ? `<span class="pet-card-chip">${escapeHtml(o.instagram)}</span>` : '<span class="pet-card-chip">Causa Animal</span>'}
           </div>
 
           <!-- Espaço Dedicado para a Missão da Entidade -->

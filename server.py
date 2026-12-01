@@ -368,18 +368,57 @@ def init_db():
         cur.execute("ALTER TABLE ongs ADD COLUMN logo_url TEXT DEFAULT ''")
     except Exception:
         pass
-    # Seed inicial da ONG oficial de Cascavel se a tabela estiver vazia
-    cur.execute("SELECT COUNT(*) FROM ongs")
-    if cur.fetchone()[0] == 0:
-        cur.execute("""
-            INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, admin_token, codigo_convite, status, approval_token)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            "Coletivo Patinhas do Oeste", "00.000.000/0001-00", "Coordenação Patinhas do Oeste",
-            "rigoberto.bocorni@gmail.com", "45998143263", "Alto Alegre", "Cascavel", "PR",
-            "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais em risco e conectamos parceiros à causa animal.",
-            "@patinhasdooeste", "45998143263", "", "ong_seed_patinhas", "PATINHAS-CVEL", "aprovada", "seed_ok"
-        ))
+    # Seed oficial das 3 ONGs completas de Cascavel (idempotente para local e Render)
+    ongs_seed = [
+        (
+            "Coletivo Patinhas do Oeste", "12.345.678/0001-90", "Mariana Cavalcanti",
+            "contato@patinhasdooeste.org", "45998143263", "Alto Alegre", "Cascavel", "PR",
+            "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais em situação de risco, promovemos castrações solidárias e conectamos adotantes responsáveis.",
+            "@patinhasdooeste", "12345678000190",
+            "/static/darkplanner_pets/cachorra_02_caramelo.jpg",
+            "/static/brand/ong_patinhas_oeste.svg",
+            "ong_seed_patinhas", "PATINHAS-CVEL", "aprovada", "seed_ok_1"
+        ),
+        (
+            "Associação Amigos de 4 Patas Cascavel", "98.765.432/0001-10", "Dra. Camila Nogueira",
+            "contato@amigos4patas.org", "45999887766", "São Cristóvão", "Cascavel", "PR",
+            "Associação civil sem fins lucrativos dedicada ao resgate emergencial, tratamento veterinário, castração comunitária e feiras de adoção responsável de cães e gatos em Cascavel.",
+            "@amigos4patas_cvel", "98765432000110",
+            "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg",
+            "/static/brand/ong_quatro_patas.svg",
+            "admin_ong_quatro_patas", "QUATROPATAS-CVEL", "aprovada", "seed_ok_2"
+        ),
+        (
+            "Associação Trono da Promessa", "12.345.678/0001-99", "Rigoberto Bockhorny",
+            "tronodapromessa@gmail.com", "5545998143263", "Centro", "Cascavel", "PR",
+            "Entidade fundadora dedicada ao resgate, acolhimento comunitário, recuperação de animais abandonados e mobilização cidadã pela causa animal em Cascavel e região.",
+            "@tronodapromessa_pet", "tronodapromessa@gmail.com",
+            "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg",
+            "/static/brand/ong_trono_promessa.svg",
+            "token_teste_rigo_presidente", "TRONOPROMESSA-CVEL", "aprovada", "seed_ok_3"
+        ),
+    ]
+    for ong_row in ongs_seed:
+        nome_ong = ong_row[0]
+        cur.execute("SELECT id, foto_url, logo_url, instagram, chave_pix FROM ongs WHERE LOWER(nome) = LOWER(?)", (nome_ong,))
+        existente = cur.fetchone()
+        if not existente:
+            cur.execute("""
+                INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, ong_row)
+        else:
+            # Completa fotos/logo/campos vazios mantendo o registro existente
+            ong_id, f_atual, l_atual, ig_atual, pix_atual = existente[0], existente[1], existente[2], existente[3], existente[4]
+            nova_foto = f_atual if (f_atual and f_atual.endswith((".jpg", ".jpeg", ".png", ".webp"))) else ong_row[11]
+            nova_logo = l_atual if l_atual else ong_row[12]
+            novo_ig = ig_atual if ig_atual else ong_row[9]
+            novo_pix = pix_atual if pix_atual else ong_row[10]
+            cur.execute("""
+                UPDATE ongs
+                SET foto_url = ?, logo_url = ?, instagram = ?, chave_pix = ?, status = 'aprovada'
+                WHERE id = ?
+            """, (nova_foto, nova_logo, novo_ig, novo_pix, ong_id))
 
     # Tabela de Parceiros Comerciais e Empresas Amigas de Cascavel (v3.8)
     cur.execute("""
@@ -3518,7 +3557,7 @@ def api_listar_ongs():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, nome, cnpj, responsavel_nome, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, codigo_convite, status, created_at
+        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, codigo_convite, status, created_at
         FROM ongs
         WHERE status = 'aprovada'
         ORDER BY id ASC
