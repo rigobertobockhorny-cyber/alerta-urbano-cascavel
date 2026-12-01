@@ -4699,14 +4699,18 @@
       position: absolute;
       top: 10px;
       right: 10px;
-      padding: 4px 9px;
+      padding: 5px 10px;
       border-radius: 999px;
-      font-size: 10px;
-      font-weight: 700;
-      background: rgba(0, 0, 0, 0.7);
-      color: #e4e4e7;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 11px !important;
+      font-weight: 800 !important;
+      background: rgba(237, 232, 223, 0.94) !important;
+      color: #2E2417 !important;
+      border: 1.5px solid #9E8560 !important;
+      box-shadow: 0 2px 8px rgba(46, 36, 23, 0.22);
       backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      letter-spacing: 0.1px;
+      z-index: 4;
     }
     .pet-card-content {
       position: relative;
@@ -13917,7 +13921,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const av = p.status_pet === 'avistado' || p.tipo === 'pet_avistado';
       const ehPerdido = !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
-      const distTxt = (state.userLat && state.userLng && p.lat && p.lng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, p.lat, p.lng)) : '';
+      const temAvCoord = ehPerdido && Number(p.ultimo_avistamento_lat) && Number(p.ultimo_avistamento_lng);
+      const refDistLat = temAvCoord ? Number(p.ultimo_avistamento_lat) : p.lat;
+      const refDistLng = temAvCoord ? Number(p.ultimo_avistamento_lng) : p.lng;
+      const distTxtRaw = (state.userLat && state.userLng && refDistLat && refDistLng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, refDistLat, refDistLng)) : '';
+      const distTxt = distTxtRaw ? (temAvCoord ? `Visto a ${distTxtRaw}` : distTxtRaw) : '';
       const isLiked = curtidos.includes(p.id) || Boolean(p.na_busca_por_mim);
 
       // Autor e Subtítulo com Rua real e Nome do Tutor
@@ -14167,7 +14175,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const av = p.status_pet === 'avistado' || p.tipo === 'pet_avistado';
       const ehPerdido = !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
-      const distTxt = (state.userLat && state.userLng && p.lat && p.lng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, p.lat, p.lng)) : '';
+      const temAvCoord = ehPerdido && Number(p.ultimo_avistamento_lat) && Number(p.ultimo_avistamento_lng);
+      const refDistLat = temAvCoord ? Number(p.ultimo_avistamento_lat) : p.lat;
+      const refDistLng = temAvCoord ? Number(p.ultimo_avistamento_lng) : p.lng;
+      const distTxtRaw = (state.userLat && state.userLng && refDistLat && refDistLng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, refDistLat, refDistLng)) : '';
+      const distTxt = distTxtRaw ? (temAvCoord ? `Visto a ${distTxtRaw}` : distTxtRaw) : '';
       const isLiked = curtidos.includes(p.id) || Boolean(p.na_busca_por_mim);
 
       const ehDono = (p.autor_token && p.autor_token === state.autorToken) || 
