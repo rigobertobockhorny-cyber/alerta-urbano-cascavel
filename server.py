@@ -5279,6 +5279,12 @@ def api_denunciar_comentario_pet(comentario_id):
     return jsonify({"ok": True, "id": comentario_id})
 
 
+@app.route("/api/health", methods=["GET"])
+def api_health_check():
+    """Health check ultraleve para Zero-Downtime Deploy do Render (evita Erro 520)."""
+    return jsonify({"ok": True, "service": "alerta-pet-brasil"}), 200
+
+
 if __name__ == "__main__":
     print("Iniciando Alerta Urbano v3.0 na porta 5000...")
     app.run(host="0.0.0.0", port=5000, debug=False)
