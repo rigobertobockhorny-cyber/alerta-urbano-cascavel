@@ -12005,40 +12005,19 @@
         return true;
       });
 
-      const perdidos = todosPets.filter(p => p.tipo !== 'pet_adocao' && p.status_pet !== 'adocao');
-      const adocoes = todosPets.filter(p => p.tipo === 'pet_adocao' || p.status_pet === 'adocao');
-
-      // Distribui alternando espécies (cão, gato, ave)
-      function distribuirPorEspecie(arr) {
-        const caes = arr.filter(x => (x.especie || '').toLowerCase().includes('c') || (x.titulo || '').toLowerCase().includes('cachorr') || (x.titulo || '').toLowerCase().includes('cão'));
-        const gatos = arr.filter(x => (x.especie || '').toLowerCase().includes('gat') || (x.titulo || '').toLowerCase().includes('gato') || (x.titulo || '').toLowerCase().includes('gata'));
-        const aves = arr.filter(x => (x.especie || '').toLowerCase().includes('ave') || (x.especie || '').toLowerCase().includes('passar') || (x.titulo || '').toLowerCase().includes('calopsita') || (x.titulo || '').toLowerCase().includes('tico'));
-        const outros = arr.filter(x => !caes.includes(x) && !gatos.includes(x) && !aves.includes(x));
-        
-        const res = [];
-        let i = 0, maxLen = Math.max(caes.length, gatos.length, aves.length, outros.length);
-        while (i < maxLen) {
-          if (i < caes.length) res.push(caes[i]);
-          if (i < gatos.length) res.push(gatos[i]);
-          if (i < aves.length) res.push(aves[i]);
-          if (i < outros.length) res.push(outros[i]);
-          i++;
-        }
-        return res;
-      }
-
-      const perdidosDistrib = distribuirPorEspecie(perdidos);
-      const adocoesDistrib = distribuirPorEspecie(adocoes);
-
-      // Intercala: 2 perdidos, 1 adoção, 2 perdidos, 1 adoção
-      const petsIntercalados = [];
-      let pIdx = 0, aIdx = 0;
-      while (pIdx < perdidosDistrib.length || aIdx < adocoesDistrib.length) {
-        if (pIdx < perdidosDistrib.length) petsIntercalados.push(perdidosDistrib[pIdx++]);
-        if (pIdx < perdidosDistrib.length) petsIntercalados.push(perdidosDistrib[pIdx++]);
-        if (aIdx < adocoesDistrib.length) petsIntercalados.push(adocoesDistrib[aIdx++]);
-      }
-      const pets = petsIntercalados.slice(0, 36);
+      // DIRETRIZ RIGO: Ordem Cronológica estilo Facebook (mais recente sempre em 1º lugar na hora + avistamento recente sobe pro topo)
+      const obterTimestampAtividadePet = (item) => {
+        const tCria = new Date((item.created_at || '').replace(' ', 'T')).getTime() || 0;
+        const tAv = (item.ultimo_avistamento_at)
+          ? (new Date(String(item.ultimo_avistamento_at).replace(' ', 'T')).getTime() || 0)
+          : 0;
+        return Math.max(tCria, tAv);
+      };
+      const petsCronologicos = [...todosPets].sort((a, b) => {
+        const diff = obterTimestampAtividadePet(b) - obterTimestampAtividadePet(a);
+        return diff !== 0 ? diff : (Number(b.id || 0) - Number(a.id || 0));
+      });
+      const pets = petsCronologicos.slice(0, 36);
 
       // =========================================================================
       // 1. ESTEIRA DE MINI CARDS VERTICAIS (REELS / STORIES DO FACEBOOK • RIGO)
@@ -13852,11 +13831,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         });
       }
 
-      // Ordenação: mais recentes no topo
+      // Ordenação estilo Facebook: mais recentes (ou recém-avistados) sempre no topo
       pets.sort((a, b) => {
-        const ta = new Date((a.created_at || '').replace(' ', 'T')).getTime() || 0;
-        const tb = new Date((b.created_at || '').replace(' ', 'T')).getTime() || 0;
-        return tb - ta;
+        const ta = Math.max(
+          new Date((a.created_at || '').replace(' ', 'T')).getTime() || 0,
+          a.ultimo_avistamento_at ? (new Date(String(a.ultimo_avistamento_at).replace(' ', 'T')).getTime() || 0) : 0
+        );
+        const tb = Math.max(
+          new Date((b.created_at || '').replace(' ', 'T')).getTime() || 0,
+          b.ultimo_avistamento_at ? (new Date(String(b.ultimo_avistamento_at).replace(' ', 'T')).getTime() || 0) : 0
+        );
+        return tb !== ta ? (tb - ta) : (Number(b.id || 0) - Number(a.id || 0));
       });
 
       const el = document.getElementById('pets-full-list');
