@@ -2250,6 +2250,55 @@ def cockpit_banir_usuario():
     return jsonify({"ok": True, "token": token, "mensagem": "Usuário banido com sucesso e todas as publicações removidas do ar."})
 
 
+
+@app.route("/api/proxy-imagem", methods=["GET"])
+def proxy_imagem_cors():
+    """
+    Proxy seguro de imagens externas para permitir renderização limpa no Canvas
+    de compartilhamento (Card Folder PNG) sem bloqueio de CORS (Tainted Canvas).
+    """
+    from urllib.parse import urlparse
+    import urllib.request
+    import socket
+    import ipaddress
+
+    url = (request.args.get("url") or "").strip()
+    if not url or not url.startswith(("http://", "https://")):
+        return jsonify({"error": "URL inválida."}), 400
+
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or "").lower()
+        if not host or host in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
+            return jsonify({"error": "Host bloqueado."}), 403
+        try:
+            ip_str = socket.gethostbyname(host)
+            ip_obj = ipaddress.ip_address(ip_str)
+            if ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local or ip_obj.is_reserved:
+                return jsonify({"error": "IP privado bloqueado."}), 403
+        except Exception:
+            pass
+
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
+                "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            ctype = (resp.headers.get("Content-Type") or "image/jpeg").split(";")[0].strip()
+            if not ctype.startswith("image/"):
+                return jsonify({"error": "Recurso não é uma imagem."}), 400
+            data = resp.read(8 * 1024 * 1024)
+            out = make_response(data)
+            out.headers["Content-Type"] = ctype
+            out.headers["Access-Control-Allow-Origin"] = "*"
+            out.headers["Cache-Control"] = "public, max-age=3600"
+            return out
+    except Exception as e:
+        return jsonify({"error": f"Falha ao carregar imagem: {e}"}), 502
+
 @app.route("/api/alertas", methods=["GET"])
 def listar_alertas():
     """
