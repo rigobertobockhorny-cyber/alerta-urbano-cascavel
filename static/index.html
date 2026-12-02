@@ -12107,8 +12107,33 @@
       }
     }
 
+    function precisaConcluirPrimeiroAcesso() {
+      try {
+        let p = state.perfil || {};
+        if (!p || p.cadastrado === undefined) {
+          try { p = JSON.parse(localStorage.getItem('au_perfil') || '{}'); } catch (_) {}
+        }
+        const temCad = Boolean(p && p.cadastrado === true && (p.cidade || '').trim());
+        const temCidadeVisitante = (localStorage.getItem('au_onboarding_cidade_ok') === '1') && Boolean((localStorage.getItem('au_cidade_ativa') || '').trim());
+        return !(temCad || temCidadeVisitante);
+      } catch (_) {
+        return false;
+      }
+    }
+
     async function carregarDados() {
       try {
+      // DIRETRIZ RIGO: Antes de concluir o 1º acesso (cadastro ou escolha da cidade), NUNCA carrega Cascavel atrás da tela de cadastro!
+      if (precisaConcluirPrimeiroAcesso() && !window.__espiandoPiloto) {
+        state.alertas = [];
+        state.ongs = [];
+        state.protetores = [];
+        const f1 = document.getElementById('feed-list');
+        if (f1) f1.innerHTML = '';
+        const f2 = document.getElementById('pets-feed-list');
+        if (f2) f2.innerHTML = '';
+        return;
+      }
       // 0. Carrega cache local imediato para zero delay
       try {
         if (!state.alertas || !state.alertas.length) {
@@ -20826,7 +20851,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
     }
 
-    function fecharModalPerfil() {
+    function fecharModalPerfil(forcarFechar = false) {
+      if (!forcarFechar && typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso()) {
+        mostrarToast('Conclua seu cadastro ou escolha sua cidade abaixo para entrar no aplicativo.');
+        return;
+      }
       const mp = document.getElementById('modal-perfil');
       if (mp) {
         mp.classList.remove('open');
@@ -20909,6 +20938,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           localStorage.removeItem('au_perfil_lat');
           localStorage.removeItem('au_perfil_lng');
           localStorage.removeItem('au_perfil_geo_cidade');
+          localStorage.removeItem('apb_cached_alertas');
+          localStorage.removeItem('apb_cached_protetores');
+          state.alertas = [];
+          state.ongs = [];
+          state.protetores = [];
           window.__onboardingPrimeiroAcesso = true;
           if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarPerfilNativo === 'function') {
             window.AndroidAlerta.salvarPerfilNativo('');
@@ -20966,6 +21000,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           localStorage.removeItem('au_perfil_lat');
           localStorage.removeItem('au_perfil_lng');
           localStorage.removeItem('au_perfil_geo_cidade');
+          localStorage.removeItem('apb_cached_alertas');
+          localStorage.removeItem('apb_cached_protetores');
+          state.alertas = [];
+          state.ongs = [];
+          state.protetores = [];
           window.__onboardingPrimeiroAcesso = true;
           localStorage.removeItem('alerta_pets_curtidos');
           localStorage.removeItem('alerta_usuarios_bloqueados');
@@ -22521,9 +22560,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         return;
       }
 
-      // 4. Se a Tela de Perfil estiver aberta (agora na raiz do perfil: fecha o perfil e volta ao feed)
+      // 4. Se a Tela de Perfil estiver aberta (no 1º acesso sem cadastro/cidade, BLOQUEIA voltar para não vazar Cascavel!)
       const modalPerfil = document.getElementById('modal-perfil');
       if (modalPerfil && (modalPerfil.classList.contains('open') || modalPerfil.style.display === 'flex')) {
+        if (typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso()) {
+          try { history.pushState({ modal: 'perfil_onboarding' }, ''); } catch (_) {}
+          mostrarToast('Conclua seu cadastro ou escolha sua cidade abaixo para entrar.');
+          return;
+        }
         modalPerfil.classList.remove('open');
         modalPerfil.style.display = 'none';
         atualizarIndicadorStatusConta();
@@ -22745,9 +22789,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         const jaTemCadastroOuCidade = Boolean((pBoot && pBoot.cadastrado === true) || localStorage.getItem('au_onboarding_cidade_ok') === '1');
         if (!jaTemCadastroOuCidade && !urlParams.get('ong_codigo') && !urlParams.get('no_onboarding')) {
           window.__onboardingPrimeiroAcesso = true;
-          setTimeout(() => {
-            abrirPerfil(true);
-          }, 1250);
+          abrirPerfil(true);
+          try { history.pushState({ modal: 'perfil_onboarding' }, ''); } catch (_) {}
         } else if (!localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab')) {
           setTimeout(() => abrirGuiaTestador(), 1400);
         }
