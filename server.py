@@ -323,6 +323,8 @@ def init_db():
             motivo TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
+    ''')
+    cur.execute('''
         CREATE TABLE IF NOT EXISTS notificacoes_usuario (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             autor_token TEXT NOT NULL,
