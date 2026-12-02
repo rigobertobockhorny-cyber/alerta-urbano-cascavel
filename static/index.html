@@ -8158,7 +8158,7 @@
         </svg>
       </div>
       <div class="splash-title">ALERTA PET BRASIL</div>
-      <div class="splash-city" id="splash-city-label">CASCAVEL • PARANÁ</div>
+      <div class="splash-city" id="splash-city-label" style="display:none;"></div>
       <div class="splash-spinner"></div>
       <div class="splash-tagline">QUEM AMA, CUIDA E PROCURA JUNTO</div>
       <div class="splash-subtext">A maior rede de proteção, resgate e reencontro animal.</div>
@@ -9670,7 +9670,7 @@
   <div class="full-screen-view" id="modal-perfil">
     <!-- Topo Limpo do Perfil com Botão Voltar (Diretriz Oficial Rigo) -->
     <div class="perfil-topo-fb" style="display:flex; align-items:center; justify-content:space-between; padding:max(48px, calc(env(safe-area-inset-top, 0px) + 38px)) 16px 12px; background:#EDE8DF; border-bottom:1px solid rgba(110,90,60,0.18); box-sizing:border-box;">
-      <button type="button" class="btn-subtela-voltar" onclick="fecharModalPerfil()" style="background:#DECDB6; color:#2E2417; border:1px solid rgba(110,90,60,0.25); border-radius:999px; padding:6px 14px; font-weight:800; cursor:pointer; font-size:13px; display:inline-flex; align-items:center; gap:4px;">‹ Voltar</button>
+      <button type="button" id="btn-perfil-voltar-topo" class="btn-subtela-voltar" onclick="fecharModalPerfil()" style="background:#DECDB6; color:#2E2417; border:1px solid rgba(110,90,60,0.25); border-radius:999px; padding:6px 14px; font-weight:800; cursor:pointer; font-size:13px; display:inline-flex; align-items:center; gap:4px;">‹ Voltar</button>
       <div style="font-size:16px; font-weight:900; color:#2E2417;" id="perfil-header-title">Meu Perfil</div>
       <div style="width:60px;"></div>
     </div>
@@ -9810,12 +9810,13 @@
               </div>
               <div style="flex:1;">
                 <label class="form-label" for="cadastro-input-cidade" style="font-size:10.5px; font-weight:800; margin-bottom:3px; display:block; color:#2E2417;">Cidade</label>
-                <input type="text" class="form-input" id="cadastro-input-cidade" value="Cascavel" placeholder="Sua cidade" style="width:100%; height:38px; padding:6px 10px; font-size:12.5px; border-radius:8px; box-sizing:border-box;">
+                <input type="text" class="form-input" id="cadastro-input-cidade" value="" placeholder="Digite sua cidade" style="width:100%; height:38px; padding:6px 10px; font-size:12.5px; border-radius:8px; box-sizing:border-box;">
               </div>
-              <div style="width:62px;">
+              <div style="width:66px;">
                 <label class="form-label" for="cadastro-select-estado" style="font-size:10.5px; font-weight:800; margin-bottom:3px; display:block; color:#2E2417;">UF</label>
                 <select class="form-select" id="cadastro-select-estado" style="width:100%; height:38px; padding:6px 4px; font-size:12px; border-radius:8px; box-sizing:border-box;">
-                  <option value="PR" selected>PR</option>
+                  <option value="" selected>UF</option>
+                  <option value="PR">PR</option>
                   <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option>
                 </select>
               </div>
@@ -9831,6 +9832,27 @@
             <button type="button" class="btn-submit btn-cadastrar-entrar" onclick="concluirCadastroManual()" style="width:100%; height:46px; padding:0; display:flex; align-items:center; justify-content:center; background:#9E8560; color:#FFFFFF; border:1.5px solid #8A724E; border-radius:12px; font-size:14px; font-weight:900; letter-spacing:0.3px; cursor:pointer; box-shadow:0 3px 10px rgba(110,90,60,0.28);">
               Concluir Acesso & Entrar
             </button>
+
+            <!-- Opção discreta de visitante (conformidade Play Store — sempre escolhe a cidade real antes de entrar) -->
+            <div style="margin-top:12px; text-align:center;">
+              <button type="button" id="btn-abrir-cidade-visitante" onclick="abrirEscolhaCidadeVisitante()" style="background:none; border:none; color:#6B563A; font-size:12px; font-weight:800; text-decoration:underline; cursor:pointer; padding:4px 8px;">
+                Apenas escolher minha cidade sem cadastrar agora
+              </button>
+              <div id="box-escolher-cidade-visitante" style="display:none; margin-top:10px; background:#EDE8DF; border:1.5px solid #D6C2A3; border-radius:14px; padding:12px; text-align:left;">
+                <div style="font-size:11.5px; font-weight:900; color:#2E2417; margin-bottom:8px;">Em qual cidade você está?</div>
+                <div style="display:flex; gap:8px; margin-bottom:10px;">
+                  <input type="text" class="form-input" id="visitante-input-cidade" placeholder="Digite sua cidade" style="flex:1; height:38px; padding:6px 10px; font-size:12.5px; border-radius:8px; box-sizing:border-box;">
+                  <select class="form-select" id="visitante-select-estado" style="width:68px; height:38px; padding:6px 4px; font-size:12px; border-radius:8px; box-sizing:border-box;">
+                    <option value="" selected>UF</option>
+                    <option value="PR">PR</option>
+                    <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option>
+                  </select>
+                </div>
+                <button type="button" onclick="confirmarCidadeVisitante()" style="width:100%; height:40px; border-radius:10px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:13px; font-weight:900; cursor:pointer;">
+                  Entrar na minha cidade
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -11230,7 +11252,7 @@
       const el = document.getElementById('label-versao-app');
       if (el) el.innerText = fmt;
       const sp = document.getElementById('splash-city-label');
-      if (sp) sp.innerText = fmt.toUpperCase();
+      if (sp) { sp.innerText = ''; sp.style.display = 'none'; }
       if (window.AndroidAlerta && typeof window.AndroidAlerta.atualizarCidadeUf === 'function') {
         try { window.AndroidAlerta.atualizarCidadeUf(cidade, estadoOuUf); } catch(_) {}
       }
@@ -13595,7 +13617,7 @@
       const spLabel = document.getElementById('splash-city-label');
       if (cLabel) cLabel.textContent = cidade;
       if (ufLabel && estado) ufLabel.textContent = estado;
-      if (spLabel) spLabel.textContent = `${cidade} • ${estado || 'PR'}`;
+      if (spLabel) { spLabel.textContent = ''; spLabel.style.display = 'none'; }
     }
 
     function abrirModalPetContextual() {
@@ -19995,9 +20017,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         const bairroInput = document.getElementById('cadastro-input-bairro');
         if (bairroInput && p.bairro && p.bairro !== 'Centro' && !bairroInput.value) bairroInput.value = p.bairro;
         const cidadeInput = document.getElementById('cadastro-input-cidade');
-        if (cidadeInput && !cidadeInput.value) cidadeInput.value = (p.cidade || 'Cascavel');
+        if (cidadeInput && p.cidade && !cidadeInput.value) cidadeInput.value = p.cidade;
         const estadoSelect = document.getElementById('cadastro-select-estado');
         if (estadoSelect && (p.estado || p.uf)) estadoSelect.value = (p.estado || p.uf);
+
+        // No 1º acesso nacional (sem cadastro nem cidade escolhida), oculta o botão Voltar para obrigar definir cadastro ou cidade
+        const btnVoltarTopo = document.getElementById('btn-perfil-voltar-topo');
+        if (btnVoltarTopo) {
+          const bloquearVoltar = Boolean(window.__onboardingPrimeiroAcesso && !estaCadastrado && localStorage.getItem('au_onboarding_cidade_ok') !== '1');
+          btnVoltarTopo.style.visibility = bloquearVoltar ? 'hidden' : 'visible';
+          btnVoltarTopo.style.pointerEvents = bloquearVoltar ? 'none' : 'auto';
+        }
 
         // Estado visual do botão Google
         const avisoGoogle = document.getElementById('google-conectado-aviso');
@@ -20014,6 +20044,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         if (viewLogado) viewLogado.style.display = 'block';
         if (headerTitle) headerTitle.innerText = 'Meu Perfil';
         if (headerSub) headerSub.innerText = p.cidade ? `Alerta Pet Brasil • ${p.cidade}` : 'Alerta Pet Brasil';
+        const btnVoltarTopo = document.getElementById('btn-perfil-voltar-topo');
+        if (btnVoltarTopo) {
+          btnVoltarTopo.style.visibility = 'visible';
+          btnVoltarTopo.style.pointerEvents = 'auto';
+        }
         atualizarVisualLogado();
         renderizarMeusPetsPerfil();
         carregarPainelMinhaOng();
@@ -20305,9 +20340,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const btnGoogleText = document.getElementById('btn-google-text');
       if (btnGoogleText) btnGoogleText.textContent = nomeFinal ? `✓ Conectado: ${nomeFinal.split(' ')[0]}` : `✓ Conectado: ${email}`;
 
-      const cidInput = document.getElementById('cadastro-input-cidade');
-      if (cidInput && !cidInput.value) cidInput.value = 'Cascavel';
-
       fecharGoogleAuth();
 
       if (!nomeFinal && nomeInput) {
@@ -20402,9 +20434,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
       const btnGoogleText = document.getElementById('btn-google-text');
       if (btnGoogleText) btnGoogleText.textContent = nomeFinal ? `✓ Conectado: ${nomeFinal.split(' ')[0]}` : `✓ Conectado: ${email}`;
-
-      const cidInput = document.getElementById('cadastro-input-cidade');
-      if (cidInput && !cidInput.value) cidInput.value = 'Cascavel';
 
       fecharGoogleAuth();
 
@@ -20508,14 +20537,26 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         if (el) el.focus();
         return;
       }
+      if (!cidade) {
+        mostrarToast('Por favor, informe a sua cidade.');
+        const el = document.getElementById('cadastro-input-cidade');
+        if (el) el.focus();
+        return;
+      }
+      if (!estado) {
+        mostrarToast('Por favor, selecione o estado (UF) da sua cidade.');
+        const el = document.getElementById('cadastro-select-estado');
+        if (el) el.focus();
+        return;
+      }
 
       state.perfil = {
         ...state.perfil,
         nome,
         whatsapp,
         bairro,
-        cidade: cidade || 'Cascavel',
-        estado: estado || 'PR',
+        cidade,
+        estado,
         endereco,
         tipo_perfil,
         ong_nome,
@@ -20591,9 +20632,86 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         }).catch(() => {});
       } catch (_) {}
 
+      try {
+        localStorage.setItem('au_cidade_ativa', cidade);
+        localStorage.setItem('au_uf_ativa', estado);
+        localStorage.setItem('au_onboarding_cidade_ok', '1');
+        localStorage.removeItem('au_perfil_lat');
+        localStorage.removeItem('au_perfil_lng');
+        localStorage.removeItem('au_perfil_geo_cidade');
+      } catch (_) {}
+      window.__espiandoPiloto = false;
+      const eraPrimeiroAcesso = Boolean(window.__onboardingPrimeiroAcesso);
+      window.__onboardingPrimeiroAcesso = false;
+
       atualizarIndicadorStatusConta();
-      mostrarToast('Cadastro concluído com sucesso!');
-      abrirPerfil(false);
+      atualizarLabelsCidade(cidade, estado);
+      atualizarLabelCidadeTopo(cidade, estado);
+      if (typeof atualizarBarraVoltarMinhaCidade === 'function') atualizarBarraVoltarMinhaCidade();
+      if (typeof sincronizarStatusCidadeAtiva === 'function') {
+        sincronizarStatusCidadeAtiva(true).then(() => {
+          if (typeof carregarDados === 'function') carregarDados();
+          if (typeof renderizarAbaRede === 'function') renderizarAbaRede();
+        }).catch(() => {});
+      }
+      if (typeof registrarPingDispositivoAnonimo === 'function') registrarPingDispositivoAnonimo();
+
+      if (eraPrimeiroAcesso) {
+        fecharModalPerfil();
+        mostrarToast(`Bem-vindo(a) ao Alerta Pet em ${cidade} - ${estado}!`);
+      } else {
+        mostrarToast('Cadastro concluído com sucesso!');
+        abrirPerfil(false);
+      }
+    }
+
+    function abrirEscolhaCidadeVisitante() {
+      const box = document.getElementById('box-escolher-cidade-visitante');
+      if (!box) return;
+      const visivel = box.style.display === 'block';
+      box.style.display = visivel ? 'none' : 'block';
+      if (!visivel) {
+        const inp = document.getElementById('visitante-input-cidade');
+        if (inp) setTimeout(() => inp.focus(), 60);
+      }
+    }
+
+    async function confirmarCidadeVisitante() {
+      const cidade = (document.getElementById('visitante-input-cidade')?.value || '').trim();
+      const uf = (document.getElementById('visitante-select-estado')?.value || '').trim().toUpperCase();
+      if (!cidade) {
+        mostrarToast('Digite o nome da sua cidade.');
+        const inp = document.getElementById('visitante-input-cidade');
+        if (inp) inp.focus();
+        return;
+      }
+      if (!uf) {
+        mostrarToast('Selecione o estado (UF) da sua cidade.');
+        const sel = document.getElementById('visitante-select-estado');
+        if (sel) sel.focus();
+        return;
+      }
+      try {
+        localStorage.setItem('au_cidade_ativa', cidade);
+        localStorage.setItem('au_uf_ativa', uf);
+        localStorage.setItem('au_onboarding_cidade_ok', '1');
+        localStorage.removeItem('au_perfil_lat');
+        localStorage.removeItem('au_perfil_lng');
+        localStorage.removeItem('au_perfil_geo_cidade');
+      } catch (_) {}
+      window.__espiandoPiloto = false;
+      window.__onboardingPrimeiroAcesso = false;
+      atualizarLabelsCidade(cidade, uf);
+      atualizarLabelCidadeTopo(cidade, uf);
+      if (typeof atualizarBarraVoltarMinhaCidade === 'function') atualizarBarraVoltarMinhaCidade();
+      fecharModalPerfil();
+      if (typeof sincronizarStatusCidadeAtiva === 'function') {
+        await sincronizarStatusCidadeAtiva(true);
+      }
+      if (typeof carregarDados === 'function') carregarDados();
+      if (typeof renderizarAbaRede === 'function') renderizarAbaRede();
+      if (typeof registrarPingDispositivoAnonimo === 'function') registrarPingDispositivoAnonimo();
+      mostrarToast(`Você entrou no Alerta Pet em ${cidade} - ${uf}!`);
     }
 
     function alternarEdicaoDados() {
@@ -20760,9 +20878,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         if (el) el.value = '';
       });
       const cid = document.getElementById('cadastro-input-cidade');
-      if (cid) cid.value = 'Cascavel';
+      if (cid) cid.value = '';
       const uf = document.getElementById('cadastro-select-estado');
-      if (uf) uf.value = 'PR';
+      if (uf) uf.value = '';
       const tCheck = document.getElementById('cadastro-termos-check');
       if (tCheck) tCheck.checked = true;
       const avisoG = document.getElementById('google-conectado-aviso');
@@ -20774,12 +20892,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
     function desconectarContaUsuario() {
       if (confirm('Deseja sair da sua conta neste aparelho?')) {
-        state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: 'Cascavel', estado: 'PR', foto_url: '', capa_url: '' };
+        state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: '', estado: '', foto_url: '', capa_url: '' };
         try {
           localStorage.removeItem('au_perfil');
           localStorage.removeItem('au_perfil_foto_base64');
           localStorage.removeItem('au_perfil_capa_base64');
           localStorage.removeItem('au_notifs_lidas_alertas');
+          localStorage.removeItem('au_onboarding_cidade_ok');
+          localStorage.removeItem('au_cidade_ativa');
+          localStorage.removeItem('au_uf_ativa');
+          localStorage.removeItem('au_perfil_lat');
+          localStorage.removeItem('au_perfil_lng');
+          localStorage.removeItem('au_perfil_geo_cidade');
+          window.__onboardingPrimeiroAcesso = true;
           if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarPerfilNativo === 'function') {
             window.AndroidAlerta.salvarPerfilNativo('');
           }
@@ -20824,15 +20949,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     function excluirContaUsuarioGooglePlay() {
       if (confirm('Atenção: Deseja realmente excluir permanentemente sua conta e todos os dados associados? Esta ação não pode ser desfeita (em conformidade com a Google Play Store e LGPD).')) {
         const tokenAntigo = state.autorToken;
-        state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: 'Cascavel', estado: 'PR', foto_url: '', capa_url: '', tipo_perfil: 'tutor', ong_id: null, ong_nome: '' };
+        state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: '', estado: '', foto_url: '', capa_url: '', tipo_perfil: 'tutor', ong_id: null, ong_nome: '' };
         try {
           localStorage.removeItem('au_perfil');
           localStorage.removeItem('au_perfil_foto_base64');
           localStorage.removeItem('au_perfil_capa_base64');
           localStorage.removeItem('au_notifs_lidas_alertas');
+          localStorage.removeItem('au_onboarding_cidade_ok');
+          localStorage.removeItem('au_cidade_ativa');
+          localStorage.removeItem('au_uf_ativa');
           localStorage.removeItem('au_perfil_lat');
           localStorage.removeItem('au_perfil_lng');
           localStorage.removeItem('au_perfil_geo_cidade');
+          window.__onboardingPrimeiroAcesso = true;
           localStorage.removeItem('alerta_pets_curtidos');
           localStorage.removeItem('alerta_usuarios_bloqueados');
           // DIRETRIZ RIGO: gera um novo token limpo ao excluir a conta para nunca herdar banner, foto, ONG pendente ou vínculo da conta anterior!
@@ -22602,9 +22731,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         }
       } catch (_) {}
 
-      // Abertura automática do Guia do Testador na primeira visita
+      // DIRETRIZ RIGO (1º ACESSO NACIONAL): Quem abre o app pela 1ª vez sem cadastro nem cidade escolhida cai direto em Acesso & Cadastro (sem abrir Cascavel no susto!)
       try {
-        if (!localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab')) {
+        let pBoot = state.perfil || {};
+        if (!pBoot || pBoot.cadastrado === undefined) {
+          try { pBoot = JSON.parse(localStorage.getItem('au_perfil') || '{}'); } catch (_) {}
+        }
+        const jaTemCadastroOuCidade = Boolean((pBoot && pBoot.cadastrado === true) || localStorage.getItem('au_onboarding_cidade_ok') === '1');
+        if (!jaTemCadastroOuCidade && !urlParams.get('ong_codigo') && !urlParams.get('no_onboarding')) {
+          window.__onboardingPrimeiroAcesso = true;
+          setTimeout(() => {
+            abrirPerfil(true);
+          }, 1250);
+        } else if (!localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab')) {
           setTimeout(() => abrirGuiaTestador(), 1400);
         }
       } catch (_) {}
