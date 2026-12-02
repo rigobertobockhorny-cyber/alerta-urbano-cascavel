@@ -3294,11 +3294,11 @@ def listar_meus_avistamentos():
         LIMIT 40
     """, (token,)).fetchall()
     notifs_sys = conn.execute("""
-        SELECT id, tipo, titulo, mensagem, codigo_extra, link_extra, created_at
+        SELECT id, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at
         FROM notificacoes_usuario
-        WHERE autor_token = ? AND lida = 0
-        ORDER BY id DESC
-        LIMIT 20
+        WHERE autor_token = ? AND COALESCE(lida, 0) != 2
+        ORDER BY COALESCE(lida, 0) ASC, id DESC
+        LIMIT 30
     """, (token,)).fetchall()
     conn.close()
 
@@ -3319,9 +3319,13 @@ def listar_meus_avistamentos():
             "codigo_extra": n["codigo_extra"] or "",
             "link_extra": n["link_extra"] or "",
             "subtipo_evento": n["tipo"] or "sistema",
+            "lida": int(n["lida"] or 0),
             "created_at": n["created_at"],
         })
-    resultado.extend([dict(r) for r in rows])
+    for r in rows:
+        item_av = dict(r)
+        item_av["lida"] = 0
+        resultado.append(item_av)
     return jsonify(resultado)
 
 
@@ -3332,7 +3336,21 @@ def api_marcar_notificacao_lida(notif_id):
     if not token:
         return jsonify({"error": "Sessão inválida."}), 400
     conn = get_db()
-    conn.execute("UPDATE notificacoes_usuario SET lida = 1 WHERE id = ? AND autor_token = ?", (notif_id, token))
+    conn.execute("UPDATE notificacoes_usuario SET lida = 1 WHERE id = ? AND autor_token = ? AND COALESCE(lida, 0) = 0", (notif_id, token))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/notificacoes/<int:notif_id>/excluir", methods=["POST"])
+def api_excluir_notificacao_usuario(notif_id):
+    """Remove a notificação da caixa de entrada do usuário (lida = 2), preservando controle de não-duplicação."""
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()
+    if not token:
+        return jsonify({"error": "Sessão inválida."}), 400
+    conn = get_db()
+    conn.execute("UPDATE notificacoes_usuario SET lida = 2 WHERE id = ? AND autor_token = ?", (notif_id, token))
     conn.commit()
     conn.close()
     return jsonify({"ok": True})

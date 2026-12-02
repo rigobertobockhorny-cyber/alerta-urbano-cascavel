@@ -10122,11 +10122,27 @@
         </div>
       </div>
 
-      <div id="perfil-lista-avistamentos" style="display:flex; flex-direction:column; gap:12px;">
+      <div id="perfil-lista-avistamentos" style="display:flex; flex-direction:column; gap:10px;">
         <div class="empty-box" style="padding:18px; background:#EDE8DF; border:1px dashed rgba(110,90,60,0.35); color:#5A4730; font-weight:700;">
           Carregando notificações recebidas...
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- SUBTELA 2.6B: LEITURA DE MENSAGEM EM TELA CHEIA (MODELO CAIXA DE E-MAIL — DIRETRIZ RIGO) -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-leitura-notificacao" style="display:none; z-index:2780; background:var(--cor-fundo-padrao, #DFCEB7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharLeituraNotificacao()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia" id="leitura-notif-header-titulo">Mensagem</div>
+      <div id="leitura-notif-header-hora" style="font-size:11px; font-weight:800; color:#5A4730; white-space:nowrap;"></div>
+    </div>
+
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 40px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <div id="leitura-notif-conteudo"></div>
     </div>
   </div>
 
@@ -17962,7 +17978,16 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     }
 
     function fecharTelaMinhasNotificacoes() {
+      fecharLeituraNotificacao();
       const m = document.getElementById('modal-subtela-notificacoes');
+      if (m) {
+        m.style.display = 'none';
+        m.classList.remove('open');
+      }
+    }
+
+    function fecharLeituraNotificacao() {
+      const m = document.getElementById('modal-leitura-notificacao');
       if (m) {
         m.style.display = 'none';
         m.classList.remove('open');
@@ -18038,12 +18063,269 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
     }
 
-    async function carregarMeusAvistamentosTutor() {
+    function obterAlertasNotifLidosLocal() {
+      try {
+        const raw = localStorage.getItem('au_notifs_lidas_alertas');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function marcarAlertaNotifLidoLocal(idAlerta) {
+      if (!idAlerta) return;
+      try {
+        const arr = obterAlertasNotifLidosLocal();
+        if (!arr.includes(idAlerta)) {
+          arr.push(idAlerta);
+          localStorage.setItem('au_notifs_lidas_alertas', JSON.stringify(arr.slice(-150)));
+        }
+      } catch (_) {}
+    }
+
+    function ehNotificacaoJaLida(av) {
+      if (!av) return true;
+      if (av.notif_id) return Number(av.lida || 0) === 1;
+      const lidosLocais = obterAlertasNotifLidosLocal();
+      return lidosLocais.includes(av.id);
+    }
+
+    function obterMetaNotificacaoInbox(av) {
+      if (av.subtipo_evento === 'boas_vindas') {
+        return { etiqueta: 'BOAS-VINDAS • ALERTA PET BRASIL', curto: 'Boas-vindas' };
+      }
+      if (av.subtipo_evento === 'ong_homologada') {
+        return { etiqueta: 'COMUNICADO OFICIAL • ONG HOMOLOGADA', curto: 'ONG Homologada' };
+      }
+      if (av.subtipo_evento === 'reivindicacao_tutor') {
+        return { etiqueta: 'POSSÍVEL TUTOR • É O MEU ANIMAL', curto: 'Possível Tutor' };
+      }
+      if (av.subtipo_evento === 'resgatado') {
+        return { etiqueta: 'PET RESGATADO', curto: 'Pet Resgatado' };
+      }
+      return { etiqueta: 'AVISTAMENTO NO MAPA', curto: 'Avistamento' };
+    }
+
+    function renderizarCaixaEntradaNotificacoes() {
+      const lista = Array.isArray(window.__listaNotificacoesCache) ? window.__listaNotificacoesCache : [];
       const box = document.getElementById('perfil-lista-avistamentos');
       const tot = document.getElementById('perfil-total-avistamentos');
       const badge = document.getElementById('perfil-badge-notificacoes-qtd');
       const badgeTopbar = document.getElementById('topbar-badge-notificacoes');
       const resumo = document.getElementById('perfil-resumo-notificacoes');
+
+      const qtdTotal = lista.length;
+      const qtdNaoLidas = lista.filter(av => !ehNotificacaoJaLida(av)).length;
+
+      if (tot) {
+        tot.textContent = qtdNaoLidas > 0
+          ? `${qtdNaoLidas} ${qtdNaoLidas === 1 ? 'nova' : 'novas'}`
+          : `${qtdTotal} ${qtdTotal === 1 ? 'mensagem' : 'mensagens'}`;
+      }
+      if (badge) {
+        badge.textContent = String(qtdNaoLidas > 9 ? '9+' : qtdNaoLidas);
+        badge.style.display = qtdNaoLidas > 0 ? 'inline-block' : 'none';
+      }
+      if (badgeTopbar) {
+        badgeTopbar.textContent = String(qtdNaoLidas > 9 ? '9+' : qtdNaoLidas);
+        badgeTopbar.style.display = qtdNaoLidas > 0 ? 'inline-flex' : 'none';
+      }
+      if (resumo) {
+        if (qtdNaoLidas > 0) {
+          resumo.textContent = `${qtdNaoLidas} ${qtdNaoLidas === 1 ? 'mensagem não lida' : 'mensagens não lidas'} • toque para ler`;
+        } else if (qtdTotal > 0) {
+          resumo.textContent = `${qtdTotal} ${qtdTotal === 1 ? 'mensagem na caixa' : 'mensagens na caixa'} • todas lidas`;
+        } else {
+          resumo.textContent = 'Avisos oficiais, fotos e avistamentos recebidos';
+        }
+      }
+      if (!box) return;
+      if (!qtdTotal) {
+        box.innerHTML = '<div class="empty-box" style="padding:20px; background:#EDE8DF; border:1px dashed rgba(110,90,60,0.35); color:#5A4730; font-weight:700;">Nenhuma notificação recebida no momento.</div>';
+        return;
+      }
+
+      // MODELO CAIXA DE E-MAIL (DIRETRIZ RIGO): cardzinho compacto com título e prévia; toque abre tela cheia
+      box.innerHTML = lista.map((av, idx) => {
+        const lida = ehNotificacaoJaLida(av);
+        const meta = obterMetaNotificacaoInbox(av);
+        const previa = (av.descricao || '').replace(/\s+/g, ' ').trim();
+        const bgCard = lida ? '#E6DCCE' : '#EDE8DF';
+        const bordaCard = lida ? '1px solid rgba(110,90,60,0.22)' : '1.5px solid #9E8560';
+        const bordaEsq = lida ? '' : 'border-left:4px solid #9E8560;';
+        const pesoTitulo = lida ? '700' : '900';
+        const dotNova = lida
+          ? ''
+          : '<span style="width:8px; height:8px; border-radius:999px; background:#DC2626; display:inline-block; flex-shrink:0;"></span>';
+        const badgeStatus = lida
+          ? '<span style="font-size:10px; font-weight:700; color:#7A6242;">Lida</span>'
+          : '<span style="font-size:10px; font-weight:900; color:#DC2626;">NOVA</span>';
+
+        return `
+          <button type="button" onclick="abrirLeituraNotificacao(${idx})" style="width:100%; text-align:left; background:${bgCard}; border:${bordaCard}; ${bordaEsq} border-radius:14px; padding:13px 14px; cursor:pointer; display:flex; align-items:center; gap:10px; font-family:'Plus Jakarta Sans', sans-serif;">
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                  ${dotNova}
+                  <span style="font-size:10px; font-weight:900; letter-spacing:0.6px; color:#5A4730; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(meta.curto)}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                  ${badgeStatus}
+                  <span style="font-size:10.5px; font-weight:700; color:#7A6242; white-space:nowrap;">${formatarHora(av.created_at)}</span>
+                </div>
+              </div>
+              <div style="font-size:14px; font-weight:${pesoTitulo}; color:#2E2417; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${escapeHtml(av.pet_titulo || 'Nova notificação')}
+              </div>
+              <div style="font-size:12px; font-weight:600; color:#5A4730; line-height:1.35; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+                ${escapeHtml(previa)}
+              </div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A6242" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function abrirLeituraNotificacao(idx) {
+      const lista = Array.isArray(window.__listaNotificacoesCache) ? window.__listaNotificacoesCache : [];
+      const av = lista[idx];
+      if (!av) return;
+
+      const modal = document.getElementById('modal-leitura-notificacao');
+      const boxConteudo = document.getElementById('leitura-notif-conteudo');
+      const headerTit = document.getElementById('leitura-notif-header-titulo');
+      const headerHora = document.getElementById('leitura-notif-header-hora');
+      if (!modal || !boxConteudo) return;
+
+      const meta = obterMetaNotificacaoInbox(av);
+      if (headerTit) headerTit.textContent = meta.curto;
+      if (headerHora) headerHora.textContent = formatarHora(av.created_at);
+
+      // Marca como lida automaticamente ao abrir a mensagem (igual caixa de e-mail)
+      if (!ehNotificacaoJaLida(av)) {
+        if (av.notif_id) {
+          av.lida = 1;
+          marcarNotificacaoUsuarioLida(av.notif_id, true);
+        } else {
+          marcarAlertaNotifLidoLocal(av.id);
+        }
+        renderizarCaixaEntradaNotificacoes();
+      }
+
+      let htmlMsg = '';
+      if (av.subtipo_evento === 'boas_vindas') {
+        htmlMsg = `
+          <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:18px; padding:18px 16px;">
+            <div style="font-size:10.5px; font-weight:900; letter-spacing:0.8px; color:#5A4730; text-transform:uppercase;">BOAS-VINDAS • ALERTA PET BRASIL</div>
+            <div style="font-size:18px; font-weight:900; color:#2E2417; margin-top:4px; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
+            <div style="font-size:13.5px; color:#2E2417; line-height:1.6; margin-top:12px; font-weight:600;">
+              ${escapeHtml(av.descricao || '')}
+            </div>
+            <div style="background:#E4D5BC; border:1px solid rgba(110,90,60,0.28); border-radius:14px; padding:13px 14px; margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:11px; font-weight:900; color:#5A4730; text-transform:uppercase; letter-spacing:0.6px;">Como funciona em 3 passos</div>
+              <div style="font-size:12.5px; color:#2E2417; line-height:1.5; font-weight:600;"><strong>1. Feed e Mapa:</strong> acompanhe pets perdidos, resgatados e para adoção na sua região.</div>
+              <div style="font-size:12.5px; color:#2E2417; line-height:1.5; font-weight:600;"><strong>2. Patinha (Copiloto):</strong> ative o alerta de proximidade para ser avisado se passar perto de um pet desaparecido.</div>
+              <div style="font-size:12.5px; color:#2E2417; line-height:1.5; font-weight:600;"><strong>3. Minhas Notificações:</strong> fotos, pistas de avistamento, contatos e avisos oficiais chegam sempre aqui.</div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px;">
+              <button type="button" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); trocarAba('copiloto');" style="width:100%; height:44px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:13px; font-weight:900; cursor:pointer;">Conhecer a Patinha (Copiloto)</button>
+              <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:40px; border-radius:12px; background:#DFCEB7; color:#5A4730; border:1px solid rgba(110,90,60,0.3); font-size:12px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
+            </div>
+          </div>
+        `;
+      } else if (av.subtipo_evento === 'ong_homologada') {
+        const cod = av.codigo_extra || '';
+        const lnk = av.link_extra || '';
+        htmlMsg = `
+          <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:18px; padding:18px 16px;">
+            <div style="font-size:10.5px; font-weight:900; letter-spacing:0.8px; color:#5A4730; text-transform:uppercase;">COMUNICADO OFICIAL • ONG HOMOLOGADA</div>
+            <div style="font-size:18px; font-weight:900; color:#2E2417; margin-top:4px; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
+            <div style="font-size:13.5px; color:#2E2417; line-height:1.6; margin-top:12px; font-weight:600;">
+              ${escapeHtml(av.descricao || '')}
+            </div>
+            ${cod ? `
+              <div style="background:#E4D5BC; border:1px solid rgba(110,90,60,0.3); border-radius:14px; padding:13px 14px; margin-top:14px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+                  <span style="font-size:12px; font-weight:800; color:#2E2417;">Código Oficial da Equipe:</span>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <strong style="font-size:15px; letter-spacing:0.8px; color:#2E2417;">${escapeHtml(cod)}</strong>
+                    <button type="button" onclick="copiarCodigoOng('${escapeAttr(cod)}')" style="padding:5px 10px; border-radius:8px; background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-size:11.5px; font-weight:900; cursor:pointer;">Copiar</button>
+                  </div>
+                </div>
+                ${lnk ? `
+                  <div style="font-size:11.5px; font-weight:800; color:#2E2417; margin-bottom:5px;">Link para Divulgar aos seus Protetores:</div>
+                  <div style="font-size:11px; color:#5A4730; word-break:break-all; background:#EDE8DF; padding:8px 10px; border-radius:9px; border:1px solid rgba(110,90,60,0.22); margin-bottom:10px;">${escapeHtml(lnk)}</div>
+                  <div style="display:flex; gap:8px;">
+                    <button type="button" onclick="copiarLinkOng('${escapeAttr(lnk)}')" style="flex:1; height:40px; border-radius:10px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;">Copiar Link dos Protetores</button>
+                    <a href="https://wa.me/?text=${encodeURIComponent('Faça parte da nossa equipe oficial no Alerta Pet Brasil! Use o link para se vincular à nossa ONG: ' + lnk)}" target="_blank" style="flex:1; height:40px; border-radius:10px; background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-size:12px; font-weight:900; text-decoration:none; display:flex; align-items:center; justify-content:center;">Divulgar no WhatsApp</a>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px;">
+              <button type="button" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); abrirSubtelaPerfil('ongs')" style="width:100%; height:44px; border-radius:12px; background:#E4D5BC; color:#2E2417; border:1px solid #9E8560; font-size:13px; font-weight:900; cursor:pointer;">Abrir Painel da ONG</button>
+              <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:40px; border-radius:12px; background:#DFCEB7; color:#5A4730; border:1px solid rgba(110,90,60,0.3); font-size:12px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const ehResg = av.subtipo_evento === 'resgatado';
+        const ehReivTutor = av.subtipo_evento === 'reivindicacao_tutor';
+        const mapsUrl = `https://maps.google.com/?q=${av.lat},${av.lng}`;
+        const fotoHtml = av.foto_url
+          ? `<img src="${escapeAttr(av.foto_url)}" style="width:100%; max-height:280px; object-fit:cover; border-radius:14px; margin:12px 0; border:1px solid rgba(110,90,60,0.22);" alt="Foto enviada">`
+          : '';
+        const msgEntrega = ehReivTutor
+          ? `Olá${av.avistador_nome ? ' ' + av.avistador_nome : ''}! Recebi no Alerta Pet Brasil sua comprovação de que o animal resgatado (${av.pet_titulo || 'Pet'}) é seu. Vamos confirmar os detalhes e combinar a entrega segura em local público?`
+          : '';
+        const waBtn = av.contato_avistador
+          ? `<button type="button" onclick="abrirEscudoAntigolpeContato('${escapeAttr(av.contato_avistador)}', '${escapeAttr(av.pet_titulo || 'Pet')}', '${escapeAttr(msgEntrega)}')" style="flex:1; min-width:140px; padding:11px 12px; border-radius:11px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:12.5px; font-weight:900; cursor:pointer;">Combinar Entrega Segura</button>`
+          : `<div style="width:100%; font-size:12px; color:#5A4730; font-weight:700; margin-top:4px;">Contato privado: apenas informações enviadas dentro do aplicativo.</div>`;
+        const acoesResgate = (ehResg || ehReivTutor)
+          ? `<div style="display:flex; gap:8px; margin-top:12px;">
+               <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#9E8560; color:#FFFFFF; border:1px solid #8A724E; font-size:12.5px; font-weight:900; cursor:pointer;" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); encerrarMeuPet(${av.pet_pai_id})">${ehReivTutor ? 'Confirmar Entrega' : 'Sim, é meu Pet'}</button>
+               <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); font-size:12.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); descartarAvistamento(${av.id})">${ehReivTutor ? 'Não é o tutor' : 'Não é o meu'}</button>
+             </div>`
+          : '';
+        const subtituloEvento = ehReivTutor
+          ? 'POSSÍVEL TUTOR • É O MEU ANIMAL'
+          : (ehResg ? 'PET RESGATADO' : 'AVISTAMENTO NO MAPA');
+        const botoesMapaHtml = ehReivTutor
+          ? ''
+          : `
+              <a href="${mapsUrl}" target="_blank" style="padding:9px 12px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:12px; font-weight:800; text-decoration:none;">Ver no Mapa</a>
+              <button type="button" style="padding:9px 12px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:12px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); fecharModal('modal-perfil'); verTrilhaPetNoMapa(${av.pet_pai_id})">Ver Trilha</button>
+            `;
+        htmlMsg = `
+          <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:18px; padding:18px 16px;">
+            <div style="font-size:10.5px; font-weight:900; letter-spacing:0.8px; color:#7A6242; text-transform:uppercase;">${subtituloEvento}</div>
+            <div style="font-size:17px; font-weight:900; color:#2E2417; margin-top:4px; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
+            ${fotoHtml}
+            <div style="font-size:13.5px; color:#2E2417; line-height:1.55; margin-top:10px; font-weight:600;">${escapeHtml(av.descricao || '')}</div>
+            ${av.bairro ? `<div style="font-size:12px; color:#5A4730; font-weight:700; margin-top:6px;">Região: ${escapeHtml(av.bairro)}</div>` : ''}
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; align-items:center;">
+              ${botoesMapaHtml}
+              <button type="button" style="padding:9px 12px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:12px; font-weight:800; cursor:pointer;" onclick="solicitarMediacaoOngNotificacao('${escapeAttr(av.pet_titulo || 'seu animal')}')">Apoio Protetor / ONG</button>
+              ${waBtn}
+            </div>
+            ${acoesResgate}
+            <div style="display:flex; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(110,90,60,0.18);">
+              <button type="button" style="flex:1; padding:9px 8px; border-radius:10px; background:#E4D5BC; color:#5A4730; border:1px solid rgba(110,90,60,0.28); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); denunciarTroteAvistamento(${av.id}, 'trote')">Reportar Falso / Trote</button>
+              <button type="button" style="flex:1; padding:9px 8px; border-radius:10px; background:#DFCEB7; color:#2E2417; border:1px solid #9E8560; font-size:11.5px; font-weight:900; cursor:pointer;" onclick="fecharLeituraNotificacao(); denunciarTroteAvistamento(${av.id}, 'golpe_chantagem')">Denunciar Golpe / Chantagem</button>
+            </div>
+          </div>
+        `;
+      }
+
+      boxConteudo.innerHTML = htmlMsg;
+      modal.style.display = 'flex';
+      modal.classList.add('open');
+    }
+
+    async function carregarMeusAvistamentosTutor() {
+      const badgeTopbar = document.getElementById('topbar-badge-notificacoes');
       if (!state.autorToken) {
         if (badgeTopbar) badgeTopbar.style.display = 'none';
         return;
@@ -18052,159 +18334,30 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         const resp = await fetch(`/api/meus-avistamentos?autor_token=${encodeURIComponent(state.autorToken)}&_t=${Date.now()}`, { cache: 'no-store' });
         if (!resp.ok) return;
         const lista = await resp.json();
-        const qtd = Array.isArray(lista) ? lista.length : 0;
-
-        if (tot) tot.textContent = `${qtd} ${qtd === 1 ? 'aviso' : 'avisos'}`;
-        if (badge) {
-          badge.textContent = String(qtd > 9 ? '9+' : qtd);
-          badge.style.display = qtd > 0 ? 'inline-block' : 'none';
-        }
-        if (badgeTopbar) {
-          badgeTopbar.textContent = String(qtd > 9 ? '9+' : qtd);
-          badgeTopbar.style.display = qtd > 0 ? 'inline-flex' : 'none';
-        }
-        if (resumo) {
-          resumo.textContent = qtd === 0
-            ? 'Avisos oficiais, fotos e avistamentos recebidos'
-            : `${qtd} ${qtd === 1 ? 'notificação recebida' : 'notificações recebidas'} • toque para abrir`;
-        }
-        if (!box) return;
-        if (!qtd) {
-          box.innerHTML = '<div class="empty-box" style="padding:20px; background:#EDE8DF; border:1px dashed rgba(110,90,60,0.35); color:#5A4730; font-weight:700;">Nenhuma notificação recebida no momento.</div>';
-          return;
-        }
-        box.innerHTML = lista.map(av => {
-          // CARD ESPECIAL: BOAS-VINDAS AUTOMÁTICA PARA TODO NOVO USUÁRIO (DIRETRIZ RIGO)
-          if (av.subtipo_evento === 'boas_vindas') {
-            return `
-              <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:16px; padding:15px;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-                  <div>
-                    <div style="font-size:10px; font-weight:900; letter-spacing:0.8px; color:#5A4730; text-transform:uppercase;">BOAS-VINDAS • ALERTA PET BRASIL</div>
-                    <div style="font-size:15px; font-weight:900; color:#2E2417; margin-top:2px;">${escapeHtml(av.pet_titulo)}</div>
-                  </div>
-                  <span style="font-size:11px; font-weight:700; color:#5A4730; white-space:nowrap;">${formatarHora(av.created_at)}</span>
-                </div>
-                <div style="font-size:12.5px; color:#2E2417; line-height:1.55; margin-top:8px; font-weight:600;">
-                  ${escapeHtml(av.descricao || '')}
-                </div>
-                <div style="background:#E4D5BC; border:1px solid rgba(110,90,60,0.28); border-radius:12px; padding:10px 12px; margin-top:11px; display:flex; flex-direction:column; gap:6px;">
-                  <div style="font-size:11px; font-weight:900; color:#5A4730; text-transform:uppercase; letter-spacing:0.6px;">Como funciona em 3 passos</div>
-                  <div style="font-size:12px; color:#2E2417; line-height:1.45; font-weight:600;"><strong>1. Feed e Mapa:</strong> acompanhe pets perdidos, resgatados e para adoção na sua região.</div>
-                  <div style="font-size:12px; color:#2E2417; line-height:1.45; font-weight:600;"><strong>2. Patinha (Copiloto):</strong> ative o alerta de proximidade para ser avisado se passar perto de um pet desaparecido.</div>
-                  <div style="font-size:12px; color:#2E2417; line-height:1.45; font-weight:600;"><strong>3. Minhas Notificações:</strong> fotos, pistas de avistamento, contatos e avisos oficiais chegam sempre aqui.</div>
-                </div>
-                <div style="display:flex; gap:8px; margin-top:11px;">
-                  <button type="button" onclick="fecharTelaMinhasNotificacoes(); trocarAba('copiloto');" style="flex:1; height:38px; border-radius:10px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;">Conhecer a Patinha</button>
-                  <button type="button" onclick="marcarNotificacaoUsuarioLida(${av.notif_id || av.id})" style="flex:1; height:38px; border-radius:10px; background:#DFCEB7; color:#5A4730; border:1px solid rgba(110,90,60,0.3); font-size:12px; font-weight:800; cursor:pointer;">Entendido</button>
-                </div>
-              </div>
-            `;
-          }
-          // CARD ESPECIAL: CARTA OFICIAL DE HOMOLOGAÇÃO DE ONG (DIRETRIZ RIGO)
-          if (av.subtipo_evento === 'ong_homologada') {
-            const cod = av.codigo_extra || '';
-            const lnk = av.link_extra || '';
-            return `
-              <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:16px; padding:15px;">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-                  <div>
-                    <div style="font-size:10px; font-weight:900; letter-spacing:0.8px; color:#5A4730; text-transform:uppercase;">COMUNICADO OFICIAL • ONG HOMOLOGADA</div>
-                    <div style="font-size:15px; font-weight:900; color:#2E2417; margin-top:2px;">${escapeHtml(av.pet_titulo)}</div>
-                  </div>
-                  <span style="font-size:11px; font-weight:700; color:#5A4730; white-space:nowrap;">${formatarHora(av.created_at)}</span>
-                </div>
-                <div style="font-size:12.5px; color:#2E2417; line-height:1.5; margin-top:8px; font-weight:600;">
-                  ${escapeHtml(av.descricao || '')}
-                </div>
-                ${cod ? `
-                  <div style="background:#E4D5BC; border:1px solid rgba(110,90,60,0.3); border-radius:12px; padding:11px 12px; margin-top:10px;">
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-                      <span style="font-size:11.5px; font-weight:800; color:#2E2417;">Código Oficial da Equipe:</span>
-                      <div style="display:flex; align-items:center; gap:6px;">
-                        <strong style="font-size:14px; letter-spacing:0.8px; color:#2E2417;">${escapeHtml(cod)}</strong>
-                        <button type="button" onclick="copiarCodigoOng('${escapeAttr(cod)}')" style="padding:4px 9px; border-radius:8px; background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-size:11px; font-weight:900; cursor:pointer;">Copiar</button>
-                      </div>
-                    </div>
-                    ${lnk ? `
-                      <div style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px;">Link para Divulgar aos seus Protetores:</div>
-                      <div style="font-size:10.5px; color:#5A4730; word-break:break-all; background:#EDE8DF; padding:6px 8px; border-radius:8px; border:1px solid rgba(110,90,60,0.22); margin-bottom:8px;">${escapeHtml(lnk)}</div>
-                      <div style="display:flex; gap:6px;">
-                        <button type="button" onclick="copiarLinkOng('${escapeAttr(lnk)}')" style="flex:1; height:36px; border-radius:9px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:11.5px; font-weight:900; cursor:pointer;">Copiar Link dos Protetores</button>
-                        <a href="https://wa.me/?text=${encodeURIComponent('Faça parte da nossa equipe oficial no Alerta Pet Brasil! Use o link para se vincular à nossa ONG: ' + lnk)}" target="_blank" style="flex:1; height:36px; border-radius:9px; background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-size:11.5px; font-weight:900; text-decoration:none; display:flex; align-items:center; justify-content:center;">Divulgar no WhatsApp</a>
-                      </div>
-                    ` : ''}
-                  </div>
-                ` : ''}
-                <div style="display:flex; gap:8px; margin-top:10px;">
-                  <button type="button" onclick="fecharTelaMinhasNotificacoes(); abrirSubtelaPerfil('ongs')" style="flex:1; height:38px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid #9E8560; font-size:12px; font-weight:900; cursor:pointer;">Abrir Painel da ONG</button>
-                  <button type="button" onclick="marcarNotificacaoUsuarioLida(${av.notif_id || av.id})" style="flex:1; height:38px; border-radius:10px; background:#DFCEB7; color:#5A4730; border:1px solid rgba(110,90,60,0.3); font-size:12px; font-weight:800; cursor:pointer;">Marcar como Lida</button>
-                </div>
-              </div>
-            `;
-          }
-          const ehResg = av.subtipo_evento === 'resgatado';
-          const ehReivTutor = av.subtipo_evento === 'reivindicacao_tutor';
-          const mapsUrl = `https://maps.google.com/?q=${av.lat},${av.lng}`;
-          const fotoHtml = av.foto_url
-            ? `<img src="${escapeAttr(av.foto_url)}" style="width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin:10px 0; border:1px solid rgba(110,90,60,0.22);" alt="Foto enviada">`
-            : '';
-          const msgEntrega = ehReivTutor
-            ? `Olá${av.avistador_nome ? ' ' + av.avistador_nome : ''}! Recebi no Alerta Pet Brasil sua comprovação de que o animal resgatado (${av.pet_titulo || 'Pet'}) é seu. Vamos confirmar os detalhes e combinar a entrega segura em local público?`
-            : '';
-          const waBtn = av.contato_avistador
-            ? `<button type="button" onclick="abrirEscudoAntigolpeContato('${escapeAttr(av.contato_avistador)}', '${escapeAttr(av.pet_titulo || 'Pet')}', '${escapeAttr(msgEntrega)}')" style="flex:1; min-width:140px; padding:9px 10px; border-radius:10px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;">Combinar Entrega Segura</button>`
-            : `<div style="width:100%; font-size:11px; color:#5A4730; font-weight:700; margin-top:2px;">Contato privado: apenas informações enviadas dentro do aplicativo.</div>`;
-          const acoesResgate = (ehResg || ehReivTutor)
-            ? `<div style="display:flex; gap:8px; margin-top:10px;">
-                 <button type="button" style="flex:1; padding:9px 10px; border-radius:10px; background:#9E8560; color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;" onclick="fecharTelaMinhasNotificacoes(); encerrarMeuPet(${av.pet_pai_id})">${ehReivTutor ? 'Confirmar Entrega' : 'Sim, é meu Pet'}</button>
-                 <button type="button" style="flex:1; padding:9px 10px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); font-size:12px; font-weight:800; cursor:pointer;" onclick="descartarAvistamento(${av.id})">${ehReivTutor ? 'Não é o tutor' : 'Não é o meu'}</button>
-               </div>`
-            : '';
-          const subtituloEvento = ehReivTutor
-            ? 'POSSÍVEL TUTOR • É O MEU ANIMAL'
-            : (ehResg ? 'PET RESGATADO' : 'AVISTAMENTO NO MAPA');
-          const botoesMapaHtml = ehReivTutor
-            ? ''
-            : `
-                <a href="${mapsUrl}" target="_blank" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; text-decoration:none;">Ver no Mapa</a>
-                <button type="button" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="fecharTelaMinhasNotificacoes(); fecharModal('modal-perfil'); verTrilhaPetNoMapa(${av.pet_pai_id})">Ver Trilha</button>
-              `;
-          return `
-            <div style="background:#EDE8DF; border:1.5px solid ${(ehResg || ehReivTutor) ? '#9E8560' : 'rgba(110,90,60,0.24)'}; border-radius:16px; padding:14px;">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-                <div>
-                  <div style="font-size:10px; font-weight:900; letter-spacing:0.8px; color:#7A6242; text-transform:uppercase;">${subtituloEvento}</div>
-                  <div style="font-size:14px; font-weight:900; color:#2E2417; margin-top:2px;">${escapeHtml(av.pet_titulo)}</div>
-                </div>
-                <span style="font-size:11px; font-weight:700; color:#5A4730; white-space:nowrap;">${formatarHora(av.created_at)}</span>
-              </div>
-              ${fotoHtml}
-              <div style="font-size:12.5px; color:#2E2417; line-height:1.45; margin-top:6px; font-weight:600;">${escapeHtml(av.descricao || '')}</div>
-              ${av.bairro ? `<div style="font-size:11px; color:#5A4730; font-weight:700; margin-top:4px;">Região: ${escapeHtml(av.bairro)}</div>` : ''}
-              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center;">
-                ${botoesMapaHtml}
-                <button type="button" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="solicitarMediacaoOngNotificacao('${escapeAttr(av.pet_titulo || 'seu animal')}')">Apoio Protetor / ONG</button>
-                ${waBtn}
-              </div>
-              ${acoesResgate}
-              <div style="display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px solid rgba(110,90,60,0.18);">
-                <button type="button" style="flex:1; padding:7px 8px; border-radius:9px; background:#E4D5BC; color:#5A4730; border:1px solid rgba(110,90,60,0.28); font-size:11px; font-weight:800; cursor:pointer;" onclick="denunciarTroteAvistamento(${av.id}, 'trote')">Reportar Falso / Trote</button>
-                <button type="button" style="flex:1; padding:7px 8px; border-radius:9px; background:#DFCEB7; color:#2E2417; border:1px solid #9E8560; font-size:11px; font-weight:900; cursor:pointer;" onclick="denunciarTroteAvistamento(${av.id}, 'golpe_chantagem')">Denunciar Golpe / Chantagem</button>
-              </div>
-            </div>
-          `;
-        }).join('');
+        window.__listaNotificacoesCache = Array.isArray(lista) ? lista : [];
+        renderizarCaixaEntradaNotificacoes();
       } catch (_) {}
     }
 
-    async function marcarNotificacaoUsuarioLida(notifId) {
+    async function marcarNotificacaoUsuarioLida(notifId, silencioso) {
       try {
         await fetch(`/api/notificacoes/${notifId}/lida`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ autor_token: state.autorToken || '' })
         });
+        if (!silencioso) carregarMeusAvistamentosTutor();
+      } catch (_) {}
+    }
+
+    async function excluirNotificacaoUsuario(notifId) {
+      try {
+        await fetch(`/api/notificacoes/${notifId}/excluir`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken || '' })
+        });
+        fecharLeituraNotificacao();
         carregarMeusAvistamentosTutor();
       } catch (_) {}
     }
@@ -20212,6 +20365,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           localStorage.removeItem('au_perfil');
           localStorage.removeItem('au_perfil_foto_base64');
           localStorage.removeItem('au_perfil_capa_base64');
+          localStorage.removeItem('au_notifs_lidas_alertas');
           if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarPerfilNativo === 'function') {
             window.AndroidAlerta.salvarPerfilNativo('');
           }
@@ -20261,6 +20415,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           localStorage.removeItem('au_perfil');
           localStorage.removeItem('au_perfil_foto_base64');
           localStorage.removeItem('au_perfil_capa_base64');
+          localStorage.removeItem('au_notifs_lidas_alertas');
           localStorage.removeItem('au_perfil_lat');
           localStorage.removeItem('au_perfil_lng');
           localStorage.removeItem('au_perfil_geo_cidade');
