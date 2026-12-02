@@ -3659,7 +3659,7 @@ def listar_alertas():
         WHERE ativo = 1
           {cidade_clause}
           AND pilar = 'pet'
-          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
           AND NOT (
             COALESCE(status_pet, '') IN ('reencontrado', 'encontrado', 'adotado') 
             AND COALESCE(data_reencontro, '') != '' 
@@ -4037,7 +4037,7 @@ def listar_meus_avistamentos():
         WHERE av.ativo = 1
           AND pai.autor_token = ?
         ORDER BY
-            CASE WHEN av.subtipo_evento IN ('resgatado', 'reivindicacao_tutor') THEN 0 ELSE 1 END,
+            CASE WHEN av.subtipo_evento IN ('resgatado', 'reivindicacao_tutor', 'interesse_adocao') THEN 0 ELSE 1 END,
             av.created_at DESC
         LIMIT 40
     """, (token,)).fetchall()
@@ -4143,7 +4143,7 @@ def trilha_cronologica_pet(pet_id):
                created_at
         FROM alertas
         WHERE pet_pai_id = ? AND ativo = 1
-          AND COALESCE(subtipo_evento, '') != 'reivindicacao_tutor'
+          AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
         ORDER BY created_at ASC
     """, (pet_id,)).fetchall()
     conn.close()
@@ -5514,7 +5514,7 @@ def api_minhas_postagens():
         FROM alertas
         WHERE autor_token = ?
           AND pet_pai_id IS NULL
-          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
         ORDER BY id DESC
     """, (token,))
     rows = [dict(r) for r in cur.fetchall()]
@@ -6202,16 +6202,16 @@ def registrar_aceite_adocao(pet_id):
     ip_origem = request.headers.get("X-Forwarded-For", request.remote_addr or "")
     
     conn = get_db()
-    pet = conn.execute("SELECT id, titulo, bairro FROM alertas WHERE id = ? AND pilar = 'pet'", (pet_id,)).fetchone()
+    pet = conn.execute("SELECT * FROM alertas WHERE id = ? AND pilar = 'pet'", (pet_id,)).fetchone()
     if not pet:
         conn.close()
         return jsonify({"error": "Pet não encontrado"}), 404
-        
+
     import hashlib
     raw_str = f"{pet_id}-{token}-{datetime.now().isoformat()}-{ip_origem}"
     hash_curto = hashlib.sha256(raw_str.encode('utf-8')).hexdigest()[:8].upper()
     protocolo = f"AP-CAND-{hash_curto}"
-    
+
     tipo_moradia = (data.get("tipo_moradia") or "Casa com Quintal").strip()[:50]
     seguranca_imovel = (data.get("seguranca_imovel") or "Muros altos e portão seguro").strip()[:60]
     criancas_casa = (data.get("criancas_casa") or "Apenas adultos").strip()[:50]
@@ -6230,6 +6230,43 @@ def registrar_aceite_adocao(pet_id):
         )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (pet_id, token, nome, whatsapp, ip_origem, protocolo, tipo_moradia, seguranca_imovel, criancas_casa, qtd_moradores, outros_pets, pets_castrados, pets_sociaveis, consenso_familiar))
+
+    # FLUXO UNIFICADO NACIONAL (LGPD + ESCUDO ANTIGOLPE):
+    # Envia o interesse de acolhimento/adoção diretamente para 'Minhas Notificações' do responsável pelo pet!
+    resumo_lar = (
+        f"Candidato(a): {nome} • Protocolo: {protocolo}. "
+        f"Moradia: {tipo_moradia} ({seguranca_imovel}). "
+        f"Família: {qtd_moradores} ({criancas_casa}). "
+        f"Outros pets: {outros_pets}"
+        + (f" (Castrados: {pets_castrados} | Sociáveis: {pets_sociaveis})" if outros_pets != "Nenhum outro animal" else "")
+        + ". Assinou ciência da Lei Sansão nº 14.064/2020 (guarda responsável)."
+    )[:1500]
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("""
+        INSERT INTO alertas (
+            tipo, pilar, cidade, titulo, descricao, rua, bairro, lat, lng,
+            peso, foto_url, autor_token, fonte_tipo, fonte_nome,
+            especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome,
+            subtipo_evento, sigiloso, created_at
+        )
+        VALUES ('pet_interesse_adocao', 'pet', ?, ?, ?, ?, ?, ?, ?, 3, ?, ?, 'comunidade_pet', 'Interessado em Acolher', ?, ?, 'adocao_interesse', ?, ?, ?, 'interesse_adocao', 1, ?)
+    """, (
+        pet["cidade"] or "Cascavel",
+        f"Quero Acolher: {pet['titulo']}",
+        resumo_lar,
+        pet["rua"] or "",
+        pet["bairro"] or "",
+        float(pet["lat"] or 0),
+        float(pet["lng"] or 0),
+        pet["foto_url"] or "",
+        token,
+        pet["especie"] or "",
+        pet["porte"] or "",
+        pet_id,
+        whatsapp,
+        nome,
+        agora,
+    ))
     conn.commit()
     conn.close()
     
@@ -6642,7 +6679,7 @@ def api_mesa_diretoria_resumo():
         SELECT id, cidade, COALESCE(estado, 'PR') as uf, tipo, status_pet, pilar, ativo
         FROM alertas
         WHERE ativo = 1 AND pilar = 'pet'
-          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
     """).fetchall()]
 
     visitantes_all = [dict(r) for r in cur.execute("""
@@ -6833,7 +6870,7 @@ def api_mesa_listar_denuncias():
                created_at
         FROM alertas
         WHERE ativo = 1
-          AND COALESCE(tipo, '') != 'pet_reivindicacao_tutor'
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao')
           AND (tipo IN ('pet_denuncia_maustratos', 'pet_denuncia_golpe', 'pet_denuncia_moderacao') OR COALESCE(sigiloso, 0) = 1)
         ORDER BY created_at DESC
         LIMIT 200
