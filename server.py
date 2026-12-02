@@ -3472,7 +3472,7 @@ def reivindicar_tutor_pet_resgatado(pet_id):
     """
     data = request.get_json(silent=True) or {}
     autor_token = (data.get("autor_token") or "").strip()
-    obs = (data.get("observacao") or data.get("descricao") or "").strip()[:500]
+    obs = (data.get("observacao") or data.get("descricao") or "").strip()[:1500]
     foto_url = (data.get("foto_url") or "").strip()
     pet_perdido_id = data.get("pet_perdido_id")
     pet_perdido_titulo = (data.get("pet_perdido_titulo") or "").strip()[:120]
@@ -3506,7 +3506,7 @@ def reivindicar_tutor_pet_resgatado(pet_id):
 
     desc_final = obs
     if pet_perdido_id:
-        desc_final = f"[Vinculado ao alerta Perdido #{pet_perdido_id}{f' — {pet_perdido_titulo}' if pet_perdido_titulo else ''}] {obs}"[:500]
+        desc_final = f"[Vinculado ao alerta Perdido #{pet_perdido_id}{f' — {pet_perdido_titulo}' if pet_perdido_titulo else ''}] {obs}"[:1500]
 
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
