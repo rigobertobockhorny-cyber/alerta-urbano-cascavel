@@ -9029,8 +9029,8 @@
           </div>
 
           <div class="form-group" id="wrap-pet-nome" style="margin-bottom:14px;">
-            <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Nome ou Identificação *</label>
-            <input type="text" class="form-input" id="pet-titulo" placeholder="Nome ou identificação do animal" required style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+            <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Nome do Animal *</label>
+            <input type="text" class="form-input" id="pet-titulo" name="animal_apelido_pet" autocomplete="off" autocapitalize="words" placeholder="Nome do pet (ex.: Mary, Thor, Gatinha branca)" required style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
           </div>
 
           <!-- Campos Específicos para Adoção Responsável -->
@@ -14584,16 +14584,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const temAvCoord = ehPerdido && Number(p.ultimo_avistamento_lat) && Number(p.ultimo_avistamento_lng);
       const refDistLat = temAvCoord ? Number(p.ultimo_avistamento_lat) : p.lat;
       const refDistLng = temAvCoord ? Number(p.ultimo_avistamento_lng) : p.lng;
-      const distTxtRaw = (state.userLat && state.userLng && refDistLat && refDistLng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, refDistLat, refDistLng)) : '';
-      const distTxt = distTxtRaw ? (temAvCoord ? `Visto a ${distTxtRaw}` : distTxtRaw) : '';
+      const distTxtRaw = (state.userLat && state.userLng && refDistLat && refDistLng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, refDistLat, refDistLng)).replace(/^\s*•\s*/, '') : '';
+      const distTxt = distTxtRaw ? (temAvCoord ? `Visto ${distTxtRaw}` : distTxtRaw) : '';
       const isLiked = curtidos.includes(p.id) || Boolean(p.na_busca_por_mim);
 
-      // Autor e Subtítulo com Rua real e Nome do Tutor
+      // Autor e Subtítulo com Rua real e Nome do Tutor (sem duplicar bairro)
       let autorNome = p.autor_nome || p.fonte_nome || 'Tutor em Cascavel';
       if (/(cgn|catve|tarob|rpc|globo|ricmais)/i.test(autorNome)) autorNome = 'Imprensa Local';
-      let localRua = p.rua ? p.rua : '';
-      let localBairro = p.bairro ? p.bairro : 'Cascavel';
-      let localStr = localRua ? `${localRua} • ${localBairro}` : localBairro;
+      let localRua = String(p.rua || '').trim();
+      let localBairro = String(p.bairro || '').trim() || (p.cidade || 'Cascavel');
+      const _ruaLow = localRua.toLowerCase();
+      const _baiLow = localBairro.toLowerCase();
+      const _ruaRepeteBairro = !localRua || _ruaLow === _baiLow || _ruaLow === ('região do bairro ' + _baiLow) || _ruaLow === ('regiao do bairro ' + _baiLow);
+      let localStr = _ruaRepeteBairro ? localBairro : `${localRua} • ${localBairro}`;
       let autorSub = localStr + ' • ' + tempoRelativo(p.created_at);
       let autorLetra = 'T';
       if (ehImprensa) {
@@ -14834,19 +14837,22 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const temAvCoord = ehPerdido && Number(p.ultimo_avistamento_lat) && Number(p.ultimo_avistamento_lng);
       const refDistLat = temAvCoord ? Number(p.ultimo_avistamento_lat) : p.lat;
       const refDistLng = temAvCoord ? Number(p.ultimo_avistamento_lng) : p.lng;
-      const distTxtRaw = (state.userLat && state.userLng && refDistLat && refDistLng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, refDistLat, refDistLng)) : '';
-      const distTxt = distTxtRaw ? (temAvCoord ? `Visto a ${distTxtRaw}` : distTxtRaw) : '';
+      const distTxtRaw = (state.userLat && state.userLng && refDistLat && refDistLng) ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, refDistLat, refDistLng)).replace(/^\s*•\s*/, '') : '';
+      const distTxt = distTxtRaw ? (temAvCoord ? `Visto ${distTxtRaw}` : distTxtRaw) : '';
       const isLiked = curtidos.includes(p.id) || Boolean(p.na_busca_por_mim);
 
       const ehDono = (p.autor_token && p.autor_token === state.autorToken) || 
                      (state.perfilUsuario && state.perfilUsuario.id && (p.usuario_id === state.perfilUsuario.id || p.autor_id === state.perfilUsuario.id));
 
-      // Autor e Subtítulo com Rua real e Nome do Tutor
+      // Autor e Subtítulo com Rua real e Nome do Tutor (sem duplicar bairro)
       let autorNome = p.autor_nome || p.fonte_nome || 'Tutor em Cascavel';
       if (/(cgn|catve|tarob|rpc|globo|ricmais)/i.test(autorNome)) autorNome = 'Imprensa Local';
-      let localRua = p.rua ? p.rua : '';
-      let localBairro = p.bairro ? p.bairro : 'Cascavel';
-      let localStr = localRua ? (localRua + ' • ' + localBairro) : localBairro;
+      let localRua = String(p.rua || '').trim();
+      let localBairro = String(p.bairro || '').trim() || (p.cidade || 'Cascavel');
+      const _ruaLow2 = localRua.toLowerCase();
+      const _baiLow2 = localBairro.toLowerCase();
+      const _ruaRepeteBairro2 = !localRua || _ruaLow2 === _baiLow2 || _ruaLow2 === ('região do bairro ' + _baiLow2) || _ruaLow2 === ('regiao do bairro ' + _baiLow2);
+      let localStr = _ruaRepeteBairro2 ? localBairro : (localRua + ' • ' + localBairro);
       let autorSub = localStr + ' • ' + tempoRelativo(p.created_at);
       let autorLetra = 'T';
       if (ehImprensa) {
@@ -17788,6 +17794,13 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const tipo = document.getElementById('pet-tipo-input').value;
       const petPaiId = document.getElementById('pet-pai-select').value;
       const titulo = document.getElementById('pet-titulo').value.trim();
+      const nomeTutorAtual = String((state.perfil && state.perfil.nome) || '').trim();
+      if (titulo && nomeTutorAtual && titulo.toLowerCase() === nomeTutorAtual.toLowerCase() && tipo !== 'pet_denuncia_maustratos') {
+        mostrarToast('O campo "Nome do Animal" ficou preenchido com o seu nome. Digite o nome do pet (ex.: Mary, Thor) antes de publicar.');
+        const titEl = document.getElementById('pet-titulo');
+        if (titEl) { titEl.value = ''; titEl.focus(); }
+        return;
+      }
       let especie = document.getElementById('pet-especie').value;
       if (!especie) {
         mostrarToast('Selecione a espécie do animal (obrigatório).');
@@ -17812,7 +17825,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const rua = (document.getElementById('pet-rua')?.value || '').trim();
       const recompensa = ''; // Diretriz Antifraude Rigo: campo Recompensa excluído permanentemente
       const descricao = document.getElementById('pet-descricao').value.trim();
-      const raca = (document.getElementById('pet-raca')?.value || '').trim();
+      const racaRaw = (document.getElementById('pet-raca')?.value || '').trim();
+      const raca = racaRaw.toLowerCase() === 'srd' ? 'SRD' : racaRaw;
       const cor = (document.getElementById('pet-cor')?.value || '').trim();
       let descComDetalhes = descricao;
       if (raca) descComDetalhes = (descComDetalhes ? `[Raça: ${raca}] ` : `Raça: ${raca}. `) + descComDetalhes;
