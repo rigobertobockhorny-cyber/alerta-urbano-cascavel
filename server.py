@@ -2950,23 +2950,35 @@ def criar_alerta():
         if "cgn" in fonte_nome.lower() or "catve" in fonte_nome.lower() or "imprensa" in fonte_nome.lower():
             fonte_nome = padrao_fonte
 
-    autor_nome_req = (data.get("autor_nome") or "").strip()[:100]
-    denunciante_nome = (data.get("denunciante_nome") or autor_nome_req or "").strip()[:120]
-    denunciante_whatsapp = (data.get("denunciante_whatsapp") or data.get("whatsapp_denunciante") or contato_bruto or "").strip()[:40]
+    eh_denuncia_sigilosa = (tipo == "pet_denuncia_maustratos")
+    autorizou_contato_den = bool(consentimento)
+
+    if eh_denuncia_sigilosa and not autorizou_contato_den:
+        # BLINDAGEM LGPD ABSOLUTA (DIRETRIZ RIGO):
+        # Denunciante optou por NÃO autorizar contato -> NUNCA grava nome nem WhatsApp na denúncia!
+        autor_nome_req = "Denunciante Sigiloso"
+        denunciante_nome = ""
+        denunciante_whatsapp = ""
+        contato = ""
+    else:
+        autor_nome_req = (data.get("autor_nome") or "").strip()[:100]
+        denunciante_nome = (data.get("denunciante_nome") or autor_nome_req or "").strip()[:120]
+        denunciante_whatsapp = (data.get("denunciante_whatsapp") or data.get("whatsapp_denunciante") or contato_bruto or "").strip()[:40]
     infrator_nome = (data.get("infrator_nome") or "").strip()[:140]
 
     conn = get_db()
     cur = conn.cursor()
-    if autor_token and (not autor_nome_req or (tipo == "pet_denuncia_maustratos" and (not denunciante_nome or not denunciante_whatsapp))):
+    if autor_token and not (eh_denuncia_sigilosa and not autorizou_contato_den) and (not autor_nome_req or (eh_denuncia_sigilosa and autorizou_contato_den and (not denunciante_nome or not denunciante_whatsapp))):
         cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (autor_token,))
         u_row = cur.fetchone()
         if u_row:
             if not autor_nome_req and u_row["nome"]:
                 autor_nome_req = u_row["nome"]
-            if not denunciante_nome and u_row["nome"]:
-                denunciante_nome = u_row["nome"]
-            if not denunciante_whatsapp and u_row["whatsapp"]:
-                denunciante_whatsapp = u_row["whatsapp"]
+            if eh_denuncia_sigilosa and autorizou_contato_den:
+                if not denunciante_nome and u_row["nome"]:
+                    denunciante_nome = u_row["nome"]
+                if not denunciante_whatsapp and u_row["whatsapp"]:
+                    denunciante_whatsapp = u_row["whatsapp"]
 
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
@@ -5475,9 +5487,10 @@ def api_mesa_listar_denuncias():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, titulo, descricao, rua, bairro, cidade, estado, uf, lat, lng,
+        SELECT id, tipo, titulo, descricao, rua, bairro, cidade, estado, uf, lat, lng,
                foto_url, orgao_destino, autor_token, autor_nome,
                denunciante_nome, denunciante_whatsapp, infrator_nome,
+               COALESCE(consentimento_contato, 0) as consentimento_contato,
                COALESCE(status_denuncia, 'nova') as status_denuncia,
                created_at
         FROM alertas
@@ -5506,7 +5519,9 @@ def api_mesa_listar_denuncias():
     for d in denuncias:
         tok = (d.get("autor_token") or "").strip()
         wa_clean = (d.get("denunciante_whatsapp") or "").strip()
-        eh_identificada = bool(wa_clean)
+        eh_maus_tratos = (d.get("tipo") or "") == "pet_denuncia_maustratos"
+        consentiu = bool(d.get("consentimento_contato"))
+        eh_identificada = bool(wa_clean) and (consentiu if eh_maus_tratos else True)
         d["modo_identificacao"] = "identificada" if eh_identificada else "anonima"
         d["total_denuncias_mesmo_autor"] = contagem_por_token.get(tok, 1) if tok else 1
         d["codigo_sigilo_conta"] = ("SIG-" + hashlib.sha256(tok.encode("utf-8")).hexdigest()[:6].upper()) if tok else "SIG-EXT"
@@ -5516,7 +5531,7 @@ def api_mesa_listar_denuncias():
         else:
             qtd_anonimas += 1
             d["denunciante_whatsapp"] = ""
-            if (d.get("tipo") or "") == "pet_denuncia_maustratos":
+            if eh_maus_tratos:
                 d["denunciante_nome"] = "Denunciante Sigiloso (Não autorizou contato)"
                 d["autor_nome"] = "Denunciante Sigiloso"
         if d["total_denuncias_mesmo_autor"] >= 2:
