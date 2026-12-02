@@ -9830,8 +9830,8 @@
         
         <!-- 1. Banner de Capa de Fora a Fora (Edge-to-Edge sem margem branca) -->
         <div class="perfil-capa-wrap">
-          <img id="perfil-cover-img" src="/static/brand/banner_padrao_capa.jpg" onerror="this.onerror=null; this.style.display='none';" alt="Foto de Capa" />
-          <button type="button" class="btn-trocar-capa-fb" onclick="document.getElementById('perfil-input-capa').click()">
+          <img id="perfil-cover-img" src="/static/brand/capa_perfil_01.jpg" onerror="this.onerror=null; this.src='/static/brand/banner_padrao_capa.jpg';" alt="Foto de Capa" />
+          <button type="button" class="btn-trocar-capa-fb" onclick="abrirModalEscolherCapaPerfil()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E1B18" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
               <circle cx="12" cy="13" r="4"></circle>
@@ -9839,6 +9839,46 @@
             <span>Editar Capa</span>
           </button>
           <input type="file" id="perfil-input-capa" accept="image/*" style="display:none;" onchange="uploadFotoCapaPerfil(this)">
+        </div>
+
+        <!-- Modal Seletor de Capa do Perfil (Foto do Celular ou 4 Capas Oficiais Alerta Pet) -->
+        <div id="modal-escolher-capa-perfil" onclick="if(event.target===this) fecharModalEscolherCapaPerfil()" style="display:none; position:fixed; inset:0; background:rgba(30,24,18,0.68); backdrop-filter:blur(4px); z-index:4200; align-items:center; justify-content:center; padding:16px;">
+          <div style="width:100%; max-width:410px; background:#EDE8DF; border:1.5px solid #9E8560; border-radius:20px; overflow:hidden; box-shadow:0 22px 54px rgba(0,0,0,0.35);">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:#E4D5BC; border-bottom:1px solid rgba(110,90,60,0.22);">
+              <div style="font-size:15px; font-weight:900; color:#2E2417;">Alterar Capa do Perfil</div>
+              <button type="button" onclick="fecharModalEscolherCapaPerfil()" style="width:32px; height:32px; border-radius:10px; border:1px solid rgba(110,90,60,0.28); background:#EDE8DF; color:#2E2417; font-size:16px; font-weight:900; cursor:pointer;">✕</button>
+            </div>
+            <div style="padding:16px; display:flex; flex-direction:column; gap:14px;">
+              <button type="button" id="btn-capa-foto-celular" onclick="escolherFotoCelularCapaPerfil()" style="width:100%; height:46px; border-radius:12px; border:1px solid #8A724E; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; font-size:13.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                <span>Escolher foto do meu celular</span>
+              </button>
+
+              <div>
+                <div style="font-size:11px; font-weight:900; color:#5A4730; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px;">
+                  Ou escolha uma capa oficial do Alerta Pet
+                </div>
+                <div id="grid-capas-oficiais-perfil" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                  <button type="button" class="btn-capa-oficial-item" data-capa="/static/brand/capa_perfil_01.jpg" onclick="selecionarCapaOficialPerfil('/static/brand/capa_perfil_01.jpg')" style="padding:0; border:2px solid rgba(110,90,60,0.25); border-radius:12px; overflow:hidden; background:#DFCEB7; cursor:pointer; text-align:left;">
+                    <img src="/static/brand/capa_perfil_01.jpg" alt="Cão e Gato" style="width:100%; aspect-ratio:16/9; object-fit:cover; display:block;">
+                    <div style="padding:6px 8px; font-size:11px; font-weight:800; color:#2E2417; background:#E4D5BC;">Cão &amp; Gato</div>
+                  </button>
+                  <button type="button" class="btn-capa-oficial-item" data-capa="/static/brand/capa_perfil_02.jpg" onclick="selecionarCapaOficialPerfil('/static/brand/capa_perfil_02.jpg')" style="padding:0; border:2px solid rgba(110,90,60,0.25); border-radius:12px; overflow:hidden; background:#DFCEB7; cursor:pointer; text-align:left;">
+                    <img src="/static/brand/capa_perfil_02.jpg" alt="Cães no Parque" style="width:100%; aspect-ratio:16/9; object-fit:cover; display:block;">
+                    <div style="padding:6px 8px; font-size:11px; font-weight:800; color:#2E2417; background:#E4D5BC;">Cães no Parque</div>
+                  </button>
+                  <button type="button" class="btn-capa-oficial-item" data-capa="/static/brand/capa_perfil_03.jpg" onclick="selecionarCapaOficialPerfil('/static/brand/capa_perfil_03.jpg')" style="padding:0; border:2px solid rgba(110,90,60,0.25); border-radius:12px; overflow:hidden; background:#DFCEB7; cursor:pointer; text-align:left;">
+                    <img src="/static/brand/capa_perfil_03.jpg" alt="Gatos ao Sol" style="width:100%; aspect-ratio:16/9; object-fit:cover; display:block;">
+                    <div style="padding:6px 8px; font-size:11px; font-weight:800; color:#2E2417; background:#E4D5BC;">Gatos ao Sol</div>
+                  </button>
+                  <button type="button" class="btn-capa-oficial-item" data-capa="/static/brand/capa_perfil_04.jpg" onclick="selecionarCapaOficialPerfil('/static/brand/capa_perfil_04.jpg')" style="padding:0; border:2px solid rgba(110,90,60,0.25); border-radius:12px; overflow:hidden; background:#DFCEB7; cursor:pointer; text-align:left;">
+                    <img src="/static/brand/capa_perfil_04.jpg" alt="Carinho e Resgate" style="width:100%; aspect-ratio:16/9; object-fit:cover; display:block;">
+                    <div style="padding:6px 8px; font-size:11px; font-weight:800; color:#2E2417; background:#E4D5BC;">Carinho &amp; Resgate</div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- 2. Header do Perfil: Foto na esquerda e Nome/Bairro/Status AO LADO -->
@@ -19935,17 +19975,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         }
       }
 
-      // Atualiza Foto de Capa do Perfil (Estilo Facebook Edge-to-Edge)
+      // Atualiza Foto de Capa do Perfil (Padrão Oficial Alerta Pet — Capa 01)
       const coverImg = document.getElementById('perfil-cover-img');
       if (coverImg) {
+        const CAPA_OFICIAL_PADRAO = '/static/brand/capa_perfil_01.jpg';
         const savedCapa = p.capa_url || localStorage.getItem('au_perfil_capa_base64');
-        if (savedCapa && typeof savedCapa === 'string' && savedCapa.length > 20) {
-          coverImg.src = savedCapa;
-          coverImg.style.display = 'block';
-        } else {
-          coverImg.src = 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=1000&auto=format&fit=crop&q=80';
-          coverImg.style.display = 'block';
-        }
+        const ehValida = savedCapa && typeof savedCapa === 'string' && savedCapa.length > 15 && !savedCapa.includes('unsplash.com');
+        coverImg.src = ehValida ? savedCapa : CAPA_OFICIAL_PADRAO;
+        coverImg.style.display = 'block';
       }
 
       // Atualiza Card de Vínculo com a ONG
@@ -20639,7 +20676,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
         // Reset visual imediato da capa e da foto no DOM
         const coverImg = document.getElementById('perfil-cover-img');
-        if (coverImg) coverImg.src = '/static/brand/banner_padrao_capa.jpg';
+        if (coverImg) coverImg.src = '/static/brand/capa_perfil_01.jpg';
 
         const avatarImg = document.getElementById('perfil-avatar-img');
         const avatarLetter = document.getElementById('perfil-avatar-letter');
@@ -20698,7 +20735,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
         // Reseta imediatamente capa, foto e painel de ONG para permitir novo cadastro 100% zerado
         const coverImg = document.getElementById('perfil-cover-img');
-        if (coverImg) coverImg.src = '/static/brand/banner_padrao_capa.jpg';
+        if (coverImg) coverImg.src = '/static/brand/capa_perfil_01.jpg';
         const avatarImg = document.getElementById('perfil-avatar-img');
         if (avatarImg) { avatarImg.src = ''; avatarImg.style.display = 'none'; }
         const painelOng = document.getElementById('painel-gestao-minha-ong');
@@ -22236,6 +22273,51 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       if (typeof abrirPerfilPublicoProtetor === 'function') {
         abrirPerfilPublicoProtetor(p.autorToken || p.id || 'ong_patinhas_oeste');
       }
+    }
+
+    function abrirModalEscolherCapaPerfil() {
+      const m = document.getElementById('modal-escolher-capa-perfil');
+      if (!m) {
+        const inp = document.getElementById('perfil-input-capa');
+        if (inp) inp.click();
+        return;
+      }
+      const atual = (state.perfil && state.perfil.capa_url) || localStorage.getItem('au_perfil_capa_base64') || '/static/brand/capa_perfil_01.jpg';
+      m.querySelectorAll('.btn-capa-oficial-item').forEach(btn => {
+        const url = btn.getAttribute('data-capa') || '';
+        const ativa = atual.includes(url);
+        btn.style.borderColor = ativa ? '#9E8560' : 'rgba(110,90,60,0.25)';
+        btn.style.boxShadow = ativa ? '0 0 0 2px #9E8560' : 'none';
+      });
+      m.style.display = 'flex';
+    }
+
+    function fecharModalEscolherCapaPerfil() {
+      const m = document.getElementById('modal-escolher-capa-perfil');
+      if (m) m.style.display = 'none';
+    }
+
+    function escolherFotoCelularCapaPerfil() {
+      fecharModalEscolherCapaPerfil();
+      const inp = document.getElementById('perfil-input-capa');
+      if (inp) inp.click();
+    }
+
+    function selecionarCapaOficialPerfil(urlCapa) {
+      if (!urlCapa) return;
+      const coverImg = document.getElementById('perfil-cover-img');
+      if (coverImg) {
+        coverImg.src = urlCapa;
+        coverImg.style.display = 'block';
+      }
+      state.perfil = state.perfil || {};
+      state.perfil.capa_url = urlCapa;
+      try {
+        localStorage.setItem('au_perfil_capa_base64', urlCapa);
+        localStorage.setItem('au_perfil', JSON.stringify(state.perfil));
+      } catch (_) {}
+      fecharModalEscolherCapaPerfil();
+      mostrarToast('Capa oficial do Alerta Pet aplicada com sucesso!');
     }
 
     function uploadFotoCapaPerfil(input) {
