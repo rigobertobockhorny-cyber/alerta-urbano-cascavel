@@ -880,19 +880,19 @@
     <!-- VISAO 0: PAINEL GERAL & DASHBOARD DE MÉTRICAS SOBERANO DO RIGO -->
     <section id="view-painel-geral" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:14px;">
       
-      <!-- Topo: Boas-vindas Executivas Sem Testadores -->
-      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+      <!-- Topo: Boas-vindas Executivas + Filtro Global no Topo (Acima dos KPIs • Diretriz Rigo) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
           <h2 style="font-size:16px; font-weight:900; color:var(--text-main); margin:0 0 2px 0;">Diretoria Executiva — Alerta Pet Brasil</h2>
-          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Painel de controle institucional e auditoria em tempo real do banco de dados.</p>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Painel confidencial da diretoria: indicadores filtráveis por cidade, ranking Brasil, perfis cadastrados e dispositivos visitantes.</p>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
-          <button type="button" class="btn-excel-tool" onclick="carregarMetricasCockpit(); carregarFeedCockpit();">
+          <button type="button" class="btn-excel-tool" onclick="carregarResumoDiretoriaMesa(); carregarFeedCockpit();">
             Atualizar Métricas
           </button>
           <button type="button" class="btn-excel-tool primary" onclick="exportarTabelaExcelCSV()">
-            Exportar Excel (.CSV)
+            Exportar Ocorrências (.CSV)
           </button>
           <button type="button" class="btn-excel-tool" onclick="imprimirRelatorioDiretoria()">
             Imprimir Relatório
@@ -900,12 +900,26 @@
         </div>
       </div>
 
-      <!-- Grid de 6 KPIs Chave (Limpos, Sem Emojis, Sem Cores Neon) -->
+      <!-- FILTRO GLOBAL DA DIRETORIA NO TOPO (EM CIMA DOS KPIS — DIRETRIZ RIGO) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:11.5px; font-weight:900; color:#0F172A; text-transform:uppercase;">FILTRAR PAINEL POR REGIÃO:</span>
+          <input type="text" id="dir-top-filtro-cidade" class="excel-input" style="width:180px;" placeholder="Todas as cidades (ex.: Cascavel)" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
+          <input type="text" id="dir-top-filtro-uf" class="excel-input" style="width:54px; text-transform:uppercase;" maxlength="2" placeholder="UF" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
+          <button type="button" class="btn-excel-tool primary" onclick="aplicarFiltroTopoDiretoria()">Aplicar Filtro</button>
+          <button type="button" class="btn-excel-tool" onclick="limparFiltroTopoDiretoria()">Ver Brasil Inteiro</button>
+        </div>
+        <div id="dir-top-filtro-status" style="font-size:11.5px; font-weight:800; color:#475569; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:4px; padding:4px 10px;">
+          Exibindo: Brasil Inteiro
+        </div>
+      </div>
+
+      <!-- Grid de 6 KPIs Chave (Atualizados pelo Filtro Global acima) -->
       <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px;">
         <div class="kpi-office-card">
           <span class="kpi-title">Perfis Cadastrados</span>
           <span class="kpi-num" id="metric-perfis">0</span>
-          <span class="kpi-sub">Cadastros no app</span>
+          <span class="kpi-sub" id="metric-perfis-sub">Cadastros no app</span>
         </div>
         <div class="kpi-office-card">
           <span class="kpi-title">Animais Perdidos</span>
@@ -1057,6 +1071,108 @@
 
       </div>
 
+      <!-- PAINEL CONFIDENCIAL DA DIRETORIA: RANKING CIDADES BRASIL + PERFIS CADASTRADOS + APARELHOS ANÔNIMOS (LGPD) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border-grid); padding-bottom:10px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btn-dir-tab-ranking" class="btn-excel-tool primary" onclick="trocarSubabaDiretoria('ranking')">Radar por Cidade (Brasil) (<span id="dir-cnt-cidades">0</span>)</button>
+            <button type="button" id="btn-dir-tab-usuarios" class="btn-excel-tool" onclick="trocarSubabaDiretoria('usuarios')">Perfis Cadastrados — Restrito (<span id="dir-cnt-usuarios">0</span>)</button>
+            <button type="button" id="btn-dir-tab-visitantes" class="btn-excel-tool" onclick="trocarSubabaDiretoria('visitantes')">Aparelhos Anônimos sem Cadastro (<span id="dir-cnt-visitantes">0</span>)</button>
+          </div>
+          <div style="font-size:11px; color:#64748B; font-weight:700;">Acesso exclusivo Diretoria Executiva • Conformidade LGPD</div>
+        </div>
+
+        <!-- Sub-aba 1: Ranking por Cidade -->
+        <div id="dir-subtab-ranking">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:11.5px; color:#475569; font-weight:700;">Clique em qualquer cidade para filtrar todo o painel da Diretoria naquela região.</span>
+            <button type="button" class="btn-excel-tool primary" onclick="exportarRankingCidadesDiretoriaCSV()">Baixar Ranking Excel (.CSV)</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="excel-grid" style="width:100%;">
+              <thead>
+                <tr>
+                  <th>Cidade</th>
+                  <th style="width:46px;">UF</th>
+                  <th style="width:95px;">Cadastrados</th>
+                  <th style="width:115px;">Aparelhos Anônimos</th>
+                  <th style="width:76px;">Tutores</th>
+                  <th style="width:86px;">Voluntários</th>
+                  <th style="width:86px;">Protetores</th>
+                  <th style="width:86px;">Presidentes</th>
+                  <th style="width:68px;">ONGs</th>
+                  <th style="width:105px;">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-dir-ranking-cidades">
+                <tr><td colspan="10" style="text-align:center; padding:14px;">Carregando radar de cidades...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-aba 2: Perfis Cadastrados (Restrito Diretoria) -->
+        <div id="dir-subtab-usuarios" style="display:none;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+            <select id="dir-usr-filtro-tipo" class="excel-select" onchange="renderizarTabelaUsuariosDiretoria()">
+              <option value="todos">Todos os Perfis</option>
+              <option value="tutor">Tutor</option>
+              <option value="voluntario">Voluntário</option>
+              <option value="protetor">Protetor</option>
+              <option value="ong">Presidente de ONG</option>
+            </select>
+            <input type="text" id="dir-usr-busca" class="excel-input" style="width:230px;" placeholder="Buscar nome, e-mail, WhatsApp, bairro..." oninput="renderizarTabelaUsuariosDiretoria()">
+            <button type="button" class="btn-excel-tool primary" style="margin-left:auto;" onclick="exportarUsuariosDiretoriaCSV()">Baixar Perfis Excel (.CSV)</button>
+          </div>
+          <div style="overflow-x:auto; max-height:360px; overflow-y:auto;">
+            <table class="excel-grid" style="width:100%;">
+              <thead>
+                <tr>
+                  <th style="width:48px;">ID</th>
+                  <th style="width:108px;">Cadastro</th>
+                  <th>Nome</th>
+                  <th style="width:110px;">Perfil</th>
+                  <th>Cidade</th>
+                  <th style="width:44px;">UF</th>
+                  <th>Bairro</th>
+                  <th>E-mail Google</th>
+                  <th>WhatsApp</th>
+                  <th>ONG</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-dir-usuarios">
+                <tr><td colspan="10" style="text-align:center; padding:14px;">Carregando perfis cadastrados...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-aba 3: Aparelhos Anônimos (Sem Cadastro — 100% LGPD) -->
+        <div id="dir-subtab-visitantes" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:11.5px; color:#475569; font-weight:700;">Dispositivos que abriram o aplicativo sem criar conta — identificados por código anônimo (sem nome/WhatsApp/IP, 100% LGPD).</span>
+            <button type="button" class="btn-excel-tool primary" onclick="exportarVisitantesDiretoriaCSV()">Baixar Anônimos (.CSV)</button>
+          </div>
+          <div style="overflow-x:auto; max-height:340px; overflow-y:auto;">
+            <table class="excel-grid" style="width:100%;">
+              <thead>
+                <tr>
+                  <th style="width:130px;">Código Anônimo</th>
+                  <th>Cidade</th>
+                  <th style="width:46px;">UF</th>
+                  <th style="width:110px;">Plataforma</th>
+                  <th style="width:130px;">1º Acesso</th>
+                  <th style="width:130px;">Último Acesso</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-dir-visitantes">
+                <tr><td colspan="6" style="text-align:center; padding:14px;">Nenhum acesso anônimo registrado ainda.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
     </section>
 
     <!-- VISAO 1: SETOR 2 COMERCIAL — PLANILHA EXCEL COM FILTROS SEPARADOS -->
@@ -1070,6 +1186,35 @@
           <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
           <button type="button" class="btn-excel-tool" onclick="carregarComercialLimpoMesa()">Atualizar Parceiros</button>
           <button type="button" class="btn-excel-tool primary" onclick="exportarComercialCSV()">Baixar Excel (.CSV)</button>
+        </div>
+      </div>
+
+      <!-- KPIs Compilados do Setor Comercial (Diretriz Rigo) -->
+      <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:10px;">
+        <div class="kpi-office-card">
+          <span class="kpi-title">Total de Parceiros</span>
+          <span class="kpi-num" id="com-kpi-total">0</span>
+          <span class="kpi-sub">Empresas exibidas</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Clínicas &amp; Vet 24h</span>
+          <span class="kpi-num" id="com-kpi-vet" style="color:#0F766E;">0</span>
+          <span class="kpi-sub">Atendimento veterinário</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Pet Shops &amp; Serviços</span>
+          <span class="kpi-num" id="com-kpi-petshop" style="color:var(--brand-yellow-dark);">0</span>
+          <span class="kpi-sub">Comércio e serviços pet</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Ativos no Mapa</span>
+          <span class="kpi-num" id="com-kpi-mapa" style="color:var(--brand-green);">0</span>
+          <span class="kpi-sub">Com pino georreferenciado</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Cidades Cobertas</span>
+          <span class="kpi-num" id="com-kpi-cidades">0</span>
+          <span class="kpi-sub">Municípios com parceiros</span>
         </div>
       </div>
 
@@ -1314,6 +1459,7 @@
             <thead>
               <tr>
                 <th>ONG / Instituição</th>
+                <th>CNPJ / Doc</th>
                 <th>Presidente / Responsável</th>
                 <th>Cidade</th>
                 <th style="width:46px;">UF</th>
@@ -1324,7 +1470,7 @@
               </tr>
             </thead>
             <tbody id="tbody-op-ongs-pendentes">
-              <tr><td colspan="8" style="text-align:center; padding:14px;">Carregando solicitações de ONGs...</td></tr>
+              <tr><td colspan="9" style="text-align:center; padding:14px;">Carregando solicitações de ONGs...</td></tr>
             </tbody>
           </table>
         </div>
@@ -1407,7 +1553,7 @@
           <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Animais Reais Ativos no App (<span id="op-count-animais">0</span>)</h3>
           <button type="button" class="btn-excel-tool primary" onclick="exportarOperacaoAnimaisCSV()">Baixar Excel (.CSV)</button>
         </div>
-        <div style="display:grid; grid-template-columns: 1fr 64px 1fr 1fr 1.1fr 1.3fr auto; gap:8px; align-items:end; margin-bottom:12px;">
+        <div style="display:grid; grid-template-columns: 1fr 56px 0.9fr 1.1fr 0.9fr 1fr 1.1fr auto; gap:8px; align-items:end; margin-bottom:12px;">
           <div class="form-group">
             <label>Cidade</label>
             <input type="text" id="op-filtro-cidade" class="form-input" placeholder="Ex.: Cascavel" oninput="renderizarAnimaisReaisOperacao()">
@@ -1419,6 +1565,13 @@
           <div class="form-group">
             <label>Bairro</label>
             <input type="text" id="op-filtro-bairro" class="form-input" placeholder="Ex.: Centro" oninput="renderizarAnimaisReaisOperacao()">
+          </div>
+          <div class="form-group">
+            <label>ONG Responsável</label>
+            <select id="op-filtro-ong" class="form-select" onchange="renderizarAnimaisReaisOperacao()">
+              <option value="todas">Todas</option>
+              <option value="__somente_ongs__">Somente de ONGs</option>
+            </select>
           </div>
           <div class="form-group">
             <label>Espécie</label>
@@ -2865,30 +3018,196 @@
     }
 
     async function carregarMetricasCockpit() {
+      await carregarResumoDiretoriaMesa();
+    }
+
+    window.__dirResumoCache = { ranking_cidades: [], usuarios: [], visitantes: [] };
+    window.__dirUsuariosFiltradosCache = [];
+
+    window.carregarResumoDiretoriaMesa = async function() {
+      const fCid = (document.getElementById('dir-top-filtro-cidade')?.value || '').trim();
+      const fUf = (document.getElementById('dir-top-filtro-uf')?.value || '').trim().toUpperCase();
+      const statusEl = document.getElementById('dir-top-filtro-status');
+      if (statusEl) {
+        statusEl.textContent = (fCid || fUf)
+          ? `Exibindo: ${fCid || 'Todas as cidades'}${fUf ? ' - ' + fUf : ''}`
+          : 'Exibindo: Brasil Inteiro';
+      }
       try {
-        const resp = await fetch('/api/cockpit/metricas?t=' + Date.now());
-        if (resp.ok) {
-          const dados = await resp.json();
-          const elP = document.getElementById('metric-perfis');
-          if (elP) elP.textContent = (dados.total_perfis !== undefined && dados.total_perfis !== null) ? dados.total_perfis : 0;
-          const elPerd = document.getElementById('metric-perdidos');
-          if (elPerd) elPerd.textContent = dados.animais_perdidos || 0;
-          const elAdoc = document.getElementById('metric-adocao');
-          if (elAdoc) elAdoc.textContent = dados.animais_adocao || 0;
-          const elEnc = document.getElementById('metric-encontrados');
-          if (elEnc) elEnc.textContent = dados.animais_encontrados || 0;
-          const elOngs = document.getElementById('metric-ongs-cont');
-          if (elOngs) elOngs.textContent = (dados.total_ongs !== undefined ? dados.total_ongs : (dados.ongs !== undefined ? dados.ongs : 0));
-          const elOcor = document.getElementById('metric-ocorrencias-total');
-          if (elOcor) {
-            const tot = (dados.animais_perdidos || 0) + (dados.animais_adocao || 0) + (dados.animais_encontrados || 0);
-            elOcor.textContent = dados.ocorrencias_total || tot || 0;
+        const qs = new URLSearchParams();
+        if (fCid) qs.set('cidade', fCid);
+        if (fUf) qs.set('uf', fUf);
+        qs.set('_t', String(Date.now()));
+        const resp = await fetch('/api/mesa/diretoria/resumo?' + qs.toString(), { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        window.__dirResumoCache = data;
+        const k = data.kpis || {};
+
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('metric-perfis', k.perfis_cadastrados ?? 0);
+        const subPerf = document.getElementById('metric-perfis-sub');
+        if (subPerf) {
+          const anon = Number(k.aparelhos_anonimos || 0);
+          subPerf.textContent = anon > 0 ? `+ ${anon} aparelhos anônimos` : 'Cadastros no app';
+        }
+        setTxt('metric-perdidos', k.animais_perdidos ?? 0);
+        setTxt('metric-adocao', k.para_adocao ?? 0);
+        setTxt('metric-encontrados', k.reencontrados ?? 0);
+        setTxt('metric-ongs-cont', k.ongs_ativas ?? 0);
+        setTxt('metric-ocorrencias-total', k.ocorrencias_totais ?? 0);
+
+        const rank = data.ranking_cidades || [];
+        const usrs = data.usuarios || [];
+        const viss = data.visitantes || [];
+        setTxt('dir-cnt-cidades', rank.length);
+        setTxt('dir-cnt-usuarios', usrs.length);
+        setTxt('dir-cnt-visitantes', viss.length);
+
+        const tbRank = document.getElementById('tbody-dir-ranking-cidades');
+        if (tbRank) {
+          if (!rank.length) {
+            tbRank.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:14px; color:#64748B;">Nenhum registro encontrado para este filtro.</td></tr>';
+          } else {
+            tbRank.innerHTML = rank.map(c => `
+              <tr>
+                <td><strong>${_escMesa(c.cidade)}</strong></td>
+                <td style="text-align:center; font-weight:800;">${_escMesa(c.uf)}</td>
+                <td style="text-align:center; font-weight:900; color:#0F172A;">${c.cadastrados || 0}</td>
+                <td style="text-align:center; font-weight:800; color:#64748B;">${c.anonimos || 0}</td>
+                <td style="text-align:center;">${c.tutores || 0}</td>
+                <td style="text-align:center;">${c.voluntarios || 0}</td>
+                <td style="text-align:center;">${c.protetores || 0}</td>
+                <td style="text-align:center;">${c.presidentes || 0}</td>
+                <td style="text-align:center; font-weight:800; color:#15803D;">${c.ongs || 0}</td>
+                <td style="text-align:center;">
+                  <button type="button" class="btn-excel-tool" style="font-size:10.5px; padding:3px 8px;" onclick="filtrarDiretoriaPorCidade('${_escMesa(c.cidade)}', '${_escMesa(c.uf)}')">Filtrar Cidade</button>
+                </td>
+              </tr>
+            `).join('');
+          }
+        }
+
+        renderizarTabelaUsuariosDiretoria();
+
+        const tbVis = document.getElementById('tbody-dir-visitantes');
+        if (tbVis) {
+          if (!viss.length) {
+            tbVis.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748B;">Nenhum aparelho anônimo sem cadastro registrado neste filtro.</td></tr>';
+          } else {
+            tbVis.innerHTML = viss.map(v => `
+              <tr>
+                <td><code>${_escMesa(v.codigo_anonimo)}</code></td>
+                <td><strong>${_escMesa(v.cidade)}</strong></td>
+                <td style="text-align:center; font-weight:800;">${_escMesa(v.uf)}</td>
+                <td>${_escMesa(v.plataforma)}</td>
+                <td style="font-size:11px; white-space:nowrap;">${_escMesa((v.primeiro_acesso || '').slice(0, 16))}</td>
+                <td style="font-size:11px; white-space:nowrap;">${_escMesa((v.ultimo_acesso || '').slice(0, 16))}</td>
+              </tr>
+            `).join('');
           }
         }
       } catch (err) {
-        console.warn('Falha ao obter métricas do cockpit:', err);
+        console.warn('Falha ao obter resumo da diretoria:', err);
       }
-    }
+    };
+
+    window.aplicarFiltroTopoDiretoria = function() {
+      const fCid = (document.getElementById('dir-top-filtro-cidade')?.value || '').trim();
+      const fUf = (document.getElementById('dir-top-filtro-uf')?.value || '').trim().toUpperCase();
+      const inpCidFeed = document.getElementById('filtro-excel-cidade');
+      const inpUfFeed = document.getElementById('filtro-excel-uf');
+      if (inpCidFeed) inpCidFeed.value = fCid;
+      if (inpUfFeed) inpUfFeed.value = fUf;
+      carregarResumoDiretoriaMesa();
+      if (typeof filtrarTabelaExcelFeed === 'function') filtrarTabelaExcelFeed();
+    };
+
+    window.limparFiltroTopoDiretoria = function() {
+      const iC = document.getElementById('dir-top-filtro-cidade'); if (iC) iC.value = '';
+      const iU = document.getElementById('dir-top-filtro-uf'); if (iU) iU.value = '';
+      aplicarFiltroTopoDiretoria();
+    };
+
+    window.filtrarDiretoriaPorCidade = function(cidade, uf) {
+      const iC = document.getElementById('dir-top-filtro-cidade'); if (iC) iC.value = cidade || '';
+      const iU = document.getElementById('dir-top-filtro-uf'); if (iU) iU.value = uf || '';
+      aplicarFiltroTopoDiretoria();
+    };
+
+    window.trocarSubabaDiretoria = function(aba) {
+      ['ranking', 'usuarios', 'visitantes'].forEach(k => {
+        const p = document.getElementById('dir-subtab-' + k);
+        const b = document.getElementById('btn-dir-tab-' + k);
+        if (p) p.style.display = (k === aba) ? '' : 'none';
+        if (b) b.classList.toggle('primary', k === aba);
+      });
+    };
+
+    window.renderizarTabelaUsuariosDiretoria = function() {
+      const tb = document.getElementById('tbody-dir-usuarios');
+      if (!tb) return;
+      const tipo = (document.getElementById('dir-usr-filtro-tipo')?.value || 'todos').toLowerCase();
+      const q = _normBuscaMesa(document.getElementById('dir-usr-busca')?.value || '');
+      const rotuloTipo = { tutor: 'Tutor', voluntario: 'Voluntário', protetor: 'Protetor', ong: 'Presidente ONG' };
+
+      const lista = ((window.__dirResumoCache && window.__dirResumoCache.usuarios) || []).filter(u => {
+        const tp = (u.tipo_perfil || 'tutor').toLowerCase();
+        if (tipo !== 'todos' && tp !== tipo) return false;
+        if (q && !_normBuscaMesa(`${u.nome || ''} ${u.email || ''} ${u.whatsapp || ''} ${u.bairro || ''} ${u.cidade || ''} ${u.ong_nome || ''}`).includes(q)) return false;
+        return true;
+      });
+      window.__dirUsuariosFiltradosCache = lista;
+
+      if (!lista.length) {
+        tb.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:14px; color:#64748B;">Nenhum perfil encontrado para este filtro.</td></tr>';
+        return;
+      }
+      tb.innerHTML = lista.map(u => {
+        const tp = (u.tipo_perfil || 'tutor').toLowerCase();
+        return `
+          <tr>
+            <td style="font-family:monospace; font-weight:800;">#${u.id}</td>
+            <td style="font-size:10.5px; white-space:nowrap;">${_escMesa((u.created_at || '').slice(0, 16))}</td>
+            <td><strong>${_escMesa(u.nome || '-')}</strong></td>
+            <td><span style="font-size:10.5px; font-weight:800; background:#F1F5F9; padding:2px 6px; border-radius:4px;">${_escMesa(rotuloTipo[tp] || tp)}</span></td>
+            <td><strong>${_escMesa(u.cidade || 'Cascavel')}</strong></td>
+            <td style="text-align:center; font-weight:800;">${_escMesa((u.uf || 'PR').toUpperCase())}</td>
+            <td>${_escMesa(u.bairro || '-')}</td>
+            <td style="font-size:11px;">${_escMesa(u.email || '-')}</td>
+            <td style="font-size:11px; white-space:nowrap;">${_escMesa(u.whatsapp || '-')}</td>
+            <td style="font-size:11px;">${_escMesa(u.ong_nome || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.exportarRankingCidadesDiretoriaCSV = function() {
+      const rank = (window.__dirResumoCache && window.__dirResumoCache.ranking_cidades) || [];
+      baixarCSVExcel(
+        'AlertaPet_Diretoria_Ranking_Cidades',
+        ['Cidade', 'UF', 'Cadastrados', 'Aparelhos Anônimos', 'Tutores', 'Voluntários', 'Protetores', 'Presidentes', 'ONGs'],
+        rank.map(c => [c.cidade, c.uf, c.cadastrados, c.anonimos, c.tutores, c.voluntarios, c.protetores, c.presidentes, c.ongs])
+      );
+    };
+
+    window.exportarUsuariosDiretoriaCSV = function() {
+      const lista = window.__dirUsuariosFiltradosCache || [];
+      baixarCSVExcel(
+        'AlertaPet_Diretoria_Perfis_Cadastrados',
+        ['ID', 'Data Cadastro', 'Nome', 'Perfil', 'Cidade', 'UF', 'Bairro', 'E-mail Google', 'WhatsApp', 'ONG'],
+        lista.map(u => [u.id, u.created_at, u.nome, u.tipo_perfil, u.cidade, u.uf, u.bairro, u.email, u.whatsapp, u.ong_nome])
+      );
+    };
+
+    window.exportarVisitantesDiretoriaCSV = function() {
+      const viss = (window.__dirResumoCache && window.__dirResumoCache.visitantes) || [];
+      baixarCSVExcel(
+        'AlertaPet_Diretoria_Aparelhos_Anonimos',
+        ['Código Anônimo', 'Cidade', 'UF', 'Plataforma', '1º Acesso', 'Último Acesso'],
+        viss.map(v => [v.codigo_anonimo, v.cidade, v.uf, v.plataforma, v.primeiro_acesso, v.ultimo_acesso])
+      );
+    };
 
     async function carregarFeedCockpit() {
       try {
@@ -5800,6 +6119,18 @@
       const cnt = document.getElementById('count-parc-total');
       if (cnt) cnt.textContent = lista.length;
 
+      // Atualiza os 5 cards compilados do Setor Comercial (Diretriz Rigo)
+      const setCom = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      const totVet = lista.filter(p => _normBuscaMesa(p.categoria || p.nome || '').match(/vet|clin|hosp/)).length;
+      const totPet = lista.filter(p => _normBuscaMesa(p.categoria || p.nome || '').match(/pet|banho|tosa|rac|agro|hotel/)).length;
+      const totMapa = lista.filter(p => Boolean(p.lat && p.lng && Number(p.lat) !== 0)).length;
+      const cidsUnicas = new Set(lista.map(p => _normBuscaMesa(p.cidade || 'Cascavel'))).size;
+      setCom('com-kpi-total', lista.length);
+      setCom('com-kpi-vet', totVet);
+      setCom('com-kpi-petshop', totPet);
+      setCom('com-kpi-mapa', totMapa);
+      setCom('com-kpi-cidades', cidsUnicas);
+
       if (!lista.length) {
         tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:18px;">Nenhum parceiro encontrado com estes filtros.</td></tr>';
         return;
@@ -6010,11 +6341,17 @@
         const tbPend = document.getElementById('tbody-op-ongs-pendentes');
         if (tbPend) {
           if (!window.__opOngsPendentesCache.length) {
-            tbPend.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:#64748B;">Nenhuma solicitação de ONG pendente no momento.</td></tr>';
+            tbPend.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:14px; color:#64748B;">Nenhuma solicitação de ONG pendente no momento.</td></tr>';
           } else {
-            tbPend.innerHTML = window.__opOngsPendentesCache.map(o => `
+            tbPend.innerHTML = window.__opOngsPendentesCache.map(o => {
+              const docLimpo = String(o.cnpj || '').replace(/\D/g, '');
+              const docHtml = docLimpo.length === 14
+                ? `<a href="https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp?cnpj=${docLimpo}" target="_blank" style="font-family:monospace; font-weight:800; color:#1D4ED8; text-decoration:underline;" title="Consultar CNPJ na Receita Federal">${_escMesa(o.cnpj)} ↗</a>`
+                : `<span style="font-family:monospace; font-size:11px; color:#475569;">${_escMesa(o.cnpj || 'Sem CNPJ')}</span>`;
+              return `
               <tr>
                 <td><strong>${_escMesa(o.nome)}</strong></td>
+                <td style="white-space:nowrap;">${docHtml}</td>
                 <td>${_escMesa(o.presidente_nome || o.responsavel_nome || '-')}</td>
                 <td><strong>${_escMesa(o.cidade || 'Cascavel')}</strong></td>
                 <td style="text-align:center; font-weight:800;">${_escMesa((o.estado || o.uf || 'PR').toUpperCase())}</td>
@@ -6026,8 +6363,19 @@
                   <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#B91C1C;" onclick="recusarOngTabelaMesa(${o.id}, '${_escMesa(o.nome || 'ONG')}')">Recusar</button>
                 </td>
               </tr>
-            `).join('');
+            `;
+            }).join('');
           }
+        }
+
+        // Popula o filtro de ONG na tabela de Animais Reais Ativos (Diretriz Rigo)
+        const selOngOp = document.getElementById('op-filtro-ong');
+        if (selOngOp) {
+          const valAtual = selOngOp.value || 'todas';
+          const nomesOngs = Array.from(new Set((window.__opOngsAtivasCache || []).map(o => o.nome).filter(Boolean))).sort();
+          selOngOp.innerHTML = '<option value="todas">Todas</option><option value="__somente_ongs__">Somente de ONGs</option>' +
+            nomesOngs.map(n => `<option value="${_escMesa(n)}">${_escMesa(n)}</option>`).join('');
+          selOngOp.value = (valAtual === '__somente_ongs__' || nomesOngs.includes(valAtual)) ? valAtual : 'todas';
         }
 
         renderizarOngsAtivasOperacao();
@@ -6196,6 +6544,7 @@
       ['op-filtro-cidade', 'op-filtro-uf', 'op-filtro-bairro', 'op-busca-animais'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
       });
+      const ongSel = document.getElementById('op-filtro-ong'); if (ongSel) ongSel.value = 'todas';
       const esp = document.getElementById('op-filtro-especie'); if (esp) esp.value = 'todos';
       const st = document.getElementById('op-filtro-status'); if (st) st.value = 'todos';
       renderizarAnimaisReaisOperacao();
@@ -6207,6 +6556,7 @@
       const fCid = _normBuscaMesa(document.getElementById('op-filtro-cidade')?.value || '');
       const fUf = _normBuscaMesa(document.getElementById('op-filtro-uf')?.value || '');
       const fBairro = _normBuscaMesa(document.getElementById('op-filtro-bairro')?.value || '');
+      const fOng = (document.getElementById('op-filtro-ong')?.value || 'todas').trim();
       const fEsp = (document.getElementById('op-filtro-especie')?.value || 'todos').toLowerCase();
       const stFilt = (document.getElementById('op-filtro-status')?.value || 'todos').toLowerCase();
       const q = _normBuscaMesa(document.getElementById('op-busca-animais')?.value || '');
@@ -6215,6 +6565,7 @@
         const cid = _normBuscaMesa(a.cidade || 'Cascavel');
         const uf = _normBuscaMesa(a.uf || a.estado || 'PR');
         const bairro = _normBuscaMesa(a.bairro || '');
+        const ongAnimal = _normBuscaMesa(`${a.autor_ong_nome || ''} ${a.fonte_nome || ''} ${a.autor_nome || ''}`);
         const esp = _normBuscaMesa(a.especie || a.titulo || '');
         const stPet = String(a.status_pet || '').toLowerCase();
         const tipo = String(a.tipo || '').toLowerCase();
@@ -6222,6 +6573,8 @@
         if (fCid && !cid.includes(fCid)) return false;
         if (fUf && !uf.includes(fUf)) return false;
         if (fBairro && !bairro.includes(fBairro)) return false;
+        if (fOng === '__somente_ongs__' && !((a.autor_ong_nome || '').trim())) return false;
+        if (fOng !== 'todas' && fOng !== '__somente_ongs__' && !ongAnimal.includes(_normBuscaMesa(fOng))) return false;
         if (fEsp === 'cachorro' && !(esp.includes('cao') || esp.includes('cachorr') || esp.includes('dog'))) return false;
         if (fEsp === 'gato' && !(esp.includes('gat') || esp.includes('felin'))) return false;
         if (fEsp === 'outro' && (esp.includes('cao') || esp.includes('cachorr') || esp.includes('gat'))) return false;
@@ -6231,7 +6584,7 @@
         if (stFilt === 'avistado' && !(['avistado','resgatado'].includes(stPet) || tipo === 'pet_avistado')) return false;
         if (stFilt === 'encontrado' && !['encontrado','reencontrado','reencontro'].includes(stPet)) return false;
 
-        if (q && !_normBuscaMesa(`${a.titulo || ''} ${a.autor_nome || ''} ${a.fonte_nome || ''} ${a.contato || ''}`).includes(q)) return false;
+        if (q && !_normBuscaMesa(`${a.titulo || ''} ${a.autor_nome || ''} ${a.autor_ong_nome || ''} ${a.fonte_nome || ''} ${a.contato || ''}`).includes(q)) return false;
         return true;
       });
 

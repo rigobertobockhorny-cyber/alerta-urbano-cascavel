@@ -12021,6 +12021,7 @@
         preencherSelectPetsPai();
         renderizarMeusPetsPerfil();
         if (typeof carregarMeusAvistamentosTutor === 'function') carregarMeusAvistamentosTutor();
+        if (typeof registrarPingDispositivoAnonimo === 'function') registrarPingDispositivoAnonimo();
       } catch(eRend) {
         console.warn('Erro ao atualizar telas:', eRend);
       }
@@ -18490,6 +18491,30 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       modal.classList.add('open');
     }
 
+    function registrarPingDispositivoAnonimo() {
+      try {
+        let devId = localStorage.getItem('au_device_anon_id');
+        if (!devId) {
+          devId = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+          localStorage.setItem('au_device_anon_id', devId);
+        }
+        const cidObj = typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
+        const plat = window.AndroidAlerta ? 'Android App' : 'Web';
+        const cad = Boolean(state.perfil && state.perfil.cadastrado);
+        fetch('/api/ping-dispositivo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            device_id: devId,
+            cidade: cidObj.cidade || 'Cascavel',
+            estado: cidObj.uf || 'PR',
+            plataforma: plat,
+            cadastrado: cad
+          })
+        }).catch(() => {});
+      } catch (_) {}
+    }
+
     async function carregarMeusAvistamentosTutor() {
       const badgeTopbar = document.getElementById('topbar-badge-notificacoes');
       if (!state.autorToken) {
@@ -21770,6 +21795,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         if (typeof atualizarUIPerfil === 'function') atualizarUIPerfil();
         carregarPainelMinhaOng();
         if (typeof carregarMeusAvistamentosTutor === 'function') carregarMeusAvistamentosTutor();
+        if (typeof registrarPingDispositivoAnonimo === 'function') registrarPingDispositivoAnonimo();
         await carregarDados();
       } catch (_) {
         mostrarToast('Erro de conexão ao transferir presidência.');
@@ -22989,6 +23015,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       setTimeout(() => {
         if (typeof atualizarResumoMinhaBuscaPerfil === 'function') atualizarResumoMinhaBuscaPerfil();
         if (typeof carregarMeusAvistamentosTutor === 'function') carregarMeusAvistamentosTutor();
+        if (typeof registrarPingDispositivoAnonimo === 'function') registrarPingDispositivoAnonimo();
       }, 900);
       setInterval(() => {
         if (document.visibilityState === 'visible' && typeof carregarMeusAvistamentosTutor === 'function') {

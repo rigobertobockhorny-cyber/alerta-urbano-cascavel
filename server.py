@@ -380,6 +380,17 @@ def init_db():
         );
     ''')
     cur.execute('''
+        CREATE TABLE IF NOT EXISTS dispositivos_visitantes (
+            device_id TEXT PRIMARY KEY,
+            cidade TEXT DEFAULT 'Cascavel',
+            estado TEXT DEFAULT 'PR',
+            plataforma TEXT DEFAULT 'Web',
+            cadastrado INTEGER DEFAULT 0,
+            primeiro_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            ultimo_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    ''')
+    cur.execute('''
         CREATE TABLE IF NOT EXISTS leads_parceiros (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nome_empresa TEXT NOT NULL,
@@ -3043,6 +3054,19 @@ def listar_alertas():
     rows = [dict(r) for r in cur.fetchall()]
     if cidade_alvo_norm:
         rows = [r for r in rows if _norm_cid(r.get("cidade") or "Cascavel") == cidade_alvo_norm]
+
+    # Anexa nome da ONG vinculada ao autor para filtro da Operação (Setor 4)
+    ong_por_token = {}
+    try:
+        for ur in cur.execute("SELECT autor_token, ong_nome FROM usuarios WHERE COALESCE(ong_nome, '') != ''").fetchall():
+            ong_por_token[ur["autor_token"]] = ur["ong_nome"]
+        for orow in cur.execute("SELECT admin_token, nome FROM ongs WHERE status = 'aprovada' AND COALESCE(admin_token, '') != ''").fetchall():
+            if orow["admin_token"] and orow["admin_token"] not in ong_por_token:
+                ong_por_token[orow["admin_token"]] = orow["nome"]
+    except Exception:
+        pass
+    for r in rows:
+        r["autor_ong_nome"] = ong_por_token.get(r.get("autor_token") or "", "")
 
     # Anexa contagem de avistamentos para cada pet desaparecido
     cur.execute("""
@@ -5936,6 +5960,168 @@ def api_mesa_listar_leads_cidades():
     ranking = [dict(r) for r in cur.fetchall()]
     conn.close()
     return jsonify({"status": "ok", "leads": leads, "ranking": ranking})
+
+
+@app.route("/api/ping-dispositivo", methods=["POST"])
+def api_ping_dispositivo():
+    """Registra acesso anônimo de dispositivo (sem nome/WhatsApp/IP — 100% LGPD) para estatística da Diretoria."""
+    data = request.get_json(silent=True) or {}
+    device_id = re.sub(r"[^a-zA-Z0-9_\-]", "", str(data.get("device_id") or "").strip())[:64]
+    if not device_id:
+        return jsonify({"ok": False}), 400
+    cidade = (data.get("cidade") or "Cascavel").strip()[:80] or "Cascavel"
+    estado = (data.get("estado") or data.get("uf") or "PR").strip().upper()[:2] or "PR"
+    plataforma = (data.get("plataforma") or "Web").strip()[:30]
+    cadastrado = 1 if data.get("cadastrado") else 0
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_db()
+    conn.execute("""
+        INSERT INTO dispositivos_visitantes (device_id, cidade, estado, plataforma, cadastrado, primeiro_acesso, ultimo_acesso)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(device_id) DO UPDATE SET
+            cidade = excluded.cidade,
+            estado = excluded.estado,
+            plataforma = excluded.plataforma,
+            cadastrado = MAX(dispositivos_visitantes.cadastrado, excluded.cadastrado),
+            ultimo_acesso = excluded.ultimo_acesso
+    """, (device_id, cidade, estado, plataforma, cadastrado, agora, agora))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/mesa/diretoria/resumo", methods=["GET"])
+def api_mesa_diretoria_resumo():
+    """Painel confidencial da Diretoria Executiva: KPIs filtráveis por Cidade/UF, Ranking Brasil, Perfis e Visitantes Anônimos."""
+    f_cid = (request.args.get("cidade") or "").strip()
+    f_uf = (request.args.get("uf") or "").strip().upper()[:2]
+    f_cid_norm = _norm_cidade_rede(f_cid) if f_cid else ""
+
+    def bate_local(cid_val, uf_val):
+        if f_cid_norm and f_cid_norm not in _norm_cidade_rede(cid_val or "Cascavel"):
+            return False
+        if f_uf and (uf_val or "PR").strip().upper()[:2] != f_uf:
+            return False
+        return True
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    usuarios_all = [dict(r) for r in cur.execute("""
+        SELECT id, autor_token, nome, tipo_perfil, cidade, COALESCE(estado, uf, 'PR') as uf,
+               bairro, email, whatsapp, ong_nome, created_at
+        FROM usuarios
+        ORDER BY id DESC
+    """).fetchall()]
+
+    ongs_all = [dict(r) for r in cur.execute("""
+        SELECT id, nome, cidade, COALESCE(estado, 'PR') as uf, status
+        FROM ongs
+        WHERE status = 'aprovada'
+    """).fetchall()]
+
+    alertas_all = [dict(r) for r in cur.execute("""
+        SELECT id, cidade, COALESCE(estado, 'PR') as uf, tipo, status_pet, pilar, ativo
+        FROM alertas
+        WHERE ativo = 1 AND pilar = 'pet'
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
+    """).fetchall()]
+
+    visitantes_all = [dict(r) for r in cur.execute("""
+        SELECT device_id, cidade, estado as uf, plataforma, cadastrado, primeiro_acesso, ultimo_acesso
+        FROM dispositivos_visitantes
+        ORDER BY ultimo_acesso DESC
+        LIMIT 1000
+    """).fetchall()]
+    conn.close()
+
+    # Ranking completo por cidade (sempre calculado sobre a base inteira, filtrado se o diretor pedir cidade/uf)
+    ranking_map = {}
+    def get_bucket(cid, uf):
+        c_limpa = (cid or "Cascavel").strip() or "Cascavel"
+        u_limpa = (uf or "PR").strip().upper()[:2] or "PR"
+        chave = f"{_norm_cidade_rede(c_limpa)}|{u_limpa}"
+        if chave not in ranking_map:
+            ranking_map[chave] = {
+                "cidade": c_limpa, "uf": u_limpa,
+                "cadastrados": 0, "anonimos": 0,
+                "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0, "ongs": 0
+            }
+        return ranking_map[chave]
+
+    for u in usuarios_all:
+        b = get_bucket(u.get("cidade"), u.get("uf"))
+        b["cadastrados"] += 1
+        tp = (u.get("tipo_perfil") or "tutor").lower()
+        if tp == "ong":
+            b["presidentes"] += 1
+        elif tp == "protetor":
+            b["protetores"] += 1
+        elif tp == "voluntario":
+            b["voluntarios"] += 1
+        else:
+            b["tutores"] += 1
+
+    for o in ongs_all:
+        b = get_bucket(o.get("cidade"), o.get("uf"))
+        b["ongs"] += 1
+
+    for v in visitantes_all:
+        if not v.get("cadastrado"):
+            b = get_bucket(v.get("cidade"), v.get("uf"))
+            b["anonimos"] += 1
+
+    # Filtrados para KPIs e listas da Diretoria
+    usuarios_filt = [u for u in usuarios_all if bate_local(u.get("cidade"), u.get("uf"))]
+    ongs_filt = [o for o in ongs_all if bate_local(o.get("cidade"), o.get("uf"))]
+    alertas_filt = [a for a in alertas_all if bate_local(a.get("cidade"), a.get("uf"))]
+    visitantes_anon_filt = []
+    for v in visitantes_all:
+        if not v.get("cadastrado") and bate_local(v.get("cidade"), v.get("uf")):
+            h = hashlib.sha256((v["device_id"] + "_apb_anon").encode("utf-8")).hexdigest()[:6].upper()
+            visitantes_anon_filt.append({
+                "codigo_anonimo": f"DEV-{h}",
+                "cidade": v.get("cidade") or "Cascavel",
+                "uf": (v.get("uf") or "PR").upper(),
+                "plataforma": v.get("plataforma") or "Web",
+                "primeiro_acesso": v.get("primeiro_acesso") or "",
+                "ultimo_acesso": v.get("ultimo_acesso") or "",
+            })
+
+    perdidos = 0
+    adocao = 0
+    reencontrados = 0
+    for a in alertas_filt:
+        st = (a.get("status_pet") or "").lower()
+        tp = (a.get("tipo") or "").lower()
+        if st in ("encontrado", "reencontrado", "reencontro", "adotado"):
+            reencontrados += 1
+        elif tp == "pet_adocao" or st == "adocao":
+            adocao += 1
+        elif st not in ("avistado", "resgatado") and tp != "pet_avistado":
+            perdidos += 1
+
+    ranking_lista = [
+        b for b in ranking_map.values()
+        if bate_local(b["cidade"], b["uf"])
+    ]
+    ranking_lista.sort(key=lambda x: (x["cadastrados"] + x["anonimos"], x["ongs"]), reverse=True)
+
+    return jsonify({
+        "filtro": {"cidade": f_cid, "uf": f_uf},
+        "kpis": {
+            "perfis_cadastrados": len(usuarios_filt),
+            "aparelhos_anonimos": len(visitantes_anon_filt),
+            "animais_perdidos": perdidos,
+            "para_adocao": adocao,
+            "reencontrados": reencontrados,
+            "ongs_ativas": len(ongs_filt),
+            "ocorrencias_totais": len(alertas_filt),
+        },
+        "ranking_cidades": ranking_lista,
+        "usuarios": usuarios_filt[:500],
+        "visitantes": visitantes_anon_filt[:500],
+    })
 
 
 @app.route("/api/mesa/denuncias", methods=["GET"])
