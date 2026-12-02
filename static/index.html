@@ -9604,15 +9604,15 @@
         <input type="text" class="form-input" id="av-obs" placeholder="Ex.: Visto correndo sentido Av. Brasil / Seguro comigo" style="background:#EDE8DF; color:#000000; border:1.5px solid rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; width:100%; font-size:13px; box-sizing:border-box;">
       </div>
 
-      <!-- Checkbox LGPD Contato com Tutor -->
-      <label style="display:flex; align-items:flex-start; gap:10px; background:#EDE8DF; border:1px solid rgba(0,0,0,0.14); padding:10px 12px; border-radius:12px; margin-bottom:14px; cursor:pointer;">
+      <!-- Checkbox LGPD Contato com Tutor (Opcional em Visto na Rua; Obrigatório em Pet Resgatado) -->
+      <label id="av-permitir-wa-label" style="display:flex; align-items:flex-start; gap:10px; background:#EDE8DF; border:1px solid rgba(0,0,0,0.14); padding:10px 12px; border-radius:12px; margin-bottom:14px; cursor:pointer;">
         <input type="checkbox" id="av-permitir-wa" style="width:18px; height:18px; margin-top:2px;" onchange="document.getElementById('av-wa-wrap').style.display = this.checked ? 'block' : 'none'">
         <span style="font-size:11.5px; color:#1C1917; line-height:1.4;"><b>Permitir contato do tutor:</b> Liberar meu WhatsApp <b>exclusivamente para o tutor</b> confirmar e combinar a entrega.</span>
       </label>
 
       <!-- Campo de WhatsApp -->
       <div class="form-group" id="av-wa-wrap" style="display:none; margin-bottom:14px;">
-        <label style="display:block; font-size:11.5px; font-weight:800; color:#1C1917; margin-bottom:4px;">Seu WhatsApp (visível apenas para o tutor)</label>
+        <label id="av-wa-label" style="display:block; font-size:11.5px; font-weight:800; color:#1C1917; margin-bottom:4px;">Seu WhatsApp (visível apenas para o tutor)</label>
         <input type="tel" class="form-input" id="av-wa-input" placeholder="(DDD) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="background:#EDE8DF; color:#000000; border:1.5px solid rgba(0,0,0,0.22); border-radius:10px; padding:10px 12px; width:100%; font-size:13px; box-sizing:border-box;">
       </div>
 
@@ -10354,15 +10354,16 @@
         <textarea id="reiv-obs" rows="4" maxlength="1500" placeholder="Ex.: Ele atende por Thor, tem uma mancha branca na pata direita e usava coleira azul..." style="width:100%; box-sizing:border-box; min-height:112px !important; height:112px !important; border-radius:12px; border:1px solid rgba(110,90,60,0.35); background:#EDE8DF; color:#2E2417; padding:11px 12px; font-size:13px; line-height:1.45; font-weight:600; font-family:inherit; resize:none !important; overflow-y:auto;"></textarea>
       </div>
 
-      <!-- Autorização de WhatsApp (mesma regra de privacidade do Perdido) -->
-      <div id="wrap-reiv-autorizar-wa" style="background:#EDE8DF; border:1px solid rgba(110,90,60,0.28); border-radius:14px; padding:12px 13px; margin-bottom:16px;">
-        <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer;">
-          <input type="checkbox" id="reiv-autorizar-wa" checked onchange="document.getElementById('reiv-wa-wrap').style.display = this.checked ? 'block' : 'none';" style="margin-top:2px; width:17px; height:17px; accent-color:#9E8560; flex-shrink:0;">
-          <span style="font-size:12px; font-weight:700; color:#2E2417; line-height:1.4;">
-            Autorizo liberar meu WhatsApp para quem resgatou combinar a entrega segura em local público.
-          </span>
+      <!-- WhatsApp Privado Obrigatório para Entrega Segura (visível somente para quem resgatou em Minhas Notificações) -->
+      <div id="wrap-reiv-autorizar-wa" style="background:#EDE8DF; border:1.5px solid rgba(110,90,60,0.32); border-radius:14px; padding:12px 13px; margin-bottom:16px;">
+        <input type="hidden" id="reiv-autorizar-wa" value="1">
+        <label for="reiv-wa-input" style="display:block; font-size:11.5px; font-weight:900; color:#2E2417; margin-bottom:4px; text-transform:uppercase; letter-spacing:0.3px;">
+          Seu WhatsApp para combinar a devolução (Obrigatório)
         </label>
-        <div id="reiv-wa-wrap" style="margin-top:10px;">
+        <div style="font-size:11px; font-weight:700; color:#5A4730; line-height:1.4; margin-bottom:8px;">
+          Enviado de forma privada <strong>exclusivamente para quem resgatou</strong> em Minhas Notificações (nunca exibido publicamente).
+        </div>
+        <div id="reiv-wa-wrap">
           <input type="tel" id="reiv-wa-input" placeholder="(DDD) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="width:100%; box-sizing:border-box; height:40px; border-radius:10px; border:1px solid rgba(110,90,60,0.32); background:#E4D5BC; color:#2E2417; padding:0 12px; font-size:13px; font-weight:700;">
         </div>
       </div>
@@ -18124,11 +18125,19 @@
       document.getElementById('av-foto-label').textContent = ehResg ? 'Foto do Animal Resgatado (Recomendado)' : 'Foto do Animal (Opcional)';
 
       const chkWa = document.getElementById('av-permitir-wa');
+      const lblChkWa = document.getElementById('av-permitir-wa-label');
       const wrapWa = document.getElementById('av-wa-wrap');
+      const lblWa = document.getElementById('av-wa-label');
       const inpWa = document.getElementById('av-wa-input');
       if (chkWa && wrapWa) {
         chkWa.checked = ehResg;
+        if (lblChkWa) lblChkWa.style.display = ehResg ? 'none' : 'flex';
         wrapWa.style.display = ehResg ? 'block' : 'none';
+        if (lblWa) {
+          lblWa.textContent = ehResg
+            ? 'Seu WhatsApp para o tutor buscar o pet (Obrigatório • visível apenas para o tutor)'
+            : 'Seu WhatsApp (Opcional • visível apenas para o tutor)';
+        }
         if (ehResg && inpWa && !inpWa.value && state.perfil && state.perfil.whatsapp) {
           inpWa.value = state.perfil.whatsapp;
         }
@@ -18189,7 +18198,7 @@
       const subtipo = document.getElementById('av-subtipo').value || 'avistamento';
       const ehResg = subtipo === 'resgatado';
       let obs = document.getElementById('av-obs').value.trim() || (ehResg ? 'Segurei este animal parecido — foto enviada para confirmação.' : 'Pet avistado neste local agora.');
-      const permitir = document.getElementById('av-permitir-wa').checked;
+      const permitir = ehResg ? true : document.getElementById('av-permitir-wa').checked;
       const wa = document.getElementById('av-wa-input').value.trim();
 
       if (!petId) {
@@ -18200,8 +18209,14 @@
         mostrarAlertaCentral('No modo Pet Resgatado, tire ou selecione uma foto do animal para o tutor confirmar.', 'aviso', 'Foto Necessária');
         return;
       }
-      if (permitir && !wa) {
-        mostrarAlertaCentral('Informe seu número de WhatsApp ou desmarque a opção de permitir contato do tutor.', 'aviso', 'Atenção');
+      if (ehResg && (!wa || wa.replace(/\D/g, '').length < 10)) {
+        mostrarAlertaCentral('Como você está com o animal resgatado, informe seu WhatsApp com DDD (visível apenas para o tutor) para combinarem a entrega segura.', 'aviso', 'WhatsApp Necessário');
+        const waEl = document.getElementById('av-wa-input');
+        if (waEl) waEl.focus();
+        return;
+      }
+      if (permitir && (!wa || wa.replace(/\D/g, '').length < 10)) {
+        mostrarAlertaCentral('Informe seu WhatsApp com DDD ou desmarque a opção de permitir contato do tutor.', 'aviso', 'Atenção');
         return;
       }
       if (permitir && wa) {
@@ -18430,11 +18445,16 @@
         : '';
 
       // DIRETRIZ RIGO: NUNCA extrair nem acionar telefones externos da imprensa; tudo passa exclusivamente pelo fluxo interno seguro do Alerta Pet!
-      const permitirWa = Boolean(document.getElementById('reiv-autorizar-wa')?.checked);
+      // Em 'É o meu animal', o WhatsApp privado é OBRIGATÓRIO para quem resgatou conseguir devolver o pet (visível somente em Minhas Notificações)!
+      const permitirWa = true;
       const waVal = (document.getElementById('reiv-wa-input')?.value || '').trim();
-      if (permitirWa && waVal) {
-        salvarWhatsappProgressivoPerfil(waVal);
+      if (!waVal || waVal.replace(/\D/g, '').length < 10) {
+        mostrarAlertaCentral('Informe seu WhatsApp com DDD (visível apenas para quem resgatou em Minhas Notificações) para combinarem a devolução segura do seu pet.', 'aviso', 'WhatsApp Necessário');
+        const waEl = document.getElementById('reiv-wa-input');
+        if (waEl) waEl.focus();
+        return;
       }
+      salvarWhatsappProgressivoPerfil(waVal);
       const btn = document.getElementById('btn-enviar-reiv-tutor');
       if (btn) { btn.disabled = true; btn.textContent = 'Enviando aviso seguro...'; }
 
