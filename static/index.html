@@ -10150,6 +10150,81 @@
     </div>
   </div>
 
+  <!-- TELA CHEIA: É O MEU ANIMAL — RECONHECIMENTO DE TUTOR EM PET RESGATADO (DIRETRIZ UNIFICADA RIGO) -->
+  <div class="full-screen-view" id="modal-reivindicar-tutor" style="display:none; z-index:3400; background:#DFCEB7; flex-direction:column; top:0; left:0; right:0; bottom:0; font-family:'Plus Jakarta Sans', sans-serif;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; background:#DFCEB7; border-bottom:1px solid rgba(110,90,60,0.22); flex-shrink:0;">
+      <button type="button" onclick="fecharModalReivindicarTutor()" style="background:#EDE8DF; border:1px solid rgba(110,90,60,0.3); color:#2E2417; border-radius:999px; height:36px; padding:0 14px; font-size:13px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div style="font-size:15px; font-weight:900; color:#2E2417;">É o meu animal</div>
+      <div style="width:74px;"></div>
+    </div>
+
+    <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 40px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box;">
+      <input type="hidden" id="reiv-pet-id" value="">
+
+      <div id="reiv-pet-resumo" style="background:#EDE8DF; border:1px solid rgba(110,90,60,0.25); border-radius:14px; padding:10px 12px; margin-bottom:12px; display:flex; align-items:center; gap:12px;"></div>
+
+      <div id="reiv-modal-desc" style="font-size:12px; color:#2E2417; line-height:1.45; margin-bottom:14px; font-weight:600; background:#E4D5BC; padding:12px 13px; border-radius:12px; border:1.5px solid #9E8560;">
+        Informe um detalhe que comprove que este animal é seu. Quem resgatou receberá seu aviso em <strong>Minhas Notificações</strong> para combinar a entrega segura. Nenhum número de WhatsApp será exposto sem autorização.
+      </div>
+
+      <!-- Vínculo automático opcional caso o tutor já tenha um card PERDIDO cadastrado no app -->
+      <div id="wrap-reiv-meu-perdido" style="display:none; margin-bottom:14px; background:#EDE8DF; border:1px solid rgba(110,90,60,0.25); border-radius:14px; padding:12px 13px;">
+        <label style="display:block; font-size:11.5px; font-weight:900; color:#2E2417; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">Vincular meu alerta de Pet Perdido (Prova imediata)</label>
+        <select id="reiv-pet-perdido-id" style="width:100%; height:40px; border:1px solid rgba(110,90,60,0.32); border-radius:10px; padding:0 10px; font-size:12.5px; font-weight:700; color:#2E2417; background:#E4D5BC;">
+          <option value="">Não vincular (ou não cadastrei antes)</option>
+        </select>
+      </div>
+
+      <!-- Foto antiga de prova (Opcional) -->
+      <div class="form-group" style="margin-bottom:14px;">
+        <label style="display:block; font-size:12px; font-weight:800; color:#2E2417; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.4px;">Foto antiga do seu animal (Opcional)</label>
+        <div style="background:#EDE8DF; border:1.5px dashed rgba(110,90,60,0.38); border-radius:14px; padding:14px; text-align:center;">
+          <div id="reiv-foto-preview-wrap" style="display:none; margin-bottom:10px;">
+            <img id="reiv-foto-preview" src="" alt="Foto de prova" style="max-width:100%; max-height:190px; border-radius:10px; border:1.5px solid #9E8560; object-fit:contain; background:#FFFFFF;">
+            <div style="margin-top:6px;">
+              <button type="button" onclick="limparFotoReivindicacao()" style="background:#E4D5BC; color:#2E2417; border:1px solid #9E8560; border-radius:8px; padding:6px 14px; font-size:11px; font-weight:800; cursor:pointer;">Remover Foto</button>
+            </div>
+          </div>
+          <div style="font-size:11.5px; color:#5A4730; font-weight:700; margin-bottom:10px;">
+            Anexar uma foto antiga ajuda quem resgatou a reconhecer seu pet na hora:
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="document.getElementById('reiv-foto-camera')?.click()" style="flex:1; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); border-radius:10px; padding:10px 6px; font-size:12px; font-weight:800; cursor:pointer;">Tirar Foto</button>
+            <button type="button" onclick="document.getElementById('reiv-foto-galeria')?.click()" style="flex:1; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); border-radius:10px; padding:10px 6px; font-size:12px; font-weight:800; cursor:pointer;">Escolher da Galeria</button>
+          </div>
+        </div>
+        <input type="file" id="reiv-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="previewFotoReivindicacao(this)">
+        <input type="file" id="reiv-foto-galeria" accept="image/*" style="display:none" onchange="previewFotoReivindicacao(this)">
+      </div>
+
+      <!-- Detalhes que só o tutor sabe -->
+      <div class="form-group" style="margin-bottom:14px;">
+        <label for="reiv-obs" style="display:block; font-size:12px; font-weight:800; color:#2E2417; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.4px;">Detalhes que comprovam que é seu (Obrigatório)</label>
+        <textarea id="reiv-obs" rows="3" placeholder="Ex.: Ele atende por Thor, tem uma mancha branca na pata direita e usava coleira azul..." style="width:100%; box-sizing:border-box; border-radius:12px; border:1px solid rgba(110,90,60,0.35); background:#EDE8DF; color:#2E2417; padding:11px 12px; font-size:13px; font-weight:600; font-family:inherit; resize:vertical;"></textarea>
+      </div>
+
+      <!-- Autorização de WhatsApp (mesma regra de privacidade do Perdido) -->
+      <div id="wrap-reiv-autorizar-wa" style="background:#EDE8DF; border:1px solid rgba(110,90,60,0.28); border-radius:14px; padding:12px 13px; margin-bottom:16px;">
+        <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer;">
+          <input type="checkbox" id="reiv-autorizar-wa" checked onchange="document.getElementById('reiv-wa-wrap').style.display = this.checked ? 'block' : 'none';" style="margin-top:2px; width:17px; height:17px; accent-color:#9E8560; flex-shrink:0;">
+          <span style="font-size:12px; font-weight:700; color:#2E2417; line-height:1.4;">
+            Autorizo liberar meu WhatsApp para quem resgatou combinar a entrega segura em local público.
+          </span>
+        </label>
+        <div id="reiv-wa-wrap" style="margin-top:10px;">
+          <input type="tel" id="reiv-wa-input" placeholder="(45) 99999-9999" style="width:100%; box-sizing:border-box; height:40px; border-radius:10px; border:1px solid rgba(110,90,60,0.32); background:#E4D5BC; color:#2E2417; padding:0 12px; font-size:13px; font-weight:700;">
+        </div>
+      </div>
+
+      <button type="button" id="btn-enviar-reiv-tutor" onclick="enviarReivindicacaoTutor()" style="width:100%; height:48px; border-radius:14px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 14px rgba(110,90,60,0.3);">
+        Enviar Aviso a Quem Resgatou
+      </button>
+    </div>
+  </div>
+
   <!-- SUBTELA 2: MEUS REGISTROS & OCORRÊNCIAS (FULLSCREEN AREIA) -->
   <div class="full-screen-view subtela-perfil-fullscreen" id="modal-subtela-meus-registros" style="display:none; z-index:2700; background:var(--cor-fundo-padrao, #F7F4EE); flex-direction:column; top:0; left:0; right:0; bottom:0;">
     <div class="subtela-header-areia">
@@ -14119,11 +14194,16 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           </div>
         `;
       } else if (ehResgate) {
+        // RESGATADO: 2 botões lado a lado (Esquerda: Quero Acolher | Direita: É o meu animal • Diretriz Rigo)
         actionButtonsHtml = `
-          <div class="pet-card-action-btns com-1-botao">
-            <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirContatoAdocao(${p.id})">
+          <div class="pet-card-action-btns">
+            <button type="button" class="btn-pet-cta-primary" onclick="abrirContatoAdocao(${p.id})">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
               <span>Quero Acolher</span>
+            </button>
+            <button type="button" class="btn-pet-cta-primary" onclick="abrirModalReivindicarTutor(${p.id})">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              <span>É o meu animal</span>
             </button>
           </div>
         `;
@@ -14506,11 +14586,16 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           </div>
         `;
       } else if (ehResgate) {
+        // RESGATADO: 2 botões lado a lado (Esquerda: Quero Acolher | Direita: É o meu animal • Diretriz Rigo)
         actionButtonsHtml = `
-          <div class="pet-card-action-btns com-1-botao">
-            <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirContatoAdocao(${p.id})">
+          <div class="pet-card-action-btns">
+            <button type="button" class="btn-pet-cta-primary" onclick="abrirContatoAdocao(${p.id})">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
               <span>Quero Acolher</span>
+            </button>
+            <button type="button" class="btn-pet-cta-primary" onclick="abrirModalReivindicarTutor(${p.id})">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              <span>É o meu animal</span>
             </button>
           </div>
         `;
@@ -15203,8 +15288,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             </div>
             <div style="flex:1;">
-              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">É o meu animal / Quero Acolher</div>
-              <div style="font-size:11px; color:#5A4730;">Identificar seu pet ou manifestar interesse em acolhimento</div>
+              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">Quero Acolher</div>
+              <div style="font-size:11px; color:#5A4730;">Manifestar interesse em dar lar temporário ou acolher o animal</div>
+            </div>
+          </button>
+          <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
+
+          <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirModalReivindicarTutor(${petId});">
+            <div class="menu-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:900; color:#2E2417;">É o meu animal</div>
+              <div style="font-size:11px; color:#5A4730;">Comprovar que o animal é seu e avisar quem resgatou com segurança</div>
             </div>
           </button>
           <div style="height:1px; background:rgba(110,90,60,0.16);"></div>
@@ -17654,6 +17750,209 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     }
 
     let _escudoContatoPendente = null;
+    let reivFotoUploadUrl = '';
+
+    function extrairTelefoneTextoPet(pet) {
+      if (!pet) return '';
+      const direto = String(pet.contato || pet.whatsapp || pet.telefone || '').replace(/\D/g, '');
+      if (direto.length >= 10) return direto;
+      const texto = `${pet.descricao || ''} ${pet.titulo || ''}`;
+      const match = texto.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?[\s.-]*)?\d{4,5}[\s.-]*\d{4}/);
+      if (match) {
+        const digits = match[0].replace(/\D/g, '');
+        if (digits.length >= 10) return digits;
+      }
+      return '';
+    }
+
+    function abrirModalReivindicarTutor(petId) {
+      if (!verificarUsuarioLogado("avisar que este animal é seu")) return;
+      const pet = (state.alertas || []).find(a => Number(a.id) === Number(petId));
+      if (!pet) return;
+
+      reivFotoUploadUrl = '';
+      const idEl = document.getElementById('reiv-pet-id');
+      if (idEl) idEl.value = String(pet.id);
+
+      const resumo = document.getElementById('reiv-pet-resumo');
+      if (resumo) {
+        const foto = pet.foto_url
+          ? `<img src="${escapeAttr(pet.foto_url)}" style="width:48px; height:48px; border-radius:10px; object-fit:cover; flex-shrink:0; border:1px solid rgba(110,90,60,0.28);">`
+          : `<div style="width:48px; height:48px; border-radius:10px; background:#9E8560; color:#FFF; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-weight:900;">PET</div>`;
+        resumo.innerHTML = `
+          ${foto}
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:13.5px; font-weight:900; color:#2E2417; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pet.titulo || 'Animal Resgatado')}</div>
+            <div style="font-size:11px; color:#5A4730; font-weight:700;">${escapeHtml(pet.bairro || 'Cascavel')} • Resgatado</div>
+          </div>
+        `;
+      }
+
+      const ehImprensaSemTutor = Boolean(pet.fonte_tipo === 'imprensa' || !pet.autor_token);
+      const descEl = document.getElementById('reiv-modal-desc');
+      const wrapWa = document.getElementById('wrap-reiv-autorizar-wa');
+      const btnEnviar = document.getElementById('btn-enviar-reiv-tutor');
+      if (ehImprensaSemTutor) {
+        if (descEl) descEl.innerHTML = 'Este resgate foi divulgado pela <strong>Imprensa Local</strong>. Descreva abaixo os detalhes que comprovam que o animal é seu — em seguida, você passará pelo <strong>Escudo Antigolpe</strong> para falar com o contato informado na publicação.';
+        if (wrapWa) wrapWa.style.display = 'none';
+        if (btnEnviar) btnEnviar.textContent = 'Continuar com Entrega Segura';
+      } else {
+        if (descEl) descEl.innerHTML = 'Informe um detalhe que comprove que este animal é seu. Quem resgatou receberá seu aviso em <strong>Minhas Notificações</strong> para combinar a entrega segura. Nenhum número de WhatsApp será exposto sem autorização.';
+        if (wrapWa) wrapWa.style.display = 'block';
+        if (btnEnviar) btnEnviar.textContent = 'Enviar Aviso a Quem Resgatou';
+      }
+
+      // Lista os cards de Pet Perdido ativos do próprio tutor (se já cadastrou antes)
+      const wrapPerd = document.getElementById('wrap-reiv-meu-perdido');
+      const selPerd = document.getElementById('reiv-pet-perdido-id');
+      const meusPerdidos = (state.alertas || []).filter(a => {
+        if (a.pilar !== 'pet') return false;
+        if (!state.autorToken || a.autor_token !== state.autorToken) return false;
+        const st = (a.status_pet || '').toLowerCase();
+        const tp = (a.tipo || '').toLowerCase();
+        const ehEnc = (st === 'encontrado' || st === 'reencontrado' || st === 'adotado');
+        return !ehEnc && (tp === 'pet_perdido' || tp === 'perdido' || st === 'desaparecido');
+      });
+      if (wrapPerd && selPerd) {
+        if (meusPerdidos.length > 0) {
+          selPerd.innerHTML = '<option value="">Não vincular (ou não cadastrei antes)</option>' +
+            meusPerdidos.map(mp => `<option value="${mp.id}" data-titulo="${escapeAttr(mp.titulo || 'Meu Pet')}">${escapeHtml(mp.titulo || 'Pet Perdido')} (${escapeHtml(mp.bairro || 'Cascavel')})</option>`).join('');
+          wrapPerd.style.display = 'block';
+        } else {
+          selPerd.innerHTML = '<option value="">Não vincular</option>';
+          wrapPerd.style.display = 'none';
+        }
+      }
+
+      const obsEl = document.getElementById('reiv-obs');
+      if (obsEl) obsEl.value = '';
+      limparFotoReivindicacao();
+
+      const waIn = document.getElementById('reiv-wa-input');
+      const chkWa = document.getElementById('reiv-autorizar-wa');
+      const waWrap = document.getElementById('reiv-wa-wrap');
+      if (waIn) waIn.value = (state.perfil && state.perfil.whatsapp) ? state.perfil.whatsapp : '';
+      if (chkWa) chkWa.checked = true;
+      if (waWrap) waWrap.style.display = 'block';
+
+      const m = document.getElementById('modal-reivindicar-tutor');
+      if (m) {
+        m.style.display = 'flex';
+        m.classList.add('open');
+      }
+    }
+
+    function fecharModalReivindicarTutor() {
+      const m = document.getElementById('modal-reivindicar-tutor');
+      if (m) {
+        m.style.display = 'none';
+        m.classList.remove('open');
+      }
+    }
+
+    function limparFotoReivindicacao() {
+      reivFotoUploadUrl = '';
+      const wrap = document.getElementById('reiv-foto-preview-wrap');
+      const img = document.getElementById('reiv-foto-preview');
+      const cam = document.getElementById('reiv-foto-camera');
+      const gal = document.getElementById('reiv-foto-galeria');
+      if (wrap) wrap.style.display = 'none';
+      if (img) img.src = '';
+      if (cam) cam.value = '';
+      if (gal) gal.value = '';
+    }
+
+    async function previewFotoReivindicacao(input) {
+      const fileRaw = input && input.files && input.files[0];
+      if (!fileRaw) return;
+      const wrap = document.getElementById('reiv-foto-preview-wrap');
+      const img = document.getElementById('reiv-foto-preview');
+      if (img) img.src = URL.createObjectURL(fileRaw);
+      if (wrap) wrap.style.display = 'block';
+      try {
+        const file = (typeof comprimirImagemClientSide === 'function')
+          ? await comprimirImagemClientSide(fileRaw, 1080, 0.78)
+          : fileRaw;
+        const fd = new FormData();
+        fd.append('foto', file);
+        const resp = await fetch('/api/upload', { method: 'POST', body: fd });
+        const data = await resp.json();
+        if (resp.ok && data.url) {
+          reivFotoUploadUrl = data.url;
+        } else {
+          mostrarAlertaCentral(data.error || 'Não foi possível enviar a foto.', 'aviso', 'Atenção');
+        }
+      } catch (_) {
+        mostrarAlertaCentral('Falha ao enviar a foto de prova. Tente novamente.', 'erro', 'Sem Conexão');
+      }
+    }
+
+    async function enviarReivindicacaoTutor() {
+      const petId = Number(document.getElementById('reiv-pet-id')?.value || 0);
+      const pet = (state.alertas || []).find(a => Number(a.id) === petId);
+      const obs = (document.getElementById('reiv-obs')?.value || '').trim();
+      if (!pet) return;
+      if (!obs) {
+        mostrarAlertaCentral('Descreva pelo menos um detalhe que comprove que o animal é seu.', 'aviso', 'Comprovação Necessária');
+        return;
+      }
+
+      const selPerd = document.getElementById('reiv-pet-perdido-id');
+      const petPerdidoId = selPerd && selPerd.value ? Number(selPerd.value) : null;
+      const petPerdidoTitulo = selPerd && selPerd.selectedOptions && selPerd.selectedOptions[0]
+        ? (selPerd.selectedOptions[0].getAttribute('data-titulo') || '')
+        : '';
+
+      const ehImprensaSemTutor = Boolean(pet.fonte_tipo === 'imprensa' || !pet.autor_token);
+      if (ehImprensaSemTutor) {
+        const tel = extrairTelefoneTextoPet(pet);
+        fecharModalReivindicarTutor();
+        if (tel) {
+          const msgTutor = `Olá! Vi no Alerta Pet Brasil o registro de animal resgatado (${pet.titulo || 'animal'}) e acredito que seja o meu animal.${petPerdidoTitulo ? ` Inclusive já tenho o alerta de desaparecimento (${petPerdidoTitulo}) no app.` : ''} Comprovação: ${obs}. Podemos combinar a entrega segura em local público?`;
+          abrirEscudoAntigolpeContato(tel, pet.titulo || 'Animal Resgatado', msgTutor);
+        } else {
+          mostrarAlertaCentral('Esta publicação da Imprensa Local não informou número de telefone no texto. Verifique os comentários da publicação ou procure apoio de uma ONG/Protetor na aba Rede.', 'aviso', 'Contato Não Informado');
+        }
+        return;
+      }
+
+      const permitirWa = Boolean(document.getElementById('reiv-autorizar-wa')?.checked);
+      const waVal = (document.getElementById('reiv-wa-input')?.value || '').trim();
+      const btn = document.getElementById('btn-enviar-reiv-tutor');
+      if (btn) { btn.disabled = true; btn.textContent = 'Enviando aviso seguro...'; }
+
+      try {
+        const resp = await fetch(`/api/pets/${petId}/reivindicar-tutor`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: state.autorToken || '',
+            observacao: obs,
+            foto_url: reivFotoUploadUrl || '',
+            pet_perdido_id: petPerdidoId,
+            pet_perdido_titulo: petPerdidoTitulo,
+            permitir_contato_tutor: permitirWa,
+            contato_tutor: permitirWa ? waVal : '',
+            tutor_nome: (state.perfil && state.perfil.nome) ? state.perfil.nome : ''
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          fecharModalReivindicarTutor();
+          mostrarAlertaCentral(
+            'Aviso enviado com segurança para quem resgatou o animal! Ele recebeu sua comprovação em Minhas Notificações para combinar a entrega segura em local público.',
+            'sucesso',
+            'Aviso Enviado'
+          );
+        } else {
+          mostrarAlertaCentral(data.error || 'Não foi possível enviar o aviso.', 'erro', 'Atenção');
+        }
+      } catch (_) {
+        mostrarAlertaCentral('Sem conexão ao enviar o aviso. Tente novamente.', 'erro', 'Sem Conexão');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Enviar Aviso a Quem Resgatou'; }
+      }
+    }
 
     function abrirTelaMinhasNotificacoes() {
       if (!verificarUsuarioLogado("ver suas notificações")) return;
@@ -17672,8 +17971,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
     }
 
-    function abrirEscudoAntigolpeContato(wa, petTitulo) {
-      _escudoContatoPendente = { wa: wa || '', petTitulo: petTitulo || 'Pet' };
+    function abrirEscudoAntigolpeContato(wa, petTitulo, msgCustom) {
+      _escudoContatoPendente = { wa: wa || '', petTitulo: petTitulo || 'Pet', msgCustom: msgCustom || '' };
       const m = document.getElementById('modal-escudo-antigolpe');
       if (m) m.style.display = 'flex';
     }
@@ -17688,7 +17987,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const pend = _escudoContatoPendente;
       fecharEscudoAntigolpe();
       if (!pend || !pend.wa) return;
-      const msg = `Olá! Sou o tutor de ${pend.petTitulo} no Alerta Pet. Vi a foto e o ponto que você registrou para combinarmos a entrega segura em local público.`;
+      const msg = pend.msgCustom
+        ? pend.msgCustom
+        : `Olá! Sou o tutor de ${pend.petTitulo} no Alerta Pet. Vi a foto e o ponto que você registrou para combinarmos a entrega segura em local público.`;
       abrirWhatsAppUniversal(pend.wa, msg);
     }
 
@@ -17768,24 +18069,37 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         }
         box.innerHTML = lista.map(av => {
           const ehResg = av.subtipo_evento === 'resgatado';
+          const ehReivTutor = av.subtipo_evento === 'reivindicacao_tutor';
           const mapsUrl = `https://maps.google.com/?q=${av.lat},${av.lng}`;
           const fotoHtml = av.foto_url
             ? `<img src="${escapeAttr(av.foto_url)}" style="width:100%; max-height:220px; object-fit:cover; border-radius:12px; margin:10px 0; border:1px solid rgba(110,90,60,0.22);" alt="Foto enviada">`
             : '';
+          const msgEntrega = ehReivTutor
+            ? `Olá${av.avistador_nome ? ' ' + av.avistador_nome : ''}! Recebi no Alerta Pet Brasil sua comprovação de que o animal resgatado (${av.pet_titulo || 'Pet'}) é seu. Vamos confirmar os detalhes e combinar a entrega segura em local público?`
+            : '';
           const waBtn = av.contato_avistador
-            ? `<button type="button" onclick="abrirEscudoAntigolpeContato('${escapeAttr(av.contato_avistador)}', '${escapeAttr(av.pet_titulo || 'Pet')}')" style="flex:1; min-width:140px; padding:9px 10px; border-radius:10px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;">Combinar Entrega Segura</button>`
-            : `<div style="width:100%; font-size:11px; color:#5A4730; font-weight:700; margin-top:2px;">Contato privado: apenas ponto no mapa e foto enviados pelo aplicativo.</div>`;
-          const acoesResgate = ehResg
+            ? `<button type="button" onclick="abrirEscudoAntigolpeContato('${escapeAttr(av.contato_avistador)}', '${escapeAttr(av.pet_titulo || 'Pet')}', '${escapeAttr(msgEntrega)}')" style="flex:1; min-width:140px; padding:9px 10px; border-radius:10px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;">Combinar Entrega Segura</button>`
+            : `<div style="width:100%; font-size:11px; color:#5A4730; font-weight:700; margin-top:2px;">Contato privado: apenas informações enviadas dentro do aplicativo.</div>`;
+          const acoesResgate = (ehResg || ehReivTutor)
             ? `<div style="display:flex; gap:8px; margin-top:10px;">
-                 <button type="button" style="flex:1; padding:9px 10px; border-radius:10px; background:#9E8560; color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;" onclick="fecharTelaMinhasNotificacoes(); encerrarMeuPet(${av.pet_pai_id})">Sim, é meu Pet</button>
-                 <button type="button" style="flex:1; padding:9px 10px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); font-size:12px; font-weight:800; cursor:pointer;" onclick="descartarAvistamento(${av.id})">Não é o meu</button>
+                 <button type="button" style="flex:1; padding:9px 10px; border-radius:10px; background:#9E8560; color:#FFFFFF; border:1px solid #8A724E; font-size:12px; font-weight:900; cursor:pointer;" onclick="fecharTelaMinhasNotificacoes(); encerrarMeuPet(${av.pet_pai_id})">${ehReivTutor ? 'Confirmar Entrega' : 'Sim, é meu Pet'}</button>
+                 <button type="button" style="flex:1; padding:9px 10px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); font-size:12px; font-weight:800; cursor:pointer;" onclick="descartarAvistamento(${av.id})">${ehReivTutor ? 'Não é o tutor' : 'Não é o meu'}</button>
                </div>`
             : '';
+          const subtituloEvento = ehReivTutor
+            ? 'POSSÍVEL TUTOR • É O MEU ANIMAL'
+            : (ehResg ? 'PET RESGATADO' : 'AVISTAMENTO NO MAPA');
+          const botoesMapaHtml = ehReivTutor
+            ? ''
+            : `
+                <a href="${mapsUrl}" target="_blank" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; text-decoration:none;">Ver no Mapa</a>
+                <button type="button" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="fecharTelaMinhasNotificacoes(); fecharModal('modal-perfil'); verTrilhaPetNoMapa(${av.pet_pai_id})">Ver Trilha</button>
+              `;
           return `
-            <div style="background:#EDE8DF; border:1.5px solid ${ehResg ? '#9E8560' : 'rgba(110,90,60,0.24)'}; border-radius:16px; padding:14px;">
+            <div style="background:#EDE8DF; border:1.5px solid ${(ehResg || ehReivTutor) ? '#9E8560' : 'rgba(110,90,60,0.24)'}; border-radius:16px; padding:14px;">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                 <div>
-                  <div style="font-size:10px; font-weight:900; letter-spacing:0.8px; color:#7A6242; text-transform:uppercase;">${ehResg ? 'PET RESGATADO' : 'AVISTAMENTO NO MAPA'}</div>
+                  <div style="font-size:10px; font-weight:900; letter-spacing:0.8px; color:#7A6242; text-transform:uppercase;">${subtituloEvento}</div>
                   <div style="font-size:14px; font-weight:900; color:#2E2417; margin-top:2px;">${escapeHtml(av.pet_titulo)}</div>
                 </div>
                 <span style="font-size:11px; font-weight:700; color:#5A4730; white-space:nowrap;">${formatarHora(av.created_at)}</span>
@@ -17794,8 +18108,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               <div style="font-size:12.5px; color:#2E2417; line-height:1.45; margin-top:6px; font-weight:600;">${escapeHtml(av.descricao || '')}</div>
               ${av.bairro ? `<div style="font-size:11px; color:#5A4730; font-weight:700; margin-top:4px;">Região: ${escapeHtml(av.bairro)}</div>` : ''}
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; align-items:center;">
-                <a href="${mapsUrl}" target="_blank" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; text-decoration:none;">Ver no Mapa</a>
-                <button type="button" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="fecharTelaMinhasNotificacoes(); fecharModal('modal-perfil'); verTrilhaPetNoMapa(${av.pet_pai_id})">Ver Trilha</button>
+                ${botoesMapaHtml}
                 <button type="button" style="padding:8px 11px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.3); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="solicitarMediacaoOngNotificacao('${escapeAttr(av.pet_titulo || 'seu animal')}')">Apoio Protetor / ONG</button>
                 ${waBtn}
               </div>

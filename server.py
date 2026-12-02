@@ -2623,6 +2623,7 @@ def listar_alertas():
         WHERE ativo = 1
           {cidade_clause}
           AND pilar = 'pet'
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe')
           AND NOT (
             COALESCE(status_pet, '') IN ('reencontrado', 'encontrado', 'adotado') 
             AND COALESCE(data_reencontro, '') != '' 
@@ -2975,7 +2976,7 @@ def listar_meus_avistamentos():
         WHERE av.ativo = 1
           AND pai.autor_token = ?
         ORDER BY
-            CASE WHEN av.subtipo_evento = 'resgatado' THEN 0 ELSE 1 END,
+            CASE WHEN av.subtipo_evento IN ('resgatado', 'reivindicacao_tutor') THEN 0 ELSE 1 END,
             av.created_at DESC
         LIMIT 40
     """, (token,)).fetchall()
@@ -3022,6 +3023,7 @@ def trilha_cronologica_pet(pet_id):
                created_at
         FROM alertas
         WHERE pet_pai_id = ? AND ativo = 1
+          AND COALESCE(subtipo_evento, '') != 'reivindicacao_tutor'
         ORDER BY created_at ASC
     """, (pet_id,)).fetchall()
     conn.close()
@@ -3426,6 +3428,108 @@ def registrar_avistamento_pet(pet_id):
         "pet_pai_id": pet_id,
         "subtipo_evento": subtipo,
         "push_enviado": push_enviado,
+    }), 201
+
+
+@app.route("/api/pets/<int:pet_id>/reivindicar-tutor", methods=["POST"])
+def reivindicar_tutor_pet_resgatado(pet_id):
+    """
+    FLUXO UNIFICADO 'É O MEU ANIMAL' (DIRETRIZ RIGO):
+    Permite que o tutor verdadeiro de um animal RESGATADO envie prova de posse,
+    foto antiga opcional e vínculo com seu card PERDIDO diretamente para 'Minhas Notificações'
+    de quem resgatou — usando a MESMA blindagem antifraude e privacidade de Perdidos.
+    """
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or "").strip()
+    obs = (data.get("observacao") or data.get("descricao") or "").strip()[:500]
+    foto_url = (data.get("foto_url") or "").strip()
+    pet_perdido_id = data.get("pet_perdido_id")
+    pet_perdido_titulo = (data.get("pet_perdido_titulo") or "").strip()[:120]
+    permitir_contato = bool(data.get("permitir_contato_tutor"))
+    contato_tutor = normalizar_telefone(data.get("contato_tutor") or "") if permitir_contato else ""
+    tutor_nome = (data.get("tutor_nome") or "").strip()[:60]
+
+    if not obs:
+        return jsonify({"error": "Descreva um detalhe que comprove que o animal é seu."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    pet_pai = cur.execute("SELECT * FROM alertas WHERE id = ? AND pilar = 'pet' AND ativo = 1", (pet_id,)).fetchone()
+    if not pet_pai:
+        conn.close()
+        return jsonify({"error": "Registro de animal resgatado não encontrado."}), 404
+
+    if autor_token:
+        bloq_global = cur.execute("SELECT 1 FROM usuarios_bloqueados WHERE autor_token = ?", (autor_token,)).fetchone()
+        if bloq_global:
+            conn.close()
+            return jsonify({"error": "Sua conta está temporariamente suspensa para envios por violação das diretrizes de segurança."}), 403
+        if pet_pai["autor_token"]:
+            bloq_tutor = cur.execute(
+                "SELECT 1 FROM informantes_bloqueados_tutor WHERE tutor_token = ? AND avistador_token = ?",
+                (pet_pai["autor_token"], autor_token),
+            ).fetchone()
+            if bloq_tutor:
+                conn.close()
+                return jsonify({"error": "Você não pode enviar mensagens para este responsável."}), 403
+
+    desc_final = obs
+    if pet_perdido_id:
+        desc_final = f"[Vinculado ao alerta Perdido #{pet_perdido_id}{f' — {pet_perdido_titulo}' if pet_perdido_titulo else ''}] {obs}"[:500]
+
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("""
+        INSERT INTO alertas (
+            tipo, pilar, cidade, titulo, descricao, rua, bairro, lat, lng,
+            peso, foto_url, autor_token, fonte_tipo, fonte_nome,
+            especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome,
+            subtipo_evento, sigiloso, created_at
+        )
+        VALUES ('pet_reivindicacao_tutor', 'pet', ?, ?, ?, ?, ?, ?, ?, 3, ?, ?, 'comunidade_pet', 'Tutor', ?, ?, 'reivindicacao', ?, ?, ?, 'reivindicacao_tutor', 1, ?)
+    """, (
+        pet_pai["cidade"] or "Cascavel",
+        f"Possível Tutor: {pet_pai['titulo']}",
+        desc_final,
+        pet_pai["rua"] or "",
+        pet_pai["bairro"] or "",
+        float(pet_pai["lat"] or 0),
+        float(pet_pai["lng"] or 0),
+        foto_url,
+        autor_token,
+        pet_pai["especie"] or "",
+        pet_pai["porte"] or "",
+        pet_id,
+        contato_tutor,
+        tutor_nome,
+        agora,
+    ))
+    reiv_id = cur.lastrowid
+
+    resgatador_fcm = ""
+    if pet_pai["autor_token"]:
+        u_row = cur.execute("SELECT fcm_token FROM usuarios WHERE autor_token = ?", (pet_pai["autor_token"],)).fetchone()
+        if u_row and u_row["fcm_token"]:
+            resgatador_fcm = u_row["fcm_token"]
+
+    conn.commit()
+    conn.close()
+
+    push_enviado = False
+    if resgatador_fcm:
+        push_enviado = enviar_push_firebase(
+            resgatador_fcm,
+            f"POSSÍVEL TUTOR ENCONTRADO: {pet_pai['titulo']}",
+            "Alguém reconheceu o animal que você resgatou como sendo dele. Abra Minhas Notificações para conferir com segurança.",
+            {"pet_id": pet_id, "avistamento_id": reiv_id, "subtipo": "reivindicacao_tutor"},
+        )
+
+    return jsonify({
+        "status": "ok",
+        "reivindicacao_id": reiv_id,
+        "pet_pai_id": pet_id,
+        "subtipo_evento": "reivindicacao_tutor",
+        "push_enviado": push_enviado,
+        "tem_usuario_notificavel": bool(pet_pai["autor_token"]),
     }), 201
 
 
