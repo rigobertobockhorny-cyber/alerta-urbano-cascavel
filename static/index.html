@@ -9047,11 +9047,11 @@
             </div>
             <div style="display:flex; gap:16px; margin-bottom:4px;">
               <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:#2E2417; cursor:pointer;">
-                <input type="checkbox" id="pet-castrado" checked style="accent-color:#2E2417; width:17px; height:17px;">
+                <input type="checkbox" id="pet-castrado" style="accent-color:#2E2417; width:17px; height:17px;">
                 <span>Castrado(a)</span>
               </label>
               <label style="display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; color:#2E2417; cursor:pointer;">
-                <input type="checkbox" id="pet-vacinado" checked style="accent-color:#2E2417; width:17px; height:17px;">
+                <input type="checkbox" id="pet-vacinado" style="accent-color:#2E2417; width:17px; height:17px;">
                 <span>Vacinado(a)</span>
               </label>
             </div>
@@ -9217,6 +9217,117 @@
           </button>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== TELA CHEIA: EDITAR INFORMAÇÕES DO PET (PALETA AREIA • BOTÃO VOLTAR SEM X) ==================== -->
+  <div class="full-screen-view" id="modal-editar-pet" style="display:none; z-index:3500; background:#DFCEB7; flex-direction:column; top:0; left:0; right:0; bottom:0; font-family:'Plus Jakarta Sans', sans-serif;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; background:#DFCEB7; border-bottom:1px solid rgba(110,90,60,0.22); flex-shrink:0;">
+      <button type="button" onclick="fecharModalEditarPet()" style="background:#EDE8DF; border:1px solid rgba(110,90,60,0.3); color:#2E2417; border-radius:999px; height:36px; padding:0 14px; font-size:13px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div style="font-size:15px; font-weight:900; color:#2E2417;">Editar Informações</div>
+      <div style="width:74px;"></div>
+    </div>
+
+    <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 40px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box;">
+      <input type="hidden" id="edit-pet-id" value="">
+      <input type="hidden" id="edit-pet-foto-url" value="">
+
+      <!-- Foto do Animal -->
+      <div style="background:#EDE8DF; border:1.5px solid rgba(110,90,60,0.25); border-radius:14px; padding:12px; margin-bottom:14px; text-align:center;">
+        <img id="edit-pet-foto-preview" src="" alt="Foto do pet" style="display:none; max-width:100%; max-height:190px; border-radius:10px; object-fit:cover; margin:0 auto 10px; border:1.5px solid #9E8560;">
+        <div style="display:flex; gap:8px;">
+          <button type="button" onclick="document.getElementById('edit-pet-foto-file')?.click()" style="flex:1; height:38px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); font-size:12px; font-weight:800; cursor:pointer;">Trocar Foto do Animal</button>
+        </div>
+        <input type="file" id="edit-pet-foto-file" accept="image/*" style="display:none;" onchange="uploadFotoEdicaoPet(this)">
+      </div>
+
+      <!-- Nome do Animal -->
+      <div style="margin-bottom:12px;">
+        <label class="form-label" for="edit-pet-titulo" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Nome do Animal *</label>
+        <input type="text" class="form-input" id="edit-pet-titulo" name="edit_animal_apelido" autocomplete="off" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+      </div>
+
+      <!-- Espécie e Porte -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label class="form-label" for="edit-pet-especie" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Espécie *</label>
+          <select class="form-select" id="edit-pet-especie" onchange="alternarEspecieOutroEdicao(this.value)" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:13.5px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+            <option value="Cachorro">Cachorro / Cão</option>
+            <option value="Gato">Gato</option>
+            <option value="Ave">Ave / Pássaro</option>
+            <option value="Coelho">Coelho</option>
+            <option value="Peixe">Peixe</option>
+            <option value="Outro">Outro</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label" for="edit-pet-porte" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Porte</label>
+          <select class="form-select" id="edit-pet-porte" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:13.5px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+            <option value="Pequeno">Pequeno</option>
+            <option value="Médio">Médio</option>
+            <option value="Grande">Grande</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Campo Qual é a espécie (quando Outro) -->
+      <div id="wrap-edit-pet-especie-outro" style="display:none; margin-bottom:12px;">
+        <label class="form-label" for="edit-pet-especie-outro" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Qual é a espécie? *</label>
+        <input type="text" class="form-input" id="edit-pet-especie-outro" maxlength="40" placeholder="Ex.: Cabra, Calopsita, Jabuti..." style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:13.5px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+      </div>
+
+      <!-- Raça e Sexo -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label class="form-label" for="edit-pet-raca" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Raça</label>
+          <input type="text" class="form-input" id="edit-pet-raca" placeholder="Ex.: SRD, Montanha..." style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:13.5px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+        </div>
+        <div>
+          <label class="form-label" for="edit-pet-sexo" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Sexo</label>
+          <select class="form-select" id="edit-pet-sexo" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:13.5px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+            <option value="Indefinido">Não informado</option>
+            <option value="Macho">Macho</option>
+            <option value="Fêmea">Fêmea</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bairro e Rua -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label class="form-label" for="edit-pet-bairro" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Bairro</label>
+          <input type="text" class="form-input" id="edit-pet-bairro" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:13.5px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+        </div>
+        <div>
+          <label class="form-label" for="edit-pet-rua" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Rua / Referência</label>
+          <input type="text" class="form-input" id="edit-pet-rua" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:13.5px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+        </div>
+      </div>
+
+      <!-- Castrado e Vacinado -->
+      <div style="display:flex; gap:18px; margin-bottom:12px; background:#EDE8DF; border:1px solid rgba(110,90,60,0.22); border-radius:12px; padding:10px 12px;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:#2E2417; cursor:pointer;">
+          <input type="checkbox" id="edit-pet-castrado" style="accent-color:#9E8560; width:17px; height:17px;">
+          <span>Castrado(a)</span>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; color:#2E2417; cursor:pointer;">
+          <input type="checkbox" id="edit-pet-vacinado" style="accent-color:#9E8560; width:17px; height:17px;">
+          <span>Vacinado(a)</span>
+        </label>
+      </div>
+
+      <!-- Descrição -->
+      <div style="margin-bottom:16px;">
+        <label class="form-label" for="edit-pet-descricao" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase;">Descrição / Características</label>
+        <textarea id="edit-pet-descricao" rows="4" style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid rgba(110,90,60,0.3); background:#FAF8F5; font-size:13.5px; font-weight:600; color:#2E2417; box-sizing:border-box; resize:vertical;"></textarea>
+      </div>
+
+      <button type="button" id="btn-salvar-edicao-pet" onclick="salvarEdicaoPet()" style="width:100%; height:48px; border-radius:14px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1.5px solid #8A724E; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(110,90,60,0.3);">
+        Salvar Alterações
+      </button>
     </div>
   </div>
 
@@ -14936,17 +15047,30 @@
            </div>`;
 
       // Chips de Características do Animal (ZERO EMOJIS COLORIDOS - DIRETRIZ RIGO)
-      const especieStr = p.especie ? p.especie.charAt(0).toUpperCase() + p.especie.slice(1).toLowerCase() : 'Cão';
-      const racaStr = p.raca || 'Sem raça definida (SRD)';
-      const porteStr = p.porte || 'Porte Médio';
-      const sexoStr = (p.sexo || '').toLowerCase().startsWith('f') ? 'Fêmea' : ((p.sexo || '').toLowerCase().startsWith('m') ? 'Macho' : 'Não informado');
+      const espRawCard = String(p.especie || '').trim();
+      const espLowCard = espRawCard.toLowerCase();
+      const especieStr = !espRawCard
+        ? 'Cão'
+        : (espLowCard === 'cao' || espLowCard === 'cão' || espLowCard === 'cachorro'
+            ? 'Cão'
+            : (espRawCard.charAt(0).toUpperCase() + espRawCard.slice(1)));
+      let racaResolvida = String(p.raca || '').trim();
+      if (!racaResolvida && p.descricao) {
+        const mRaca = String(p.descricao).match(/(?:\[Raça:\s*([^\]]+)\]|Raça:\s*([^.\n\[]+))/i);
+        if (mRaca) racaResolvida = (mRaca[1] || mRaca[2] || '').trim();
+      }
+      if (racaResolvida.toLowerCase() === 'srd') racaResolvida = 'SRD';
+      const ehCaoOuGato = (espLowCard === '' || espLowCard === 'cao' || espLowCard === 'cão' || espLowCard === 'cachorro' || espLowCard === 'gato');
+      const racaStr = racaResolvida || (ehCaoOuGato ? 'Sem raça definida (SRD)' : '');
+      const porteStr = p.porte || 'Médio';
+      const sexoStr = (p.sexo || '').toLowerCase().startsWith('f') ? 'Fêmea' : ((p.sexo || '').toLowerCase().startsWith('m') ? 'Macho' : '');
 
       const chipsHtml = `
         <div class="pet-card-chips">
           <span class="pet-card-chip">${escapeHtml(especieStr)}</span>
-          <span class="pet-card-chip">Raça: ${escapeHtml(racaStr)}</span>
+          ${racaStr ? `<span class="pet-card-chip">Raça: ${escapeHtml(racaStr)}</span>` : ''}
           <span class="pet-card-chip">Porte: ${escapeHtml(porteStr)}</span>
-          <span class="pet-card-chip">Sexo: ${escapeHtml(sexoStr)}</span>
+          ${sexoStr ? `<span class="pet-card-chip">Sexo: ${escapeHtml(sexoStr)}</span>` : ''}
           ${p.castrado ? '<span class="pet-card-chip">Castrado</span>' : ''}
           ${p.vacinado ? '<span class="pet-card-chip">Vacinado</span>' : ''}
         </div>
@@ -15595,6 +15719,169 @@
 
     /* ==================== AÇÕES E INTERAÇÕES DO NOVO CARD DE PETS (TELA CHEIA AREIA • DIRETRIZ RIGO) ==================== */
     let petCardAtivoId = null;
+
+    function alternarEspecieOutroEdicao(valor) {
+      const wrap = document.getElementById('wrap-edit-pet-especie-outro');
+      if (wrap) wrap.style.display = (String(valor || '').toLowerCase() === 'outro') ? 'block' : 'none';
+    }
+
+    function fecharModalEditarPet() {
+      const m = document.getElementById('modal-editar-pet');
+      if (m) {
+        m.classList.remove('open');
+        m.style.display = 'none';
+      }
+    }
+
+    function abrirEditarPet(petId) {
+      const p = (state.alertas || []).find(a => Number(a.id) === Number(petId));
+      if (!p) {
+        mostrarToast('Registro do animal não encontrado.');
+        return;
+      }
+      document.getElementById('edit-pet-id').value = p.id;
+      document.getElementById('edit-pet-foto-url').value = p.foto_url || '';
+      const prev = document.getElementById('edit-pet-foto-preview');
+      if (prev) {
+        if (p.foto_url) {
+          prev.src = p.foto_url;
+          prev.style.display = 'block';
+        } else {
+          prev.style.display = 'none';
+        }
+      }
+      document.getElementById('edit-pet-titulo').value = p.titulo || '';
+
+      const espLow = String(p.especie || '').trim().toLowerCase();
+      const selEsp = document.getElementById('edit-pet-especie');
+      const inpEspOutro = document.getElementById('edit-pet-especie-outro');
+      if (espLow === 'cao' || espLow === 'cão' || espLow === 'cachorro' || !espLow) {
+        selEsp.value = 'Cachorro';
+        if (inpEspOutro) inpEspOutro.value = '';
+        alternarEspecieOutroEdicao('Cachorro');
+      } else if (espLow === 'gato') {
+        selEsp.value = 'Gato';
+        if (inpEspOutro) inpEspOutro.value = '';
+        alternarEspecieOutroEdicao('Gato');
+      } else if (espLow === 'ave') {
+        selEsp.value = 'Ave';
+        if (inpEspOutro) inpEspOutro.value = '';
+        alternarEspecieOutroEdicao('Ave');
+      } else if (espLow === 'coelho') {
+        selEsp.value = 'Coelho';
+        if (inpEspOutro) inpEspOutro.value = '';
+        alternarEspecieOutroEdicao('Coelho');
+      } else if (espLow === 'peixe') {
+        selEsp.value = 'Peixe';
+        if (inpEspOutro) inpEspOutro.value = '';
+        alternarEspecieOutroEdicao('Peixe');
+      } else {
+        selEsp.value = 'Outro';
+        if (inpEspOutro) inpEspOutro.value = p.especie || '';
+        alternarEspecieOutroEdicao('Outro');
+      }
+
+      let racaVal = String(p.raca || '').trim();
+      if (!racaVal && p.descricao) {
+        const mR = String(p.descricao).match(/(?:\[Raça:\s*([^\]]+)\]|Raça:\s*([^.\n\[]+))/i);
+        if (mR) racaVal = (mR[1] || mR[2] || '').trim();
+      }
+      document.getElementById('edit-pet-raca').value = racaVal;
+      document.getElementById('edit-pet-porte').value = p.porte || 'Médio';
+      const sxLow = String(p.sexo || '').toLowerCase();
+      document.getElementById('edit-pet-sexo').value = sxLow.startsWith('f') ? 'Fêmea' : (sxLow.startsWith('m') ? 'Macho' : 'Indefinido');
+      document.getElementById('edit-pet-bairro').value = p.bairro || '';
+      document.getElementById('edit-pet-rua').value = (p.rua && p.rua.toLowerCase() !== (p.bairro || '').toLowerCase()) ? p.rua : '';
+      document.getElementById('edit-pet-castrado').checked = Boolean(p.castrado);
+      document.getElementById('edit-pet-vacinado').checked = Boolean(p.vacinado);
+      document.getElementById('edit-pet-descricao').value = p.descricao || '';
+
+      const m = document.getElementById('modal-editar-pet');
+      if (m) {
+        m.style.display = 'flex';
+        m.classList.add('open');
+        try { history.pushState({ modal: 'editar-pet' }, ''); } catch(_) {}
+      }
+    }
+
+    async function uploadFotoEdicaoPet(input) {
+      const file = input?.files && input.files[0];
+      if (!file) return;
+      try {
+        const compressed = typeof comprimirImagemClientSide === 'function' ? await comprimirImagemClientSide(file, 1080, 0.78) : file;
+        const fd = new FormData();
+        fd.append('foto', compressed, compressed.name || 'pet.webp');
+        const res = await fetch('/api/upload-foto', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (res.ok && data.foto_url) {
+          document.getElementById('edit-pet-foto-url').value = data.foto_url;
+          const prev = document.getElementById('edit-pet-foto-preview');
+          if (prev) { prev.src = data.foto_url; prev.style.display = 'block'; }
+          mostrarToast('Nova foto carregada! Toque em Salvar Alterações.');
+        } else {
+          mostrarToast(data.error || 'Não foi possível enviar a foto.');
+        }
+      } catch (_) {
+        mostrarToast('Erro ao enviar a foto. Tente novamente.');
+      }
+    }
+
+    async function salvarEdicaoPet() {
+      const petId = Number(document.getElementById('edit-pet-id')?.value || 0);
+      const titulo = (document.getElementById('edit-pet-titulo')?.value || '').trim();
+      let especie = (document.getElementById('edit-pet-especie')?.value || 'Cachorro').trim();
+      if (especie.toLowerCase() === 'outro') {
+        const espCustom = (document.getElementById('edit-pet-especie-outro')?.value || '').trim();
+        if (!espCustom) {
+          mostrarToast('Informe qual é a espécie do animal.');
+          return;
+        }
+        especie = espCustom;
+      }
+      const racaRaw = (document.getElementById('edit-pet-raca')?.value || '').trim();
+      const raca = racaRaw.toLowerCase() === 'srd' ? 'SRD' : racaRaw;
+      const porte = (document.getElementById('edit-pet-porte')?.value || 'Médio').trim();
+      const sexo = (document.getElementById('edit-pet-sexo')?.value || 'Indefinido').trim();
+      const bairro = (document.getElementById('edit-pet-bairro')?.value || '').trim();
+      const rua = (document.getElementById('edit-pet-rua')?.value || '').trim();
+      const castrado = document.getElementById('edit-pet-castrado')?.checked ? 1 : 0;
+      const vacinado = document.getElementById('edit-pet-vacinado')?.checked ? 1 : 0;
+      const descricao = (document.getElementById('edit-pet-descricao')?.value || '').trim();
+      const foto_url = (document.getElementById('edit-pet-foto-url')?.value || '').trim();
+
+      if (!petId || !titulo) {
+        mostrarToast('Informe o nome do animal.');
+        return;
+      }
+      const btn = document.getElementById('btn-salvar-edicao-pet');
+      if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
+      try {
+        const res = await fetch(`/api/alertas/${petId}/editar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: state.autorToken || '',
+            titulo, especie, raca, porte, sexo, bairro, rua, castrado, vacinado, descricao, foto_url
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          fecharModalEditarPet();
+          if (typeof carregarDados === 'function') await carregarDados();
+          const modalDet = document.getElementById('modal-detalhe');
+          if (modalDet && modalDet.classList.contains('open') && typeof abrirDetalheById === 'function') {
+            abrirDetalheById(petId);
+          }
+          mostrarToast('Informações do animal atualizadas com sucesso!');
+        } else {
+          mostrarToast(data.error || 'Não foi possível salvar as alterações.');
+        }
+      } catch (_) {
+        mostrarToast('Sem conexão ao salvar as alterações.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Salvar Alterações'; }
+      }
+    }
 
     function abrirMenuPetCard(petId, event) {
       if (event) event.stopPropagation();
@@ -17844,8 +18131,8 @@
           ? [state.userLat, state.userLng]
           : (BAIRRO_COORDS[bairro] || CASCAVEL_CENTER));
 
-      const castrado = document.getElementById('pet-castrado') ? (document.getElementById('pet-castrado').checked ? 1 : 0) : 0;
-      const vacinado = document.getElementById('pet-vacinado') ? (document.getElementById('pet-vacinado').checked ? 1 : 0) : 0;
+      const castrado = (tipo === 'pet_adocao' && document.getElementById('pet-castrado')?.checked) ? 1 : 0;
+      const vacinado = (tipo === 'pet_adocao' && document.getElementById('pet-vacinado')?.checked) ? 1 : 0;
       const faixa_etaria = document.getElementById('pet-faixa-etaria') ? document.getElementById('pet-faixa-etaria').value : 'Jovem/Adulto';
       const sexo = document.getElementById('pet-sexo') ? document.getElementById('pet-sexo').value : 'Indefinido';
       const sigiloso = (tipo === 'pet_denuncia_maustratos') ? 1 : 0;

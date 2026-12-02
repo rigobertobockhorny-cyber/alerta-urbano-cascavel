@@ -803,6 +803,7 @@ def init_db():
         ("denunciante_whatsapp", "TEXT DEFAULT ''"),
         ("infrator_nome", "TEXT DEFAULT ''"),
         ("status_denuncia", "TEXT DEFAULT 'nova'"),
+        ("raca", "TEXT DEFAULT ''"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -2166,6 +2167,12 @@ def normalizar_especie_pet(especie_raw, titulo="", descricao=""):
         return "coelho"
     if any(k in esp for k in ["cao", "cão", "cachorr", "cadel", "canin"]):
         return "cao"
+
+    # Se o usuário digitou explicitamente outra espécie (ex.: Cabra, Cavalo, Jabuti, Hamster),
+    # PRESERVAR a espécie informada sem sobrescrever para "cao"!
+    if esp and esp not in ("outro", "outros", "animal", "pet", "indefinido"):
+        raw_limpo = (especie_raw or "").strip()[:40]
+        return raw_limpo[:1].upper() + raw_limpo[1:]
 
     # Fallback de segurança apenas se o campo vier totalmente vazio (registros legados)
     texto = (str(titulo) + " " + str(descricao)).lower()
@@ -3802,6 +3809,7 @@ def criar_alerta():
         conn_b.close()
     raw_esp = (data.get("especie") or "").strip()
     especie = normalizar_especie_pet(raw_esp, data.get("titulo", ""), data.get("descricao", ""))
+    raca = (data.get("raca") or "").strip()[:60]
     porte = (data.get("porte") or "").strip()[:40]
     pet_pai_id = data.get("pet_pai_id")
     severidade = (data.get("severidade") or "normal").strip().lower()
@@ -3880,16 +3888,16 @@ def criar_alerta():
         INSERT INTO alertas (
             tipo, pilar, cidade, estado, uf, titulo, descricao, rua, bairro, lat, lng,
             peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
-            fonte_tipo, fonte_nome, especie, porte, status_pet, pet_pai_id,
+            fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
             infrator_nome, status_denuncia, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?)
     """, (
         tipo, pilar, cidade, estado, estado, titulo, descricao, rua, bairro, float(lat), float(lng),
         foto_url, contato, recompensa, link_noticia, autor_token, autor_nome_req,
-        fonte_tipo, fonte_nome, especie, porte, status_pet, pet_pai_id,
+        fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
         sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
         infrator_nome, agora,
@@ -4836,7 +4844,7 @@ def desativar_alerta(alerta_id):
 
 @app.route("/api/alertas/<int:alerta_id>/editar", methods=["POST", "PUT"])
 def editar_alerta_usuario(alerta_id):
-    """Permite ao autor (ou ONG vinculada) editar título, bairro e descrição de sua ocorrência."""
+    """Permite ao autor editar informações completas do pet (título, espécie, raça, porte, sexo, bairro, rua, descrição, foto, contato)."""
     data = request.json or {}
     token = (data.get("autor_token") or "").strip()
     conn = get_db()
@@ -4848,16 +4856,48 @@ def editar_alerta_usuario(alerta_id):
     if row["autor_token"] and token != row["autor_token"] and token != ADMIN_TOKEN:
         conn.close()
         return jsonify({"error": "Apenas o autor pode editar este registro."}), 403
-    titulo = (data.get("titulo") or "").strip()[:120]
-    bairro = (data.get("bairro") or "").strip()[:80]
-    descricao = (data.get("descricao") or "").strip()[:800]
-    if titulo:
-        cur.execute("UPDATE alertas SET titulo = ? WHERE id = ?", (titulo, alerta_id))
-    if bairro:
-        cur.execute("UPDATE alertas SET bairro = ? WHERE id = ?", (bairro, alerta_id))
-    if descricao:
-        cur.execute("UPDATE alertas SET descricao = ? WHERE id = ?", (descricao, alerta_id))
-    conn.commit()
+    updates = []
+    params = []
+    if "titulo" in data and (data.get("titulo") or "").strip():
+        updates.append("titulo = ?")
+        params.append((data.get("titulo") or "").strip()[:120])
+    if "especie" in data and (data.get("especie") or "").strip():
+        updates.append("especie = ?")
+        params.append(normalizar_especie_pet(data.get("especie"), data.get("titulo", ""), data.get("descricao", "")))
+    if "raca" in data:
+        updates.append("raca = ?")
+        params.append((data.get("raca") or "").strip()[:60])
+    if "porte" in data and (data.get("porte") or "").strip():
+        updates.append("porte = ?")
+        params.append((data.get("porte") or "").strip()[:40])
+    if "sexo" in data and (data.get("sexo") or "").strip():
+        updates.append("sexo = ?")
+        params.append((data.get("sexo") or "").strip()[:20])
+    if "bairro" in data and (data.get("bairro") or "").strip():
+        updates.append("bairro = ?")
+        params.append((data.get("bairro") or "").strip()[:80])
+    if "rua" in data:
+        updates.append("rua = ?")
+        params.append((data.get("rua") or "").strip()[:120])
+    if "descricao" in data:
+        updates.append("descricao = ?")
+        params.append((data.get("descricao") or "").strip()[:800])
+    if "foto_url" in data and (data.get("foto_url") or "").strip():
+        updates.append("foto_url = ?")
+        params.append((data.get("foto_url") or "").strip())
+    if "contato" in data:
+        updates.append("contato = ?")
+        params.append(normalizar_telefone(data.get("contato") or ""))
+    if "castrado" in data:
+        updates.append("castrado = ?")
+        params.append(1 if data.get("castrado") else 0)
+    if "vacinado" in data:
+        updates.append("vacinado = ?")
+        params.append(1 if data.get("vacinado") else 0)
+    if updates:
+        params.append(alerta_id)
+        cur.execute(f"UPDATE alertas SET {', '.join(updates)} WHERE id = ?", params)
+        conn.commit()
     conn.close()
     return jsonify({"status": "ok", "id": alerta_id})
 
