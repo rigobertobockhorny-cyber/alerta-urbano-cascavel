@@ -2336,16 +2336,26 @@ def registrar_lead_parceiro():
 
     return jsonify({"status": "ok", "lead_id": lead_id, "mensagem": "Proposta registrada com sucesso!"})
 
+def _norm_cidade_rede(texto):
+    import unicodedata
+    s = unicodedata.normalize("NFD", str(texto or "").strip().lower())
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return s.split(" - ")[0].split("/")[0].strip()
+
+
 @app.route("/api/parceiros", methods=["GET"])
 def listar_parceiros():
     """
-    Lista empresas parceiras ativas de Cascavel e seus produtos/serviços promocionais.
+    Lista empresas parceiras ativas da cidade solicitada e seus produtos/serviços promocionais.
     Filtros opcionais:
+      - ?cidade=Cascavel (omitir ou 'todas' lista todas as cidades — Mesa Operacional)
       - ?categoria=pet_vet / pet_shop / auto_center / posto
       - ?apenas_esteira=1 (apenas para a esteira rotativa na aba pets)
     """
     categoria = request.args.get("categoria", "").strip().lower()
     apenas_esteira = request.args.get("apenas_esteira", "0").strip() == "1"
+    cidade_param = (request.args.get("cidade") or "").strip()
+    cidade_norm = _norm_cidade_rede(cidade_param) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
 
     conn = get_db()
     cur = conn.cursor()
@@ -2372,6 +2382,8 @@ def listar_parceiros():
 
     parceiros = []
     for r in rows:
+        if cidade_norm and _norm_cidade_rede(r["cidade"] or "Cascavel") != cidade_norm:
+            continue
         pid = r["id"]
         cur.execute("""
             SELECT id, titulo, descricao, preco_original, preco_promocional, tag_desconto, foto_url
@@ -2385,6 +2397,7 @@ def listar_parceiros():
         p_dict["produtos"] = prods
         parceiros.append(p_dict)
 
+    conn.close()
     return jsonify(parceiros)
 
 
@@ -2474,9 +2487,12 @@ def excluir_parceiro(parceiro_id):
 @app.route("/api/protetores", methods=["GET"])
 def listar_protetores():
     """
-    Lista protetores independentes e ONGs de Cascavel cadastrados na Rede Alerta Pet Brasil.
-    Retorna estatísticas de resgates, bio, contato, chave pix de apoio voluntário e animais disponíveis.
+    Lista protetores independentes e ONGs cadastrados na Rede Alerta Pet Brasil.
+    Suporta filtro opcional ?cidade=<nome> (omitir ou 'todas' lista todos).
     """
+    cidade_param = (request.args.get("cidade") or "").strip()
+    cidade_norm = _norm_cidade_rede(cidade_param) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
+
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
@@ -2485,7 +2501,10 @@ def listar_protetores():
         WHERE tipo_perfil IN ('protetor', 'ong') AND (verificado_ong = 1 OR verificado = 1)
         ORDER BY verificado_ong DESC, verificado DESC, id ASC
     """)
-    protetores = [dict(row) for row in cur.fetchall()]
+    protetores = [
+        dict(row) for row in cur.fetchall()
+        if (not cidade_norm) or (_norm_cidade_rede(row["cidade"] or "Cascavel") == cidade_norm)
+    ]
     
     # Para cada protetor, busca os animais cadastrados (resgates e adoções)
     for p in protetores:
@@ -4328,7 +4347,10 @@ def _notificar_email_ong_aprovada(ong_row, link_convite):
 
 @app.route("/api/ongs", methods=["GET"])
 def api_listar_ongs():
-    """Lista todas as ONGs aprovadas com seus protetores verificados e animais assistidos."""
+    """Lista ONGs aprovadas com seus protetores verificados. Suporta filtro opcional ?cidade=<nome>."""
+    cidade_param = (request.args.get("cidade") or "").strip()
+    cidade_norm = _norm_cidade_rede(cidade_param) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
+
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
@@ -4337,7 +4359,10 @@ def api_listar_ongs():
         WHERE status = 'aprovada'
         ORDER BY id ASC
     """)
-    ongs = [dict(r) for r in cur.fetchall()]
+    ongs = [
+        dict(r) for r in cur.fetchall()
+        if (not cidade_norm) or (_norm_cidade_rede(r["cidade"] or "Cascavel") == cidade_norm)
+    ]
     for o in ongs:
         if not o.get("codigo_registro"):
             uf_r = ((o.get("estado") or "PR").strip().upper()[:2]) or "PR"
