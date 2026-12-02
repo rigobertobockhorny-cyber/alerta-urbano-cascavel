@@ -67,11 +67,16 @@ ROBO_API_TOKEN = os.environ.get("ALERTA_ROBO_TOKEN", "vortice_robo_oficial_2026"
 ADMIN_TOKEN = os.environ.get("ALERTA_ADMIN_TOKEN", "admin_cascavel")
 
 # =====================================================================
-# BLINDAGEM DE SEGURANÇA & LGPD — AUTENTICAÇÃO DA MESA OPERACIONAL
+# BLINDAGEM DE SEGURANÇA & LGPD — AUTENTICAÇÃO EM 2 CAMADAS DA MESA
+# Camada 1: Portão Principal com Logo oficial (Login + Senha)
+# Camada 2: Senha individual por Setor (Diretoria tem passe livre total)
 # Cookie HttpOnly assinado com HMAC-SHA256 + Anti-Força-Bruta por IP
+# Senhas 100% amigáveis para celular (apenas letras e números)
 # =====================================================================
+MESA_PORTAL_USER_DEFAULT = os.environ.get("MESA_PORTAL_USER", "alertapet").strip().lower()
+MESA_PORTAL_PASSWORD_DEFAULT = os.environ.get("MESA_PORTAL_PASSWORD", "alerta2026")
 MESA_ADMIN_USER = os.environ.get("MESA_ADMIN_USER", "diretoria").strip().lower()
-MESA_ADMIN_PASSWORD = os.environ.get("MESA_ADMIN_PASSWORD", "AlertaPet@Rigo2026#")
+MESA_ADMIN_PASSWORD = os.environ.get("MESA_DIRETORIA_PASSWORD", "diretoria2026")
 MESA_SECRET_KEY = os.environ.get(
     "MESA_SECRET_KEY",
     hashlib.sha256((MESA_ADMIN_PASSWORD + "_vortice_mesa_hmac_2026").encode("utf-8")).hexdigest()
@@ -80,86 +85,260 @@ MESA_SESSION_COOKIE = "apb_mesa_session"
 MESA_SESSION_TTL_SECONDS = 12 * 3600  # 12 horas
 _MESA_LOGIN_TENTATIVAS = {}  # ip -> [timestamps_falha]
 
+MESA_SETORES_SEED = [
+    ("portal", "Entrada da Mesa (Portão Geral)", MESA_PORTAL_USER_DEFAULT, MESA_PORTAL_PASSWORD_DEFAULT, 0),
+    ("diretoria", "Diretoria", "diretoria", MESA_ADMIN_PASSWORD, 1),
+    ("comercial", "Comercial", "comercial", "comercial2026", 2),
+    ("financeiro", "Financeiro", "financeiro", "financeiro2026", 3),
+    ("operacao", "Operação", "operacao", "operacao2026", 4),
+    ("ti", "TI", "ti", "tialerta2026", 5),
+    ("expansao", "Expansão", "expansao", "expansao2026", 6),
+    ("denuncias", "Denúncias", "denuncias", "denuncias2026", 7),
+]
+MESA_SETORES_VALIDOS = {item[0] for item in MESA_SETORES_SEED if item[0] != "portal"}
+
 MESA_LOGIN_HTML = """<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Acesso Restrito — Mesa Operacional | Alerta Pet Brasil</title>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <title>Mesa Operacional — Alerta Pet Brasil</title>
+  <link rel="icon" type="image/png" href="/static/patinha_amarela_vazada.png">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: #F4EFE6; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1E293B; padding: 16px;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #FBF8F2 0%, #EDE4D4 55%, #DFCEB7 100%);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: #2E2417;
+      padding: 20px 16px;
     }
-    .card {
-      width: 100%; max-width: 400px; background: #FFFFFF; border: 1.5px solid #DECDB6;
-      border-radius: 16px; padding: 28px 24px; box-shadow: 0 18px 44px rgba(46,36,23,0.12);
+    .login-shell {
+      width: 100%;
+      max-width: 420px;
+      background: #FFFFFF;
+      border: 1.5px solid #DECDB6;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(46, 36, 23, 0.16);
+    }
+    .login-hero {
+      background: linear-gradient(135deg, #EDE4D4 0%, #DFCEB7 100%);
+      padding: 28px 24px 22px;
+      text-align: center;
+      border-bottom: 1px solid #DECDB6;
+    }
+    .logo-ring {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid #BFA782;
+      box-shadow: 0 10px 24px rgba(158, 133, 96, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .logo-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
     .badge {
-      display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 1px;
-      text-transform: uppercase; background: #FEF3C7; color: #92400E; padding: 4px 10px;
-      border-radius: 6px; margin-bottom: 10px;
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.85);
+      color: #7A6343;
+      border: 1px solid #D3BC9A;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
     }
-    h1 { margin: 0 0 4px; font-size: 20px; font-weight: 900; color: #0F172A; }
-    p { margin: 0 0 20px; font-size: 12.5px; color: #64748B; font-weight: 600; line-height: 1.45; }
-    label { display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px; }
+    .login-hero h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 900;
+      color: #2E2417;
+      letter-spacing: -0.3px;
+    }
+    .login-hero p {
+      margin: 5px 0 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #6B5B45;
+      line-height: 1.45;
+    }
+    .login-body {
+      padding: 24px 24px 22px;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #5C4D38;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+    }
+    .field-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
     input {
-      width: 100%; height: 44px; border: 1.5px solid #CBD5E1; border-radius: 10px;
-      padding: 0 12px; font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 14px;
-      font-family: inherit; outline: none;
+      width: 100%;
+      height: 46px;
+      border: 1.5px solid #D9CCB8;
+      border-radius: 12px;
+      padding: 0 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1E293B;
+      background: #FCFBF9;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    input:focus { border-color: #9E8560; }
-    button {
-      width: 100%; height: 46px; border: none; border-radius: 10px;
-      background: linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color: #FFFFFF;
-      font-size: 14px; font-weight: 900; cursor: pointer; font-family: inherit;
+    input:focus {
+      border-color: #9E8560;
+      background: #FFFFFF;
+      box-shadow: 0 0 0 3px rgba(191, 167, 130, 0.22);
     }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .input-pass {
+      padding-right: 84px;
+    }
+    .btn-ver-senha {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid #D9CCB8;
+      background: #F4EFE6;
+      color: #5C4D38;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      width: auto;
+    }
+    .btn-entrar {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #BFA782 0%, #9E8560 100%);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+      box-shadow: 0 8px 20px rgba(158, 133, 96, 0.3);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn-entrar:active { transform: scale(0.99); }
+    .btn-entrar:disabled { opacity: 0.65; cursor: not-allowed; }
     .erro {
-      display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C;
-      border-radius: 8px; padding: 9px 11px; font-size: 12px; font-weight: 700; margin-bottom: 14px;
+      display: none;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #B91C1C;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 14px;
     }
-    .rodape { margin-top: 16px; text-align: center; font-size: 11px; color: #64748B; font-weight: 600; }
+    .rodape {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #EFE7DA;
+      text-align: center;
+      font-size: 11px;
+      color: #7A6B57;
+      font-weight: 600;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">ACESSO RESTRITO • LGPD</div>
-    <h1>Mesa Operacional</h1>
-    <p>Alerta Pet Brasil — Diretoria Executiva &amp; Administração. Autentique-se para acessar o painel.</p>
-    <div id="msg-erro" class="erro"></div>
-    <form id="form-login-mesa">
-      <label for="mesa-user">Usuário</label>
-      <input type="text" id="mesa-user" value="diretoria" autocomplete="username" required>
-      <label for="mesa-pass">Senha de Acesso</label>
-      <input type="password" id="mesa-pass" placeholder="Digite sua senha" autocomplete="current-password" required autofocus>
-      <button type="submit" id="btn-entrar-mesa">Entrar na Mesa Operacional</button>
-    </form>
-    <div class="rodape">Sessão criptografada (HMAC-SHA256) • Proteção anti-força-bruta ativa</div>
+  <div class="login-shell">
+    <div class="login-hero">
+      <div class="logo-ring">
+        <img src="/static/patinha_amarela_vazada.png" alt="Logo Alerta Pet Brasil">
+      </div>
+      <div class="badge">ACESSO RESTRITO • LGPD</div>
+      <h1>Alerta Pet Brasil</h1>
+      <p>Mesa Operacional • Central de Comando<br>Informe seu login e senha de acesso para entrar nos setores.</p>
+    </div>
+
+    <div class="login-body">
+      <div id="msg-erro" class="erro"></div>
+      <form id="form-login-mesa">
+        <label for="mesa-user">Login de Acesso</label>
+        <div class="field-wrap">
+          <input type="text" id="mesa-user" value="alertapet" placeholder="Ex.: alertapet" autocomplete="username" autocapitalize="none" required>
+        </div>
+
+        <label for="mesa-pass">Senha de Acesso (letras e números)</label>
+        <div class="field-wrap">
+          <input type="password" id="mesa-pass" class="input-pass" placeholder="Digite a senha de entrada" autocomplete="current-password" required autofocus>
+          <button type="button" class="btn-ver-senha" id="btn-toggle-pass" onclick="alternarVisibilidadeSenha()">Mostrar</button>
+        </div>
+
+        <button type="submit" id="btn-entrar-mesa" class="btn-entrar">Entrar na Mesa Operacional</button>
+      </form>
+      <div class="rodape">
+        Acesso em 2 camadas: Portão Geral + Senha individual por Setor.<br>
+        Conexão protegida (HMAC-SHA256) • Proteção anti-força-bruta ativa.
+      </div>
+    </div>
   </div>
   <script>
+    function alternarVisibilidadeSenha() {
+      const inp = document.getElementById('mesa-pass');
+      const btn = document.getElementById('btn-toggle-pass');
+      if (!inp || !btn) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = 'Ocultar';
+      } else {
+        inp.type = 'password';
+        btn.textContent = 'Mostrar';
+      }
+    }
+
     document.getElementById('form-login-mesa').addEventListener('submit', async function(e) {
       e.preventDefault();
       const err = document.getElementById('msg-erro');
       const btn = document.getElementById('btn-entrar-mesa');
       err.style.display = 'none';
       btn.disabled = true;
-      btn.textContent = 'Validando credenciais...';
+      btn.textContent = 'Validando acesso...';
       try {
         const r = await fetch('/api/mesa/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             usuario: document.getElementById('mesa-user').value.trim(),
-            senha: document.getElementById('mesa-pass').value
+            senha: document.getElementById('mesa-pass').value.trim()
           })
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) {
-          err.textContent = j.error || 'Usuário ou senha inválidos.';
+          err.textContent = j.error || 'Login ou senha incorretos.';
           err.style.display = 'block';
           btn.disabled = false;
           btn.textContent = 'Entrar na Mesa Operacional';
@@ -183,32 +362,123 @@ def _obter_ip_cliente():
     return xff or (request.remote_addr or "local")
 
 
-def _gerar_cookie_sessao_mesa(usuario):
+def _buscar_credenciais_setores():
+    """Retorna dict setor -> {nome_exibicao, login_usuario, senha, ordem} direto do SQLite."""
+    out = {}
+    for setor, nome, login_u, senha, ordem in MESA_SETORES_SEED:
+        out[setor] = {
+            "setor": setor,
+            "nome_exibicao": nome,
+            "login_usuario": login_u,
+            "senha": senha,
+            "ordem": ordem,
+        }
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=15)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute("SELECT setor, nome_exibicao, login_usuario, senha, ordem FROM mesa_setores_senhas ORDER BY ordem ASC")
+        for row in cur.fetchall():
+            out[row["setor"]] = {
+                "setor": row["setor"],
+                "nome_exibicao": row["nome_exibicao"],
+                "login_usuario": (row["login_usuario"] or "").strip().lower(),
+                "senha": row["senha"] or "",
+                "ordem": row["ordem"],
+            }
+        conn.close()
+    except Exception:
+        pass
+    return out
+
+
+def _gerar_cookie_sessao_mesa(portal_ok=True, setores=None):
     exp = int(time.time()) + MESA_SESSION_TTL_SECONDS
-    payload = f"{usuario}|{exp}"
+    setores_limpos = sorted({s.strip().lower() for s in (setores or []) if s and s.strip().lower() in MESA_SETORES_VALIDOS})
+    portal_flag = "1" if portal_ok else "0"
+    setores_csv = ",".join(setores_limpos)
+    payload = f"{portal_flag}|{setores_csv}|{exp}"
     sig = hmac.new(MESA_SECRET_KEY.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{payload}|{sig}"
 
 
-def _sessao_mesa_valida():
+def _ler_sessao_mesa():
+    """Retorna {'portal_ok': bool, 'setores': set[str], 'eh_diretoria': bool}."""
+    vazio = {"portal_ok": False, "setores": set(), "eh_diretoria": False}
     raw = (request.cookies.get(MESA_SESSION_COOKIE) or "").strip()
-    if not raw or raw.count("|") != 2:
-        return False
-    usuario, exp_str, sig = raw.split("|", 2)
+    if not raw or raw.count("|") != 3:
+        return vazio
+    portal_flag, setores_csv, exp_str, sig = raw.split("|", 3)
     try:
         exp = int(exp_str)
     except Exception:
-        return False
+        return vazio
     if exp < int(time.time()):
-        return False
-    payload = f"{usuario}|{exp_str}"
+        return vazio
+    payload = f"{portal_flag}|{setores_csv}|{exp_str}"
     esperado = hmac.new(MESA_SECRET_KEY.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(sig, esperado)
+    if not hmac.compare_digest(sig, esperado):
+        return vazio
+    setores = {s for s in setores_csv.split(",") if s in MESA_SETORES_VALIDOS}
+    portal_ok = (portal_flag == "1") or bool(setores)
+    return {
+        "portal_ok": portal_ok,
+        "setores": setores,
+        "eh_diretoria": "diretoria" in setores,
+    }
+
+
+def _sessao_mesa_valida():
+    return _ler_sessao_mesa()["portal_ok"]
+
+
+def _setores_permitidos_para_rota(path):
+    """Mapeia cada rota privada da Mesa para os setores autorizados (diretoria sempre tem acesso total)."""
+    if path == "/api/mesa/auth/senhas":
+        return {"diretoria"}
+    if path.startswith("/api/mesa/diretoria/"):
+        return {"diretoria"}
+    if path.startswith("/api/mesa/denuncias"):
+        return {"diretoria", "denuncias"}
+    if path.startswith("/api/mesa/cidades/"):
+        return {"diretoria", "expansao"}
+    if path.startswith("/api/mesa/ti/"):
+        return {"diretoria", "ti"}
+    if path in ("/api/mesa/salvar-catalogo", "/api/mesa/salvar-perfis"):
+        return {"diretoria", "comercial", "financeiro", "operacao"}
+    if path.startswith("/api/admin/ongs/") or path in ("/api/ongs/pendentes", "/api/ong/intervencao-presidencia"):
+        return {"diretoria", "operacao"}
+    if path.startswith("/api/cockpit/"):
+        return {"diretoria", "operacao"}
+    return {"diretoria"}
+
+
+def _setar_cookie_mesa(resp, portal_ok=True, setores=None):
+    cookie_val = _gerar_cookie_sessao_mesa(portal_ok=portal_ok, setores=setores)
+    eh_https = request.is_secure or (request.headers.get("X-Forwarded-Proto", "").lower() == "https")
+    resp.set_cookie(
+        MESA_SESSION_COOKIE,
+        cookie_val,
+        max_age=MESA_SESSION_TTL_SECONDS,
+        httponly=True,
+        samesite="Lax",
+        secure=eh_https,
+        path="/",
+    )
+    return resp
+
+
+def _verificar_rate_limit_mesa(ip):
+    agora = time.time()
+    janela = 15 * 60
+    falhas = [ts for ts in _MESA_LOGIN_TENTATIVAS.get(ip, []) if agora - ts < janela]
+    _MESA_LOGIN_TENTATIVAS[ip] = falhas
+    return falhas, agora
 
 
 @app.before_request
 def proteger_rotas_mesa_operacional():
-    """Bloqueia no servidor qualquer acesso sem senha às APIs e arquivos da Mesa Operacional."""
+    """Bloqueia no servidor qualquer acesso sem senha ou fora do setor autorizado na Mesa Operacional."""
     path = request.path or ""
     if path in ("/api/mesa/auth/login", "/api/mesa/auth/logout", "/api/mesa/auth/status"):
         return None
@@ -224,57 +494,159 @@ def proteger_rotas_mesa_operacional():
     if not eh_static_mesa and not eh_api_privada:
         return None
 
-    if _sessao_mesa_valida():
-        return None
+    if eh_static_mesa:
+        resp = make_response("", 302)
+        resp.headers["Location"] = "/mesa"
+        return resp
 
     # Permite automação interna autenticada com cabeçalho X-Admin-Token igual ao ADMIN_TOKEN
     hdr_tok = (request.headers.get("X-Admin-Token") or "").strip()
     if hdr_tok and hmac.compare_digest(hdr_tok, ADMIN_TOKEN):
         return None
 
-    if eh_static_mesa:
-        resp = make_response("", 302)
-        resp.headers["Location"] = "/mesa"
-        return resp
-    return jsonify({"error": "Acesso restrito. Faça login na Mesa Operacional."}), 401
+    sessao = _ler_sessao_mesa()
+    if not sessao["portal_ok"]:
+        return jsonify({"error": "Acesso restrito. Faça login na Mesa Operacional."}), 401
+
+    if path == "/api/mesa/auth/setor":
+        return None
+
+    if sessao["eh_diretoria"]:
+        return None
+
+    permitidos = _setores_permitidos_para_rota(path)
+    if sessao["setores"].intersection(permitidos):
+        return None
+
+    return jsonify({"error": "Acesso negado: este recurso pertence a outro setor da Mesa Operacional."}), 403
 
 
 @app.route("/api/mesa/auth/login", methods=["POST"])
 def api_mesa_auth_login():
+    """Camada 1: Login do Portão Principal da Mesa Operacional."""
     ip = _obter_ip_cliente()
-    agora = time.time()
-    janela = 15 * 60  # 15 minutos
-    falhas = [ts for ts in _MESA_LOGIN_TENTATIVAS.get(ip, []) if agora - ts < janela]
-    _MESA_LOGIN_TENTATIVAS[ip] = falhas
+    falhas, agora = _verificar_rate_limit_mesa(ip)
     if len(falhas) >= 5:
         return jsonify({"error": "Muitas tentativas inválidas. Aguarde 15 minutos e tente novamente."}), 429
 
     data = request.get_json(silent=True) or {}
     usuario = (data.get("usuario") or "").strip().lower()
-    senha = str(data.get("senha") or "")
+    senha = str(data.get("senha") or "").strip()
 
-    ok_user = hmac.compare_digest(usuario, MESA_ADMIN_USER)
-    ok_pass = hmac.compare_digest(senha, MESA_ADMIN_PASSWORD)
-    if not (ok_user and ok_pass):
+    creds = _buscar_credenciais_setores()
+    portal_cred = creds.get("portal") or {"login_usuario": MESA_PORTAL_USER_DEFAULT, "senha": MESA_PORTAL_PASSWORD_DEFAULT}
+    dir_cred = creds.get("diretoria") or {"login_usuario": "diretoria", "senha": MESA_ADMIN_PASSWORD}
+
+    # Aceita login do Portão (alertapet / login configurado / mesa) + senha do Portão
+    logins_portal_aceitos = {portal_cred.get("login_usuario") or "alertapet", "alertapet", "mesa"}
+    ok_portal = (usuario in logins_portal_aceitos) and hmac.compare_digest(senha, portal_cred.get("senha") or "")
+
+    # Retrocompatibilidade inteligente: se digitar diretoria + senha da diretoria direto na porta, entra já liberando portal + diretoria
+    ok_diretoria_direto = (usuario == (dir_cred.get("login_usuario") or "diretoria")) and hmac.compare_digest(senha, dir_cred.get("senha") or "")
+
+    if not (ok_portal or ok_diretoria_direto):
         falhas.append(agora)
         _MESA_LOGIN_TENTATIVAS[ip] = falhas
         restantes = max(0, 5 - len(falhas))
-        return jsonify({"error": f"Usuário ou senha incorretos. Tentativas restantes: {restantes}."}), 401
+        return jsonify({"error": f"Login ou senha incorretos. Tentativas restantes: {restantes}."}), 401
 
     _MESA_LOGIN_TENTATIVAS.pop(ip, None)
-    cookie_val = _gerar_cookie_sessao_mesa(usuario)
-    eh_https = request.is_secure or (request.headers.get("X-Forwarded-Proto", "").lower() == "https")
-    resp = make_response(jsonify({"ok": True, "usuario": usuario}))
-    resp.set_cookie(
-        MESA_SESSION_COOKIE,
-        cookie_val,
-        max_age=MESA_SESSION_TTL_SECONDS,
-        httponly=True,
-        samesite="Lax",
-        secure=eh_https,
-        path="/",
-    )
-    return resp
+    setores_iniciais = ["diretoria"] if ok_diretoria_direto else []
+    resp = make_response(jsonify({
+        "ok": True,
+        "usuario": usuario,
+        "portal_ok": True,
+        "setores": setores_iniciais,
+        "eh_diretoria": ok_diretoria_direto,
+    }))
+    return _setar_cookie_mesa(resp, portal_ok=True, setores=setores_iniciais)
+
+
+@app.route("/api/mesa/auth/setor", methods=["POST"])
+def api_mesa_auth_setor():
+    """Camada 2: Valida a senha individual de um dos 7 setores após entrar no Portão da Mesa."""
+    ip = _obter_ip_cliente()
+    falhas, agora = _verificar_rate_limit_mesa(ip)
+    if len(falhas) >= 5:
+        return jsonify({"error": "Muitas tentativas inválidas. Aguarde 15 minutos e tente novamente."}), 429
+
+    sessao = _ler_sessao_mesa()
+    if not sessao["portal_ok"]:
+        return jsonify({"error": "Faça primeiro o login de entrada na Mesa Operacional."}), 401
+
+    data = request.get_json(silent=True) or {}
+    setor = (data.get("setor") or "").strip().lower()
+    senha = str(data.get("senha") or "").strip()
+
+    if setor not in MESA_SETORES_VALIDOS:
+        return jsonify({"error": "Setor inválido."}), 400
+
+    creds = _buscar_credenciais_setores()
+    cred_setor = creds.get(setor)
+    cred_dir = creds.get("diretoria")
+
+    ok_setor = bool(cred_setor) and hmac.compare_digest(senha, cred_setor.get("senha") or "")
+    # Senha da Diretoria também destrava qualquer setor com passe livre
+    ok_master = bool(cred_dir) and hmac.compare_digest(senha, cred_dir.get("senha") or "")
+
+    if not (ok_setor or ok_master):
+        falhas.append(agora)
+        _MESA_LOGIN_TENTATIVAS[ip] = falhas
+        restantes = max(0, 5 - len(falhas))
+        return jsonify({"error": f"Senha do setor incorreta. Tentativas restantes: {restantes}."}), 401
+
+    _MESA_LOGIN_TENTATIVAS.pop(ip, None)
+    novos_setores = set(sessao["setores"])
+    if ok_master:
+        novos_setores.add("diretoria")
+    novos_setores.add(setor)
+
+    resp = make_response(jsonify({
+        "ok": True,
+        "setor": setor,
+        "setores": sorted(novos_setores),
+        "eh_diretoria": "diretoria" in novos_setores,
+    }))
+    return _setar_cookie_mesa(resp, portal_ok=True, setores=novos_setores)
+
+
+@app.route("/api/mesa/auth/senhas", methods=["GET", "POST"])
+def api_mesa_auth_senhas():
+    """Exclusivo Diretoria: consulta e altera as senhas do Portão Geral e dos 7 setores (letras e números)."""
+    if request.method == "GET":
+        creds = _buscar_credenciais_setores()
+        lista = sorted(creds.values(), key=lambda x: x.get("ordem", 99))
+        return jsonify({"ok": True, "itens": lista})
+
+    data = request.get_json(silent=True) or {}
+    setor = (data.get("setor") or "").strip().lower()
+    nova_senha = str(data.get("nova_senha") or "").strip()
+    novo_login = (data.get("login_usuario") or "").strip().lower()
+
+    if setor != "portal" and setor not in MESA_SETORES_VALIDOS:
+        return jsonify({"error": "Setor inválido."}), 400
+    if len(nova_senha) < 6:
+        return jsonify({"error": "A senha precisa ter pelo menos 6 caracteres (use letras e números)."}), 400
+    if not re.match(r"^[A-Za-z0-9]+$", nova_senha):
+        return jsonify({"error": "Use apenas letras e números na senha (sem espaços ou símbolos)."}), 400
+    if setor == "portal" and novo_login and not re.match(r"^[a-z0-9_.-]{3,32}$", novo_login):
+        return jsonify({"error": "Login inválido. Use de 3 a 32 letras ou números."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    if setor == "portal" and novo_login:
+        cur.execute(
+            "UPDATE mesa_setores_senhas SET login_usuario = ?, senha = ?, updated_at = CURRENT_TIMESTAMP WHERE setor = ?",
+            (novo_login, nova_senha, setor),
+        )
+    else:
+        cur.execute(
+            "UPDATE mesa_setores_senhas SET senha = ?, updated_at = CURRENT_TIMESTAMP WHERE setor = ?",
+            (nova_senha, setor),
+        )
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "setor": setor, "mensagem": "Senha atualizada com sucesso!"})
 
 
 @app.route("/api/mesa/auth/logout", methods=["POST"])
@@ -286,7 +658,13 @@ def api_mesa_auth_logout():
 
 @app.route("/api/mesa/auth/status", methods=["GET"])
 def api_mesa_auth_status():
-    return jsonify({"autenticado": _sessao_mesa_valida()})
+    sessao = _ler_sessao_mesa()
+    return jsonify({
+        "autenticado": sessao["portal_ok"],
+        "portal_ok": sessao["portal_ok"],
+        "setores": sorted(sessao["setores"]),
+        "eh_diretoria": sessao["eh_diretoria"],
+    })
 
 
 @app.route("/static/uploads/<path:filename>")
@@ -613,6 +991,24 @@ def init_db():
             ultimo_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     ''')
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS mesa_setores_senhas (
+            setor TEXT PRIMARY KEY,
+            nome_exibicao TEXT NOT NULL,
+            login_usuario TEXT DEFAULT '',
+            senha TEXT NOT NULL,
+            ordem INTEGER DEFAULT 10,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    ''')
+    for _setor, _nome, _login_u, _senha, _ordem in MESA_SETORES_SEED:
+        cur.execute(
+            """
+            INSERT OR IGNORE INTO mesa_setores_senhas (setor, nome_exibicao, login_usuario, senha, ordem)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (_setor, _nome, _login_u, _senha, _ordem),
+        )
     cur.execute('''
         CREATE TABLE IF NOT EXISTS leads_parceiros (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
