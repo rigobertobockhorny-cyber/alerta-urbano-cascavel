@@ -18377,11 +18377,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
 
       let htmlMsg = '';
+      const assinaturaEmailHtml = `
+        <div style="margin-top:16px; padding-top:12px; border-top:1px solid rgba(110,90,60,0.2); font-size:13px; color:#5A4730; line-height:1.5; font-weight:600;">
+          Atenciosamente,<br>
+          <strong style="color:#2E2417; font-weight:900;">Equipe Alerta Pet Brasil</strong>
+        </div>
+      `;
+
       if (av.subtipo_evento === 'boas_vindas') {
         htmlMsg = `
           <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:18px; padding:18px 16px;">
-            <div style="font-size:10.5px; font-weight:900; letter-spacing:0.8px; color:#5A4730; text-transform:uppercase;">BOAS-VINDAS • ALERTA PET BRASIL</div>
-            <div style="font-size:18px; font-weight:900; color:#2E2417; margin-top:4px; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
+            <div style="font-size:18px; font-weight:900; color:#2E2417; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
             <div style="font-size:13.5px; color:#2E2417; line-height:1.6; margin-top:12px; font-weight:600;">
               ${escapeHtml(av.descricao || '')}
             </div>
@@ -18391,7 +18397,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               <div style="font-size:12.5px; color:#2E2417; line-height:1.5; font-weight:600;"><strong>2. Patinha (Copiloto):</strong> ative o alerta de proximidade para ser avisado se passar perto de um pet desaparecido.</div>
               <div style="font-size:12.5px; color:#2E2417; line-height:1.5; font-weight:600;"><strong>3. Minhas Notificações:</strong> fotos, pistas de avistamento, contatos e avisos oficiais chegam sempre aqui.</div>
             </div>
-            <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px;">
+            ${assinaturaEmailHtml}
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
               <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:42px; border-radius:12px; background:#DFCEB7; color:#5A4730; border:1px solid rgba(110,90,60,0.3); font-size:12.5px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
             </div>
           </div>
@@ -18402,8 +18409,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         const codRegistro = (regRaw && !regRaw.startsWith('http')) ? regRaw : '';
         htmlMsg = `
           <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:18px; padding:18px 16px;">
-            <div style="font-size:10.5px; font-weight:900; letter-spacing:0.8px; color:#5A4730; text-transform:uppercase;">COMUNICADO OFICIAL</div>
-            <div style="font-size:18px; font-weight:900; color:#2E2417; margin-top:4px; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
+            <div style="font-size:18px; font-weight:900; color:#2E2417; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
             <div style="font-size:13.5px; color:#2E2417; line-height:1.6; margin-top:12px; font-weight:600;">
               ${escapeHtml(av.descricao || '')}
             </div>
@@ -18432,7 +18438,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                 ` : ''}
               </div>
             ` : ''}
-            <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px;">
+            ${assinaturaEmailHtml}
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
               <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:42px; border-radius:12px; background:#DFCEB7; color:#5A4730; border:1px solid rgba(110,90,60,0.3); font-size:12.5px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
             </div>
           </div>
@@ -18456,9 +18463,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#E4D5BC; color:#2E2417; border:1px solid rgba(110,90,60,0.32); font-size:12.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); descartarAvistamento(${av.id})">${ehReivTutor ? 'Não é o tutor' : 'Não é o meu'}</button>
              </div>`
           : '';
-        const subtituloEvento = ehReivTutor
-          ? 'POSSÍVEL TUTOR • É O MEU ANIMAL'
-          : (ehResg ? 'PET RESGATADO' : 'AVISTAMENTO NO MAPA');
         const botoesMapaHtml = ehReivTutor
           ? ''
           : `
@@ -18467,8 +18471,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             `;
         htmlMsg = `
           <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:18px; padding:18px 16px;">
-            <div style="font-size:10.5px; font-weight:900; letter-spacing:0.8px; color:#7A6242; text-transform:uppercase;">${subtituloEvento}</div>
-            <div style="font-size:17px; font-weight:900; color:#2E2417; margin-top:4px; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
+            <div style="font-size:17px; font-weight:900; color:#2E2417; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
             ${fotoHtml}
             <div style="font-size:13.5px; color:#2E2417; line-height:1.55; margin-top:10px; font-weight:600;">${escapeHtml(av.descricao || '')}</div>
             ${av.bairro ? `<div style="font-size:12px; color:#5A4730; font-weight:700; margin-top:6px;">Região: ${escapeHtml(av.bairro)}</div>` : ''}
@@ -18478,7 +18481,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               ${waBtn}
             </div>
             ${acoesResgate}
-            <div style="display:flex; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid rgba(110,90,60,0.18);">
+            ${assinaturaEmailHtml}
+            <div style="display:flex; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid rgba(110,90,60,0.18);">
               <button type="button" style="flex:1; padding:9px 8px; border-radius:10px; background:#E4D5BC; color:#5A4730; border:1px solid rgba(110,90,60,0.28); font-size:11.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); denunciarTroteAvistamento(${av.id}, 'trote')">Reportar Falso / Trote</button>
               <button type="button" style="flex:1; padding:9px 8px; border-radius:10px; background:#DFCEB7; color:#2E2417; border:1px solid #9E8560; font-size:11.5px; font-weight:900; cursor:pointer;" onclick="fecharLeituraNotificacao(); denunciarTroteAvistamento(${av.id}, 'golpe_chantagem')">Denunciar Golpe / Chantagem</button>
             </div>
@@ -20089,25 +20093,39 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
     }
 
+    function limparNomeSugeridoDoGoogle(nomeBruto, email) {
+      const n = String(nomeBruto || '').trim();
+      const prefixoEmail = String(email || '').split('@')[0].trim().toLowerCase();
+      if (!n) return '';
+      // Nunca usar prefixo colado do e-mail (ex.: rigobertobockhorny) como se fosse o nome da pessoa
+      if (!n.includes(' ') && n.toLowerCase() === prefixoEmail) return '';
+      return n;
+    }
+
     // Receptor Oficial de Contas Google do Android
     window.receberContaGoogleNativa = function(email, nome) {
       if (!email) return;
       console.log('[Google Auth Nativo] Conta recebida do Android:', email, nome);
 
       let p = state.perfil || {};
-      const nomeFinal = (p.nome && p.nome !== 'Tutor Pet' && p.cadastrado) ? p.nome : (nome || email.split('@')[0]);
+      const nomeInput = document.getElementById('cadastro-input-nome');
+      const nomeJaDigitado = (nomeInput?.value || '').trim();
+      const nomeGoogleLimpo = limparNomeSugeridoDoGoogle(nome, email);
+      const nomeFinal = (p.nome && p.nome !== 'Tutor Pet' && p.cadastrado)
+        ? p.nome
+        : (nomeJaDigitado || nomeGoogleLimpo);
 
       // Se já era um usuário que havia CONCLUÍDO cadastro anteriormente nesta conta:
       if (p.cadastrado === true && p.whatsapp) {
         state.perfil = {
           ...p,
-          nome: nomeFinal,
+          nome: nomeFinal || p.nome,
           email: email,
           auth_provider: 'google'
         };
         try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(e) {}
         fecharGoogleAuth();
-        mostrarToast(`✓ Bem-vindo(a) de volta, ${nomeFinal}!`);
+        mostrarToast(`✓ Bem-vindo(a) de volta, ${state.perfil.nome}!`);
         abrirPerfil(false);
         return;
       }
@@ -20124,24 +20142,31 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
       try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(e) {}
 
-      // Preenche os campos para o usuário completar WhatsApp e Bairro
-      const nomeInput = document.getElementById('cadastro-input-nome');
-      if (nomeInput) nomeInput.value = nomeFinal;
+      // Só preenche o campo Nome se houver nome real separado; senão deixa vazio e foca nele para o usuário digitar corretamente
+      if (nomeInput) {
+        if (nomeFinal) nomeInput.value = nomeFinal;
+        else if (!nomeJaDigitado) nomeInput.value = '';
+      }
 
       const avisoGoogle = document.getElementById('google-conectado-aviso');
       if (avisoGoogle) avisoGoogle.style.display = 'block';
 
       const btnGoogleText = document.getElementById('btn-google-text');
-      if (btnGoogleText) btnGoogleText.textContent = `✓ Conectado: ${nomeFinal.split(' ')[0]}`;
+      if (btnGoogleText) btnGoogleText.textContent = nomeFinal ? `✓ Conectado: ${nomeFinal.split(' ')[0]}` : `✓ Conectado: ${email}`;
 
       const cidInput = document.getElementById('cadastro-input-cidade');
       if (cidInput && !cidInput.value) cidInput.value = 'Cascavel';
 
       fecharGoogleAuth();
 
-      mostrarToast(`✓ Conta Google conectada! Complete seu WhatsApp e bairro e clique em Concluir Acesso.`);
-      const zapInput = document.getElementById('cadastro-input-whatsapp');
-      if (zapInput) zapInput.focus();
+      if (!nomeFinal && nomeInput) {
+        mostrarToast('✓ Conta Google conectada! Digite seu nome completo, WhatsApp e bairro para concluir.');
+        nomeInput.focus();
+      } else {
+        mostrarToast('✓ Conta Google conectada! Complete seu WhatsApp e bairro e clique em Concluir Acesso.');
+        const zapInput = document.getElementById('cadastro-input-whatsapp');
+        if (zapInput) zapInput.focus();
+      }
     };
 
     window.falhaGoogleSignInNativo = function(err) {
@@ -20184,18 +20209,23 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
 
       let p = state.perfil || {};
-      const nomeFinal = (p.nome && p.nome !== 'Tutor Pet' && p.cadastrado) ? p.nome : (nome || email.split('@')[0]);
+      const nomeInputCad = document.getElementById('cadastro-input-nome');
+      const nomeJaDigitado = (nomeInputCad?.value || '').trim();
+      const nomeGoogleLimpo = limparNomeSugeridoDoGoogle(nome, email);
+      const nomeFinal = (p.nome && p.nome !== 'Tutor Pet' && p.cadastrado)
+        ? p.nome
+        : (nomeJaDigitado || nomeGoogleLimpo);
 
       if (p.cadastrado === true && p.whatsapp) {
         state.perfil = {
           ...p,
-          nome: nomeFinal,
+          nome: nomeFinal || p.nome,
           email: email,
           auth_provider: 'google'
         };
         try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(e) {}
         fecharGoogleAuth();
-        mostrarToast(`✓ Bem-vindo(a), ${nomeFinal}!`);
+        mostrarToast(`✓ Bem-vindo(a), ${state.perfil.nome}!`);
         abrirPerfil(false);
         return;
       }
@@ -20210,24 +20240,31 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
       try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(e) {}
 
-      // Preenche os campos do cadastro manual
-      const nomeInputCad = document.getElementById('cadastro-input-nome');
-      if (nomeInputCad) nomeInputCad.value = nomeFinal;
+      // Só preenche o campo Nome se o usuário digitou um nome real (jamais prefixo colado do e-mail)
+      if (nomeInputCad) {
+        if (nomeFinal) nomeInputCad.value = nomeFinal;
+        else if (!nomeJaDigitado) nomeInputCad.value = '';
+      }
 
       const avisoGoogle = document.getElementById('google-conectado-aviso');
       if (avisoGoogle) avisoGoogle.style.display = 'block';
 
       const btnGoogleText = document.getElementById('btn-google-text');
-      if (btnGoogleText) btnGoogleText.textContent = `✓ Conectado: ${nomeFinal.split(' ')[0]}`;
+      if (btnGoogleText) btnGoogleText.textContent = nomeFinal ? `✓ Conectado: ${nomeFinal.split(' ')[0]}` : `✓ Conectado: ${email}`;
 
       const cidInput = document.getElementById('cadastro-input-cidade');
       if (cidInput && !cidInput.value) cidInput.value = 'Cascavel';
 
       fecharGoogleAuth();
 
-      mostrarToast(`✓ Google conectado! Complete seu WhatsApp e bairro e clique em Concluir Acesso.`);
-      const zapInput = document.getElementById('cadastro-input-whatsapp');
-      if (zapInput) zapInput.focus();
+      if (!nomeFinal && nomeInputCad) {
+        mostrarToast('✓ Google conectado! Digite seu nome completo, WhatsApp e bairro para concluir.');
+        nomeInputCad.focus();
+      } else {
+        mostrarToast('✓ Google conectado! Complete seu WhatsApp e bairro e clique em Concluir Acesso.');
+        const zapInput = document.getElementById('cadastro-input-whatsapp');
+        if (zapInput) zapInput.focus();
+      }
     }
 
     function validarTamanhoBioProtetor(el) {
