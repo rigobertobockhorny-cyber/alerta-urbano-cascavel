@@ -8,6 +8,7 @@ Segurança e Utilidade Pública são alimentadas exclusivamente pelo Robô Colet
 import os
 import re
 import json
+import shutil
 import sqlite3
 import time
 import hashlib
@@ -22,15 +23,56 @@ from werkzeug.utils import secure_filename
 app = Flask(__name__, static_folder="static", template_folder="static")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
+REPO_UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
+REPO_DB_PATH = os.path.join(BASE_DIR, "alertas_cascavel.db")
+os.makedirs(REPO_UPLOAD_FOLDER, exist_ok=True)
+
+# Persistência automática para Render Persistent Disk (/var/data ou ALERTA_DATA_DIR)
+PERSISTENT_DATA_DIR = os.environ.get("ALERTA_DATA_DIR", "/var/data").strip()
+USE_PERSISTENT_DISK = bool(
+    PERSISTENT_DATA_DIR
+    and os.path.isdir(PERSISTENT_DATA_DIR)
+    and os.access(PERSISTENT_DATA_DIR, os.W_OK)
+)
+
+if USE_PERSISTENT_DISK:
+    DB_PATH = os.path.join(PERSISTENT_DATA_DIR, "alertas_cascavel.db")
+    if not os.path.exists(DB_PATH) and os.path.exists(REPO_DB_PATH):
+        try:
+            shutil.copy2(REPO_DB_PATH, DB_PATH)
+        except Exception as _e:
+            print(f"[STORAGE] Aviso ao copiar banco inicial para {DB_PATH}: {_e}")
+    UPLOAD_FOLDER = os.path.join(PERSISTENT_DATA_DIR, "uploads")
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    # Garante disponibilidade das imagens iniciais que já estavam em static/uploads
+    try:
+        for _fname in os.listdir(REPO_UPLOAD_FOLDER):
+            _src = os.path.join(REPO_UPLOAD_FOLDER, _fname)
+            _dst = os.path.join(UPLOAD_FOLDER, _fname)
+            if os.path.isfile(_src) and not os.path.exists(_dst):
+                shutil.copy2(_src, _dst)
+    except Exception:
+        pass
+else:
+    UPLOAD_FOLDER = REPO_UPLOAD_FOLDER
+    DB_PATH = REPO_DB_PATH
+
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # 8 MB máx por foto
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
-DB_PATH = os.path.join(BASE_DIR, "alertas_cascavel.db")
 ROBO_API_TOKEN = os.environ.get("ALERTA_ROBO_TOKEN", "vortice_robo_oficial_2026")
 ADMIN_TOKEN = os.environ.get("ALERTA_ADMIN_TOKEN", "admin_cascavel")
+
+
+@app.route("/static/uploads/<path:filename>")
+def servir_upload_persistente(filename):
+    """Serve fotos a partir do disco persistente (/var/data/uploads) com fallback para static/uploads."""
+    safe_target = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+    if os.path.isfile(safe_target):
+        return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+    return send_from_directory(REPO_UPLOAD_FOLDER, filename)
 
 # Governança rígida de tipos por pilar (v3.0)
 TIPOS_PET = {"pet", "pet_perdido", "pet_avistado", "pet_encontrado"}
@@ -1881,6 +1923,49 @@ def api_clima():
     return resp
 
 
+def montar_notificacao_boas_vindas(nome, tipo_perfil):
+    """Monta a notificação acolhedora e objetiva de boas-vindas para todo novo cadastro."""
+    primeiro_nome = (nome or "").strip().split()[0] if (nome or "").strip() else ""
+    saudacao_nome = f", {primeiro_nome}" if primeiro_nome else ""
+    papel = (tipo_perfil or "tutor").strip().lower()
+
+    if papel in ("ong", "presidente", "presidente_ong"):
+        titulo = f"Bem-vindo(a) à Rede de Proteção{saudacao_nome}!"
+        mensagem = (
+            "É uma honra caminhar ao lado da sua instituição na proteção animal. "
+            "No Alerta Pet Brasil você cadastra animais resgatados e para adoção, acompanha alertas em tempo real "
+            "e homologa sua ONG em Rede de Proteção & ONGs para gerar o código oficial da sua equipe. "
+            "Ative a Patinha do Copiloto ao circular pela cidade — e acompanhe sempre por aqui em Minhas Notificações "
+            "os avisos de avistamentos, possíveis tutores e comunicados oficiais. Vamos juntos salvar vidas!"
+        )
+    elif papel == "protetor":
+        titulo = f"Bem-vindo(a) à Rede de Proteção{saudacao_nome}!"
+        mensagem = (
+            "Você é peça fundamental nessa corrente pela vida animal. "
+            "Por aqui você publica animais resgatados e para adoção, ativa a Patinha do Copiloto para ser avisado "
+            "quando passar perto de um pet desaparecido e pode se vincular a uma ONG oficial ou cadastrar sua própria "
+            "instituição em Rede de Proteção & ONGs. Todos os avisos importantes chegam aqui em Minhas Notificações. "
+            "Vamos trabalhar juntos por essa causa!"
+        )
+    elif papel == "voluntario":
+        titulo = f"Bem-vindo(a) à corrente do bem{saudacao_nome}!"
+        mensagem = (
+            "Sua disposição como Voluntário faz toda a diferença para transformar buscas em reencontros. "
+            "No Alerta Pet Brasil você acompanha os pets perdidos e resgatados da sua cidade, liga a Patinha do Copiloto "
+            "para receber alertas enquanto anda pelos bairros e registra avistamentos direto no mapa. "
+            "Sempre que houver um retorno ou aviso para você, ele aparecerá aqui em Minhas Notificações. Conte conosco!"
+        )
+    else:
+        titulo = f"Bem-vindo(a) ao Alerta Pet Brasil{saudacao_nome}!"
+        mensagem = (
+            "Você agora faz parte de uma rede solidária feita para proteger quem não pode pedir ajuda sozinho. "
+            "Por aqui você acompanha alertas de pets perdidos, resgatados e para adoção na sua região, "
+            "ativa a Patinha do Copiloto para ser avisado quando passar perto de um animal desaparecido e recebe "
+            "aqui em Minhas Notificações qualquer pista, foto ou contato importante. Obrigado por fazer parte dessa causa!"
+        )
+    return titulo, mensagem
+
+
 @app.route("/api/perfil", methods=["GET", "POST"])
 def api_perfil():
     """Cadastro e consulta de perfil do cidadão/tutor/protetor (Nome, WhatsApp, Bairro, Cidade, Estado, Endereço, Foto, Tipo, Bio, Pix)."""
@@ -1941,9 +2026,38 @@ def api_perfil():
             email_verificado = CASE WHEN excluded.email_verificado = 1 THEN 1 ELSE usuarios.email_verificado END,
             updated_at = excluded.updated_at
     """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
+
+    # DIRETRIZ RIGO: Todo novo usuário cadastrado (Tutor, Voluntário, Protetor ou Presidente)
+    # recebe automaticamente a 1ª notificação de boas-vindas em Minhas Notificações (sem duplicar em edições).
+    boas_vindas_enviada = False
+    try:
+        ja_recebeu = cur.execute(
+            "SELECT 1 FROM notificacoes_usuario WHERE autor_token = ? AND tipo = 'boas_vindas' LIMIT 1",
+            (token,)
+        ).fetchone()
+        if not ja_recebeu and nome:
+            bv_titulo, bv_msg = montar_notificacao_boas_vindas(nome, tipo_perfil)
+            cur.execute("""
+                INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                VALUES (?, 'boas_vindas', ?, ?, ?, '', 0, ?)
+            """, (token, bv_titulo, bv_msg, tipo_perfil.lower(), agora))
+            boas_vindas_enviada = True
+    except Exception:
+        pass
+
     conn.commit()
     conn.close()
-    return jsonify({"status": "ok", "nome": nome, "bairro": bairro, "cidade": cidade, "estado": estado, "tipo_perfil": tipo_perfil, "email": email, "auth_provider": auth_provider})
+    return jsonify({
+        "status": "ok",
+        "nome": nome,
+        "bairro": bairro,
+        "cidade": cidade,
+        "estado": estado,
+        "tipo_perfil": tipo_perfil,
+        "email": email,
+        "auth_provider": auth_provider,
+        "boas_vindas_enviada": boas_vindas_enviada,
+    })
 
 
 @app.route("/api/auth/google-verify", methods=["POST"])
