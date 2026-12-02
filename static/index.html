@@ -8259,6 +8259,16 @@
         </button>
       </nav>
 
+      <!-- ==================== FAIXA DE RETORNO QUANDO EXPLORANDO CIDADE-PILOTO ==================== -->
+      <div id="barra-voltar-minha-cidade" style="display:none; align-items:center; justify-content:space-between; gap:10px; padding:8px 14px; background:#EDE4D4; border-bottom:1.5px solid #CBB695;">
+        <div style="font-size:12px; font-weight:800; color:#2E2417; line-height:1.25;">
+          Explorando: <strong>Cascavel - PR</strong>
+        </div>
+        <button type="button" id="btn-voltar-minha-cidade" onclick="voltarParaMinhaCidade()" style="height:34px; padding:0 12px; border-radius:10px; border:1px solid #8A724E; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0;">
+          ← Voltar para minha cidade
+        </button>
+      </div>
+
       <!-- ==================== SUBMENU DE INCLUSÃO DA ABA INÍCIO (CONGELADO NO TOPO • DIRETRIZ RIGO) ==================== -->
       <div class="home-submenu-inclusao-section" id="home-submenu-inclusao">
         <!-- Título limpo do submenu (Diretriz Rigo: apenas 'INCLUIR') -->
@@ -11790,44 +11800,109 @@
       return { cidade: cid, uf: uf.toUpperCase() };
     }
 
+    const COORDENADAS_CIDADES_BR = {
+      'cascavel|PR': [-24.9555, -53.4552],
+      'curitiba|PR': [-25.4284, -49.2733],
+      'londrina|PR': [-23.3045, -51.1696],
+      'maringa|PR': [-23.4205, -51.9333],
+      'foz do iguacu|PR': [-25.5163, -54.5854],
+      'ponta grossa|PR': [-25.0916, -50.1668],
+      'toledo|PR': [-24.7251, -53.7417],
+      'guarapuava|PR': [-25.3907, -51.4628],
+      'sao jose dos pinhais|PR': [-25.5313, -49.2031],
+      'colombo|PR': [-25.2925, -49.2262],
+      'sao paulo|SP': [-23.5505, -46.6333],
+      'campinas|SP': [-22.9056, -47.0608],
+      'ribeirao preto|SP': [-21.1775, -47.8103],
+      'santos|SP': [-23.9608, -46.3336],
+      'rio de janeiro|RJ': [-22.9068, -43.1729],
+      'niteroi|RJ': [-22.8833, -43.1036],
+      'belo horizonte|MG': [-19.9167, -43.9345],
+      'uberlandia|MG': [-18.9186, -48.2772],
+      'porto alegre|RS': [-30.0346, -51.2177],
+      'caxias do sul|RS': [-29.1678, -51.1794],
+      'florianopolis|SC': [-27.5954, -48.5480],
+      'joinville|SC': [-26.3045, -48.8487],
+      'blumenau|SC': [-26.9194, -49.0661],
+      'balneario camboriu|SC': [-26.9906, -48.6348],
+      'brasilia|DF': [-15.7939, -47.8828],
+      'goiania|GO': [-16.6869, -49.2648],
+      'salvador|BA': [-12.9714, -38.5014],
+      'fortaleza|CE': [-3.7172, -38.5433],
+      'recife|PE': [-8.0476, -34.8770],
+      'manaus|AM': [-3.1190, -60.0217],
+      'belem|PA': [-1.4558, -48.4902],
+      'campo grande|MS': [-20.4697, -54.6201],
+      'cuiaba|MT': [-15.6010, -56.0979],
+      'vitoria|ES': [-20.3155, -40.3128],
+      'natal|RN': [-5.7945, -35.2110],
+      'joao pessoa|PB': [-7.1195, -34.8450],
+      'maceio|AL': [-9.6658, -35.7353],
+      'aracaju|SE': [-10.9472, -37.0731],
+      'teresina|PI': [-5.0892, -42.8019],
+      'sao luis|MA': [-2.5307, -44.3068],
+      'palmas|TO': [-10.1840, -48.3336],
+      'porto velho|RO': [-8.7612, -63.9004],
+      'rio branco|AC': [-9.9754, -67.8249],
+      'macapa|AP': [0.0349, -51.0694],
+      'boa vista|RR': [2.8235, -60.6758]
+    };
+
+    function _normCidadeMapa(txt) {
+      return String(txt || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+    }
+
     async function geocodificarETravarMapaPerfil(endereco, bairro, cidade, uf) {
-      const q = [endereco, bairro, cidade, uf, 'Brasil'].filter(Boolean).join(', ');
-      try {
-        const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q));
-        if (resp.ok) {
-          const arr = await resp.json();
-          if (arr && arr.length > 0) {
-            const lat = parseFloat(arr[0].lat);
-            const lng = parseFloat(arr[0].lon);
-            if (!isNaN(lat) && !isNaN(lng)) {
-              localStorage.setItem('au_perfil_lat', String(lat));
-              localStorage.setItem('au_perfil_lng', String(lng));
-              state.perfilLat = lat;
-              state.perfilLng = lng;
-              if (map) {
-                map.flyTo([lat, lng], 14, { duration: 0.7 });
-              }
-              return [lat, lng];
+      const cidNorm = _normCidadeMapa(cidade);
+      const ufNorm = String(uf || 'PR').trim().toUpperCase().slice(0, 2);
+      const chaveBase = `${cidNorm}|${ufNorm}`;
+
+      const salvarCoord = (lat, lng, zoom) => {
+        localStorage.setItem('au_perfil_lat', String(lat));
+        localStorage.setItem('au_perfil_lng', String(lng));
+        localStorage.setItem('au_perfil_geo_cidade', `${cidade}|${ufNorm}|v2`);
+        state.perfilLat = lat;
+        state.perfilLng = lng;
+        if (map && !window.__espiandoPiloto) {
+          map.setView([lat, lng], zoom || 13);
+        }
+        return [lat, lng];
+      };
+
+      // 1. Tentativa com bairro/endereço validando rigorosamente que o resultado pertence à cidade real do usuário
+      if (endereco || bairro) {
+        const q = [endereco, bairro, cidade, ufNorm, 'Brasil'].filter(Boolean).join(', ');
+        try {
+          const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=3&q=' + encodeURIComponent(q));
+          if (resp.ok) {
+            const arr = await resp.json();
+            const valido = (arr || []).find(item => _normCidadeMapa(item.display_name || '').includes(cidNorm));
+            if (valido) {
+              const lat = parseFloat(valido.lat);
+              const lng = parseFloat(valido.lon);
+              if (!isNaN(lat) && !isNaN(lng)) return salvarCoord(lat, lng, 14);
             }
           }
-        }
-      } catch (_) {}
-      // Fallback: tentar apenas cidade + uf
+        } catch (_) {}
+      }
+
+      // 2. Resolução instantânea (0ms) para capitais e principais cidades brasileiras
+      if (COORDENADAS_CIDADES_BR[chaveBase]) {
+        const [lat, lng] = COORDENADAS_CIDADES_BR[chaveBase];
+        return salvarCoord(lat, lng, 13);
+      }
+
+      // 3. Busca estruturada por município + UF no Brasil (evita cair em rua homônima de outra cidade)
       try {
-        const resp2 = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(`${cidade}, ${uf}, Brasil`));
+        const urlEst = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=3&city=${encodeURIComponent(cidade)}&state=${encodeURIComponent(ufNorm)}`;
+        const resp2 = await fetch(urlEst);
         if (resp2.ok) {
           const arr2 = await resp2.json();
-          if (arr2 && arr2.length > 0) {
-            const lat = parseFloat(arr2[0].lat);
-            const lng = parseFloat(arr2[0].lon);
-            if (!isNaN(lat) && !isNaN(lng)) {
-              localStorage.setItem('au_perfil_lat', String(lat));
-              localStorage.setItem('au_perfil_lng', String(lng));
-              state.perfilLat = lat;
-              state.perfilLng = lng;
-              if (map) map.flyTo([lat, lng], 13, { duration: 0.7 });
-              return [lat, lng];
-            }
+          const valido2 = (arr2 || []).find(item => _normCidadeMapa(item.display_name || '').includes(cidNorm)) || (arr2 && arr2[0]);
+          if (valido2) {
+            const lat = parseFloat(valido2.lat);
+            const lng = parseFloat(valido2.lon);
+            if (!isNaN(lat) && !isNaN(lng)) return salvarCoord(lat, lng, 13);
           }
         }
       } catch (_) {}
@@ -11836,14 +11911,39 @@
 
     function centralizarMapaNaCidadeDoUsuario() {
       if (!map) return;
+      if (window.__espiandoPiloto) {
+        map.setView([-24.9555, -53.4552], 13);
+        return;
+      }
+      const { cidade, uf } = obterCidadeUsuarioAtiva();
+      const chaveBase = `${_normCidadeMapa(cidade)}|${String(uf || 'PR').toUpperCase().slice(0, 2)}`;
+      const geoTag = localStorage.getItem('au_perfil_geo_cidade') || '';
       const pLat = parseFloat(localStorage.getItem('au_perfil_lat') || '');
       const pLng = parseFloat(localStorage.getItem('au_perfil_lng') || '');
-      if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0) {
+      if (geoTag === `${cidade}|${String(uf || 'PR').toUpperCase().slice(0, 2)}|v2` && !isNaN(pLat) && !isNaN(pLng) && pLat !== 0) {
         map.setView([pLat, pLng], 13);
+        return;
+      }
+      if (COORDENADAS_CIDADES_BR[chaveBase]) {
+        const [lat, lng] = COORDENADAS_CIDADES_BR[chaveBase];
+        map.setView([lat, lng], 13);
         return;
       }
       if (state.cidadeStatus && state.cidadeStatus.lat && state.cidadeStatus.lng) {
         map.setView([state.cidadeStatus.lat, state.cidadeStatus.lng], 13);
+      }
+    }
+
+    function atualizarBarraVoltarMinhaCidade() {
+      const barra = document.getElementById('barra-voltar-minha-cidade');
+      const btn = document.getElementById('btn-voltar-minha-cidade');
+      if (!barra) return;
+      if (window.__espiandoPiloto) {
+        const { cidade } = obterCidadeUsuarioAtiva();
+        if (btn) btn.textContent = `← Voltar para ${cidade}`;
+        barra.style.display = 'flex';
+      } else {
+        barra.style.display = 'none';
       }
     }
 
@@ -11867,15 +11967,16 @@
         }
       } catch (_) {}
 
-      // Se fora de cidade liberada e ainda sem coords de perfil, geocodifica cidade para travar o mapa nela
+      // Se fora de cidade liberada e ainda sem coords validadas v2 para esta cidade, geocodifica corretamente
       if (!state.cidadeStatus.liberada) {
         const pLat = localStorage.getItem('au_perfil_lat');
         const lastCidGeo = localStorage.getItem('au_perfil_geo_cidade');
-        if (!pLat || lastCidGeo !== `${cidade}|${uf}`) {
-          localStorage.setItem('au_perfil_geo_cidade', `${cidade}|${uf}`);
+        const expectedGeo = `${cidade}|${String(uf || 'PR').toUpperCase().slice(0, 2)}|v2`;
+        if (!pLat || lastCidGeo !== expectedGeo) {
           await geocodificarETravarMapaPerfil(state.perfil?.endereco || '', state.perfil?.bairro || '', cidade, uf);
         }
       }
+      atualizarBarraVoltarMinhaCidade();
       if (forcarCentralizarMapa) {
         centralizarMapaNaCidadeDoUsuario();
       }
@@ -11884,31 +11985,44 @@
 
     function ativarEspiarCidadePiloto() {
       window.__espiandoPiloto = true;
+      atualizarBarraVoltarMinhaCidade();
       mostrarToast('Visualizando Cidade-Piloto (Cascavel - PR)');
       carregarDados();
+      if (typeof renderizarAbaRede === 'function') renderizarAbaRede();
+      centralizarMapaNaCidadeDoUsuario();
     }
 
     function voltarParaMinhaCidade() {
       window.__espiandoPiloto = false;
+      atualizarBarraVoltarMinhaCidade();
       const { cidade, uf } = obterCidadeUsuarioAtiva();
       mostrarToast(`Voltando para ${cidade} - ${uf}`);
       carregarDados();
+      if (typeof renderizarAbaRede === 'function') renderizarAbaRede();
+      centralizarMapaNaCidadeDoUsuario();
     }
 
     function gerarHtmlCardModoPioneiroVazio(contexto) {
       const { cidade, uf } = obterCidadeUsuarioAtiva();
       return `
-        <div class="pet-card tema-areia" style="padding:22px 18px; text-align:center; border:2px solid #DECDB6; background:#FAF7F2; border-radius:20px;">
-          <div style="font-size:11px; font-weight:900; letter-spacing:0.6px; text-transform:uppercase; color:#000000; opacity:0.7; margin-bottom:6px;">MODO PIONEIRO • ${escapeHtml(cidade.toUpperCase())} - ${escapeHtml(uf)}</div>
-          <div style="font-size:17px; font-weight:900; color:#000000; margin-bottom:8px;">Nenhum animal registrado em ${escapeHtml(cidade)} ainda</div>
-          <div style="font-size:13px; font-weight:600; color:#000000; line-height:1.45; margin-bottom:16px;">
-            As buscas, mapa do rastro, patinha Na Busca e folder para WhatsApp já estão 100% liberados na sua cidade. Seja o primeiro a ativar a rede em ${escapeHtml(cidade)}!
+        <div class="pet-card tema-areia" style="margin:12px 10px 20px; padding:28px 22px 24px; text-align:center; border:1.5px solid #D6C2A3; background:#FAF6EE; border-radius:22px; box-shadow:0 10px 28px rgba(46,36,23,0.08);">
+          <div style="width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:#FFFFFF; border:2px solid #BFA782; display:flex; align-items:center; justify-content:center; padding:8px; box-shadow:0 6px 16px rgba(158,133,96,0.2);">
+            <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
           </div>
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            <button type="button" onclick="abrirModalPet('pet_perdido')" style="height:44px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer;">
+          <div style="display:inline-block; font-size:10.5px; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; color:#6B563A; background:#EDE4D4; border:1px solid #D6C2A3; padding:4px 12px; border-radius:999px; margin-bottom:14px;">
+            ${escapeHtml(cidade.toUpperCase())} • ${escapeHtml(uf)}
+          </div>
+          <div style="font-size:19px; font-weight:900; color:#2E2417; line-height:1.3; margin:0 0 10px; padding:0 4px;">
+            Nenhum alerta em ${escapeHtml(cidade)} ainda
+          </div>
+          <div style="font-size:13.5px; font-weight:600; color:#5A4730; line-height:1.6; margin:0 0 22px; padding:0 4px;">
+            A rede de buscas, o mapa do rastro e a Patinha já estão ativos na sua cidade. Seja o primeiro a publicar um alerta por aqui.
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button type="button" onclick="abrirModalPet('pet_perdido')" style="height:46px; border-radius:14px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:14px; font-weight:900; cursor:pointer;">
               + Cadastrar Primeiro Alerta em ${escapeHtml(cidade)}
             </button>
-            <button type="button" onclick="ativarEspiarCidadePiloto()" style="height:42px; border-radius:12px; background:#EDE6DA; color:#000000; border:1.5px solid #DECDB6; font-size:12.5px; font-weight:800; cursor:pointer;">
+            <button type="button" onclick="ativarEspiarCidadePiloto()" style="height:44px; border-radius:14px; background:#EDE4D4; color:#2E2417; border:1.5px solid #D6C2A3; font-size:13px; font-weight:800; cursor:pointer;">
               Explorar Cidade-Piloto (Cascavel - PR)
             </button>
           </div>
@@ -21179,27 +21293,52 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const carrosselEl = document.getElementById('rede-carrossel-perfis');
       const feedPostsEl = document.getElementById('rede-feed-posts');
 
-      // DIRETRIZ 19 RIGO: Fora de cidade liberada na Mesa, exibe Modo Pioneiro com captura de leads (ONG / Protetor / Parceiro)
+      // DIRETRIZ 19 RIGO: Fora de cidade liberada na Mesa, exibe Perfil Oficial do Alerta Pet Brasil + Modo Pioneiro espaçoso
       if (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_rede) {
         const { cidade, uf } = obterCidadeUsuarioAtiva();
         if (carrosselEl) carrosselEl.innerHTML = '';
         if (feedPostsEl) {
           feedPostsEl.innerHTML = `
-            <div class="pet-card tema-areia" style="padding:22px 18px; text-align:center; border:2px solid #DECDB6; background:#FAF7F2; border-radius:20px;">
-              <div style="font-size:11px; font-weight:900; letter-spacing:0.6px; text-transform:uppercase; color:#000000; opacity:0.75; margin-bottom:6px;">MODO PIONEIRO • ${escapeHtml(cidade.toUpperCase())} - ${escapeHtml(uf)}</div>
-              <div style="font-size:18px; font-weight:900; color:#000000; margin-bottom:8px;">Rede Oficial chegando em ${escapeHtml(cidade)}</div>
-              <div style="font-size:13px; font-weight:600; color:#000000; line-height:1.5; margin-bottom:16px;">
-                A busca por animais perdidos, adoção, mapa do rastro e folder para WhatsApp já funcionam 100% em ${escapeHtml(cidade)}. A homologação de ONGs, Protetores e Empresas Parceiras está sendo liberada gradualmente por região.
+            <div class="pet-card tema-areia" style="margin:12px 10px 14px; padding:20px 18px; border:1.5px solid #BFA782; background:#FAF6EE; border-radius:20px; box-shadow:0 8px 22px rgba(46,36,23,0.08);">
+              <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+                <div style="width:52px; height:52px; border-radius:50%; background:#FFFFFF; border:2px solid #BFA782; display:flex; align-items:center; justify-content:center; padding:7px; flex-shrink:0;">
+                  <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
+                </div>
+                <div style="flex:1; min-width:0;">
+                  <div style="display:inline-block; font-size:9.5px; font-weight:900; letter-spacing:0.6px; text-transform:uppercase; color:#6B563A; background:#EDE4D4; border:1px solid #D6C2A3; padding:2px 8px; border-radius:999px; margin-bottom:4px;">
+                    PERFIL OFICIAL • BRASIL
+                  </div>
+                  <div style="font-size:16px; font-weight:900; color:#2E2417; line-height:1.25;">Alerta Pet Brasil</div>
+                  <div style="font-size:12px; font-weight:700; color:#5A4730;">Ativo em ${escapeHtml(cidade)} • ${escapeHtml(uf)}</div>
+                </div>
               </div>
-              <div style="display:flex; flex-direction:column; gap:8px;">
-                <button type="button" onclick="abrirModalLeadCidade('ong')" style="height:44px; border-radius:12px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:none; font-size:13px; font-weight:900; cursor:pointer;">
+              <div style="font-size:13px; font-weight:600; color:#5A4730; line-height:1.55;">
+                Presença oficial do Alerta Pet Brasil na sua cidade. A rede de alertas de pets perdidos, mapa do rastro e suporte oficial já estão operando para proteger os animais de ${escapeHtml(cidade)}.
+              </div>
+            </div>
+
+            <div class="pet-card tema-areia" style="margin:0 10px 20px; padding:26px 20px 22px; text-align:center; border:1.5px solid #D6C2A3; background:#FAF6EE; border-radius:22px; box-shadow:0 10px 26px rgba(46,36,23,0.07);">
+              <div style="display:inline-block; font-size:10.5px; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; color:#6B563A; background:#EDE4D4; border:1px solid #D6C2A3; padding:4px 12px; border-radius:999px; margin-bottom:14px;">
+                ${escapeHtml(cidade.toUpperCase())} • ${escapeHtml(uf)}
+              </div>
+              <div style="font-size:19px; font-weight:900; color:#2E2417; line-height:1.3; margin:0 0 10px;">
+                Rede Oficial chegando em ${escapeHtml(cidade)}
+              </div>
+              <div style="font-size:13.5px; font-weight:600; color:#5A4730; line-height:1.6; margin:0 0 20px;">
+                A homologação de ONGs, Protetores e Empresas Parceiras está abrindo por região. Faça seu pré-cadastro para entrar na primeira turma da cidade.
+              </div>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                <button type="button" onclick="abrirModalLeadCidade('ong')" style="height:46px; border-radius:14px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:13.5px; font-weight:900; cursor:pointer;">
                   Sou uma ONG — Reservar Homologação
                 </button>
-                <button type="button" onclick="abrirModalLeadCidade('protetor')" style="height:44px; border-radius:12px; background:#EDE6DA; color:#000000; border:1.5px solid #DECDB6; font-size:13px; font-weight:900; cursor:pointer;">
+                <button type="button" onclick="abrirModalLeadCidade('protetor')" style="height:44px; border-radius:14px; background:#EDE4D4; color:#2E2417; border:1.5px solid #D6C2A3; font-size:13px; font-weight:800; cursor:pointer;">
                   Sou Protetor(a) Independente
                 </button>
-                <button type="button" onclick="abrirModalLeadCidade('parceiro')" style="height:44px; border-radius:12px; background:#EDE6DA; color:#000000; border:1.5px solid #DECDB6; font-size:13px; font-weight:900; cursor:pointer;">
+                <button type="button" onclick="abrirModalLeadCidade('parceiro')" style="height:44px; border-radius:14px; background:#EDE4D4; color:#2E2417; border:1.5px solid #D6C2A3; font-size:13px; font-weight:800; cursor:pointer;">
                   Sou Empresa / Pet Shop / Clínica
+                </button>
+                <button type="button" onclick="ativarEspiarCidadePiloto()" style="height:42px; border-radius:14px; background:#FAF6EE; color:#5A4730; border:1px dashed #BFA782; font-size:12.5px; font-weight:800; cursor:pointer;">
+                  Explorar Cidade-Piloto (Cascavel - PR)
                 </button>
               </div>
             </div>
