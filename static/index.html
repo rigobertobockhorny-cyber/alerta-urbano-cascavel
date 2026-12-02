@@ -20173,13 +20173,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     function excluirContaUsuarioGooglePlay() {
       if (confirm('Atenção: Deseja realmente excluir permanentemente sua conta e todos os dados associados? Esta ação não pode ser desfeita (em conformidade com a Google Play Store e LGPD).')) {
         const tokenAntigo = state.autorToken;
-        state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: 'Cascavel', estado: 'PR', foto_url: '', tipo_perfil: 'tutor', ong_id: null, ong_nome: '' };
+        state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: 'Cascavel', estado: 'PR', foto_url: '', capa_url: '', tipo_perfil: 'tutor', ong_id: null, ong_nome: '' };
         try {
           localStorage.removeItem('au_perfil');
           localStorage.removeItem('au_perfil_foto_base64');
+          localStorage.removeItem('au_perfil_capa_base64');
+          localStorage.removeItem('au_perfil_lat');
+          localStorage.removeItem('au_perfil_lng');
+          localStorage.removeItem('au_perfil_geo_cidade');
           localStorage.removeItem('alerta_pets_curtidos');
           localStorage.removeItem('alerta_usuarios_bloqueados');
-          // DIRETRIZ RIGO: gera um novo token limpo ao excluir a conta para nunca herdar ONG pendente ou vínculo da conta anterior!
+          // DIRETRIZ RIGO: gera um novo token limpo ao excluir a conta para nunca herdar banner, foto, ONG pendente ou vínculo da conta anterior!
           const novoToken = 'usr_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36);
           localStorage.setItem('au_autor_token', novoToken);
           state.autorToken = novoToken;
@@ -20191,7 +20195,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           }
         } catch(e) {}
 
-        // Reseta imediatamente o painel de ONG para permitir novo cadastro limpo
+        // Reseta imediatamente capa, foto e painel de ONG para permitir novo cadastro 100% zerado
+        const coverImg = document.getElementById('perfil-cover-img');
+        if (coverImg) coverImg.src = '/static/brand/banner_padrao_capa.jpg';
+        const avatarImg = document.getElementById('perfil-avatar-img');
+        if (avatarImg) { avatarImg.src = ''; avatarImg.style.display = 'none'; }
         const painelOng = document.getElementById('painel-gestao-minha-ong');
         const blocoCadOng = document.getElementById('bloco-destaque-cadastro-ong');
         if (painelOng) painelOng.style.display = 'none';
@@ -20795,7 +20803,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(_) {}
         }
         fecharModal('modal-cadastro-ong');
-        mostrarAlertaCentral('✓ Solicitação protocolada com sucesso na Mesa Operacional! Assim que nossa diretoria analisar, seu perfil será ativado como Presidente Homologado e seu link de convite estará disponível.', 'sucesso', 'Solicitação Protocolada');
+        mostrarAlertaCentral('Solicitação protocolada com sucesso! Assim que a validação do Alerta Pet concluir a análise, seu perfil será ativado como Presidente Homologado e seu código e link da equipe serão liberados.', 'sucesso', 'Solicitação Protocolada');
         carregarPainelMinhaOng();
       } catch (_) {
         mostrarAlertaCentral('Falha de conexão ao cadastrar ONG.', 'erro');
@@ -20882,15 +20890,16 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       
       if (p.ong_nome) {
         if (statusBox) {
+          const ongOk = Boolean(p.verificado_ong);
           statusBox.innerHTML = `
-            <div style="background:#FAF8F5; border:1px solid #E8DFD3; border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div style="background:#EDE8DF; border:1px solid rgba(110,90,60,0.28); border-radius:12px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
               <div>
                 <div style="font-size:13.5px; font-weight:900; color:#2E2417;">${escapeHtml(p.ong_nome)}</div>
-                <div style="font-size:11px; font-weight:700; color:${p.verificado_ong ? '#009B3A' : '#9E8560'}; margin-top:2px;">
-                  ${p.verificado_ong ? '✓ Membro / Protetor Homologado' : '⏳ Aguardando homologação da direção'}
+                <div style="font-size:11px; font-weight:700; color:#5A4730; margin-top:2px;">
+                  ${ongOk ? 'Membro / Protetor Homologado' : 'Aguardando validação do Alerta Pet'}
                 </div>
               </div>
-              <span style="font-size:10.5px; font-weight:900; background:#EAF8ED; color:#009B3A; padding:4px 8px; border-radius:999px; border:1px solid rgba(0,155,58,0.2);">ATIVO</span>
+              <span style="font-size:10.5px; font-weight:900; background:${ongOk ? '#9E8560' : '#E4D5BC'}; color:${ongOk ? '#FFFFFF' : '#2E2417'}; padding:4px 9px; border-radius:999px; border:1px solid #9E8560; white-space:nowrap;">${ongOk ? 'HOMOLOGADO' : 'EM ANÁLISE'}</span>
             </div>
           `;
         }
@@ -20987,7 +20996,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                 </div>
                 <div style="font-weight:900; color:#2E2417; font-size:15px; margin-bottom:6px;">${escapeHtml(j.ong.nome)}</div>
                 <div style="font-size:12px; color:#5A4730; line-height:1.45; font-weight:600; margin-bottom:12px;">
-                  Sua instituição foi protocolada e está sendo analisada pela diretoria na Mesa Operacional. Assim que homologada, este painel liberará o código oficial e o link da sua equipe.
+                  Sua instituição foi protocolada e está em validação pelo Alerta Pet. Assim que aprovada, este painel liberará o código oficial e o link da sua equipe.
                 </div>
                 <button type="button" onclick="cancelarSolicitacaoOng(${j.ong.id})" style="width:100%; height:40px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1.5px solid #9E8560; font-size:12.5px; font-weight:900; cursor:pointer;">
                   Cancelar Solicitação
@@ -21049,6 +21058,13 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         });
         const j = await r.json().catch(() => ({}));
         if (r.ok && j.ok) {
+          if (state.perfil) {
+            state.perfil.ong_id = null;
+            state.perfil.ong_nome = '';
+            state.perfil.verificado_ong = 0;
+            if (state.perfil.tipo_perfil === 'ong') state.perfil.tipo_perfil = 'protetor';
+            try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch (_) {}
+          }
           mostrarAlertaCentral('Solicitação cancelada. Agora você já pode cadastrar uma nova ONG ou vincular-se por código.', 'sucesso', 'Solicitação Cancelada');
           carregarPainelMinhaOng();
           if (typeof atualizarTelaPerfil === 'function') atualizarTelaPerfil();

@@ -4181,6 +4181,7 @@ def api_aprovar_ong(approval_token):
 
 
 @app.route("/api/admin/ongs/pendentes", methods=["GET"])
+@app.route("/api/ongs/pendentes", methods=["GET"])
 def api_admin_ongs_pendentes():
     """Retorna todas as ONGs aguardando aprovação para visualização na Mesa Operacional."""
     conn = get_db()
