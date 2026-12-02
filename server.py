@@ -11,6 +11,7 @@ import json
 import shutil
 import sqlite3
 import time
+import hmac
 import hashlib
 import urllib.request
 import urllib.parse
@@ -64,6 +65,228 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
 ROBO_API_TOKEN = os.environ.get("ALERTA_ROBO_TOKEN", "vortice_robo_oficial_2026")
 ADMIN_TOKEN = os.environ.get("ALERTA_ADMIN_TOKEN", "admin_cascavel")
+
+# =====================================================================
+# BLINDAGEM DE SEGURANÇA & LGPD — AUTENTICAÇÃO DA MESA OPERACIONAL
+# Cookie HttpOnly assinado com HMAC-SHA256 + Anti-Força-Bruta por IP
+# =====================================================================
+MESA_ADMIN_USER = os.environ.get("MESA_ADMIN_USER", "diretoria").strip().lower()
+MESA_ADMIN_PASSWORD = os.environ.get("MESA_ADMIN_PASSWORD", "AlertaPet@Rigo2026#")
+MESA_SECRET_KEY = os.environ.get(
+    "MESA_SECRET_KEY",
+    hashlib.sha256((MESA_ADMIN_PASSWORD + "_vortice_mesa_hmac_2026").encode("utf-8")).hexdigest()
+)
+MESA_SESSION_COOKIE = "apb_mesa_session"
+MESA_SESSION_TTL_SECONDS = 12 * 3600  # 12 horas
+_MESA_LOGIN_TENTATIVAS = {}  # ip -> [timestamps_falha]
+
+MESA_LOGIN_HTML = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Acesso Restrito — Mesa Operacional | Alerta Pet Brasil</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #F4EFE6; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #1E293B; padding: 16px;
+    }
+    .card {
+      width: 100%; max-width: 400px; background: #FFFFFF; border: 1.5px solid #DECDB6;
+      border-radius: 16px; padding: 28px 24px; box-shadow: 0 18px 44px rgba(46,36,23,0.12);
+    }
+    .badge {
+      display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 1px;
+      text-transform: uppercase; background: #FEF3C7; color: #92400E; padding: 4px 10px;
+      border-radius: 6px; margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 4px; font-size: 20px; font-weight: 900; color: #0F172A; }
+    p { margin: 0 0 20px; font-size: 12.5px; color: #64748B; font-weight: 600; line-height: 1.45; }
+    label { display: block; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; margin-bottom: 5px; }
+    input {
+      width: 100%; height: 44px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+      padding: 0 12px; font-size: 14px; font-weight: 700; color: #0F172A; margin-bottom: 14px;
+      font-family: inherit; outline: none;
+    }
+    input:focus { border-color: #9E8560; }
+    button {
+      width: 100%; height: 46px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color: #FFFFFF;
+      font-size: 14px; font-weight: 900; cursor: pointer; font-family: inherit;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .erro {
+      display: none; background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C;
+      border-radius: 8px; padding: 9px 11px; font-size: 12px; font-weight: 700; margin-bottom: 14px;
+    }
+    .rodape { margin-top: 16px; text-align: center; font-size: 11px; color: #64748B; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">ACESSO RESTRITO • LGPD</div>
+    <h1>Mesa Operacional</h1>
+    <p>Alerta Pet Brasil — Diretoria Executiva &amp; Administração. Autentique-se para acessar o painel.</p>
+    <div id="msg-erro" class="erro"></div>
+    <form id="form-login-mesa">
+      <label for="mesa-user">Usuário</label>
+      <input type="text" id="mesa-user" value="diretoria" autocomplete="username" required>
+      <label for="mesa-pass">Senha de Acesso</label>
+      <input type="password" id="mesa-pass" placeholder="Digite sua senha" autocomplete="current-password" required autofocus>
+      <button type="submit" id="btn-entrar-mesa">Entrar na Mesa Operacional</button>
+    </form>
+    <div class="rodape">Sessão criptografada (HMAC-SHA256) • Proteção anti-força-bruta ativa</div>
+  </div>
+  <script>
+    document.getElementById('form-login-mesa').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const err = document.getElementById('msg-erro');
+      const btn = document.getElementById('btn-entrar-mesa');
+      err.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Validando credenciais...';
+      try {
+        const r = await fetch('/api/mesa/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            usuario: document.getElementById('mesa-user').value.trim(),
+            senha: document.getElementById('mesa-pass').value
+          })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          err.textContent = j.error || 'Usuário ou senha inválidos.';
+          err.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Entrar na Mesa Operacional';
+          return;
+        }
+        window.location.href = '/mesa';
+      } catch (_) {
+        err.textContent = 'Falha de conexão com o servidor.';
+        err.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Entrar na Mesa Operacional';
+      }
+    });
+  </script>
+</body>
+</html>"""
+
+
+def _obter_ip_cliente():
+    xff = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return xff or (request.remote_addr or "local")
+
+
+def _gerar_cookie_sessao_mesa(usuario):
+    exp = int(time.time()) + MESA_SESSION_TTL_SECONDS
+    payload = f"{usuario}|{exp}"
+    sig = hmac.new(MESA_SECRET_KEY.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{payload}|{sig}"
+
+
+def _sessao_mesa_valida():
+    raw = (request.cookies.get(MESA_SESSION_COOKIE) or "").strip()
+    if not raw or raw.count("|") != 2:
+        return False
+    usuario, exp_str, sig = raw.split("|", 2)
+    try:
+        exp = int(exp_str)
+    except Exception:
+        return False
+    if exp < int(time.time()):
+        return False
+    payload = f"{usuario}|{exp_str}"
+    esperado = hmac.new(MESA_SECRET_KEY.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, esperado)
+
+
+@app.before_request
+def proteger_rotas_mesa_operacional():
+    """Bloqueia no servidor qualquer acesso sem senha às APIs e arquivos da Mesa Operacional."""
+    path = request.path or ""
+    if path in ("/api/mesa/auth/login", "/api/mesa/auth/logout", "/api/mesa/auth/status"):
+        return None
+
+    eh_static_mesa = (path == "/static/mesa_operacional.html")
+    eh_api_privada = (
+        path.startswith("/api/mesa/")
+        or path.startswith("/api/admin/")
+        or path.startswith("/api/cockpit/")
+        or path == "/api/ongs/pendentes"
+        or path == "/api/ong/intervencao-presidencia"
+    )
+    if not eh_static_mesa and not eh_api_privada:
+        return None
+
+    if _sessao_mesa_valida():
+        return None
+
+    # Permite automação interna autenticada com cabeçalho X-Admin-Token igual ao ADMIN_TOKEN
+    hdr_tok = (request.headers.get("X-Admin-Token") or "").strip()
+    if hdr_tok and hmac.compare_digest(hdr_tok, ADMIN_TOKEN):
+        return None
+
+    if eh_static_mesa:
+        resp = make_response("", 302)
+        resp.headers["Location"] = "/mesa"
+        return resp
+    return jsonify({"error": "Acesso restrito. Faça login na Mesa Operacional."}), 401
+
+
+@app.route("/api/mesa/auth/login", methods=["POST"])
+def api_mesa_auth_login():
+    ip = _obter_ip_cliente()
+    agora = time.time()
+    janela = 15 * 60  # 15 minutos
+    falhas = [ts for ts in _MESA_LOGIN_TENTATIVAS.get(ip, []) if agora - ts < janela]
+    _MESA_LOGIN_TENTATIVAS[ip] = falhas
+    if len(falhas) >= 5:
+        return jsonify({"error": "Muitas tentativas inválidas. Aguarde 15 minutos e tente novamente."}), 429
+
+    data = request.get_json(silent=True) or {}
+    usuario = (data.get("usuario") or "").strip().lower()
+    senha = str(data.get("senha") or "")
+
+    ok_user = hmac.compare_digest(usuario, MESA_ADMIN_USER)
+    ok_pass = hmac.compare_digest(senha, MESA_ADMIN_PASSWORD)
+    if not (ok_user and ok_pass):
+        falhas.append(agora)
+        _MESA_LOGIN_TENTATIVAS[ip] = falhas
+        restantes = max(0, 5 - len(falhas))
+        return jsonify({"error": f"Usuário ou senha incorretos. Tentativas restantes: {restantes}."}), 401
+
+    _MESA_LOGIN_TENTATIVAS.pop(ip, None)
+    cookie_val = _gerar_cookie_sessao_mesa(usuario)
+    eh_https = request.is_secure or (request.headers.get("X-Forwarded-Proto", "").lower() == "https")
+    resp = make_response(jsonify({"ok": True, "usuario": usuario}))
+    resp.set_cookie(
+        MESA_SESSION_COOKIE,
+        cookie_val,
+        max_age=MESA_SESSION_TTL_SECONDS,
+        httponly=True,
+        samesite="Lax",
+        secure=eh_https,
+        path="/",
+    )
+    return resp
+
+
+@app.route("/api/mesa/auth/logout", methods=["POST"])
+def api_mesa_auth_logout():
+    resp = make_response(jsonify({"ok": True}))
+    resp.delete_cookie(MESA_SESSION_COOKIE, path="/")
+    return resp
+
+
+@app.route("/api/mesa/auth/status", methods=["GET"])
+def api_mesa_auth_status():
+    return jsonify({"autenticado": _sessao_mesa_valida()})
 
 
 @app.route("/static/uploads/<path:filename>")
@@ -1096,6 +1319,11 @@ def rota_sitemap_xml():
 @app.route("/mesa-operacional")
 @app.route("/admin/mesa")
 def mesa_operacional():
+    if not _sessao_mesa_valida():
+        resp = make_response(MESA_LOGIN_HTML, 200)
+        resp.headers["Content-Type"] = "text/html; charset=utf-8"
+        resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+        return resp
     resp = make_response(send_from_directory("static", "mesa_operacional.html"))
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     return resp

@@ -735,6 +735,9 @@
       <button type="button" class="btn-top-action" onclick="forcarAtualizacaoMesa()">
         <span>Atualizar Mesa</span>
       </button>
+      <button type="button" class="btn-top-action" onclick="sairMesaOperacional()" style="background:#FEE2E2; color:#991B1B; border-color:#FECACA;" title="Encerrar sessão e bloquear Mesa Operacional">
+        <span>Sair / Bloquear</span>
+      </button>
     </div>
   </header>
 
@@ -3023,6 +3026,13 @@
 
     window.__dirResumoCache = { ranking_cidades: [], usuarios: [], visitantes: [] };
     window.__dirUsuariosFiltradosCache = [];
+
+    window.sairMesaOperacional = async function() {
+      try {
+        await fetch('/api/mesa/auth/logout', { method: 'POST' });
+      } catch (_) {}
+      window.location.href = '/mesa';
+    };
 
     window.carregarResumoDiretoriaMesa = async function() {
       const fCid = (document.getElementById('dir-top-filtro-cidade')?.value || '').trim();
