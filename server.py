@@ -2156,10 +2156,11 @@ def normalizar_especie_pet(especie_raw, titulo="", descricao=""):
     Se o usuário escolheu gato, soa gato. Se escolheu cachorro, soa cachorro.
     Se escolheu peixe, é peixe (exclusivo para doação/adoção, sem áudio).
     """
+    import re
     esp = (especie_raw or "").lower().strip()
     if any(k in esp for k in ["gato", "gata", "felin"]):
         return "gato"
-    if any(k in esp for k in ["ave", "passar", "pássar", "calopsita", "periquit", "papagai"]):
+    if re.search(r"\b(ave|aves|p[aá]ssaro|p[aá]ssaros|calopsita|periquito|papagaio|can[aá]rio|arara)\b", esp):
         return "ave"
     if "peixe" in esp:
         return "peixe"
@@ -2176,9 +2177,9 @@ def normalizar_especie_pet(especie_raw, titulo="", descricao=""):
 
     # Fallback de segurança apenas se o campo vier totalmente vazio (registros legados)
     texto = (str(titulo) + " " + str(descricao)).lower()
-    if any(k in texto for k in ["gato", "gata", "siames", "siamês", "frajola", "persa", "calico", "felino"]):
+    if re.search(r"\b(gato|gata|siam[eê]s|frajola|persa|felino)\b", texto):
         return "gato"
-    if any(k in texto for k in ["calopsita", "canario", "canário", "papagaio", "ave", "passaro", "pássaro"]):
+    if re.search(r"\b(ave|aves|p[aá]ssaro|p[aá]ssaros|calopsita|can[aá]rio|papagaio|periquito|arara)\b", texto):
         return "ave"
     if "peixe" in texto:
         return "peixe"
