@@ -681,35 +681,42 @@
     }
 
     /* Modos de Alerta da Pílula com Cor na Frase e Borda Temática (Diretriz Rigo) */
-    /* DIRETRIZ RIGO: A pílula mantém fundo branco limpo; SOMENTE A COR DA LETRA indica o nível do alerta climático */
-    .facebook-clima-pill.alerta-laranja,
-    .facebook-clima-pill.alerta-vermelho,
-    .facebook-clima-pill.alerta-amarelo,
-    .facebook-clima-pill.alerta-frio,
-    .facebook-clima-pill.alerta-calor,
-    .facebook-clima-pill.alerta-ar-seco {
-      background: var(--cor-bloco-card, #FFFFFF) !important;
-      border: 1.5px solid var(--cor-bloco-borda, #E8DFD3) !important;
-      box-shadow: 0 2px 8px rgba(46, 36, 23, 0.06) !important;
+    /* DIRETRIZ RIGO (OPÇÃO A): 3 cores oficiais (Vermelho / Laranja / Amarelo) preenchendo a pílula SOMENTE no alerta climático; branca nas campanhas */
+    .facebook-clima-pill.alerta-vermelho {
+      background: #DC2626 !important;
+      border: 1.5px solid #B91C1C !important;
+      box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28) !important;
       animation: none !important;
     }
     .facebook-clima-pill.alerta-vermelho .clima-pill-texto-unico {
-      color: #DC2626 !important;
+      color: #FFFFFF !important;
       font-weight: 900 !important;
     }
+    .facebook-clima-pill.alerta-laranja {
+      background: #EA580C !important;
+      border: 1.5px solid #C2410C !important;
+      box-shadow: 0 3px 10px rgba(234, 88, 12, 0.28) !important;
+      animation: none !important;
+    }
     .facebook-clima-pill.alerta-laranja .clima-pill-texto-unico {
-      color: #EA580C !important;
+      color: #FFFFFF !important;
       font-weight: 900 !important;
+    }
+    .facebook-clima-pill.alerta-amarelo,
+    .facebook-clima-pill.alerta-calor,
+    .facebook-clima-pill.alerta-ar-seco,
+    .facebook-clima-pill.alerta-frio {
+      background: #FACC15 !important;
+      border: 1.5px solid #CA8A04 !important;
+      box-shadow: 0 3px 10px rgba(202, 138, 4, 0.25) !important;
+      animation: none !important;
     }
     .facebook-clima-pill.alerta-amarelo .clima-pill-texto-unico,
     .facebook-clima-pill.alerta-calor .clima-pill-texto-unico,
-    .facebook-clima-pill.alerta-ar-seco .clima-pill-texto-unico {
-      color: #B45309 !important;
-      font-weight: 800 !important;
-    }
+    .facebook-clima-pill.alerta-ar-seco .clima-pill-texto-unico,
     .facebook-clima-pill.alerta-frio .clima-pill-texto-unico {
-      color: #0284C7 !important;
-      font-weight: 800 !important;
+      color: #000000 !important;
+      font-weight: 900 !important;
     }
 
     [data-theme="dark"] .facebook-clima-pill.alerta-laranja,
@@ -12961,23 +12968,20 @@
         }
       }
 
-      // 3. Monta a esteira integrada:
-      // - Com alerta climático (INMET/sensores): intercala 1 alerta -> 2 campanhas -> repete alerta enquanto ativo!
-      // - Sem alerta climático: usa saudação real do horário (Manhã/Tarde/Noite/Madrugada) + temperatura real (°C) intercalada a cada 3 campanhas!
+      // 3. Monta a esteira integrada (DIRETRIZ RIGO):
+      // - Se houver alerta climático: prevalece SEMPRE apenas 1 único alerta (o de maior gravidade: Vermelho > Laranja > Amarelo),
+      //   pintando a pílula inteira nos 6s dele e intercalando com 3 campanhas brancas!
+      // - Sem alerta climático: saudação real do horário (Manhã/Tarde/Noite/Madrugada) + temperatura real (°C) intercalada com campanhas!
       const novaEsteira = [];
       if (frasesAlertas.length > 0) {
-        let aIdx = 0;
-        let cIdx = 0;
-        const totalCiclos = Math.max(frasesCampanha.length, frasesAlertas.length * 2);
-        for (let k = 0; k < totalCiclos; k++) {
-          if (k % 3 === 0) {
-            novaEsteira.push(frasesAlertas[aIdx % frasesAlertas.length]);
-            aIdx++;
-          } else {
-            novaEsteira.push(frasesCampanha[cIdx % frasesCampanha.length]);
-            cIdx++;
-          }
-        }
+        // Garante estritamente 1 único alerta (o mais grave)
+        const ordemGrav = { vermelho: 1, laranja: 2, amarelo: 3, calor: 3, ar_seco: 3, frio: 3 };
+        frasesAlertas.sort((a, b) => (ordemGrav[a.nivel] || 9) - (ordemGrav[b.nivel] || 9));
+        const alertaPrincipal = frasesAlertas[0];
+        frasesCampanha.forEach((camp, idxCamp) => {
+          if (idxCamp % 3 === 0) novaEsteira.push(alertaPrincipal);
+          novaEsteira.push(camp);
+        });
       } else {
         const horaLocal = new Date().getHours();
         const tempTxt = (c && typeof c.temp === 'number') ? ` (${Math.round(c.temp)}°C)` : '';
@@ -13011,17 +13015,15 @@
         if (!item) return;
         txtEl.textContent = padronizarFrasePilula(item.texto, 13);
         
-        // Remove classes de alerta anteriores (pílula permanece branca; apenas a cor da letra muda)
+        // Remove classes de alerta anteriores (pílula volta para branca nas campanhas e fica cheia na cor oficial nos alertas)
         pill.classList.remove('alerta-vermelho', 'alerta-laranja', 'alerta-amarelo', 'alerta-frio', 'alerta-calor', 'alerta-ar-seco');
+        txtEl.style.color = '';
 
-        if (item.cor) {
-          txtEl.style.color = item.cor;
-          txtEl.style.fontWeight = (item.nivel === 'vermelho' || item.nivel === 'laranja') ? '900' : '800';
-          if (item.nivel) {
-            pill.classList.add(`alerta-${item.nivel}`);
-          }
+        if (item.nivel && item.tipo !== 'campanha') {
+          const nivNorm = (item.nivel === 'vermelho' || item.nivel === 'laranja') ? item.nivel : 'amarelo';
+          pill.classList.add(`alerta-${nivNorm}`);
+          txtEl.style.fontWeight = '900';
         } else {
-          txtEl.style.color = '';
           txtEl.style.fontWeight = '700';
         }
       }

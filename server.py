@@ -1526,21 +1526,14 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
             tit = (al.get("titulo") or "Alerta Meteorológico").strip()
             tit_norm = _norm_txt_clima(tit)
             eh_frio_inmet = any(k in tit_norm for k in ("geada", "frio", "declinio de temperatura", "neve"))
+            acao_pet = "aqueça seus animais!" if eh_frio_inmet else ("proteja seus animais agora!" if sev == "critico" else ("mantenha seus pets abrigados!" if sev == "alerta" else "atenção com seus pets!"))
 
-            if eh_frio_inmet:
-                _add_alerta(
-                    "alerta_frio",
-                    "frio",
-                    "#0284C7",
-                    f"Alerta de Frio em {cidade_nome}: {tit}, aqueça seus animais!",
-                    2 if sev == "alerta" else (1 if sev == "critico" else 3),
-                )
-            elif sev == "critico":
+            if sev == "critico":
                 _add_alerta(
                     "alerta_vermelho",
                     "vermelho",
                     "#DC2626",
-                    f"Alerta Vermelho em {cidade_nome}: {tit}, proteja seus animais agora!",
+                    f"Alerta Vermelho em {cidade_nome}: {tit}, {acao_pet}",
                     1,
                 )
             elif sev == "alerta":
@@ -1548,15 +1541,15 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
                     "alerta_laranja",
                     "laranja",
                     "#EA580C",
-                    f"Alerta Laranja em {cidade_nome}: {tit}, mantenha seus pets abrigados!",
+                    f"Alerta Laranja em {cidade_nome}: {tit}, {acao_pet}",
                     2,
                 )
             else:
                 _add_alerta(
                     "alerta_amarelo",
                     "amarelo",
-                    "#B45309",
-                    f"Alerta Amarelo em {cidade_nome}: {tit}, atenção com seus pets!",
+                    "#FACC15",
+                    f"Alerta Amarelo em {cidade_nome}: {tit}, {acao_pet}",
                     3,
                 )
 
@@ -1602,43 +1595,70 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
             2,
         )
 
-    if temp <= 10 or "geada" in condicao or "neve" in condicao:
+    # Frio / Geada seguindo rigorosamente a escala oficial de 3 cores (Vermelho / Laranja / Amarelo • Diretriz Rigo)
+    if temp <= 5 or "neve" in condicao:
         _add_alerta(
-            "alerta_frio",
-            "frio",
-            "#0284C7",
-            f"Alerta de Frio e Geada em {cidade_nome} ({temp}°C): Aqueça seus animais!",
+            "alerta_vermelho",
+            "vermelho",
+            "#DC2626",
+            f"Alerta Vermelho em {cidade_nome} ({temp}°C): Frio extremo e geada, aqueça seus pets!",
+            1,
+        )
+    elif temp <= 10 or "geada" in condicao:
+        _add_alerta(
+            "alerta_laranja",
+            "laranja",
+            "#EA580C",
+            f"Alerta Laranja em {cidade_nome} ({temp}°C): Frio intenso e geada, aqueça seus animais!",
             2,
         )
     elif temp <= 13:
         _add_alerta(
-            "alerta_frio",
-            "frio",
-            "#0284C7",
-            f"Alerta de Frio em {cidade_nome} ({temp}°C): Proteja os pets da friagem!",
+            "alerta_amarelo",
+            "amarelo",
+            "#FACC15",
+            f"Alerta Amarelo em {cidade_nome} ({temp}°C): Frio na região, proteja seus pets!",
             3,
         )
 
-    if temp >= 31 or "muito quente" in condicao or "onda de calor" in condicao:
+    # Calor extremo / Sol intenso seguindo rigorosamente a escala oficial de 3 cores
+    if temp >= 37:
         _add_alerta(
-            "alerta_calor",
-            "calor",
-            "#D97706",
-            f"Alerta de Calor em {cidade_nome} ({temp}°C): Água fresca e sombra para seu pet!",
+            "alerta_vermelho",
+            "vermelho",
+            "#DC2626",
+            f"Alerta Vermelho em {cidade_nome} ({temp}°C): Calor extremo, água fresca e sombra para pets!",
+            1,
+        )
+    elif temp >= 33 or "onda de calor" in condicao:
+        _add_alerta(
+            "alerta_laranja",
+            "laranja",
+            "#EA580C",
+            f"Alerta Laranja em {cidade_nome} ({temp}°C): Calor intenso, água fresca e sombra para pets!",
+            2,
+        )
+    elif temp >= 31 or "muito quente" in condicao:
+        _add_alerta(
+            "alerta_amarelo",
+            "amarelo",
+            "#FACC15",
+            f"Alerta Amarelo em {cidade_nome} ({temp}°C): Sol forte, cuide das patinhas e água fresca!",
             3,
         )
 
     if umidade < 28:
         _add_alerta(
-            "alerta_ar_seco",
-            "ar_seco",
-            "#B45309",
-            f"Alerta de Ar Seco em {cidade_nome} ({umidade}%): Redobre a hidratação dos pets!",
-            4,
+            "alerta_amarelo",
+            "amarelo",
+            "#FACC15",
+            f"Alerta Amarelo em {cidade_nome}: Ar seco ({umidade}%), redobre a hidratação dos pets!",
+            3,
         )
 
+    # DIRETRIZ RIGO: prevalece SEMPRE apenas 1 único alerta — o de MAIOR gravidade (Vermelho > Laranja > Amarelo)!
     frases_alertas.sort(key=lambda x: x.get("prioridade", 9))
-    return frases_alertas[:3]
+    return frases_alertas[:1]
 
 
 @app.route("/api/clima", methods=["GET"])
