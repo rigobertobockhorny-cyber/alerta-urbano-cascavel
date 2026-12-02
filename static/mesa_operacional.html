@@ -1345,21 +1345,59 @@
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th style="width:48px;">ID</th>
+                <th style="width:118px;">Registro Oficial</th>
                 <th>Nome da ONG</th>
-                <th>Responsável</th>
+                <th>Presidente Atual</th>
                 <th>Cidade</th>
                 <th style="width:46px;">UF</th>
                 <th>Bairro</th>
                 <th>WhatsApp</th>
-                <th>Código Convite</th>
-                <th style="width:82px;">Protetores</th>
+                <th>Código Equipe</th>
+                <th style="width:76px;">Protetores</th>
+                <th style="width:140px;">Governança</th>
               </tr>
             </thead>
             <tbody id="tbody-op-ongs-ativas">
-              <tr><td colspan="9" style="text-align:center; padding:14px;">Carregando ONGs ativas...</td></tr>
+              <tr><td colspan="10" style="text-align:center; padding:14px;">Carregando ONGs ativas...</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Modal Administrativo: Transferência Oficial de Presidência (Ata / Ordem Judicial — Modelo B) -->
+      <div id="modal-mesa-transferir-presidencia" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; max-width:480px; width:100%; padding:18px 20px; box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 style="margin:0; font-size:14px; font-weight:900; color:#0F172A;">TRANSFERÊNCIA OFICIAL DE PRESIDÊNCIA (ATA / ORDEM JUDICIAL)</h4>
+            <button type="button" onclick="fecharModalTransferenciaMesa()" style="border:none; background:#F1F5F9; color:#334155; width:28px; height:28px; border-radius:6px; font-weight:900; cursor:pointer;">✕</button>
+          </div>
+          <div id="mesa-transf-resumo" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; padding:10px 12px; font-size:12px; color:#1E293B; margin-bottom:12px;"></div>
+          <input type="hidden" id="mesa-transf-ong-id" value="">
+          <div style="margin-bottom:10px;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">SELECIONE UM PROTETOR JÁ VINCULADO À ONG (OPCIONAL)</label>
+            <select id="mesa-transf-membro-select" class="form-input" style="width:100%;">
+              <option value="">-- Ou informe o e-mail Google abaixo --</option>
+            </select>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">OU E-MAIL GOOGLE DO NOVO PRESIDENTE (CADASTRADO NO APP)</label>
+            <input type="email" id="mesa-transf-email" class="form-input" style="width:100%;" placeholder="ex.: novopresidente@gmail.com">
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">DOCUMENTO COMPROBATÓRIO (OBRIGATÓRIO) *</label>
+            <input type="text" id="mesa-transf-doc" class="form-input" style="width:100%;" placeholder="Ex.: Ata de Eleição 2026 / Ordem Judicial Proc. 0001234-56">
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:4px;">OBSERVAÇÃO / MOTIVO</label>
+            <input type="text" id="mesa-transf-motivo" class="form-input" style="width:100%;" placeholder="Ex.: Eleição da nova diretoria / Determinação judicial">
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:#334155; font-weight:700; margin-bottom:14px; cursor:pointer;">
+            <input type="checkbox" id="mesa-transf-desvincular"> Desvincular o ex-presidente da ONG (se desmarcado, ele permanece como Protetor Verificado)
+          </label>
+          <div style="display:flex; gap:8px; justify-content:flex-end;">
+            <button type="button" class="btn-excel-tool" onclick="fecharModalTransferenciaMesa()">Cancelar</button>
+            <button type="button" class="btn-excel-tool primary" onclick="confirmarTransferenciaPresidenciaMesa()">Confirmar Transferência Oficial</button>
+          </div>
         </div>
       </div>
 
@@ -6000,7 +6038,7 @@
     };
 
     window.aprovarOngDiretoTabelaMesa = async function(ongId, ongNome) {
-      if (!confirm(`Confirmar HOMOLOGAÇÃO OFICIAL da ONG "${ongNome}"?\n\nEla entrará imediatamente na lista de ONGs Homologadas Ativas no App e o presidente receberá a Carta Oficial com código e link em Minhas Notificações.`)) return;
+      if (!confirm(`Confirmar HOMOLOGAÇÃO OFICIAL da ONG "${ongNome}"?\n\nEla entrará imediatamente na lista de ONGs Homologadas Ativas com Registro Oficial permanente e o presidente receberá o Comunicado Oficial em Minhas Notificações.`)) return;
       try {
         const r = await fetch('/api/admin/ongs/aprovar-direto', {
           method: 'POST',
@@ -6012,7 +6050,7 @@
           alert(j.error || 'Erro ao aprovar a ONG.');
           return;
         }
-        alert(`ONG "${ongNome}" homologada com sucesso!\n\nCódigo Oficial: ${j.codigo_convite || ''}\nA Carta Oficial já foi enviada para Minhas Notificações do presidente.`);
+        alert(`ONG "${ongNome}" homologada com sucesso!\n\nRegistro Oficial: ${j.codigo_registro || ''}\nCódigo da Equipe: ${j.codigo_convite || ''}\nO Comunicado Oficial já foi enviado para Minhas Notificações do presidente.`);
         await carregarOperacaoRealMesa();
         if (typeof carregarOngsPendentesMesa === 'function') carregarOngsPendentesMesa();
       } catch (err) {
@@ -6058,12 +6096,14 @@
 
       if (!tbAtiv) return;
       if (!filtradas.length) {
-        tbAtiv.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:14px; color:#64748B;">Nenhuma ONG encontrada para este filtro.</td></tr>';
+        tbAtiv.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:14px; color:#64748B;">Nenhuma ONG encontrada para este filtro.</td></tr>';
         return;
       }
-      tbAtiv.innerHTML = filtradas.map(o => `
+      tbAtiv.innerHTML = filtradas.map(o => {
+        const codReg = o.codigo_registro || `ONG-${((o.estado || o.uf || 'PR').toUpperCase())}-${String(o.id || 0).padStart(4, '0')}`;
+        return `
         <tr>
-          <td style="font-family:monospace; font-weight:800;">${o.id || '-'}</td>
+          <td style="font-family:monospace; font-weight:900; color:#1E293B; white-space:nowrap;">${_escMesa(codReg)}</td>
           <td><strong>${_escMesa(o.nome)}</strong></td>
           <td style="font-size:11px;">${_escMesa(o.responsavel_nome || o.presidente_nome || '-')}</td>
           <td><strong>${_escMesa(o.cidade || 'Cascavel')}</strong></td>
@@ -6072,8 +6112,84 @@
           <td style="white-space:nowrap;">${_escMesa(o.whatsapp || '-')}</td>
           <td><code>${_escMesa(o.codigo_convite || '-')}</code></td>
           <td style="text-align:center; font-weight:800;">${o.total_verificados || 0}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 8px;" onclick="abrirModalTransferenciaMesa(${o.id})">Transferir Presidência</button>
+          </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
+    };
+
+    window.abrirModalTransferenciaMesa = function(ongId) {
+      const ong = (window.__opOngsAtivasCache || []).find(x => Number(x.id) === Number(ongId));
+      if (!ong) return;
+      const modal = document.getElementById('modal-mesa-transferir-presidencia');
+      const resumo = document.getElementById('mesa-transf-resumo');
+      const sel = document.getElementById('mesa-transf-membro-select');
+      const codReg = ong.codigo_registro || `ONG-${((ong.estado || ong.uf || 'PR').toUpperCase())}-${String(ong.id || 0).padStart(4, '0')}`;
+      document.getElementById('mesa-transf-ong-id').value = ong.id;
+      document.getElementById('mesa-transf-email').value = '';
+      document.getElementById('mesa-transf-doc').value = '';
+      document.getElementById('mesa-transf-motivo').value = '';
+      document.getElementById('mesa-transf-desvincular').checked = false;
+      if (resumo) {
+        resumo.innerHTML = `<strong>${_escMesa(ong.nome)}</strong> • Registro Oficial: <code>${_escMesa(codReg)}</code><br>Presidente atual: <strong>${_escMesa(ong.responsavel_nome || '-')}</strong>`;
+      }
+      if (sel) {
+        const membros = (ong.protetores || []).filter(p => p.autor_token && p.autor_token !== ong.admin_token);
+        sel.innerHTML = '<option value="">-- Ou informe o e-mail Google abaixo --</option>' + membros.map(p =>
+          `<option value="${_escMesa(p.autor_token)}">${_escMesa(p.nome || 'Protetor')} (${_escMesa(p.email || p.whatsapp || 'membro')})</option>`
+        ).join('');
+      }
+      if (modal) modal.style.display = 'flex';
+    };
+
+    window.fecharModalTransferenciaMesa = function() {
+      const modal = document.getElementById('modal-mesa-transferir-presidencia');
+      if (modal) modal.style.display = 'none';
+    };
+
+    window.confirmarTransferenciaPresidenciaMesa = async function() {
+      const ongId = Number(document.getElementById('mesa-transf-ong-id')?.value || 0);
+      const novoToken = (document.getElementById('mesa-transf-membro-select')?.value || '').trim();
+      const novoEmail = (document.getElementById('mesa-transf-email')?.value || '').trim();
+      const docRef = (document.getElementById('mesa-transf-doc')?.value || '').trim();
+      const motivo = (document.getElementById('mesa-transf-motivo')?.value || '').trim();
+      const desvincular = Boolean(document.getElementById('mesa-transf-desvincular')?.checked);
+
+      if (!novoToken && !novoEmail) {
+        alert('Selecione um protetor da equipe ou informe o e-mail Google do novo presidente cadastrado no app.');
+        return;
+      }
+      if (!docRef) {
+        alert('Informe o documento comprobatório (Ata de Eleição ou Ordem Judicial).');
+        return;
+      }
+      try {
+        const r = await fetch('/api/ong/intervencao-presidencia', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            admin_master_token: 'admin_cascavel',
+            ong_id: ongId,
+            novo_presidente_token: novoToken,
+            novo_presidente_email: novoEmail,
+            documento_referencia: docRef,
+            motivo: motivo,
+            desvincular_anterior: desvincular
+          })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          alert(j.error || 'Erro ao transferir presidência.');
+          return;
+        }
+        fecharModalTransferenciaMesa();
+        alert(j.mensagem || 'Presidência transferida oficialmente!');
+        await carregarOperacaoRealMesa();
+      } catch (err) {
+        alert('Erro de conexão ao transferir presidência.');
+      }
     };
 
     window.limparFiltrosOperacaoAnimais = function() {

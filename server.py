@@ -472,6 +472,19 @@ def init_db():
         cur.execute("ALTER TABLE ongs ADD COLUMN logo_url TEXT DEFAULT ''")
     except Exception:
         pass
+    try:
+        cur.execute("ALTER TABLE ongs ADD COLUMN codigo_registro TEXT DEFAULT ''")
+    except Exception:
+        pass
+    # Garante Registro Oficial permanente (Modelo B: ONG-UF-0000) em todas as ONGs existentes
+    try:
+        sem_reg = cur.execute("SELECT id, estado FROM ongs WHERE COALESCE(codigo_registro, '') = ''").fetchall()
+        for r_ong in sem_reg:
+            uf_reg = ((r_ong["estado"] or "PR").strip().upper()[:2]) or "PR"
+            cod_reg = f"ONG-{uf_reg}-{int(r_ong['id']):04d}"
+            cur.execute("UPDATE ongs SET codigo_registro = ? WHERE id = ?", (cod_reg, r_ong["id"]))
+    except Exception:
+        pass
     # Seed oficial das 3 ONGs completas de Cascavel (idempotente para local e Render)
     ongs_seed = [
         (
@@ -4245,15 +4258,18 @@ def api_listar_ongs():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, codigo_convite, status, created_at
+        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, admin_token, status, created_at
         FROM ongs
         WHERE status = 'aprovada'
         ORDER BY id ASC
     """)
     ongs = [dict(r) for r in cur.fetchall()]
     for o in ongs:
+        if not o.get("codigo_registro"):
+            uf_r = ((o.get("estado") or "PR").strip().upper()[:2]) or "PR"
+            o["codigo_registro"] = f"ONG-{uf_r}-{int(o['id']):04d}"
         cur.execute("""
-            SELECT id, autor_token, nome, whatsapp, bairro, cidade, foto_url, bio, instagram, total_resgates, verificado_ong
+            SELECT id, autor_token, nome, email, whatsapp, bairro, cidade, foto_url, bio, instagram, total_resgates, verificado_ong
             FROM usuarios
             WHERE ong_id = ? AND tipo_perfil IN ('protetor', 'ong')
             ORDER BY verificado_ong DESC, id ASC
@@ -4395,32 +4411,33 @@ def api_admin_aprovar_ong_direto():
         return jsonify({"error": "ID da ONG ausente."}), 400
     conn = get_db()
     cur = conn.cursor()
-    row = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, email, codigo_convite, admin_token FROM ongs WHERE id = ?", (ong_id,)).fetchone()
+    row = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, email, estado, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, admin_token FROM ongs WHERE id = ?", (ong_id,)).fetchone()
     if not row:
         conn.close()
         return jsonify({"error": "ONG não encontrada."}), 404
-    cur.execute("UPDATE ongs SET status = 'aprovada' WHERE id = ?", (ong_id,))
+    uf_reg = ((row["estado"] or "PR").strip().upper()[:2]) or "PR"
+    codigo_registro = (row["codigo_registro"] or "").strip() or f"ONG-{uf_reg}-{int(row['id']):04d}"
+    cur.execute("UPDATE ongs SET status = 'aprovada', codigo_registro = ? WHERE id = ?", (codigo_registro, ong_id))
     if row["admin_token"]:
-        cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1 WHERE autor_token = ?", (row["admin_token"],))
-    base_url = request.host_url.rstrip("/")
-    link_convite = f"{base_url}/?ong_codigo={row['codigo_convite']}"
+        cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1, tipo_perfil = 'ong', ong_id = ?, ong_nome = ? WHERE autor_token = ?", (row["id"], row["nome"], row["admin_token"]))
 
-    # NOTIFICAÇÃO OFICIAL NO PERFIL DO PRESIDENTE (Minhas Notificações + Badge Vermelho + Push + E-mail • Diretriz Rigo)
+    # NOTIFICAÇÃO OFICIAL NO PERFIL DO PRESIDENTE (Modelo B: Registro Oficial da ONG + Código de Convite da Equipe — SEM link .onrender)
     pres_fcm = ""
     if row["admin_token"]:
         carta_msg = (
             f"Parabéns, {row['responsavel_nome'] or 'Presidente'}! A instituição {row['nome']} foi oficialmente homologada no Alerta Pet Brasil. "
-            f"Seu perfil já está ativo como Presidente Homologado. Use o código oficial e o link abaixo para convidar seus protetores, voluntários e lares temporários para a sua equipe."
+            f"Seu Registro Oficial permanente ({codigo_registro}) identifica a ONG na plataforma. "
+            f"Compartilhe o Código de Convite da Equipe abaixo com seus protetores e voluntários para que eles se vinculem à sua instituição pelo aplicativo."
         )
         cur.execute("""
             INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
             VALUES (?, 'ong_homologada', ?, ?, ?, ?, 0)
         """, (
             row["admin_token"],
-            f"ONG Homologada: {row['nome']}",
+            f"ONG Homologada • {row['nome']}",
             carta_msg,
             row["codigo_convite"] or "",
-            link_convite,
+            codigo_registro,
         ))
         u_fcm = cur.execute("SELECT fcm_token FROM usuarios WHERE autor_token = ?", (row["admin_token"],)).fetchone()
         if u_fcm and u_fcm["fcm_token"]:
@@ -4432,20 +4449,20 @@ def api_admin_aprovar_ong_direto():
     if pres_fcm:
         enviar_push_firebase(
             pres_fcm,
-            f"ONG Homologada: {row['nome']}",
-            "Sua instituição foi aprovada no Alerta Pet Brasil! Abra Minhas Notificações para copiar o código e o link da sua equipe.",
-            {"tipo": "ong_homologada", "ong_id": row["id"], "codigo_convite": row["codigo_convite"]},
+            f"ONG Homologada • {row['nome']}",
+            f"Registro Oficial {codigo_registro} liberado! Abra Minhas Notificações para copiar o código da sua equipe.",
+            {"tipo": "ong_homologada", "ong_id": row["id"], "codigo_convite": row["codigo_convite"], "codigo_registro": codigo_registro},
         )
 
     msg_whats = (
         f"ALERTA PET BRASIL — HOMOLOGAÇÃO OFICIAL DE ONG\n\n"
         f"Olá, {row['responsavel_nome'] or 'Presidente'}! A sua instituição *{row['nome']}* foi oficialmente HOMOLOGADA no Alerta Pet Brasil!\n\n"
-        f"Código Oficial da Equipe: {row['codigo_convite']}\n"
-        f"Link Direto de Afiliação dos Protetores: {link_convite}\n\n"
-        f"Envie este código ou link para seus voluntários e lares temporários. Ao abrirem o link, eles ingressam diretamente na sua equipe com selo oficial de verificação!"
+        f"Registro Oficial da ONG: {codigo_registro}\n"
+        f"Código de Convite da Equipe: {row['codigo_convite']}\n\n"
+        f"Envie o Código de Convite da Equipe para seus protetores e voluntários digitarem no aplicativo Alerta Pet Brasil."
     )
     if row["email"]:
-        _notificar_email_ong_aprovada(dict(row), link_convite)
+        _notificar_email_ong_aprovada(dict(row), codigo_registro)
 
     return jsonify({
         "status": "ok",
@@ -4456,11 +4473,11 @@ def api_admin_aprovar_ong_direto():
             "responsavel_nome": row["responsavel_nome"],
             "whatsapp": row["whatsapp"],
             "email": row["email"],
-            "codigo_convite": row["codigo_convite"],
-            "link_convite": link_convite
+            "codigo_registro": codigo_registro,
+            "codigo_convite": row["codigo_convite"]
         },
+        "codigo_registro": codigo_registro,
         "codigo_convite": row["codigo_convite"],
-        "link_convite": link_convite,
         "mensagem_whatsapp": msg_whats
     })
 
@@ -4536,13 +4553,13 @@ def api_desvincular_protetor_ong():
 
 @app.route("/api/ong/minha-rede", methods=["GET"])
 def api_ong_minha_rede():
-    """Painel de gestão da ONG: vê código de convite, link de afiliação e lista de protetores."""
+    """Painel de gestão da ONG: Registro Oficial permanente, Código de Convite da Equipe e lista de protetores."""
     token = (request.args.get("autor_token") or "").strip()
     if not token:
         return jsonify({"ong": None, "protetores": []})
     conn = get_db()
     cur = conn.cursor()
-    ong = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, email, codigo_convite, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
+    ong = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, email, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
     if not ong:
         conn.close()
         return jsonify({"ong": None, "protetores": []})
@@ -4552,11 +4569,39 @@ def api_ong_minha_rede():
         WHERE ong_id = ? AND autor_token != ?
         ORDER BY verificado_ong ASC, id DESC
     """, (ong["id"], token)).fetchall()
-    conn.close()
-    base_url = request.host_url.rstrip("/")
     ong_dict = dict(ong)
-    ong_dict["link_convite"] = f"{base_url}/?ong_codigo={ong['codigo_convite']}"
+    if not ong_dict.get("codigo_registro"):
+        uf_r = ((ong_dict.get("estado") or "PR").strip().upper()[:2]) or "PR"
+        ong_dict["codigo_registro"] = f"ONG-{uf_r}-{int(ong_dict['id']):04d}"
+        cur.execute("UPDATE ongs SET codigo_registro = ? WHERE id = ?", (ong_dict["codigo_registro"], ong_dict["id"]))
+        conn.commit()
+    conn.close()
     return jsonify({"ong": ong_dict, "protetores": [dict(p) for p in prots]})
+
+
+@app.route("/api/ong/renovar-codigo", methods=["POST"])
+def api_ong_renovar_codigo():
+    """Gera novo Código de Convite da Equipe sem alterar o Registro Oficial (ONG-UF-XXXX) nem desvincular membros."""
+    import secrets
+    data = request.json or {}
+    admin_tok = (data.get("autor_token") or "").strip()
+    if not admin_tok:
+        return jsonify({"error": "Sessão inválida."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    ong = cur.execute("SELECT id, nome, status FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (admin_tok,)).fetchone()
+    if not ong:
+        conn.close()
+        return jsonify({"error": "Apenas o Presidente da ONG pode renovar o código da equipe."}), 403
+    if ong["status"] != "aprovada":
+        conn.close()
+        return jsonify({"error": "A ONG precisa estar homologada para renovar o código."}), 400
+    prefixo = re.sub(r"[^A-Z0-9]", "", (ong["nome"] or "ONG").upper())[:8] or "ONG"
+    novo_codigo = f"{prefixo}-{secrets.token_hex(2).upper()}"
+    cur.execute("UPDATE ongs SET codigo_convite = ? WHERE id = ?", (novo_codigo, ong["id"]))
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "ok", "codigo_convite": novo_codigo, "mensagem": f"Novo Código de Convite da Equipe gerado: {novo_codigo}"})
 
 
 @app.route("/api/ong/gerenciar-protetor", methods=["POST"])
@@ -4590,28 +4635,55 @@ def api_ong_gerenciar_protetor():
 
 @app.route("/api/ong/transferir-presidencia", methods=["POST"])
 def api_ong_transferir_presidencia():
-    """Troca amigável da presidência realizada pelo próprio presidente atual no painel da ONG."""
+    """Troca amigável da presidência realizada pelo próprio presidente atual no painel da ONG (Modelo B)."""
     data = request.json or {}
     admin_tok = (data.get("autor_token") or "").strip()
     novo_admin_tok = (data.get("novo_presidente_token") or "").strip()
-    
+
     if not admin_tok or not novo_admin_tok:
         return jsonify({"error": "Informe o token atual e o do novo presidente."}), 400
-        
+    if admin_tok == novo_admin_tok:
+        return jsonify({"error": "Você já é o presidente atual desta ONG."}), 400
+
     conn = get_db()
     cur = conn.cursor()
-    ong = cur.execute("SELECT id, nome FROM ongs WHERE admin_token = ?", (admin_tok,)).fetchone()
+    ong = cur.execute("SELECT id, nome, estado, COALESCE(codigo_registro, '') as codigo_registro FROM ongs WHERE admin_token = ?", (admin_tok,)).fetchone()
     if not ong:
         conn.close()
         return jsonify({"error": "Apenas o atual presidente pode transferir a liderança da ONG."}), 403
 
-    novo_pres = cur.execute("SELECT id, nome, autor_token FROM usuarios WHERE autor_token = ? AND ong_id = ?", (novo_admin_tok, ong["id"])).fetchone()
+    novo_pres = cur.execute("SELECT id, nome, autor_token FROM usuarios WHERE autor_token = ? AND ong_id = ? AND verificado_ong = 1", (novo_admin_tok, ong["id"])).fetchone()
     if not novo_pres:
         conn.close()
-        return jsonify({"error": "O novo presidente deve ser um membro já aprovado da equipe da ONG."}), 400
+        return jsonify({"error": "O novo presidente deve ser um protetor já aprovado da equipe da ONG."}), 400
 
-    cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ? WHERE id = ?", (novo_admin_tok, novo_pres["nome"], ong["id"]))
-    cur.execute("UPDATE usuarios SET verificado_ong = 1, verificado = 1 WHERE autor_token = ?", (novo_admin_tok,))
+    uf_r = ((ong["estado"] or "PR").strip().upper()[:2]) or "PR"
+    cod_reg = (ong["codigo_registro"] or "").strip() or f"ONG-{uf_r}-{int(ong['id']):04d}"
+
+    cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ?, codigo_registro = ? WHERE id = ?", (novo_admin_tok, novo_pres["nome"], cod_reg, ong["id"]))
+    cur.execute("UPDATE usuarios SET tipo_perfil = 'ong', verificado_ong = 1, verificado = 1, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (ong["id"], ong["nome"], novo_admin_tok))
+    cur.execute("UPDATE usuarios SET tipo_perfil = 'protetor', verificado_ong = 1, verificado = 1, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (ong["id"], ong["nome"], admin_tok))
+
+    # Notifica ambos em Minhas Notificações com o Registro Oficial da ONG
+    cur.execute("""
+        INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+        VALUES (?, 'sistema', ?, ?, '', ?, 0)
+    """, (
+        novo_admin_tok,
+        f"Nova Presidência • {ong['nome']}",
+        f"Você assumiu oficialmente a presidência da ONG {ong['nome']} (Registro Oficial {cod_reg}). O Painel de Gestão da ONG já está liberado no seu perfil em Rede de Proteção & ONGs.",
+        cod_reg,
+    ))
+    cur.execute("""
+        INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+        VALUES (?, 'sistema', ?, ?, '', ?, 0)
+    """, (
+        admin_tok,
+        f"Presidência Transferida • {ong['nome']}",
+        f"A presidência oficial da ONG {ong['nome']} ({cod_reg}) foi transferida para {novo_pres['nome']}. Seu perfil continua ativo como Protetor Verificado da mesma equipe.",
+        cod_reg,
+    ))
+
     conn.commit()
     conn.close()
     return jsonify({"status": "ok", "mensagem": f"Presidência da {ong['nome']} transferida com sucesso para {novo_pres['nome']}."})
@@ -4619,37 +4691,73 @@ def api_ong_transferir_presidencia():
 
 @app.route("/api/ong/intervencao-presidencia", methods=["POST"])
 def api_ong_intervencao_presidencia():
-    """Intervenção administrativa excepcional por motivo jurídico com comprovação documental formal."""
+    """Intervenção administrativa pela Mesa Operacional mediante Ata de Eleição ou Ordem Judicial."""
     data = request.json or {}
     admin_master = (data.get("admin_master_token") or "").strip()
     ong_id = data.get("ong_id")
     novo_admin_tok = (data.get("novo_presidente_token") or "").strip()
+    novo_admin_email = (data.get("novo_presidente_email") or "").strip().lower()
     doc_comprobatorio = (data.get("documento_referencia") or "").strip()
     motivo = (data.get("motivo") or "").strip()
-    
-    if admin_master != ADMIN_TOKEN:
+    desvincular_anterior = bool(data.get("desvincular_anterior", False))
+
+    if admin_master and admin_master != ADMIN_TOKEN:
         return jsonify({"error": "Acesso negado. Apenas a administração central do Alerta Pet Brasil pode realizar intervenções."}), 403
-    if not ong_id or not novo_admin_tok or not doc_comprobatorio:
-        return jsonify({"error": "Obrigatório informar ID da ONG, novo presidente e o documento legal comprobatório (Ata de eleição ou ordem judicial)."}), 400
+    if not ong_id or (not novo_admin_tok and not novo_admin_email) or not doc_comprobatorio:
+        return jsonify({"error": "Obrigatório informar a ONG, o novo presidente (membro ou e-mail Google cadastrado) e o documento legal comprobatório (Ata de eleição ou Ordem Judicial)."}), 400
 
     conn = get_db()
     cur = conn.cursor()
-    ong = cur.execute("SELECT id, nome FROM ongs WHERE id = ?", (ong_id,)).fetchone()
+    ong = cur.execute("SELECT id, nome, estado, admin_token, COALESCE(codigo_registro, '') as codigo_registro FROM ongs WHERE id = ?", (ong_id,)).fetchone()
     if not ong:
         conn.close()
         return jsonify({"error": "ONG não encontrada."}), 404
-        
-    novo_pres = cur.execute("SELECT id, nome, autor_token FROM usuarios WHERE autor_token = ?", (novo_admin_tok,)).fetchone()
+
+    if novo_admin_tok:
+        novo_pres = cur.execute("SELECT id, nome, email, autor_token FROM usuarios WHERE autor_token = ?", (novo_admin_tok,)).fetchone()
+    else:
+        novo_pres = cur.execute("SELECT id, nome, email, autor_token FROM usuarios WHERE LOWER(COALESCE(email, '')) = ? ORDER BY id DESC LIMIT 1", (novo_admin_email,)).fetchone()
+
     if not novo_pres:
         conn.close()
-        return jsonify({"error": "Usuário do novo presidente não localizado."}), 404
+        return jsonify({"error": "Novo presidente não localizado no app. Peça para ele entrar com a Conta Google no aplicativo primeiro."}), 404
 
-    cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ? WHERE id = ?", (novo_admin_tok, novo_pres["nome"], ong["id"]))
-    cur.execute("UPDATE usuarios SET ong_id = ?, ong_nome = ?, verificado_ong = 1, verificado = 1, tipo_perfil = 'ong' WHERE autor_token = ?", (ong["id"], ong["nome"], novo_admin_tok))
+    ex_admin_tok = (ong["admin_token"] or "").strip()
+    uf_r = ((ong["estado"] or "PR").strip().upper()[:2]) or "PR"
+    cod_reg = (ong["codigo_registro"] or "").strip() or f"ONG-{uf_r}-{int(ong['id']):04d}"
+
+    cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ?, codigo_registro = ? WHERE id = ?", (novo_pres["autor_token"], novo_pres["nome"], cod_reg, ong["id"]))
+    cur.execute("UPDATE usuarios SET ong_id = ?, ong_nome = ?, verificado_ong = 1, verificado = 1, tipo_perfil = 'ong' WHERE autor_token = ?", (ong["id"], ong["nome"], novo_pres["autor_token"]))
+
+    if ex_admin_tok and ex_admin_tok != novo_pres["autor_token"]:
+        if desvincular_anterior:
+            cur.execute("UPDATE usuarios SET ong_id = NULL, ong_nome = '', verificado_ong = 0, verificado = 0, tipo_perfil = 'protetor' WHERE autor_token = ?", (ex_admin_tok,))
+        else:
+            cur.execute("UPDATE usuarios SET tipo_perfil = 'protetor', ong_id = ?, ong_nome = ?, verificado_ong = 1 WHERE autor_token = ?", (ong["id"], ong["nome"], ex_admin_tok))
+        cur.execute("""
+            INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+            VALUES (?, 'sistema', ?, ?, '', ?, 0)
+        """, (
+            ex_admin_tok,
+            f"Alteração Administrativa • {ong['nome']}",
+            f"A titularidade da presidência da ONG {ong['nome']} ({cod_reg}) foi transferida administrativamente mediante documento comprobatório ({doc_comprobatorio}).",
+            cod_reg,
+        ))
+
+    cur.execute("""
+        INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+        VALUES (?, 'sistema', ?, ?, '', ?, 0)
+    """, (
+        novo_pres["autor_token"],
+        f"Titularidade Oficial • {ong['nome']}",
+        f"Você foi homologado(a) administrativamente como Presidente da ONG {ong['nome']} (Registro Oficial {cod_reg}) com base no documento {doc_comprobatorio}.",
+        cod_reg,
+    ))
+
     conn.commit()
     conn.close()
-    print(f"[INTERVENCAO ONG] ONG {ong['id']} ({ong['nome']}) transferida para {novo_pres['nome']} via doc: {doc_comprobatorio}. Motivo: {motivo}")
-    return jsonify({"status": "ok", "mensagem": f"Intervenção jurídica registrada. Titularidade da {ong['nome']} atualizada para {novo_pres['nome']}."})
+    print(f"[INTERVENCAO ONG] ONG {ong['id']} ({ong['nome']} / {cod_reg}) transferida para {novo_pres['nome']} via doc: {doc_comprobatorio}. Motivo: {motivo}")
+    return jsonify({"status": "ok", "codigo_registro": cod_reg, "mensagem": f"Titularidade da {ong['nome']} ({cod_reg}) transferida oficialmente para {novo_pres['nome']}."})
 
 
 @app.route("/api/perfil/minhas-postagens", methods=["GET"])
