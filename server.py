@@ -2830,18 +2830,96 @@ def api_google_verify_token():
 
 @app.route("/api/perfil/excluir", methods=["POST"])
 def api_perfil_excluir():
-    """Exclui permanentemente o perfil do usuário e solicitações pendentes em conformidade com a Google Play e LGPD."""
+    """
+    Exclui permanentemente o perfil do usuário em conformidade com Google Play e LGPD,
+    com Governança Inteligente de Ocorrências (Diretriz Rigo):
+    - Tutor / Voluntário comum (sem ONG aprovada): desativa e anonimiza seus cards ativos (zero card fantasma no mapa).
+    - Protetor vinculado a ONG aprovada: transfere os pets públicos ativos para a presidência da ONG (nenhum animal da ONG some).
+    - Presidente de ONG aprovada: preserva a ONG ativa e coloca os pets sob custódia institucional (ong_custodia_<id>) até a Mesa nomear novo Presidente.
+    """
     data = request.json or {}
     token = (data.get("autor_token") or "").strip()
+    pets_transferidos = 0
+    pets_desativados = 0
     if token:
         conn = get_db()
-        conn.execute("DELETE FROM usuarios WHERE autor_token = ?", (token,))
-        # Remove solicitações de ONG pendentes vinculadas à conta excluída (evita travamento ao recriar conta)
-        conn.execute("DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (token,))
-        conn.execute("UPDATE ongs SET admin_token = '' WHERE admin_token = ?", (token,))
+        cur = conn.cursor()
+
+        usr = cur.execute("SELECT ong_id, ong_nome, tipo_perfil FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+        ong_pres = cur.execute(
+            "SELECT id, nome, admin_token FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) = 'aprovada'",
+            (token,),
+        ).fetchone()
+        ong_vinc = None
+        if not ong_pres and usr and usr["ong_id"]:
+            ong_vinc = cur.execute(
+                "SELECT id, nome, admin_token FROM ongs WHERE id = ? AND LOWER(COALESCE(status, '')) = 'aprovada'",
+                (usr["ong_id"],),
+            ).fetchone()
+
+        if ong_pres:
+            # Presidente de ONG aprovada: ONG e pets continuam vivos sob custódia institucional até novo presidente assumir
+            custodia_tok = f"ong_custodia_{int(ong_pres['id'])}"
+            cur.execute("""
+                UPDATE alertas
+                SET autor_token = ?, autor_nome = ?, contato = ''
+                WHERE autor_token = ? AND ativo = 1 AND pilar = 'pet'
+                  AND pet_pai_id IS NULL AND COALESCE(sigiloso, 0) = 0
+            """, (custodia_tok, ong_pres["nome"], token))
+            pets_transferidos = cur.rowcount
+            # Desativa apenas denúncias sigilosas ou eventos pessoais restantes
+            cur.execute("""
+                UPDATE alertas
+                SET ativo = 0, contato = '', contato_avistador = '', autor_nome = 'Conta excluída'
+                WHERE autor_token = ? AND ativo = 1
+            """, (token,))
+            cur.execute("UPDATE ongs SET admin_token = '' WHERE id = ?", (ong_pres["id"],))
+        elif ong_vinc:
+            # Protetor vinculado a ONG aprovada: transfere pets públicos ativos para o Presidente da ONG
+            destino_tok = (ong_vinc["admin_token"] or "").strip() or f"ong_custodia_{int(ong_vinc['id'])}"
+            cur.execute("""
+                UPDATE alertas
+                SET autor_token = ?, autor_nome = ?, contato = ''
+                WHERE autor_token = ? AND ativo = 1 AND pilar = 'pet'
+                  AND pet_pai_id IS NULL AND COALESCE(sigiloso, 0) = 0
+            """, (destino_tok, ong_vinc["nome"], token))
+            pets_transferidos = cur.rowcount
+            if pets_transferidos > 0 and (ong_vinc["admin_token"] or "").strip():
+                cur.execute("""
+                    INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+                    VALUES (?, 'sistema', ?, ?, '', '', 0)
+                """, (
+                    ong_vinc["admin_token"].strip(),
+                    f"Animais transferidos para {ong_vinc['nome']}",
+                    f"Um protetor vinculado à sua equipe encerrou a conta pessoal. Para proteger os animais, {pets_transferidos} registro(s) ativo(s) foram transferidos automaticamente para a gestão da sua ONG.\n\nAtenciosamente,\nEquipe Alerta Pet Brasil",
+                ))
+            cur.execute("""
+                UPDATE alertas
+                SET ativo = 0, contato = '', contato_avistador = '', autor_nome = 'Conta excluída'
+                WHERE autor_token = ? AND ativo = 1
+            """, (token,))
+        else:
+            # Tutor / Voluntário comum: desativa e limpa cards ativos (LGPD + Google Play, zero card fantasma)
+            cur.execute("""
+                UPDATE alertas
+                SET ativo = 0, contato = '', contato_avistador = '', autor_nome = 'Conta excluída'
+                WHERE autor_token = ? AND ativo = 1
+            """, (token,))
+            pets_desativados = cur.rowcount
+
+        # Limpeza geral LGPD: notificações pessoais, solicitações pendentes de ONG e conta do usuário
+        cur.execute("DELETE FROM notificacoes_usuario WHERE autor_token = ?", (token,))
+        cur.execute("DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (token,))
+        cur.execute("UPDATE ongs SET admin_token = '' WHERE admin_token = ?", (token,))
+        cur.execute("DELETE FROM usuarios WHERE autor_token = ?", (token,))
         conn.commit()
         conn.close()
-    return jsonify({"ok": True, "mensagem": "Perfil excluído com sucesso."})
+    return jsonify({
+        "ok": True,
+        "mensagem": "Perfil excluído com sucesso.",
+        "pets_desativados": pets_desativados,
+        "pets_transferidos_ong": pets_transferidos,
+    })
 
 
 @app.route("/api/ong/cancelar-solicitacao", methods=["POST"])
@@ -5442,6 +5520,7 @@ def api_ong_transferir_presidencia():
     cod_reg = (ong["codigo_registro"] or "").strip() or f"ONG-{uf_r}-{int(ong['id']):04d}"
 
     cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ?, codigo_registro = ? WHERE id = ?", (novo_admin_tok, novo_pres["nome"], cod_reg, ong["id"]))
+    cur.execute("UPDATE alertas SET autor_token = ?, autor_nome = ? WHERE autor_token = ? AND ativo = 1", (novo_admin_tok, ong["nome"], f"ong_custodia_{int(ong['id'])}"))
     cur.execute("UPDATE usuarios SET tipo_perfil = 'ong', verificado_ong = 1, verificado = 1, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (ong["id"], ong["nome"], novo_admin_tok))
     cur.execute("UPDATE usuarios SET tipo_perfil = 'protetor', verificado_ong = 1, verificado = 1, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (ong["id"], ong["nome"], admin_tok))
 
@@ -5508,6 +5587,7 @@ def api_ong_intervencao_presidencia():
     cod_reg = (ong["codigo_registro"] or "").strip() or f"ONG-{uf_r}-{int(ong['id']):04d}"
 
     cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ?, codigo_registro = ? WHERE id = ?", (novo_pres["autor_token"], novo_pres["nome"], cod_reg, ong["id"]))
+    cur.execute("UPDATE alertas SET autor_token = ?, autor_nome = ? WHERE autor_token = ? AND ativo = 1", (novo_pres["autor_token"], ong["nome"], f"ong_custodia_{int(ong['id'])}"))
     cur.execute("UPDATE usuarios SET ong_id = ?, ong_nome = ?, verificado_ong = 1, verificado = 1, tipo_perfil = 'ong' WHERE autor_token = ?", (ong["id"], ong["nome"], novo_pres["autor_token"]))
 
     if ex_admin_tok and ex_admin_tok != novo_pres["autor_token"]:
