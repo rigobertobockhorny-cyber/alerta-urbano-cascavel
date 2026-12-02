@@ -728,9 +728,9 @@
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); padding:12px 16px; border-radius:4px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
           <h2 style="font-size:15px; font-weight:900; color:var(--text-main); margin-bottom:2px;">Setores da Mesa Operacional</h2>
-          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Cada setor possui senha própria. A Diretoria tem passe livre a todos os setores e gerencia todas as senhas.</p>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Selecione o setor desejado.</p>
         </div>
-        <span style="font-size:11px; font-weight:800; background:var(--bg-subtle); border:1px solid var(--border-grid); padding:3px 8px; border-radius:4px; color:var(--brand-green);">ACESSO POR SETOR ATIVO</span>
+        <span style="font-size:11px; font-weight:800; background:var(--bg-subtle); border:1px solid var(--border-grid); padding:3px 8px; border-radius:4px; color:var(--brand-green);">SISTEMA 100% OPERACIONAL</span>
       </div>
 
       <!-- Grade dos 7 Setores com Nomes Limpos e Cofre Individual -->
@@ -888,8 +888,8 @@
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span style="font-size:11.5px; font-weight:900; color:#0F172A; text-transform:uppercase;">FILTRAR PAINEL POR REGIÃO:</span>
-          <input type="text" id="dir-top-filtro-cidade" class="excel-input" style="width:180px;" placeholder="Todas as cidades (ex.: Cascavel)" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
-          <input type="text" id="dir-top-filtro-uf" class="excel-input" style="width:54px; text-transform:uppercase;" maxlength="2" placeholder="UF" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
+          <input type="text" id="dir-top-filtro-cidade" class="excel-input" style="width:205px;" placeholder="Cidade (opcional) ou só UF →" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
+          <input type="text" id="dir-top-filtro-uf" class="excel-input" style="width:58px; text-transform:uppercase;" maxlength="2" placeholder="UF" title="Digite só a UF (ex.: PR) para ver o estado inteiro" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
           <button type="button" class="btn-excel-tool primary" onclick="aplicarFiltroTopoDiretoria()">Aplicar Filtro</button>
           <button type="button" class="btn-excel-tool" onclick="limparFiltroTopoDiretoria()">Ver Brasil Inteiro</button>
         </div>
@@ -935,34 +935,58 @@
       <!-- Seção Principal: Ações Rápidas (Esquerda) e Planilha Excel em Tempo Real (Direita) -->
       <div style="display:grid; grid-template-columns: 300px 1fr; gap:14px; flex:1; min-height:480px;">
         
-        <!-- Coluna Esquerda: Ações Rápidas de Comando — 6 Setores + Gestão de Senhas -->
+        <!-- Coluna Esquerda: Ações Rápidas de Comando — 6 Setores com Bolinhas de Notificação + Gestão de Senhas -->
         <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px; display:flex; flex-direction:column; gap:8px;">
           <h3 style="font-size:12px; font-weight:900; color:var(--text-main); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border-grid); padding-bottom:6px; margin-bottom:2px;">
             Ações Rápidas de Comando
           </h3>
 
           <button type="button" onclick="trocarVisao('tatica');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>Comercial</span><span>→</span>
+            <span>Comercial</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;">
+              <span id="badge-dir-notif-comercial" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
+              <span>→</span>
+            </span>
           </button>
 
           <button type="button" onclick="trocarVisao('financeiro');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>Financeiro</span><span>→</span>
+            <span>Financeiro</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;">
+              <span id="badge-dir-notif-financeiro" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
+              <span>→</span>
+            </span>
           </button>
 
           <button type="button" onclick="trocarVisao('pets');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>Operação</span><span>→</span>
+            <span>Operação</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;">
+              <span id="badge-dir-notif-operacao" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
+              <span>→</span>
+            </span>
           </button>
 
           <button type="button" onclick="trocarVisao('engenharia');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>TI</span><span>→</span>
+            <span>TI</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;">
+              <span id="badge-dir-notif-ti" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
+              <span>→</span>
+            </span>
           </button>
 
           <button type="button" onclick="trocarVisao('expansao');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>Expansão</span><span>→</span>
+            <span>Expansão</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;">
+              <span id="badge-dir-notif-expansao" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
+              <span>→</span>
+            </span>
           </button>
 
           <button type="button" onclick="trocarVisao('denuncias');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px; border-color:var(--brand-red); color:var(--brand-red);">
-            <span>Denúncias</span><span>→</span>
+            <span>Denúncias</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;">
+              <span id="badge-dir-notif-denuncias" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
+              <span>→</span>
+            </span>
           </button>
 
           <div style="margin-top:6px; padding-top:10px; border-top:1px solid var(--border-grid);">
@@ -3042,6 +3066,19 @@
         setTxt('metric-encontrados', k.reencontrados ?? 0);
         setTxt('metric-ongs-cont', k.ongs_ativas ?? 0);
         setTxt('metric-ocorrencias-total', k.ocorrencias_totais ?? 0);
+
+        const alSetores = data.alertas_setores || {};
+        ['comercial', 'financeiro', 'operacao', 'ti', 'expansao', 'denuncias'].forEach(st => {
+          const b = document.getElementById('badge-dir-notif-' + st);
+          if (!b) return;
+          const qtd = Number(alSetores[st] || 0);
+          if (qtd > 0) {
+            b.textContent = qtd > 99 ? '99+' : String(qtd);
+            b.style.display = 'inline-flex';
+          } else {
+            b.style.display = 'none';
+          }
+        });
 
         const rank = data.ranking_cidades || [];
         const usrs = data.usuarios || [];
@@ -5140,25 +5177,21 @@
 
   <!-- MODAL CAMADA 2: SENHA INDIVIDUAL POR SETOR -->
   <div id="modal-mesa-senha-setor" style="display:none; position:fixed; inset:0; background:rgba(30,24,18,0.68); backdrop-filter:blur(4px); z-index:1000010; align-items:center; justify-content:center; padding:16px;">
-    <div style="width:100%; max-width:410px; background:#FFFFFF; border:1.5px solid #DECDB6; border-radius:18px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.32);">
-      <div style="background:linear-gradient(135deg, #EDE4D4 0%, #DFCEB7 100%); padding:18px 20px; border-bottom:1px solid #DECDB6; display:flex; align-items:center; gap:12px;">
-        <div style="width:48px; height:48px; border-radius:50%; background:#FFFFFF; border:2px solid #BFA782; display:flex; align-items:center; justify-content:center; padding:6px; flex-shrink:0;">
+    <div style="width:100%; max-width:400px; background:#FFFFFF; border:1.5px solid #DECDB6; border-radius:18px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.32);">
+      <div style="background:linear-gradient(135deg, #EDE4D4 0%, #DFCEB7 100%); padding:16px 20px; border-bottom:1px solid #DECDB6; display:flex; align-items:center; gap:12px;">
+        <div style="width:44px; height:44px; border-radius:50%; background:#FFFFFF; border:2px solid #BFA782; display:flex; align-items:center; justify-content:center; padding:5px; flex-shrink:0;">
           <img src="/static/patinha_amarela_vazada.png" alt="Logo" style="width:100%; height:100%; object-fit:contain;">
         </div>
         <div style="flex:1;">
-          <div style="font-size:10px; font-weight:900; color:#7A6343; letter-spacing:0.8px; text-transform:uppercase;">ACESSO RESTRITO DO SETOR</div>
-          <h3 id="modal-setor-titulo" style="margin:2px 0 0; font-size:17px; font-weight:900; color:#2E2417;">Setor</h3>
+          <h3 id="modal-setor-titulo" style="margin:0; font-size:16px; font-weight:900; color:#2E2417;">Acesso Restrito: Setor</h3>
         </div>
         <button type="button" onclick="fecharModalSenhaSetorMesa()" style="background:none; border:none; font-size:20px; font-weight:900; color:#5C4D38; cursor:pointer;">✕</button>
       </div>
       <form id="form-mesa-senha-setor" onsubmit="confirmarSenhaSetorMesa(event)" style="padding:20px;">
-        <p id="modal-setor-desc" style="margin:0 0 14px; font-size:12.5px; color:#5C4D38; line-height:1.45; font-weight:600;">
-          Digite a senha deste setor (somente letras e números). Quem tem a senha da Diretoria também tem passe livre.
-        </p>
         <div id="modal-setor-erro" style="display:none; background:#FEF2F2; border:1px solid #FECACA; color:#B91C1C; border-radius:8px; padding:9px 11px; font-size:12px; font-weight:700; margin-bottom:12px;"></div>
         <label for="input-senha-setor-mesa" style="display:block; font-size:11px; font-weight:800; color:#5C4D38; text-transform:uppercase; margin-bottom:6px;">Senha do Setor</label>
         <div style="position:relative; margin-bottom:16px;">
-          <input type="password" id="input-senha-setor-mesa" placeholder="Digite letras e números" autocomplete="current-password" required style="width:100%; height:44px; border:1.5px solid #D9CCB8; border-radius:10px; padding:0 82px 0 12px; font-size:15px; font-weight:700; color:#0F172A; font-family:inherit; box-sizing:border-box;">
+          <input type="password" id="input-senha-setor-mesa" placeholder="Digite a senha" autocomplete="current-password" required style="width:100%; height:44px; border:1.5px solid #D9CCB8; border-radius:10px; padding:0 82px 0 12px; font-size:15px; font-weight:700; color:#0F172A; font-family:inherit; box-sizing:border-box;">
           <button type="button" id="btn-toggle-senha-setor" onclick="alternarVisibilidadeSenhaSetor()" style="position:absolute; right:7px; top:50%; transform:translateY(-50%); height:30px; padding:0 10px; border-radius:7px; border:1px solid #D9CCB8; background:#F4EFE6; color:#5C4D38; font-size:11px; font-weight:800; cursor:pointer;">Mostrar</button>
         </div>
         <div style="display:flex; gap:8px;">
@@ -5300,7 +5333,7 @@
       const erro = document.getElementById('modal-setor-erro');
       const inp = document.getElementById('input-senha-setor-mesa');
       const btnToggle = document.getElementById('btn-toggle-senha-setor');
-      if (titulo) titulo.textContent = 'Setor: ' + (NOMES_SETORES_MESA[setor] || setor);
+      if (titulo) titulo.textContent = 'Acesso Restrito: ' + (NOMES_SETORES_MESA[setor] || setor);
       if (erro) { erro.style.display = 'none'; erro.textContent = ''; }
       if (inp) { inp.value = ''; inp.type = 'password'; }
       if (btnToggle) btnToggle.textContent = 'Mostrar';

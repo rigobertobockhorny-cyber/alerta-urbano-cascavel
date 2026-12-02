@@ -279,9 +279,7 @@ MESA_LOGIN_HTML = """<!DOCTYPE html>
       <div class="logo-ring">
         <img src="/static/patinha_amarela_vazada.png" alt="Logo Alerta Pet Brasil">
       </div>
-      <div class="badge">ACESSO RESTRITO • LGPD</div>
       <h1>Alerta Pet Brasil</h1>
-      <p>Mesa Operacional • Central de Comando<br>Informe seu login e senha de acesso para entrar nos setores.</p>
     </div>
 
     <div class="login-body">
@@ -289,10 +287,10 @@ MESA_LOGIN_HTML = """<!DOCTYPE html>
       <form id="form-login-mesa">
         <label for="mesa-user">Login de Acesso</label>
         <div class="field-wrap">
-          <input type="text" id="mesa-user" value="alertapet" placeholder="Ex.: alertapet" autocomplete="username" autocapitalize="none" required>
+          <input type="text" id="mesa-user" value="alertapet" autocomplete="username" autocapitalize="none" required>
         </div>
 
-        <label for="mesa-pass">Senha de Acesso (letras e números)</label>
+        <label for="mesa-pass">Senha de Acesso</label>
         <div class="field-wrap">
           <input type="password" id="mesa-pass" class="input-pass" placeholder="Digite a senha de entrada" autocomplete="current-password" required autofocus>
           <button type="button" class="btn-ver-senha" id="btn-toggle-pass" onclick="alternarVisibilidadeSenha()">Mostrar</button>
@@ -300,10 +298,6 @@ MESA_LOGIN_HTML = """<!DOCTYPE html>
 
         <button type="submit" id="btn-entrar-mesa" class="btn-entrar">Entrar na Mesa Operacional</button>
       </form>
-      <div class="rodape">
-        Acesso em 2 camadas: Portão Geral + Senha individual por Setor.<br>
-        Conexão protegida (HMAC-SHA256) • Proteção anti-força-bruta ativa.
-      </div>
     </div>
   </div>
   <script>
@@ -6657,6 +6651,55 @@ def api_mesa_diretoria_resumo():
         ORDER BY ultimo_acesso DESC
         LIMIT 1000
     """).fetchall()]
+
+    # Notificações reais por setor (para acender bolinhas vermelhas nas Ações Rápidas da Diretoria)
+    alertas_setores = {
+        "comercial": 0,
+        "financeiro": 0,
+        "operacao": 0,
+        "ti": 0,
+        "expansao": 0,
+        "denuncias": 0,
+    }
+    try:
+        alertas_setores["comercial"] = cur.execute(
+            "SELECT COUNT(*) FROM leads_parceiros WHERE COALESCE(status, 'novo') = 'novo'"
+        ).fetchone()[0]
+    except Exception:
+        pass
+    try:
+        alertas_setores["operacao"] = cur.execute(
+            "SELECT COUNT(*) FROM ongs WHERE status = 'pendente'"
+        ).fetchone()[0]
+    except Exception:
+        pass
+    try:
+        alertas_setores["expansao"] = cur.execute("""
+            SELECT COUNT(*) FROM leads_cidades lc
+            WHERE NOT EXISTS (
+                SELECT 1 FROM cidades_liberadas cl
+                WHERE cl.cidade_norm = lc.cidade_norm AND UPPER(cl.uf) = UPPER(lc.uf) AND cl.ativa = 1
+            )
+        """).fetchone()[0]
+    except Exception:
+        pass
+    try:
+        alertas_setores["denuncias"] = cur.execute("""
+            SELECT COUNT(*) FROM alertas
+            WHERE ativo = 1
+              AND (tipo IN ('pet_denuncia_maustratos', 'pet_denuncia_golpe', 'denuncia') OR status_pet = 'denuncia')
+              AND COALESCE(status_denuncia, 'nova') = 'nova'
+        """).fetchone()[0]
+    except Exception:
+        pass
+    try:
+        alertas_setores["ti"] = cur.execute("""
+            SELECT COUNT(*) FROM alertas
+            WHERE ativo = 1 AND tipo = 'pet_denuncia_moderacao'
+              AND COALESCE(status_denuncia, 'nova') = 'nova'
+        """).fetchone()[0]
+    except Exception:
+        pass
     conn.close()
 
     # Ranking completo por cidade (sempre calculado sobre a base inteira, filtrado se o diretor pedir cidade/uf)
@@ -6745,6 +6788,7 @@ def api_mesa_diretoria_resumo():
         "ranking_cidades": ranking_lista,
         "usuarios": usuarios_filt[:500],
         "visitantes": visitantes_anon_filt[:500],
+        "alertas_setores": alertas_setores,
     })
 
 

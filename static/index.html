@@ -18493,11 +18493,19 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
     function registrarPingDispositivoAnonimo() {
       try {
-        let devId = localStorage.getItem('au_device_anon_id');
+        let devId = '';
+        try {
+          if (window.AndroidAlerta && typeof window.AndroidAlerta.obterDeviceAnonId === 'function') {
+            devId = (window.AndroidAlerta.obterDeviceAnonId() || '').trim();
+          }
+        } catch (_) {}
+        if (!devId) {
+          devId = localStorage.getItem('au_device_anon_id') || '';
+        }
         if (!devId) {
           devId = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-          localStorage.setItem('au_device_anon_id', devId);
         }
+        try { localStorage.setItem('au_device_anon_id', devId); } catch (_) {}
         const cidObj = typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
         const plat = window.AndroidAlerta ? 'Android App' : 'Web';
         const cad = Boolean(state.perfil && state.perfil.cadastrado);
