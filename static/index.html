@@ -10870,15 +10870,14 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
       </button>
 
-      <!-- CARD 1: Tipo na Rede -->
+      <!-- CARD 1: Tipo na Rede (3 botões: ONGs Oficiais, Protetores e Empresas fora a fora • Diretriz Rigo) -->
       <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E8DFD3; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
         <div style="font-size:13px; font-weight:800; color:#2E2417; margin-bottom:4px;">1. O que você procura na Rede?</div>
         <div style="font-size:11.5px; color:#6B5A43; margin-bottom:12px;">Selecione o segmento da rede de proteção</div>
         <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;" id="grid-filtro-rede-tipo">
-          <button type="button" class="btn-filtro-fs-chip active" data-val="tudo" onclick="selecionarFiltroRedeFs('tipo', 'tudo', this)">Toda a Rede</button>
           <button type="button" class="btn-filtro-fs-chip" data-val="ongs" onclick="selecionarFiltroRedeFs('tipo', 'ongs', this)">ONGs Oficiais</button>
           <button type="button" class="btn-filtro-fs-chip" data-val="protetores" onclick="selecionarFiltroRedeFs('tipo', 'protetores', this)">Protetores</button>
-          <button type="button" class="btn-filtro-fs-chip" data-val="parceiros" onclick="selecionarFiltroRedeFs('tipo', 'parceiros', this)">Empresas</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="parceiros" onclick="selecionarFiltroRedeFs('tipo', 'parceiros', this)" style="grid-column: span 2;">Empresas</button>
         </div>
       </div>
 
@@ -20963,12 +20962,23 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
     function selecionarFiltroRedeFs(campo, valor, btnEl) {
       if (!window.__filtrosRede) window.__filtrosRede = { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
+      if (campo === 'tipo') {
+        if (window.__filtrosRede.tipo === valor) {
+          window.__filtrosRede.tipo = 'tudo';
+          document.querySelectorAll('#grid-filtro-rede-tipo .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
+        } else {
+          window.__filtrosRede.tipo = valor;
+          document.querySelectorAll('#grid-filtro-rede-tipo .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
+          if (btnEl) btnEl.classList.add('active');
+        }
+        atualizarVisibilidadeCardsFiltroRede();
+        return;
+      }
       window.__filtrosRede[campo] = valor;
       if (btnEl && btnEl.parentNode) {
         btnEl.parentNode.querySelectorAll('.btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
         btnEl.classList.add('active');
       }
-      if (campo === 'tipo') atualizarVisibilidadeCardsFiltroRede();
     }
 
     function abrirFinalFelizDiretoDoFiltroRede() {
