@@ -1837,15 +1837,46 @@ def api_google_verify_token():
 
 @app.route("/api/perfil/excluir", methods=["POST"])
 def api_perfil_excluir():
-    """Exclui permanentemente o perfil do usuário em conformidade com a Google Play e LGPD."""
+    """Exclui permanentemente o perfil do usuário e solicitações pendentes em conformidade com a Google Play e LGPD."""
     data = request.json or {}
     token = (data.get("autor_token") or "").strip()
     if token:
         conn = get_db()
         conn.execute("DELETE FROM usuarios WHERE autor_token = ?", (token,))
+        # Remove solicitações de ONG pendentes vinculadas à conta excluída (evita travamento ao recriar conta)
+        conn.execute("DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (token,))
+        conn.execute("UPDATE ongs SET admin_token = '' WHERE admin_token = ?", (token,))
         conn.commit()
         conn.close()
     return jsonify({"ok": True, "mensagem": "Perfil excluído com sucesso."})
+
+
+@app.route("/api/ong/cancelar-solicitacao", methods=["POST"])
+def api_ong_cancelar_solicitacao():
+    """Permite ao solicitante cancelar uma solicitação de ONG que ainda está em análise na Mesa."""
+    data = request.json or {}
+    token = (data.get("autor_token") or "").strip()
+    ong_id = data.get("ong_id")
+    if not token:
+        return jsonify({"error": "Sessão inválida."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    if ong_id:
+        cur.execute(
+            "DELETE FROM ongs WHERE id = ? AND admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'",
+            (ong_id, token),
+        )
+    else:
+        cur.execute(
+            "DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'",
+            (token,),
+        )
+    removidas = cur.rowcount
+    conn.commit()
+    conn.close()
+    if removidas <= 0:
+        return jsonify({"error": "Nenhuma solicitação pendente encontrada para cancelar."}), 404
+    return jsonify({"ok": True, "mensagem": "Solicitação de ONG cancelada com sucesso."})
 
 
 @app.route("/api/resumo", methods=["GET"])
