@@ -4276,6 +4276,8 @@ def api_minhas_postagens():
         SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato
         FROM alertas
         WHERE autor_token = ?
+          AND pet_pai_id IS NULL
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe')
         ORDER BY id DESC
     """, (token,))
     rows = [dict(r) for r in cur.fetchall()]

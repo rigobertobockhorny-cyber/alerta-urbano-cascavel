@@ -8206,16 +8206,19 @@
         </div>
 
         <div class="topbar-actions">
-          <!-- Bolinha Avatar do Usuário (Estilo Facebook • Acesso Unificado ao Perfil) -->
-          <button type="button" class="btn-topbar-avatar" id="btn-topbar-perfil" onclick="abrirPerfil()" title="Meu Perfil" aria-label="Meu Perfil">
-            <img id="topbar-avatar-img" src="/static/testadores/rigo.png" alt="Perfil" style="display:none;" />
-            <span id="topbar-avatar-initial" class="avatar-initial-circle">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-            </span>
-          </button>
+          <!-- Bolinha Avatar do Usuário com Badge Vermelho Numerado de Notificações (Diretriz Rigo) -->
+          <div style="position:relative; display:inline-flex; align-items:center; justify-content:center;">
+            <button type="button" class="btn-topbar-avatar" id="btn-topbar-perfil" onclick="abrirPerfil()" title="Meu Perfil" aria-label="Meu Perfil">
+              <img id="topbar-avatar-img" src="/static/testadores/rigo.png" alt="Perfil" style="display:none;" />
+              <span id="topbar-avatar-initial" class="avatar-initial-circle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </span>
+            </button>
+            <span id="topbar-badge-notificacoes" style="display:none; position:absolute; top:-4px; right:-4px; min-width:19px; height:19px; padding:0 4px; border-radius:999px; background:#DC2626; color:#FFFFFF; border:2px solid #DFCEB7; font-size:10px; font-weight:900; align-items:center; justify-content:center; pointer-events:none; z-index:5; box-shadow:0 2px 6px rgba(220,38,38,0.45); box-sizing:border-box;">0</span>
+          </div>
         </div>
       </div>
 
@@ -9942,7 +9945,7 @@
               <div class="nav-text-fb">
                 <div class="nav-title-fb" style="display:flex; align-items:center; gap:8px;">
                   <span>Minhas Notificações</span>
-                  <span id="perfil-badge-notificacoes-qtd" style="display:none; background:#9E8560; color:#FFFFFF; font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:999px;">0</span>
+                  <span id="perfil-badge-notificacoes-qtd" style="display:none; background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:999px; box-shadow:0 1px 4px rgba(220,38,38,0.35);">0</span>
                 </div>
                 <div class="nav-sub-fb" id="perfil-resumo-notificacoes">Fotos, pontos de avistamento e resgates recebidos</div>
               </div>
@@ -11860,6 +11863,7 @@
         renderizarMapa();
         preencherSelectPetsPai();
         renderizarMeusPetsPerfil();
+        if (typeof carregarMeusAvistamentosTutor === 'function') carregarMeusAvistamentosTutor();
       } catch(eRend) {
         console.warn('Erro ao atualizar telas:', eRend);
       }
@@ -18012,18 +18016,26 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const box = document.getElementById('perfil-lista-avistamentos');
       const tot = document.getElementById('perfil-total-avistamentos');
       const badge = document.getElementById('perfil-badge-notificacoes-qtd');
+      const badgeTopbar = document.getElementById('topbar-badge-notificacoes');
       const resumo = document.getElementById('perfil-resumo-notificacoes');
-      if (!state.autorToken) return;
+      if (!state.autorToken) {
+        if (badgeTopbar) badgeTopbar.style.display = 'none';
+        return;
+      }
       try {
-        const resp = await fetch(`/api/meus-avistamentos?autor_token=${encodeURIComponent(state.autorToken)}`);
+        const resp = await fetch(`/api/meus-avistamentos?autor_token=${encodeURIComponent(state.autorToken)}&_t=${Date.now()}`, { cache: 'no-store' });
         if (!resp.ok) return;
         const lista = await resp.json();
         const qtd = Array.isArray(lista) ? lista.length : 0;
 
         if (tot) tot.textContent = `${qtd} ${qtd === 1 ? 'aviso' : 'avisos'}`;
         if (badge) {
-          badge.textContent = String(qtd);
+          badge.textContent = String(qtd > 9 ? '9+' : qtd);
           badge.style.display = qtd > 0 ? 'inline-block' : 'none';
+        }
+        if (badgeTopbar) {
+          badgeTopbar.textContent = String(qtd > 9 ? '9+' : qtd);
+          badgeTopbar.style.display = qtd > 0 ? 'inline-flex' : 'none';
         }
         if (resumo) {
           resumo.textContent = qtd === 0
@@ -22273,9 +22285,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       mostrarToast('Lista de busca limpa com sucesso.');
     }
 
-    // Atualiza contador automaticamente ao carregar e ao abrir o perfil
+    // Atualiza contador automaticamente ao carregar, ao abrir o perfil e em segundo plano (45s) para acender o badge no topo em tempo real
     document.addEventListener('DOMContentLoaded', () => {
-      setTimeout(() => { if (typeof atualizarResumoMinhaBuscaPerfil === 'function') atualizarResumoMinhaBuscaPerfil(); }, 900);
+      setTimeout(() => {
+        if (typeof atualizarResumoMinhaBuscaPerfil === 'function') atualizarResumoMinhaBuscaPerfil();
+        if (typeof carregarMeusAvistamentosTutor === 'function') carregarMeusAvistamentosTutor();
+      }, 900);
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && typeof carregarMeusAvistamentosTutor === 'function') {
+          carregarMeusAvistamentosTutor();
+        }
+      }, 45000);
     });
   </script>
 
