@@ -11333,6 +11333,10 @@
 
     /* ==================== NAVEGAÇÃO ESTILO FACEBOOK ==================== */
     function trocarAba(aba) {
+      if (typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso() && !window.__espiandoPiloto) {
+        if (typeof abrirPerfil === 'function') abrirPerfil(true);
+        return;
+      }
       if (typeof fecharModal === 'function') fecharModal('modal-perfil');
       state.tab = aba;
       document.body.className = document.body.className.replace(/\btab-\w+\b/g, '').trim();
@@ -11414,10 +11418,14 @@
     }
 
     function voltarNavegacao() {
-      // 1. Fecha telas cheias (full-screen-view)
+      // 1. Fecha telas cheias (full-screen-view), EXCETO Acesso & Cadastro no 1º acesso sem conta/cidade!
       const openFsList = document.querySelectorAll('.full-screen-view.open, .full-screen-view[style*="display: flex"], .full-screen-view[style*="display: block"]');
       if (openFsList.length) {
         const lastFs = openFsList[openFsList.length - 1];
+        if (lastFs && lastFs.id === 'modal-perfil' && typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso()) {
+          mostrarToast('Conclua seu cadastro ou escolha sua cidade abaixo para entrar no aplicativo.');
+          return;
+        }
         lastFs.classList.remove('open');
         lastFs.style.display = 'none';
         return;
@@ -12032,7 +12040,7 @@
     function gerarHtmlCardModoPioneiroVazio(contexto) {
       const { cidade, uf } = obterCidadeUsuarioAtiva();
       return `
-        <div class="pet-card tema-areia" style="margin:12px 10px 20px; padding:28px 22px 24px; text-align:center; border:1.5px solid #D6C2A3; background:#FAF6EE; border-radius:22px; box-shadow:0 10px 28px rgba(46,36,23,0.08);">
+        <div class="pet-card tema-areia" style="width:calc(100% - 24px); max-width:100%; box-sizing:border-box; margin:12px auto 20px; padding:28px 20px 24px; text-align:center; border:1.5px solid #D6C2A3; background:#FAF6EE; border-radius:22px; box-shadow:0 10px 28px rgba(46,36,23,0.08);">
           <div style="width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:#FFFFFF; border:2px solid #BFA782; display:flex; align-items:center; justify-content:center; padding:8px; box-shadow:0 6px 16px rgba(158,133,96,0.2);">
             <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
           </div>
@@ -21466,13 +21474,20 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const carrosselEl = document.getElementById('rede-carrossel-perfis');
       const feedPostsEl = document.getElementById('rede-feed-posts');
 
+      // DIRETRIZ RIGO: Antes de concluir 1º acesso (cadastro ou escolha da cidade), NUNCA exibe ONGs/Empresas/Protetores de Cascavel!
+      if (typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso() && !window.__espiandoPiloto) {
+        if (carrosselEl) carrosselEl.innerHTML = '';
+        if (feedPostsEl) feedPostsEl.innerHTML = '';
+        return;
+      }
+
       // DIRETRIZ 19 RIGO: Fora de cidade liberada na Mesa, exibe Perfil Oficial do Alerta Pet Brasil + Modo Pioneiro espaçoso
       if (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_rede) {
         const { cidade, uf } = obterCidadeUsuarioAtiva();
         if (carrosselEl) carrosselEl.innerHTML = '';
         if (feedPostsEl) {
           feedPostsEl.innerHTML = `
-            <div class="pet-card tema-areia" style="margin:12px 10px 14px; padding:20px 18px; border:1.5px solid #BFA782; background:#FAF6EE; border-radius:20px; box-shadow:0 8px 22px rgba(46,36,23,0.08);">
+            <div class="pet-card tema-areia" style="width:calc(100% - 24px); max-width:100%; box-sizing:border-box; margin:12px auto 14px; padding:20px 18px; border:1.5px solid #BFA782; background:#FAF6EE; border-radius:20px; box-shadow:0 8px 22px rgba(46,36,23,0.08);">
               <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
                 <div style="width:52px; height:52px; border-radius:50%; background:#FFFFFF; border:2px solid #BFA782; display:flex; align-items:center; justify-content:center; padding:7px; flex-shrink:0;">
                   <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
@@ -21490,7 +21505,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               </div>
             </div>
 
-            <div class="pet-card tema-areia" style="margin:0 10px 20px; padding:26px 20px 22px; text-align:center; border:1.5px solid #D6C2A3; background:#FAF6EE; border-radius:22px; box-shadow:0 10px 26px rgba(46,36,23,0.07);">
+            <div class="pet-card tema-areia" style="width:calc(100% - 24px); max-width:100%; box-sizing:border-box; margin:0 auto 20px; padding:26px 20px 22px; text-align:center; border:1.5px solid #D6C2A3; background:#FAF6EE; border-radius:22px; box-shadow:0 10px 26px rgba(46,36,23,0.07);">
               <div style="display:inline-block; font-size:10.5px; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; color:#6B563A; background:#EDE4D4; border:1px solid #D6C2A3; padding:4px 12px; border-radius:999px; margin-bottom:14px;">
                 ${escapeHtml(cidade.toUpperCase())} • ${escapeHtml(uf)}
               </div>
@@ -21632,20 +21647,35 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           // C. CARDS DE EMPRESAS AMIGAS E PARCEIROS (Filtrados por Cidade + Segmento + Bairro!)
           if (filtro === 'tudo' || filtro === 'parceiros') {
             const cidadeNormParc = (cidadeRedeAtiva || 'Cascavel').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const mapCatEmpresa = {
+              'pet_vet': 'Clínica Veterinária',
+              'pet_clinica': 'Clínica Veterinária',
+              'pet_hospital': 'Hospital Veterinário 24h',
+              'pet_shop': 'Pet Shop',
+              'pet_banho': 'Banho & Tosa',
+              'pet_racao': 'Agropecuária & Ração',
+              'pet_hotel': 'Hotel & Creche Pet',
+              'pet_servicos': 'Serviços Pet'
+            };
             const parceirosApi = Array.isArray(state.parceiros) ? state.parceiros : [];
             const parceirosLista = parceirosApi.length
-              ? parceirosApi.map(p => ({
-                  id: p.id,
-                  nome: p.nome,
-                  bairro: p.bairro || 'Centro',
-                  cidade: p.cidade || cidadeRedeAtiva,
-                  lat: p.lat || -24.9555,
-                  lng: p.lng || -53.4550,
-                  whatsapp: p.telefone_whatsapp || p.whatsapp || '',
-                  emoji: '★',
-                  categoria: p.categoria || 'Empresa Amiga',
-                  bio: p.descricao || p.subtitulo || 'Empresa parceira apoiadora da proteção animal.'
-                }))
+              ? parceirosApi.map(p => {
+                  const catRaw = String(p.categoria || 'Empresa Amiga').trim();
+                  const catBonita = mapCatEmpresa[catRaw.toLowerCase()] || catRaw.replace(/_/g, ' ');
+                  const bioLimpa = String(p.descricao || p.subtitulo || 'Empresa parceira apoiadora da proteção animal.').replace(/Alerta Urbano/gi, 'Alerta Pet Brasil');
+                  return {
+                    id: p.id,
+                    nome: p.nome,
+                    bairro: p.bairro || 'Centro',
+                    cidade: p.cidade || cidadeRedeAtiva,
+                    lat: p.lat || -24.9555,
+                    lng: p.lng || -53.4550,
+                    whatsapp: p.telefone_whatsapp || p.whatsapp || '',
+                    foto_url: p.foto_url || p.logo_url || '',
+                    categoria: catBonita,
+                    bio: bioLimpa
+                  };
+                })
               : (cidadeNormParc === 'cascavel' ? [
                   {
                     id: 1,
@@ -21680,54 +21710,57 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             }).forEach(parc => {
               const zap = parc.whatsapp ? String(parc.whatsapp).replace(/\D/g, '') : '';
               cardsHtml.push(`
-                <div class="facebook-pet-post card-pet-moderno" style="background:#FFFFFF; border:1px solid rgba(110,90,60,0.20); border-radius:18px; overflow:hidden; box-shadow:0 3px 12px rgba(74,46,27,0.06);">
+                <div class="facebook-pet-post card-pet-moderno" style="background:#FAF6EE; border:1.5px solid #D6C2A3; border-radius:18px; overflow:hidden; box-shadow:0 3px 12px rgba(74,46,27,0.06);">
                   <!-- Topo do Card -->
                   <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px 10px;">
                     <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-                      <div style="width:40px; height:40px; border-radius:50%; background:#2E2417; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:18px; border:2px solid #FED700; flex-shrink:0;">
-                        ${parc.emoji}
+                      <div style="width:42px; height:42px; border-radius:50%; background:#FFFFFF; color:#2E2417; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; border:2px solid #BFA782; flex-shrink:0; overflow:hidden;">
+                        ${parc.foto_url ? `<img src="${escapeAttr(parc.foto_url)}" alt="${escapeAttr(parc.nome)}" style="width:100%; height:100%; object-fit:cover;">` : escapeHtml((parc.nome || 'E').charAt(0).toUpperCase())}
                       </div>
                       <div style="min-width:0;">
                         <div style="font-size:14px; font-weight:900; color:#2E2417; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(parc.nome)}</div>
                         <div style="font-size:11px; font-weight:700; color:#6B5A43;">${escapeHtml(parc.bairro)} • ${escapeHtml(parc.cidade)}</div>
                       </div>
                     </div>
-                    <span style="background:#FEFCE8; color:#CA8A04; font-size:10px; font-weight:900; padding:4px 8px; border-radius:999px; border:1px solid rgba(202,138,4,0.3); white-space:nowrap;">★ EMPRESA AMIGA</span>
+                    <span style="background:#EDE4D4; color:#5A4730; font-size:10px; font-weight:900; padding:4px 8px; border-radius:999px; border:1px solid #CBB695; white-space:nowrap;">EMPRESA AMIGA</span>
                   </div>
 
-                  <!-- Banner Ilustrativo com Fundo Temático -->
-                  <div style="position:relative; width:100%; height:180px; background:linear-gradient(135deg, #2E2417 0%, #1A140D 100%); display:flex; align-items:center; justify-content:center; overflow:hidden;">
-                    <div style="font-size:68px;">${parc.emoji}</div>
-                    <div style="position:absolute; bottom:10px; left:12px; background:rgba(0,0,0,0.65); backdrop-filter:blur(4px); color:#FED700; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
-                      🏷️ ${parc.categoria}
+                  <!-- Banner Ilustrativo na Paleta Areia Oficial (ou foto real da empresa) -->
+                  <div style="position:relative; width:100%; height:150px; background:linear-gradient(135deg, #EDE4D4 0%, #DFCEB7 100%); display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                    ${parc.foto_url
+                      ? `<img src="${escapeAttr(parc.foto_url)}" alt="${escapeAttr(parc.nome)}" style="width:100%; height:100%; object-fit:cover;">`
+                      : `<img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:62px; height:62px; object-fit:contain; opacity:0.85;">`
+                    }
+                    <div style="position:absolute; bottom:10px; left:12px; background:#FAF6EE; color:#2E2417; border:1px solid #CBB695; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
+                      ${escapeHtml(parc.categoria)}
                     </div>
                   </div>
 
                   <!-- Conteúdo & Informações da Empresa -->
                   <div style="padding:12px 14px 10px;">
                     <div style="font-size:15px; font-weight:900; color:#2E2417; margin-bottom:4px;">${escapeHtml(parc.nome)}</div>
-                    <div style="font-size:12px; color:#4A3B28; line-height:1.45; margin-bottom:10px;">
+                    <div style="font-size:12.5px; color:#4A3B28; line-height:1.45; margin-bottom:8px;">
                       ${escapeHtml(parc.bio)}
                     </div>
                   </div>
 
-                  <!-- Linha de Botões de Ação com Patinhas -->
-                  <div style="display:flex; border-top:1px solid rgba(110,90,60,0.12); padding:6px 8px; background:#FAF7F2;">
-                    <button type="button" onclick="mostrarToast('Parceiro Oficial Alerta Pet Brasil')" style="flex:1; height:34px; background:none; border:none; color:#2E2417; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:5px; cursor:pointer;">
-                      <span style="color:#FED700;">⭐</span> <span>Parceiro</span>
+                  <!-- Linha de Botões de Ação -->
+                  <div style="display:flex; border-top:1px solid rgba(110,90,60,0.16); padding:6px 8px; background:#EDE8DF;">
+                    <button type="button" onclick="mostrarToast('Parceiro Oficial Alerta Pet Brasil')" style="flex:1; height:34px; background:none; border:none; color:#2E2417; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                      <span>Parceiro</span>
                     </button>
-                    <button type="button" onclick="focarPontoNoMapa(${parc.lat}, ${parc.lng}, 'parceiros')" style="flex:1; height:34px; background:none; border:none; color:#2E2417; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:5px; cursor:pointer;">
-                      <span>📍</span> <span>Como Chegar</span>
+                    <button type="button" onclick="focarPontoNoMapa(${parc.lat}, ${parc.lng}, 'parceiros')" style="flex:1; height:34px; background:none; border:none; color:#2E2417; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                      <span>Como Chegar</span>
                     </button>
-                    <button type="button" onclick="compartilharAppGeral('${escapeHtml(parc.nome)}')" style="flex:1; height:34px; background:none; border:none; color:#2E2417; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:5px; cursor:pointer;">
-                      <span>🔗</span> <span>Compartilhar</span>
+                    <button type="button" onclick="compartilharAppGeral('${escapeHtml(parc.nome)}')" style="flex:1; height:34px; background:none; border:none; color:#2E2417; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+                      <span>Compartilhar</span>
                     </button>
                   </div>
 
                   <!-- Botão de Ação Direta WhatsApp -->
                   ${zap ? `
-                    <div style="padding:0 12px 12px;">
-                      <a href="https://wa.me/55${zap}?text=Ol%C3%A1%2C%20vi%20o%20${encodeURIComponent(parc.nome)}%20no%20Alerta%20Pet%20Brasil!" target="_blank" style="display:flex; align-items:center; justify-content:center; gap:6px; height:36px; border-radius:10px; background:#25D366; color:#FFFFFF; text-decoration:none; font-size:12px; font-weight:900;">
+                    <div style="padding:8px 12px 12px;">
+                      <a href="https://wa.me/55${zap}?text=Ol%C3%A1%2C%20vi%20o%20${encodeURIComponent(parc.nome)}%20no%20Alerta%20Pet%20Brasil!" target="_blank" style="display:flex; align-items:center; justify-content:center; height:40px; border-radius:10px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; text-decoration:none; font-size:12.5px; font-weight:900;">
                         <span>Falar no WhatsApp da Empresa</span>
                       </a>
                     </div>
