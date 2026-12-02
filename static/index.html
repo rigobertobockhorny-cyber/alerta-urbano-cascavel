@@ -18074,6 +18074,48 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           return;
         }
         box.innerHTML = lista.map(av => {
+          // CARD ESPECIAL: CARTA OFICIAL DE HOMOLOGAÇÃO DE ONG (DIRETRIZ RIGO)
+          if (av.subtipo_evento === 'ong_homologada') {
+            const cod = av.codigo_extra || '';
+            const lnk = av.link_extra || '';
+            return `
+              <div style="background:#EDE8DF; border:1.5px solid #9E8560; border-radius:16px; padding:15px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                  <div>
+                    <div style="font-size:10px; font-weight:900; letter-spacing:0.8px; color:#5A4730; text-transform:uppercase;">COMUNICADO OFICIAL • ONG HOMOLOGADA</div>
+                    <div style="font-size:15px; font-weight:900; color:#2E2417; margin-top:2px;">${escapeHtml(av.pet_titulo)}</div>
+                  </div>
+                  <span style="font-size:11px; font-weight:700; color:#5A4730; white-space:nowrap;">${formatarHora(av.created_at)}</span>
+                </div>
+                <div style="font-size:12.5px; color:#2E2417; line-height:1.5; margin-top:8px; font-weight:600;">
+                  ${escapeHtml(av.descricao || '')}
+                </div>
+                ${cod ? `
+                  <div style="background:#E4D5BC; border:1px solid rgba(110,90,60,0.3); border-radius:12px; padding:11px 12px; margin-top:10px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+                      <span style="font-size:11.5px; font-weight:800; color:#2E2417;">Código Oficial da Equipe:</span>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <strong style="font-size:14px; letter-spacing:0.8px; color:#2E2417;">${escapeHtml(cod)}</strong>
+                        <button type="button" onclick="copiarCodigoOng('${escapeAttr(cod)}')" style="padding:4px 9px; border-radius:8px; background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-size:11px; font-weight:900; cursor:pointer;">Copiar</button>
+                      </div>
+                    </div>
+                    ${lnk ? `
+                      <div style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px;">Link para Divulgar aos seus Protetores:</div>
+                      <div style="font-size:10.5px; color:#5A4730; word-break:break-all; background:#EDE8DF; padding:6px 8px; border-radius:8px; border:1px solid rgba(110,90,60,0.22); margin-bottom:8px;">${escapeHtml(lnk)}</div>
+                      <div style="display:flex; gap:6px;">
+                        <button type="button" onclick="copiarLinkOng('${escapeAttr(lnk)}')" style="flex:1; height:36px; border-radius:9px; background:linear-gradient(135deg, #BFA782 0%, #9E8560 100%); color:#FFFFFF; border:1px solid #8A724E; font-size:11.5px; font-weight:900; cursor:pointer;">Copiar Link dos Protetores</button>
+                        <a href="https://wa.me/?text=${encodeURIComponent('Faça parte da nossa equipe oficial no Alerta Pet Brasil! Use o link para se vincular à nossa ONG: ' + lnk)}" target="_blank" style="flex:1; height:36px; border-radius:9px; background:#EDE8DF; color:#2E2417; border:1px solid #9E8560; font-size:11.5px; font-weight:900; text-decoration:none; display:flex; align-items:center; justify-content:center;">Divulgar no WhatsApp</a>
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                  <button type="button" onclick="fecharTelaMinhasNotificacoes(); abrirSubtelaPerfil('ongs')" style="flex:1; height:38px; border-radius:10px; background:#E4D5BC; color:#2E2417; border:1px solid #9E8560; font-size:12px; font-weight:900; cursor:pointer;">Abrir Painel da ONG</button>
+                  <button type="button" onclick="marcarNotificacaoUsuarioLida(${av.notif_id || av.id})" style="flex:1; height:38px; border-radius:10px; background:#DFCEB7; color:#5A4730; border:1px solid rgba(110,90,60,0.3); font-size:12px; font-weight:800; cursor:pointer;">Marcar como Lida</button>
+                </div>
+              </div>
+            `;
+          }
           const ehResg = av.subtipo_evento === 'resgatado';
           const ehReivTutor = av.subtipo_evento === 'reivindicacao_tutor';
           const mapsUrl = `https://maps.google.com/?q=${av.lat},${av.lng}`;
@@ -18126,6 +18168,17 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
             </div>
           `;
         }).join('');
+      } catch (_) {}
+    }
+
+    async function marcarNotificacaoUsuarioLida(notifId) {
+      try {
+        await fetch(`/api/notificacoes/${notifId}/lida`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken || '' })
+        });
+        carregarMeusAvistamentosTutor();
       } catch (_) {}
     }
 
@@ -20758,7 +20811,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       reader.readAsDataURL(input.files[0]);
     }
 
+    function limparFormularioCadastroOng() {
+      ['ong-cad-nome', 'ong-cad-cnpj', 'ong-cad-whatsapp', 'ong-cad-responsavel', 'ong-cad-email', 'ong-cad-bairro', 'ong-cad-bio', 'ong-cad-instagram'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      ongFotoCapaBase64 = '';
+      ongLogoBase64 = '';
+      const imgCapa = document.getElementById('ong-cad-capa-preview');
+      const imgLogo = document.getElementById('ong-cad-logo-preview');
+      if (imgCapa) { imgCapa.src = ''; imgCapa.style.display = 'none'; }
+      if (imgLogo) { imgLogo.src = ''; imgLogo.style.display = 'none'; }
+    }
+
     function abrirCadastroOngModal() {
+      limparFormularioCadastroOng();
       const m = document.getElementById('modal-cadastro-ong');
       if (m) {
         m.style.display = 'flex';

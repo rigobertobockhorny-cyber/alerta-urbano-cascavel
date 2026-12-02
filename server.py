@@ -323,6 +323,17 @@ def init_db():
             motivo TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS notificacoes_usuario (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            autor_token TEXT NOT NULL,
+            tipo TEXT DEFAULT 'sistema',
+            titulo TEXT NOT NULL,
+            mensagem TEXT NOT NULL,
+            codigo_extra TEXT DEFAULT '',
+            link_extra TEXT DEFAULT '',
+            lida INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
     ''')
     cur.execute('''
         CREATE TABLE IF NOT EXISTS leads_parceiros (
@@ -3166,8 +3177,49 @@ def listar_meus_avistamentos():
             av.created_at DESC
         LIMIT 40
     """, (token,)).fetchall()
+    notifs_sys = conn.execute("""
+        SELECT id, tipo, titulo, mensagem, codigo_extra, link_extra, created_at
+        FROM notificacoes_usuario
+        WHERE autor_token = ? AND lida = 0
+        ORDER BY id DESC
+        LIMIT 20
+    """, (token,)).fetchall()
     conn.close()
-    return jsonify([dict(r) for r in rows])
+
+    resultado = []
+    for n in notifs_sys:
+        resultado.append({
+            "id": n["id"],
+            "notif_id": n["id"],
+            "pet_pai_id": 0,
+            "pet_titulo": n["titulo"],
+            "descricao": n["mensagem"],
+            "bairro": "",
+            "lat": 0,
+            "lng": 0,
+            "foto_url": "",
+            "contato_avistador": "",
+            "avistador_nome": "",
+            "codigo_extra": n["codigo_extra"] or "",
+            "link_extra": n["link_extra"] or "",
+            "subtipo_evento": n["tipo"] or "sistema",
+            "created_at": n["created_at"],
+        })
+    resultado.extend([dict(r) for r in rows])
+    return jsonify(resultado)
+
+
+@app.route("/api/notificacoes/<int:notif_id>/lida", methods=["POST"])
+def api_marcar_notificacao_lida(notif_id):
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()
+    if not token:
+        return jsonify({"error": "Sessão inválida."}), 400
+    conn = get_db()
+    conn.execute("UPDATE notificacoes_usuario SET lida = 1 WHERE id = ? AND autor_token = ?", (notif_id, token))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
 
 
 def haversine_m(lat1, lon1, lat2, lon2):
@@ -4216,19 +4268,47 @@ def api_admin_aprovar_ong_direto():
     cur.execute("UPDATE ongs SET status = 'aprovada' WHERE id = ?", (ong_id,))
     if row["admin_token"]:
         cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1 WHERE autor_token = ?", (row["admin_token"],))
+    base_url = request.host_url.rstrip("/")
+    link_convite = f"{base_url}/?ong_codigo={row['codigo_convite']}"
+
+    # NOTIFICAÇÃO OFICIAL NO PERFIL DO PRESIDENTE (Minhas Notificações + Badge Vermelho + Push + E-mail • Diretriz Rigo)
+    pres_fcm = ""
+    if row["admin_token"]:
+        carta_msg = (
+            f"Parabéns, {row['responsavel_nome'] or 'Presidente'}! A instituição {row['nome']} foi oficialmente homologada no Alerta Pet Brasil. "
+            f"Seu perfil já está ativo como Presidente Homologado. Use o código oficial e o link abaixo para convidar seus protetores, voluntários e lares temporários para a sua equipe."
+        )
+        cur.execute("""
+            INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+            VALUES (?, 'ong_homologada', ?, ?, ?, ?, 0)
+        """, (
+            row["admin_token"],
+            f"ONG Homologada: {row['nome']}",
+            carta_msg,
+            row["codigo_convite"] or "",
+            link_convite,
+        ))
+        u_fcm = cur.execute("SELECT fcm_token FROM usuarios WHERE autor_token = ?", (row["admin_token"],)).fetchone()
+        if u_fcm and u_fcm["fcm_token"]:
+            pres_fcm = u_fcm["fcm_token"]
+
     conn.commit()
     conn.close()
 
-    base_url = request.host_url.rstrip("/")
-    link_convite = f"{base_url}/?ong_codigo={row['codigo_convite']}"
+    if pres_fcm:
+        enviar_push_firebase(
+            pres_fcm,
+            f"ONG Homologada: {row['nome']}",
+            "Sua instituição foi aprovada no Alerta Pet Brasil! Abra Minhas Notificações para copiar o código e o link da sua equipe.",
+            {"tipo": "ong_homologada", "ong_id": row["id"], "codigo_convite": row["codigo_convite"]},
+        )
+
     msg_whats = (
-        f"🏛️ *ALERTA PET BRASIL — HOMOLOGAÇÃO OFICIAL DE ONG*\n\n"
+        f"ALERTA PET BRASIL — HOMOLOGAÇÃO OFICIAL DE ONG\n\n"
         f"Olá, {row['responsavel_nome'] or 'Presidente'}! A sua instituição *{row['nome']}* foi oficialmente HOMOLOGADA no Alerta Pet Brasil!\n\n"
-        f"🔑 *Código Oficial da Equipe:* {row['codigo_convite']}\n"
-        f"🔗 *Link Direto de Afiliação:* {link_convite}\n\n"
-        f"Instruções:\n"
-        f"Envie este código ou link para seus voluntários e lares temporários. Ao abrirem o link, eles ingressam diretamente na sua equipe com selo oficial de verificação!\n\n"
-        f"Parabéns pelo trabalho na proteção animal!"
+        f"Código Oficial da Equipe: {row['codigo_convite']}\n"
+        f"Link Direto de Afiliação dos Protetores: {link_convite}\n\n"
+        f"Envie este código ou link para seus voluntários e lares temporários. Ao abrirem o link, eles ingressam diretamente na sua equipe com selo oficial de verificação!"
     )
     if row["email"]:
         _notificar_email_ong_aprovada(dict(row), link_convite)
