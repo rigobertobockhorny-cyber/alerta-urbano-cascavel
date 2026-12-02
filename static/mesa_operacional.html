@@ -5118,8 +5118,8 @@
                 <td style="font-size:11px;">${_escMesa(o.whatsapp || '-')}<br>${_escMesa(o.email || '')}</td>
                 <td><span style="color:#D97706; font-weight:800;">Pendente</span></td>
                 <td style="white-space:nowrap;">
-                  <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:3px 8px;" onclick="if(typeof abrirModalHomologarOngsMesa==='function') abrirModalHomologarOngsMesa();">Analisar / Aprovar</button>
-                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:3px 8px;" onclick="liberarCidadeRapidoMesa('${_escMesa(o.cidade || 'Cascavel')}', '${_escMesa(o.estado || o.uf || 'PR')}')">Liberar Cidade</button>
+                  <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:4px 10px;" onclick="aprovarOngDiretoTabelaMesa(${o.id}, '${_escMesa(o.nome || 'ONG')}')">Aprovar ONG</button>
+                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#B91C1C;" onclick="recusarOngTabelaMesa(${o.id}, '${_escMesa(o.nome || 'ONG')}')">Recusar</button>
                 </td>
               </tr>
             `).join('');
@@ -5984,8 +5984,8 @@
                 <td style="font-size:11px;">${_escMesa(o.email || '-')}</td>
                 <td><span style="color:#D97706; font-weight:800;">Pendente</span></td>
                 <td style="white-space:nowrap;">
-                  <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:3px 8px;" onclick="if(typeof abrirModalHomologarOngsMesa==='function') abrirModalHomologarOngsMesa();">Analisar</button>
-                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:3px 8px;" onclick="liberarCidadeRapidoMesa('${_escMesa(o.cidade || 'Cascavel')}', '${_escMesa(o.estado || o.uf || 'PR')}')">Liberar Cidade</button>
+                  <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:4px 10px;" onclick="aprovarOngDiretoTabelaMesa(${o.id}, '${_escMesa(o.nome || 'ONG')}')">Aprovar ONG</button>
+                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#B91C1C;" onclick="recusarOngTabelaMesa(${o.id}, '${_escMesa(o.nome || 'ONG')}')">Recusar</button>
                 </td>
               </tr>
             `).join('');
@@ -5996,6 +5996,47 @@
         renderizarAnimaisReaisOperacao();
       } catch (err) {
         console.error('Erro carregarOperacaoRealMesa:', err);
+      }
+    };
+
+    window.aprovarOngDiretoTabelaMesa = async function(ongId, ongNome) {
+      if (!confirm(`Confirmar HOMOLOGAÇÃO OFICIAL da ONG "${ongNome}"?\n\nEla entrará imediatamente na lista de ONGs Homologadas Ativas no App e o presidente receberá a Carta Oficial com código e link em Minhas Notificações.`)) return;
+      try {
+        const r = await fetch('/api/admin/ongs/aprovar-direto', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ong_id: ongId })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          alert(j.error || 'Erro ao aprovar a ONG.');
+          return;
+        }
+        alert(`ONG "${ongNome}" homologada com sucesso!\n\nCódigo Oficial: ${j.codigo_convite || ''}\nA Carta Oficial já foi enviada para Minhas Notificações do presidente.`);
+        await carregarOperacaoRealMesa();
+        if (typeof carregarOngsPendentesMesa === 'function') carregarOngsPendentesMesa();
+      } catch (err) {
+        alert('Falha de conexão ao aprovar ONG.');
+      }
+    };
+
+    window.recusarOngTabelaMesa = async function(ongId, ongNome) {
+      if (!confirm(`Deseja RECUSAR e remover a solicitação pendente da ONG "${ongNome}"?`)) return;
+      try {
+        const r = await fetch('/api/admin/ongs/recusar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ong_id: ongId })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          alert(j.error || 'Erro ao recusar solicitação.');
+          return;
+        }
+        await carregarOperacaoRealMesa();
+        if (typeof carregarOngsPendentesMesa === 'function') carregarOngsPendentesMesa();
+      } catch (err) {
+        alert('Falha de conexão ao recusar ONG.');
       }
     };
 

@@ -4333,6 +4333,24 @@ def api_admin_aprovar_ong_direto():
     })
 
 
+@app.route("/api/admin/ongs/recusar", methods=["POST"])
+def api_admin_recusar_ong():
+    """Recusa/remove uma solicitação pendente de ONG diretamente da Mesa Operacional."""
+    data = request.json or {}
+    ong_id = data.get("ong_id")
+    if not ong_id:
+        return jsonify({"error": "ID da ONG ausente."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM ongs WHERE id = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (ong_id,))
+    removidas = cur.rowcount
+    conn.commit()
+    conn.close()
+    if removidas <= 0:
+        return jsonify({"error": "Solicitação pendente não encontrada."}), 404
+    return jsonify({"status": "ok", "mensagem": "Solicitação de ONG recusada e removida."})
+
+
 @app.route("/api/protetor/vincular-ong", methods=["POST"])
 def api_vincular_protetor_ong():
     """Vincula um usuário (tutor ou protetor) a uma ONG aprovada usando o código de convite."""
