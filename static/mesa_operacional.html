@@ -884,26 +884,135 @@
         </div>
       </div>
 
-      <!-- FILTRO GLOBAL DA DIRETORIA NO TOPO (EM CIMA DOS KPIS — DIRETRIZ RIGO) -->
-      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <!-- FAIXA HORIZONTAL SUPERIOR: AÇÕES RÁPIDAS DE COMANDO (LIBERA 100% DA LARGURA PARA A PLANILHA!) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <span style="font-size:11px; font-weight:900; color:var(--text-main); text-transform:uppercase; letter-spacing:0.5px; margin-right:4px;">
+          AÇÕES RÁPIDAS DE COMANDO:
+        </span>
+        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; flex:1;">
+          <button type="button" onclick="trocarVisao('tatica');" class="btn-excel-tool" style="padding:7px 12px; gap:6px;">
+            <span>Comercial</span>
+            <span id="badge-dir-notif-comercial" style="display:none; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; align-items:center; justify-content:center;">0</span>
+          </button>
+          <button type="button" onclick="trocarVisao('financeiro');" class="btn-excel-tool" style="padding:7px 12px; gap:6px;">
+            <span>Financeiro</span>
+            <span id="badge-dir-notif-financeiro" style="display:none; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; align-items:center; justify-content:center;">0</span>
+          </button>
+          <button type="button" onclick="trocarVisao('pets');" class="btn-excel-tool" style="padding:7px 12px; gap:6px;">
+            <span>Operação</span>
+            <span id="badge-dir-notif-operacao" style="display:none; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; align-items:center; justify-content:center;">0</span>
+          </button>
+          <button type="button" onclick="trocarVisao('engenharia');" class="btn-excel-tool" style="padding:7px 12px; gap:6px;">
+            <span>TI</span>
+            <span id="badge-dir-notif-ti" style="display:none; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; align-items:center; justify-content:center;">0</span>
+          </button>
+          <button type="button" onclick="trocarVisao('expansao');" class="btn-excel-tool" style="padding:7px 12px; gap:6px;">
+            <span>Expansão</span>
+            <span id="badge-dir-notif-expansao" style="display:none; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; align-items:center; justify-content:center;">0</span>
+          </button>
+          <button type="button" onclick="trocarVisao('denuncias');" class="btn-excel-tool" style="padding:7px 12px; gap:6px; border-color:var(--brand-red); color:var(--brand-red);">
+            <span>Denúncias</span>
+            <span id="badge-dir-notif-denuncias" style="display:none; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; align-items:center; justify-content:center;">0</span>
+          </button>
+        </div>
+        <button type="button" onclick="trocarVisao('hub');" class="btn-breadcrumb-voltar" style="padding:7px 12px;">
+          ← Voltar ao Hub Geral
+        </button>
+      </div>
+
+      <!-- PAINEL 1 (TRAVADO / FIXO): CONSOLIDADO GERAL DO BRASIL TODO -->
+      <div id="painel-consolidado-brasil" style="background:#FFFDF8; border:1.5px solid #D6C2A3; border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:12px 14px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:12px; font-weight:900; color:#2E2417; text-transform:uppercase; letter-spacing:0.5px;">
+            CONSOLIDADO GERAL — BRASIL INTEIRO (FIXO)
+          </span>
+          <span style="font-size:10.5px; font-weight:800; color:#7A6343; background:#EDE4D4; border:1px solid #D6C2A3; border-radius:4px; padding:2px 8px;">
+            TOTAL ACUMULADO NACIONAL • NÃO ALTERA COM O FILTRO
+          </span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px;">
+          <div class="kpi-office-card">
+            <span class="kpi-title">Perfis Cadastrados (BR)</span>
+            <span class="kpi-num" id="metric-br-perfis">0</span>
+            <span class="kpi-sub" id="metric-br-perfis-sub">Cadastros no Brasil</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Animais Perdidos (BR)</span>
+            <span class="kpi-num" id="metric-br-perdidos" style="color:var(--brand-red);">--</span>
+            <span class="kpi-sub">Ocorrências abertas</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Para Adoção (BR)</span>
+            <span class="kpi-num" id="metric-br-adocao" style="color:var(--brand-yellow-dark);">--</span>
+            <span class="kpi-sub">Adoção responsável</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Reencontrados (BR)</span>
+            <span class="kpi-num" id="metric-br-encontrados" style="color:var(--brand-green);">--</span>
+            <span class="kpi-sub">Devolvidos ao tutor</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">ONGs & Protetores (BR)</span>
+            <span class="kpi-num" id="metric-br-ongs">--</span>
+            <span class="kpi-sub">Rede credenciada</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Ocorrências Totais (BR)</span>
+            <span class="kpi-num" id="metric-br-ocorrencias">--</span>
+            <span class="kpi-sub">Registros no Brasil</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTRO POR MUNICÍPIO OU ESTADO (UF) PARA O PAINEL 2 E PLANILHAS -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-blue); border-radius:4px; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:11.5px; font-weight:900; color:#0F172A; text-transform:uppercase;">FILTRAR PAINEL POR REGIÃO:</span>
-          <input type="text" id="dir-top-filtro-cidade" class="excel-input" style="width:205px;" placeholder="Cidade (opcional) ou só UF →" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
-          <input type="text" id="dir-top-filtro-uf" class="excel-input" style="width:58px; text-transform:uppercase;" maxlength="2" placeholder="UF" title="Digite só a UF (ex.: PR) para ver o estado inteiro" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
+          <span style="font-size:11.5px; font-weight:900; color:#0F172A; text-transform:uppercase;">FILTRAR PAINEL POR REGIÃO (ESTADO OU MUNICÍPIO):</span>
+          <input type="text" id="dir-top-filtro-cidade" class="excel-input" style="width:210px;" placeholder="Município (opcional — ex.: Cascavel)" onkeydown="if(event.key==='Enter') aplicarFiltroTopoDiretoria()">
+          <select id="dir-top-filtro-uf" class="excel-select" style="width:145px;" onchange="aplicarFiltroTopoDiretoria()" title="Selecione um Estado para filtrar todo o estado">
+            <option value="">Todos os Estados</option>
+            <option value="AC">AC — Acre</option>
+            <option value="AL">AL — Alagoas</option>
+            <option value="AP">AP — Amapá</option>
+            <option value="AM">AM — Amazonas</option>
+            <option value="BA">BA — Bahia</option>
+            <option value="CE">CE — Ceará</option>
+            <option value="DF">DF — Distrito Federal</option>
+            <option value="ES">ES — Espírito Santo</option>
+            <option value="GO">GO — Goiás</option>
+            <option value="MA">MA — Maranhão</option>
+            <option value="MT">MT — Mato Grosso</option>
+            <option value="MS">MS — Mato Grosso do Sul</option>
+            <option value="MG">MG — Minas Gerais</option>
+            <option value="PA">PA — Pará</option>
+            <option value="PB">PB — Paraíba</option>
+            <option value="PR">PR — Paraná</option>
+            <option value="PE">PE — Pernambuco</option>
+            <option value="PI">PI — Piauí</option>
+            <option value="RJ">RJ — Rio de Janeiro</option>
+            <option value="RN">RN — Rio Grande do Norte</option>
+            <option value="RS">RS — Rio Grande do Sul</option>
+            <option value="RO">RO — Rondônia</option>
+            <option value="RR">RR — Roraima</option>
+            <option value="SC">SC — Santa Catarina</option>
+            <option value="SP">SP — São Paulo</option>
+            <option value="SE">SE — Sergipe</option>
+            <option value="TO">TO — Tocantins</option>
+          </select>
           <button type="button" class="btn-excel-tool primary" onclick="aplicarFiltroTopoDiretoria()">Aplicar Filtro</button>
-          <button type="button" class="btn-excel-tool" onclick="limparFiltroTopoDiretoria()">Ver Brasil Inteiro</button>
+          <button type="button" class="btn-excel-tool" onclick="limparFiltroTopoDiretoria()">Limpar Filtro</button>
         </div>
         <div id="dir-top-filtro-status" style="font-size:11.5px; font-weight:800; color:#475569; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:4px; padding:4px 10px;">
           Exibindo: Brasil Inteiro
         </div>
       </div>
 
-      <!-- Grid de 6 KPIs Chave (Atualizados pelo Filtro Global acima) -->
+      <!-- PAINEL 2 (DINÂMICO): COMPILADO DA REGIÃO FILTRADA (ESTADO OU MUNICÍPIO) -->
       <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px;">
         <div class="kpi-office-card">
           <span class="kpi-title">Perfis Cadastrados</span>
           <span class="kpi-num" id="metric-perfis">0</span>
-          <span class="kpi-sub" id="metric-perfis-sub">Cadastros no app</span>
+          <span class="kpi-sub" id="metric-perfis-sub">Cadastros na região</span>
         </div>
         <div class="kpi-office-card">
           <span class="kpi-title">Animais Perdidos</span>
@@ -928,79 +1037,13 @@
         <div class="kpi-office-card">
           <span class="kpi-title">Ocorrências Totais</span>
           <span class="kpi-num" id="metric-ocorrencias-total">--</span>
-          <span class="kpi-sub">Registros no feed</span>
+          <span class="kpi-sub">Registros filtrados</span>
         </div>
       </div>
 
-      <!-- Seção Principal: Ações Rápidas (Esquerda) e Planilha Excel em Tempo Real (Direita) -->
-      <div style="display:grid; grid-template-columns: 300px 1fr; gap:14px; flex:1; min-height:480px;">
-        
-        <!-- Coluna Esquerda: Ações Rápidas de Comando — 6 Setores com Bolinhas de Notificação + Gestão de Senhas -->
-        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px; display:flex; flex-direction:column; gap:8px;">
-          <h3 style="font-size:12px; font-weight:900; color:var(--text-main); text-transform:uppercase; letter-spacing:0.5px; border-bottom:1px solid var(--border-grid); padding-bottom:6px; margin-bottom:2px;">
-            Ações Rápidas de Comando
-          </h3>
-
-          <button type="button" onclick="trocarVisao('tatica');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>Comercial</span>
-            <span style="display:inline-flex; align-items:center; gap:6px;">
-              <span id="badge-dir-notif-comercial" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
-              <span>→</span>
-            </span>
-          </button>
-
-          <button type="button" onclick="trocarVisao('financeiro');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>Financeiro</span>
-            <span style="display:inline-flex; align-items:center; gap:6px;">
-              <span id="badge-dir-notif-financeiro" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
-              <span>→</span>
-            </span>
-          </button>
-
-          <button type="button" onclick="trocarVisao('pets');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>Operação</span>
-            <span style="display:inline-flex; align-items:center; gap:6px;">
-              <span id="badge-dir-notif-operacao" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
-              <span>→</span>
-            </span>
-          </button>
-
-          <button type="button" onclick="trocarVisao('engenharia');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>TI</span>
-            <span style="display:inline-flex; align-items:center; gap:6px;">
-              <span id="badge-dir-notif-ti" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
-              <span>→</span>
-            </span>
-          </button>
-
-          <button type="button" onclick="trocarVisao('expansao');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px;">
-            <span>Expansão</span>
-            <span style="display:inline-flex; align-items:center; gap:6px;">
-              <span id="badge-dir-notif-expansao" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
-              <span>→</span>
-            </span>
-          </button>
-
-          <button type="button" onclick="trocarVisao('denuncias');" class="btn-excel-tool" style="width:100%; justify-content:space-between; padding:9px 12px; border-color:var(--brand-red); color:var(--brand-red);">
-            <span>Denúncias</span>
-            <span style="display:inline-flex; align-items:center; gap:6px;">
-              <span id="badge-dir-notif-denuncias" style="display:none; min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:11px; font-weight:900; align-items:center; justify-content:center;">0</span>
-              <span>→</span>
-            </span>
-          </button>
-
-          <div style="margin-top:6px; padding-top:10px; border-top:1px solid var(--border-grid);">
-            <button type="button" onclick="abrirModalSenhasSetoresMesa();" class="btn-excel-tool primary" style="width:100%; justify-content:center; padding:9px 12px; margin-bottom:8px;">
-              Gerenciar Senhas dos Setores
-            </button>
-            <button type="button" onclick="trocarVisao('hub');" class="btn-breadcrumb-voltar" style="width:100%; justify-content:center; padding:8px;">
-              ← Voltar ao Hub Geral
-            </button>
-          </div>
-        </div>
-
-        <!-- Coluna Direita: Planilha Excel de Ocorrências com Filtro por Cidade e Download CSV -->
-        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px; display:flex; flex-direction:column; overflow:hidden;">
+      <!-- Seção Principal: Planilha Excel em Tempo Real de Fora a Fora (100% Largura) -->
+      <div style="display:flex; flex-direction:column; width:100%; flex:1; min-height:480px;">
+        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px; display:flex; flex-direction:column; overflow:hidden; width:100%; box-sizing:border-box;">
           
           <!-- Barra de Ferramentas da Planilha (Filtros Excel Separados) -->
           <div class="excel-toolbar" style="flex-wrap:wrap; gap:8px;">
@@ -3052,14 +3095,29 @@
         if (!resp.ok) return;
         const data = await resp.json();
         window.__dirResumoCache = data;
+        const kBr = data.kpis_brasil || data.kpis || {};
         const k = data.kpis || {};
 
         const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        // Painel 1 FIXO — Brasil Inteiro (nunca muda ao filtrar)
+        setTxt('metric-br-perfis', kBr.perfis_cadastrados ?? 0);
+        const subBrPerf = document.getElementById('metric-br-perfis-sub');
+        if (subBrPerf) {
+          const anonBr = Number(kBr.aparelhos_anonimos || 0);
+          subBrPerf.textContent = anonBr > 0 ? `+ ${anonBr} aparelhos anônimos` : 'Cadastros no Brasil';
+        }
+        setTxt('metric-br-perdidos', kBr.animais_perdidos ?? 0);
+        setTxt('metric-br-adocao', kBr.para_adocao ?? 0);
+        setTxt('metric-br-encontrados', kBr.reencontrados ?? 0);
+        setTxt('metric-br-ongs', kBr.ongs_ativas ?? 0);
+        setTxt('metric-br-ocorrencias', kBr.ocorrencias_totais ?? 0);
+
+        // Painel 2 DINÂMICO — Região Filtrada (Estado ou Município)
         setTxt('metric-perfis', k.perfis_cadastrados ?? 0);
         const subPerf = document.getElementById('metric-perfis-sub');
         if (subPerf) {
           const anon = Number(k.aparelhos_anonimos || 0);
-          subPerf.textContent = anon > 0 ? `+ ${anon} aparelhos anônimos` : 'Cadastros no app';
+          subPerf.textContent = anon > 0 ? `+ ${anon} aparelhos anônimos` : 'Cadastros na região';
         }
         setTxt('metric-perdidos', k.animais_perdidos ?? 0);
         setTxt('metric-adocao', k.para_adocao ?? 0);

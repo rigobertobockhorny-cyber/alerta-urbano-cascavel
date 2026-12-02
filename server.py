@@ -6755,6 +6755,21 @@ def api_mesa_diretoria_resumo():
                 "ultimo_acesso": v.get("ultimo_acesso") or "",
             })
 
+    # Consolidado FIXO do Brasil inteiro (NUNCA afetado pelos filtros de cidade/UF)
+    br_perdidos = 0
+    br_adocao = 0
+    br_reencontrados = 0
+    for a in alertas_all:
+        st = (a.get("status_pet") or "").lower()
+        tp = (a.get("tipo") or "").lower()
+        if st in ("encontrado", "reencontrado", "reencontro", "adotado"):
+            br_reencontrados += 1
+        elif tp == "pet_adocao" or st == "adocao":
+            br_adocao += 1
+        elif st not in ("avistado", "resgatado") and tp != "pet_avistado":
+            br_perdidos += 1
+    br_anonimos = sum(1 for v in visitantes_all if not v.get("cadastrado"))
+
     perdidos = 0
     adocao = 0
     reencontrados = 0
@@ -6776,6 +6791,15 @@ def api_mesa_diretoria_resumo():
 
     return jsonify({
         "filtro": {"cidade": f_cid, "uf": f_uf},
+        "kpis_brasil": {
+            "perfis_cadastrados": len(usuarios_all),
+            "aparelhos_anonimos": br_anonimos,
+            "animais_perdidos": br_perdidos,
+            "para_adocao": br_adocao,
+            "reencontrados": br_reencontrados,
+            "ongs_ativas": len(ongs_all),
+            "ocorrencias_totais": len(alertas_all),
+        },
         "kpis": {
             "perfis_cadastrados": len(usuarios_filt),
             "aparelhos_anonimos": len(visitantes_anon_filt),
