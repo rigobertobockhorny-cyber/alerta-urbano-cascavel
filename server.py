@@ -2654,7 +2654,7 @@ def listar_alertas():
         WHERE ativo = 1
           {cidade_clause}
           AND pilar = 'pet'
-          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe')
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
           AND NOT (
             COALESCE(status_pet, '') IN ('reencontrado', 'encontrado', 'adotado') 
             AND COALESCE(data_reencontro, '') != '' 
@@ -4277,7 +4277,7 @@ def api_minhas_postagens():
         FROM alertas
         WHERE autor_token = ?
           AND pet_pai_id IS NULL
-          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe')
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
         ORDER BY id DESC
     """, (token,))
     rows = [dict(r) for r in cur.fetchall()]
@@ -5358,7 +5358,9 @@ def api_mesa_listar_denuncias():
                COALESCE(status_denuncia, 'nova') as status_denuncia,
                created_at
         FROM alertas
-        WHERE ativo = 1 AND (tipo = 'pet_denuncia_maustratos' OR COALESCE(sigiloso, 0) = 1)
+        WHERE ativo = 1
+          AND COALESCE(tipo, '') != 'pet_reivindicacao_tutor'
+          AND (tipo IN ('pet_denuncia_maustratos', 'pet_denuncia_golpe', 'pet_denuncia_moderacao') OR COALESCE(sigiloso, 0) = 1)
         ORDER BY created_at DESC
         LIMIT 200
     """)
@@ -5426,6 +5428,53 @@ def api_listar_comentarios_pet(alerta_id):
     })
 
 
+def analisar_moderacao_comentario(texto):
+    """
+    MODERAÇÃO PREVENTIVA EM 3 CAMADAS (DIRETRIZ JURÍDICA RIGO):
+    Analisa INTENÇÃO/CONTEXTO (não palavra solta!), evitando falsos positivos em alertas legítimos
+    como 'está tendo envenenamento no bairro Lago Azul, a polícia tem que investigar'.
+    Retorna: (bloqueado: bool, nivel: str, titulo: str, mensagem: str)
+    """
+    import unicodedata
+    norm = unicodedata.normalize("NFD", str(texto or "").lower())
+    norm = "".join(ch for ch in norm if unicodedata.category(ch) != "Mn")
+    norm = re.sub(r"\s+", " ", norm).strip()
+
+    # 1. INCITAÇÃO / APOLOGIA / AMEAÇA CONTRA ANIMAIS (Arts. 286, 287 e 147 CP c/c Lei Sansão 14.064/2020)
+    padroes_incitacao = [
+        r"\b(tem que|tinha que|deveria|devia|precisa|vamos|bora|vou|quero|bom|melhor)\b.{0,28}\b(envenenar|envenena|dar chumbinho|meter chumbinho|botar chumbinho|jogar chumbinho|dar veneno|botar veneno|jogar veneno|matar|morrer|atropelar|espancar|queimar|tocar fogo|botar fogo|meter fogo|dar paulada|dar tiro|sacrificar|sumir com)\b",
+        r"\b(bem feito|mereceu|merece|tomara que|que bom que|menos um|ja vai tarde)\b.{0,28}\b(morreu|morra|atropelad|envenenad|bicho|cachorr|cadela|cao|caes|gat[oa]|animal|pet)\b",
+        r"\b(se|quando)\b.{0,32}\b(eu mato|eu atropelo|eu enveneno|dou veneno|dou chumbinho|meto chumbinho|passo por cima|acabo com ele|acabo com ela|acabo com esse)\b",
+        r"\b(envenenar|matar|atropelar|espancar|queimar)\b.{0,20}\b(esses?|essas?|esse|essa|todo|todos|todas)\b.{0,20}\b(bicho|cachorr|cadela|cao|caes|gat[oa]|animal|animais|pet|pets)\b",
+        r"\b(mete|joga|bota|da|coloca)\s+(chumbinho|veneno|fogo)\b.{0,22}\b(nel[ea]|bicho|cachorr|cadela|gat[oa]|animal|pet)\b",
+    ]
+    for pat in padroes_incitacao:
+        if re.search(pat, norm):
+            return (
+                True,
+                "incitacao_violencia_animal",
+                "Comentário Bloqueado",
+                "Comentário bloqueado pelas Diretrizes do Alerta Pet Brasil. Incitação, apologia ou ameaça de maus-tratos contra animais (Arts. 286, 287 e 147 do Código Penal c/c Lei Sansão nº 14.064/2020) é crime. Esta tentativa não foi publicada e o registro foi preservado para análise da moderação e eventual encaminhamento às autoridades."
+            )
+
+    # 2. PALAVRÕES PESADOS E HOSTILIDADE CONTRA TUTORES / PROTETORES (Diretrizes da Comunidade)
+    padroes_ofensa = [
+        r"\b(filh[oa]\s+da\s+puta|fdp|vai\s+tomar\s+no\s+cu|vtnc|vai\s+se\s+f[uo]der|arrombad[oa]|desgracad[oa]|cuzao|babaca|vagabund[oa]|otari[oa]|imbecil|idiota|cala\s+a\s+boca)\b",
+        r"\b(lixo\s+de\s+(dono|dona|tutor|tutora|gente|pessoa)|(dono|dona|tutor|tutora)\s+(lixo|irresponsavel\s+de\s+merda|imbecil|idiota|burr[oa]))\b",
+        r"\b(burr[oa]\s+demais|gente\s+burra|tutor\s+burro|dono\s+burro)\b",
+    ]
+    for pat in padroes_ofensa:
+        if re.search(pat, norm):
+            return (
+                True,
+                "ofensa_hostilidade",
+                "Diretrizes da Comunidade",
+                "Comentário não publicado. O Alerta Pet Brasil é um espaço exclusivo de apoio, busca e proteção animal — ofensas, palavrões e ataques a tutores ou protetores violam as Diretrizes da Comunidade e podem resultar em suspensão da conta."
+            )
+
+    return (False, "", "", "")
+
+
 @app.route("/api/alertas/<int:alerta_id>/comentarios", methods=["POST"])
 def api_criar_comentario_pet(alerta_id):
     data = request.get_json(silent=True) or {}
@@ -5450,11 +5499,56 @@ def api_criar_comentario_pet(alerta_id):
     conn = get_db()
     cur = conn.cursor()
 
-    cur.execute("SELECT id, autor_token FROM alertas WHERE id = ?", (alerta_id,))
+    # Checa se o usuário já foi bloqueado pela moderação
+    bloq = cur.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,)).fetchone()
+    if bloq:
+        conn.close()
+        return jsonify({"ok": False, "error": "Sua conta está suspensa para comentários por violação das Diretrizes da Comunidade."}), 403
+
+    cur.execute("SELECT id, autor_token, titulo, cidade, bairro FROM alertas WHERE id = ?", (alerta_id,))
     alerta = cur.fetchone()
     if not alerta:
         conn.close()
         return jsonify({"ok": False, "error": "Publicação não encontrada."}), 404
+
+    # CAMADA 2 & 3 — MODERAÇÃO PREVENTIVA CONTEXTUAL ANTES DE PUBLICAR (DIRETRIZ JURÍDICA RIGO)
+    bloqueado, nivel_mod, titulo_alerta, msg_bloqueio = analisar_moderacao_comentario(texto)
+    if bloqueado:
+        if nivel_mod == "incitacao_violencia_animal":
+            ip_req = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+            u_info = cur.execute("SELECT email, whatsapp, nome FROM usuarios WHERE autor_token = ?", (autor_token,)).fetchone()
+            email_usr = (u_info["email"] if u_info and u_info["email"] else "")
+            wa_usr = (u_info["whatsapp"] if u_info and u_info["whatsapp"] else "")
+            agora_mod = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("""
+                INSERT INTO alertas (
+                    tipo, pilar, cidade, titulo, descricao, rua, bairro, lat, lng,
+                    peso, autor_token, autor_nome, fonte_tipo, fonte_nome,
+                    denunciante_nome, denunciante_whatsapp, infrator_nome,
+                    orgao_destino, sigiloso, status_denuncia, created_at
+                )
+                VALUES ('pet_denuncia_moderacao', 'pet', ?, ?, ?, '', ?, 0, 0, 5, ?, ?, 'moderacao_automatica', 'Filtro Preventivo Alerta Pet', ?, ?, ?, 'Ministério Público / Delegacia de Proteção Animal', 1, 'nova', ?)
+            """, (
+                alerta["cidade"] or "Cascavel",
+                f"MODERAÇÃO PREVENTIVA (Art. 286/287 CP): Comentário bloqueado em #{alerta_id}",
+                f"Tentativa de comentário bloqueada ANTES da publicação na ocorrência #{alerta_id} ({alerta['titulo'] or 'Pet'}).\nTexto digitado: \"{texto}\"\nAutor: {autor_nome} | E-mail Google: {email_usr or '-'} | WhatsApp: {wa_usr or '-'} | Token: {autor_token} | IP: {ip_req} | Data/Hora: {agora_mod}",
+                alerta["bairro"] or "",
+                autor_token,
+                autor_nome,
+                "Moderação Automática Alerta Pet",
+                wa_usr,
+                f"{autor_nome} ({email_usr or autor_token})",
+                agora_mod,
+            ))
+            conn.commit()
+        conn.close()
+        return jsonify({
+            "ok": False,
+            "code": "MODERACAO_BLOQUEADA",
+            "nivel": nivel_mod,
+            "titulo_alerta": titulo_alerta,
+            "error": msg_bloqueio
+        }), 422
 
     # Proteção anti-spam: mínimo 8 segundos entre comentários do mesmo usuário
     cur.execute("""

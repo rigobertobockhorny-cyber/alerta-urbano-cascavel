@@ -10485,11 +10485,14 @@
         <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">4. Dever de Veracidade, Política Antigolpe e Responsabilidade Penal</h4>
         <p style="font-size:12px; margin-bottom:8px;">A utilização do aplicativo depende da concordância integral com estes Termos e com a Política Antigolpe. O usuário declara que todas as ocorrências, fotos e avistamentos enviados são autênticos. O envio de informações falsas, trotes ou tentativas de fraude sujeita o autor às penas da lei brasileira:</p>
         <ul style="font-size:12px; padding-left:18px; margin-bottom:10px; color:#27272A;">
+          <li><strong>Maus-Tratos a Animais (Lei nº 9.605/1998, art. 32 e Lei Sansão nº 14.064/2020):</strong> Praticar abuso, maus-tratos, abandono, ferir ou mutilar cães e gatos (reclusão de 2 a 5 anos, multa e proibição da guarda);</li>
+          <li><strong>Incitação e Apologia ao Crime (Arts. 286 e 287 do Código Penal):</strong> Incentivar publicamente envenenamento, morte ou maus-tratos contra animais, ou fazer apologia de crime já cometido (detenção de 3 a 6 meses ou multa);</li>
+          <li><strong>Ameaça e Perseguição / Stalking (Arts. 147 e 147-A do Código Penal):</strong> Ameaçar mal injusto contra animais, tutores ou protetores, ou perseguir reiteradamente usuários da plataforma;</li>
           <li><strong>Extorsão e Estelionato (Arts. 158 e 171 do Código Penal):</strong> Exigir vantagem econômica ou aplicar golpe usando desaparecimento de animais (reclusão de 1 a 10 anos e multa);</li>
-          <li><strong>Falsa Comunicação de Crime ou Contravenção (Art. 340 do Código Penal):</strong> Pena de detenção de 1 a 6 meses, ou multa;</li>
-          <li><strong>Falsidade Ideológica (Art. 299 do Código Penal):</strong> Omitir declaração que devia constar ou inserir declaração falsa (Pena de reclusão de 1 a 5 anos e multa);</li>
-          <li><strong>Calúnia, Difamação e Injúria (Arts. 138, 139 e 140 do CP):</strong> Imputar falsamente a terceiros fato definido como crime ou ofender a dignidade alheia.</li>
+          <li><strong>Falsa Comunicação de Crime e Falsidade Ideológica (Arts. 340 e 299 do Código Penal):</strong> Enviar trotes ou declarações falsas na rede de buscas;</li>
+          <li><strong>Calúnia, Difamação e Injúria (Arts. 138, 139 e 140 do CP):</strong> Ofender a honra ou dignidade de tutores, protetores e voluntários.</li>
         </ul>
+        <p style="font-size:12px; margin-bottom:8px;"><strong>4.1. Moderação Preventiva e Preservação de Registros (Marco Civil da Internet — Lei nº 12.965/2014, art. 15):</strong> O Alerta Pet Brasil é um espaço privado voltado exclusivamente ao apoio, busca e proteção animal. Comentários com ofensas a tutores, palavrões, hostilidade ou incitação contra animais são bloqueados preventivamente antes da publicação e podem resultar em suspensão ou banimento definitivo da conta por descumprimento contratual destas Diretrizes. Em casos de indício de crime (incitação/apologia a maus-tratos, ameaça ou golpe), os registros de acesso (Conta Google, IP e data/hora) são preservados sigilosamente para análise da moderação e encaminhamento às autoridades policiais ou ao Ministério Público.</p>
 
         <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">5. Isenção, Entrega Segura e Cooperação Policial</h4>
         <p style="font-size:12px; margin-bottom:8px;"><strong>5.1. Não Substituição dos Serviços de Emergência:</strong> O Alerta Pet Brasil não presta socorro emergencial nem realiza intermediação financeira. Diante de crimes, ameaças ou extorsão, ligue imediatamente para a <strong>Polícia Militar (190)</strong>, <strong>Guarda Municipal (153)</strong> ou registre Boletim de Ocorrência na <strong>Polícia Civil</strong>.</p>
@@ -21782,6 +21785,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         <button type="button" onclick="fecharComentariosPet()" style="width:32px; height:32px; border-radius:50%; border:none; background:#E4D5BC; color:#2E2417; font-size:15px; font-weight:900; cursor:pointer; flex-shrink:0;">✕</button>
       </div>
 
+      <div id="coment-drawer-aviso-diretrizes" style="padding:8px 14px; background:#E4D5BC; border-bottom:1px solid #D5C4A8; font-size:11px; font-weight:700; color:#5A4730; line-height:1.4; flex-shrink:0;">
+        Espaço exclusivo de apoio e busca. Ofensas a tutores ou incitação contra animais geram bloqueio imediato e preservação de registros (Art. 286 CP e Lei nº 14.064/2020).
+      </div>
+
       <div id="coment-drawer-lista" style="flex:1; overflow-y:auto; padding:12px 14px; -webkit-overflow-scrolling:touch;">
         <!-- Comentários carregados sob demanda via API -->
       </div>
@@ -22033,7 +22040,11 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         });
         const data = await resp.json();
         if (!resp.ok || !data.ok) {
-          mostrarToast(data.error || 'Não foi possível enviar o comentário.');
+          if (data && data.code === 'MODERACAO_BLOQUEADA') {
+            mostrarAlertaCentral(data.error || 'Comentário bloqueado pelas Diretrizes da Comunidade.', 'aviso', data.titulo_alerta || 'Diretrizes da Comunidade');
+          } else {
+            mostrarToast(data.error || 'Não foi possível enviar o comentário.');
+          }
           return;
         }
         if (inp) inp.value = '';
