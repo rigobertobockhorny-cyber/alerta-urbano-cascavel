@@ -5488,16 +5488,50 @@ def api_mesa_listar_denuncias():
         LIMIT 200
     """)
     denuncias = [dict(r) for r in cur.fetchall()]
-    # BLINDAGEM LGPD (Lei 13.709/2018 • Diretriz Rigo):
-    # NUNCA preencher WhatsApp/nome do denunciante a partir da tabela usuarios quando ele optou por sigilo!
+    conn.close()
+
+    # BLINDAGEM LGPD + INTELIGÊNCIA ANTI-TROTE (Diretriz Rigo):
+    # - Respeita 100% quando o denunciante marcou "Não autorizo contato" (ZERO vazamento de WhatsApp/nome)
+    # - Calcula reincidência por conta (tanto em identificadas quanto em anônimas via código hash sigiloso)
+    import hashlib
+    contagem_por_token = {}
     for d in denuncias:
-        if not (d.get("denunciante_whatsapp") or "").strip():
+        tok = (d.get("autor_token") or "").strip()
+        if tok:
+            contagem_por_token[tok] = contagem_por_token.get(tok, 0) + 1
+
+    qtd_anonimas = 0
+    qtd_identificadas = 0
+    qtd_reincidentes = 0
+    for d in denuncias:
+        tok = (d.get("autor_token") or "").strip()
+        wa_clean = (d.get("denunciante_whatsapp") or "").strip()
+        eh_identificada = bool(wa_clean)
+        d["modo_identificacao"] = "identificada" if eh_identificada else "anonima"
+        d["total_denuncias_mesmo_autor"] = contagem_por_token.get(tok, 1) if tok else 1
+        d["codigo_sigilo_conta"] = ("SIG-" + hashlib.sha256(tok.encode("utf-8")).hexdigest()[:6].upper()) if tok else "SIG-EXT"
+
+        if eh_identificada:
+            qtd_identificadas += 1
+        else:
+            qtd_anonimas += 1
             d["denunciante_whatsapp"] = ""
             if (d.get("tipo") or "") == "pet_denuncia_maustratos":
                 d["denunciante_nome"] = "Denunciante Sigiloso (Não autorizou contato)"
                 d["autor_nome"] = "Denunciante Sigiloso"
-    conn.close()
-    return jsonify({"status": "ok", "denuncias": denuncias})
+        if d["total_denuncias_mesmo_autor"] >= 2:
+            qtd_reincidentes += 1
+
+    return jsonify({
+        "status": "ok",
+        "denuncias": denuncias,
+        "resumo": {
+            "total": len(denuncias),
+            "anonimas": qtd_anonimas,
+            "identificadas": qtd_identificadas,
+            "reincidentes": qtd_reincidentes,
+        },
+    })
 
 
 @app.route("/api/mesa/denuncias/<int:den_id>/status", methods=["POST"])

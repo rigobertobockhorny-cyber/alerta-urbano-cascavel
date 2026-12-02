@@ -1805,10 +1805,15 @@
 
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <h3 style="font-size:12.5px; font-weight:900; color:var(--text-main); margin:0; text-transform:uppercase;">Ocorrências Recebidas (<span id="den-count-total">0</span>)</h3>
+          <div style="display:flex; align-items:center; flex-wrap:wrap; gap:10px;">
+            <h3 style="font-size:12.5px; font-weight:900; color:var(--text-main); margin:0; text-transform:uppercase;">Ocorrências Recebidas (<span id="den-count-total">0</span>)</h3>
+            <span style="font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:#F1F5F9; color:#334155; border:1px solid #CBD5E1;">Anônimas LGPD: <strong id="den-count-anonimas">0</strong></span>
+            <span style="font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE;">Identificadas: <strong id="den-count-identificadas">0</strong></span>
+            <span style="font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; background:#FEF3C7; color:#92400E; border:1px solid #FDE68A;">Reincidentes (2+): <strong id="den-count-reincidentes">0</strong></span>
+          </div>
           <button type="button" class="btn-excel-tool primary" onclick="exportarDenunciasCSV()">Baixar Excel (.CSV)</button>
         </div>
-        <div style="display:grid; grid-template-columns: 1fr 64px 1fr 140px 1.4fr auto; gap:8px; align-items:end; margin-bottom:12px;">
+        <div style="display:grid; grid-template-columns: 1fr 60px 1fr 135px 155px 1.3fr auto; gap:8px; align-items:end; margin-bottom:12px;">
           <div class="form-group">
             <label>Cidade</label>
             <input type="text" id="den-filtro-cidade" class="form-input" placeholder="Ex.: Cascavel" oninput="renderizarTabelaDenunciasMesa()">
@@ -1826,14 +1831,24 @@
             <select id="den-filtro-status" class="form-select" onchange="renderizarTabelaDenunciasMesa()">
               <option value="todos">Todos</option>
               <option value="nova">Nova (Triagem)</option>
-              <option value="encaminhada_ong">Encaminhada ONG</option>
-              <option value="encaminhada_policia">Encaminhada Polícia</option>
+              <option value="encaminhada_policia">Órgão Público</option>
+              <option value="encaminhada_ong">Apoio ONG</option>
               <option value="concluida">Concluída</option>
+              <option value="trote">Descartada / Trote</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Denunciante / Infrator / Relato</label>
-            <input type="text" id="den-filtro-texto" class="form-input" placeholder="Buscar texto..." oninput="renderizarTabelaDenunciasMesa()">
+            <label>Identificação / Reincidência</label>
+            <select id="den-filtro-sigilo" class="form-select" onchange="renderizarTabelaDenunciasMesa()">
+              <option value="todos">Todas</option>
+              <option value="anonima">Somente Anônimas (LGPD)</option>
+              <option value="identificada">Somente Identificadas</option>
+              <option value="reincidente">Reincidentes (2+ envios)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Denunciante / Código / Relato</label>
+            <input type="text" id="den-filtro-texto" class="form-input" placeholder="Buscar texto ou SIG-..." oninput="renderizarTabelaDenunciasMesa()">
           </div>
           <button type="button" class="btn-excel-tool" style="height:34px;" onclick="limparFiltrosDenunciasMesa()">Limpar</button>
         </div>
@@ -6357,6 +6372,7 @@
         const el = document.getElementById(id); if (el) el.value = '';
       });
       const st = document.getElementById('den-filtro-status'); if (st) st.value = 'todos';
+      const sg = document.getElementById('den-filtro-sigilo'); if (sg) sg.value = 'todos';
       renderizarTabelaDenunciasMesa();
     };
 
@@ -6366,15 +6382,29 @@
       const fUf = _normBuscaMesa(document.getElementById('den-filtro-uf')?.value || '');
       const fBairro = _normBuscaMesa(document.getElementById('den-filtro-bairro')?.value || '');
       const fSt = document.getElementById('den-filtro-status')?.value || 'todos';
+      const fSig = document.getElementById('den-filtro-sigilo')?.value || 'todos';
       const fTxt = _normBuscaMesa(document.getElementById('den-filtro-texto')?.value || '');
 
-      const filtradas = (window.__denunciasMesaCache || []).filter(d => {
+      const todas = window.__denunciasMesaCache || [];
+      const totAnon = todas.filter(d => (d.modo_identificacao || (d.denunciante_whatsapp ? 'identificada' : 'anonima')) === 'anonima').length;
+      const totIdent = todas.length - totAnon;
+      const totReinc = todas.filter(d => Number(d.total_denuncias_mesmo_autor || 1) >= 2).length;
+      const elAnon = document.getElementById('den-count-anonimas'); if (elAnon) elAnon.textContent = totAnon;
+      const elIdent = document.getElementById('den-count-identificadas'); if (elIdent) elIdent.textContent = totIdent;
+      const elReinc = document.getElementById('den-count-reincidentes'); if (elReinc) elReinc.textContent = totReinc;
+
+      const filtradas = todas.filter(d => {
         const st = d.status_denuncia || 'nova';
+        const modo = d.modo_identificacao || (d.denunciante_whatsapp ? 'identificada' : 'anonima');
+        const qtdConta = Number(d.total_denuncias_mesmo_autor || 1);
         if (fCid && !_normBuscaMesa(d.cidade || 'Cascavel').includes(fCid)) return false;
         if (fUf && !_normBuscaMesa(d.uf || d.estado || 'PR').includes(fUf)) return false;
         if (fBairro && !_normBuscaMesa(d.bairro || '').includes(fBairro)) return false;
         if (fSt !== 'todos' && st !== fSt) return false;
-        if (fTxt && !_normBuscaMesa(`${d.denunciante_nome || ''} ${d.infrator_nome || ''} ${d.descricao || ''} ${d.rua || ''}`).includes(fTxt)) return false;
+        if (fSig === 'anonima' && modo !== 'anonima') return false;
+        if (fSig === 'identificada' && modo !== 'identificada') return false;
+        if (fSig === 'reincidente' && qtdConta < 2) return false;
+        if (fTxt && !_normBuscaMesa(`${d.denunciante_nome || ''} ${d.denunciante_whatsapp || ''} ${d.codigo_sigilo_conta || ''} ${d.infrator_nome || ''} ${d.descricao || ''} ${d.rua || ''}`).includes(fTxt)) return false;
         return true;
       });
       window.__denunciasFiltradasCache = filtradas;
@@ -6389,6 +6419,16 @@
 
       tbody.innerHTML = filtradas.map(d => {
         const st = d.status_denuncia || 'nova';
+        const temWa = Boolean((d.denunciante_whatsapp || '').trim());
+        const qtdConta = Number(d.total_denuncias_mesmo_autor || 1);
+        const codConta = d.codigo_sigilo_conta || 'SIG-EXT';
+        const temCoord = d.lat && d.lng && Number(d.lat) !== 0 && Number(d.lng) !== 0;
+        const mapsHtml = temCoord
+          ? `<div style="margin-top:3px;"><a href="https://maps.google.com/?q=${d.lat},${d.lng}" target="_blank" style="font-size:10.5px; font-weight:800; color:#2563EB; text-decoration:underline;">Google Maps ↗</a> <span style="font-size:9.5px; color:#64748B;">(${Number(d.lat).toFixed(4)}, ${Number(d.lng).toFixed(4)})</span></div>`
+          : '';
+        const badgeReinc = qtdConta >= 2
+          ? `<span style="display:inline-block; margin-top:3px; padding:1px 6px; border-radius:999px; background:${qtdConta >= 4 ? '#FEE2E2' : '#FEF3C7'}; color:${qtdConta >= 4 ? '#B91C1C' : '#92400E'}; font-size:10px; font-weight:900;">${qtdConta} envios desta conta</span>`
+          : `<span style="display:inline-block; margin-top:3px; font-size:10px; color:#64748B;">1 envio</span>`;
         return `
           <tr>
             <td style="font-family:monospace; font-weight:800;">#${d.id}</td>
@@ -6396,9 +6436,13 @@
             <td><strong>${_escMesa(d.cidade || 'Cascavel')}</strong></td>
             <td style="text-align:center; font-weight:800;">${_escMesa((d.uf || d.estado || 'PR').toUpperCase())}</td>
             <td>${_escMesa(d.bairro || '-')}</td>
-            <td style="font-size:11px;">${_escMesa(d.rua || '-')}</td>
-            <td><strong>${_escMesa(d.denunciante_nome || d.autor_nome || 'Não informado')}</strong></td>
-            <td style="white-space:nowrap;">${_escMesa(d.denunciante_whatsapp || 'Não informado')}</td>
+            <td style="font-size:11px;">${_escMesa(d.rua || '-')}${mapsHtml}</td>
+            <td style="font-size:11px;">
+              <strong>${_escMesa(temWa ? (d.denunciante_nome || d.autor_nome || 'Denunciante') : 'Denunciante Sigiloso')}</strong><br>
+              <span style="font-family:monospace; font-size:10px; color:#475569;">${_escMesa(codConta)}</span><br>
+              ${badgeReinc}
+            </td>
+            <td style="white-space:nowrap; font-size:11px;">${temWa ? _escMesa(d.denunciante_whatsapp) : '<span style="color:#64748B;">Sigilo LGPD</span>'}</td>
             <td><strong>${_escMesa(d.infrator_nome || 'Não identificado')}</strong></td>
             <td style="font-size:11px; max-width:210px;">${_escMesa(d.descricao || '-')}</td>
             <td style="text-align:center;">
@@ -6407,10 +6451,12 @@
             <td style="white-space:nowrap;">
               <select class="form-select" style="margin-bottom:4px; width:100%;" onchange="atualizarStatusDenunciaMesa(${d.id}, this.value)">
                 <option value="nova" ${st === 'nova' ? 'selected' : ''}>Nova (Triagem)</option>
-                <option value="encaminhada_ong" ${st === 'encaminhada_ong' ? 'selected' : ''}>Encaminhada ONG</option>
-                <option value="encaminhada_policia" ${st === 'encaminhada_policia' ? 'selected' : ''}>Encaminhada Polícia</option>
+                <option value="encaminhada_policia" ${st === 'encaminhada_policia' ? 'selected' : ''}>Órgão Público</option>
+                <option value="encaminhada_ong" ${st === 'encaminhada_ong' ? 'selected' : ''}>Apoio ONG</option>
                 <option value="concluida" ${st === 'concluida' ? 'selected' : ''}>Concluída</option>
+                <option value="trote" ${st === 'trote' ? 'selected' : ''}>Descartada / Trote</option>
               </select>
+              <button type="button" class="btn-excel-tool" style="width:100%; justify-content:center; font-size:10px; margin-bottom:4px;" onclick="copiarDossieAnonimoMesa(${d.id})">Copiar Dossiê Anônimo</button>
               <button type="button" class="btn-excel-tool primary" style="width:100%; justify-content:center; font-size:10.5px;" onclick="encaminharDenunciaWhatsAppMesa(${d.id})">WhatsApp →</button>
             </td>
           </tr>
@@ -6421,10 +6467,16 @@
     window.exportarDenunciasCSV = function() {
       baixarCSVExcel(
         'AlertaPet_Denuncias_Sigilosas',
-        ['ID', 'Data/Hora', 'Cidade', 'UF', 'Bairro', 'Endereço', 'Denunciante', 'WhatsApp Denunciante', 'Infrator/Suspeito', 'Relato', 'Status'],
+        ['ID', 'Data/Hora', 'Cidade', 'UF', 'Bairro', 'Endereço', 'Google Maps', 'Identificação', 'Código Conta', 'Envios desta Conta', 'Denunciante', 'WhatsApp Denunciante', 'Infrator/Suspeito', 'Relato', 'Status'],
         (window.__denunciasFiltradasCache || []).map(d => [
           d.id, (d.created_at || '').slice(0,16).replace('T',' '), d.cidade || 'Cascavel', (d.uf || d.estado || 'PR').toUpperCase(),
-          d.bairro || '', d.rua || '', d.denunciante_nome || d.autor_nome || '', d.denunciante_whatsapp || '',
+          d.bairro || '', d.rua || '',
+          (d.lat && d.lng && Number(d.lat) !== 0) ? `https://maps.google.com/?q=${d.lat},${d.lng}` : '',
+          d.modo_identificacao || (d.denunciante_whatsapp ? 'identificada' : 'anonima'),
+          d.codigo_sigilo_conta || '',
+          d.total_denuncias_mesmo_autor || 1,
+          d.denunciante_whatsapp ? (d.denunciante_nome || d.autor_nome || '') : 'Denunciante Sigiloso',
+          d.denunciante_whatsapp || 'Sigilo LGPD',
           d.infrator_nome || '', d.descricao || '', d.status_denuncia || 'nova'
         ])
       );
