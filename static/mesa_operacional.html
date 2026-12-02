@@ -4667,17 +4667,22 @@
         }
         tbody.innerHTML = lista.map(d => {
           const end = [d.rua, d.bairro, `${d.cidade || 'Cascavel'} - ${d.uf || d.estado || 'PR'}`].filter(Boolean).join(' • ');
+          const temCoord = d.lat && d.lng && Number(d.lat) !== 0 && Number(d.lng) !== 0;
+          const mapaHtml = temCoord
+            ? `<div style="margin-top:5px;"><a href="https://maps.google.com/?q=${d.lat},${d.lng}" target="_blank" style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:800; color:#2563EB; text-decoration:underline;">Ver Ponto Exato no Google Maps ↗</a><div style="font-size:10px; color:#64748B;">GPS: ${Number(d.lat).toFixed(5)}, ${Number(d.lng).toFixed(5)}</div></div>`
+            : `<div style="font-size:10px; color:#94A3B8; margin-top:4px;">Coordenadas GPS não marcadas</div>`;
           const fotoHtml = d.foto_url
             ? `<div style="margin-top:6px;"><a href="${_escMesa(d.foto_url)}" target="_blank" style="font-size:11px; font-weight:800; color:#2563EB;">Ver Foto / Evidência ↗</a></div>`
             : '';
           const st = d.status_denuncia || 'nova';
+          const temWa = Boolean((d.denunciante_whatsapp || '').trim());
           return `
             <tr>
               <td style="font-size:11px; white-space:nowrap;"><strong>#${d.id}</strong><br>${_escMesa((d.created_at || '').slice(0,16))}</td>
-              <td style="font-size:11.5px;"><strong>${_escMesa(d.cidade || 'Cascavel')} - ${_escMesa(d.uf || d.estado || 'PR')}</strong><br>${_escMesa(end)}</td>
+              <td style="font-size:11.5px;"><strong>${_escMesa(d.cidade || 'Cascavel')} - ${_escMesa(d.uf || d.estado || 'PR')}</strong><br>${_escMesa(end)}${mapaHtml}</td>
               <td style="font-size:11.5px;">
-                <strong>${_escMesa(d.denunciante_nome || d.autor_nome || 'Não informado')}</strong><br>
-                <span style="color:#475569;">WhatsApp: ${_escMesa(d.denunciante_whatsapp || 'Não informado')}</span>
+                <strong>${_escMesa(temWa ? (d.denunciante_nome || d.autor_nome || 'Denunciante') : 'Denunciante Sigiloso')}</strong><br>
+                <span style="color:#475569;">${temWa ? ('WhatsApp: ' + _escMesa(d.denunciante_whatsapp)) : 'Sigilo LGPD (não autorizou contato)'}</span>
               </td>
               <td style="font-size:11.5px;">
                 <strong>${_escMesa(d.infrator_nome || 'Não identificado')}</strong>
@@ -4691,10 +4696,13 @@
               <td style="white-space:nowrap;">
                 <select class="form-select" style="margin-bottom:6px; width:100%;" onchange="atualizarStatusDenunciaMesa(${d.id}, this.value)">
                   <option value="nova" ${st === 'nova' ? 'selected' : ''}>Nova (Triagem)</option>
-                  <option value="encaminhada_ong" ${st === 'encaminhada_ong' ? 'selected' : ''}>Encaminhada p/ ONG</option>
-                  <option value="encaminhada_policia" ${st === 'encaminhada_policia' ? 'selected' : ''}>Encaminhada p/ Polícia</option>
+                  <option value="encaminhada_policia" ${st === 'encaminhada_policia' ? 'selected' : ''}>Encaminhada Órgão Público</option>
+                  <option value="encaminhada_ong" ${st === 'encaminhada_ong' ? 'selected' : ''}>Apoio ONG Acionado</option>
                   <option value="concluida" ${st === 'concluida' ? 'selected' : ''}>Concluída</option>
                 </select>
+                <button type="button" class="btn-excel-tool" style="width:100%; justify-content:center; font-size:11px; margin-bottom:4px;" onclick="copiarDossieAnonimoMesa(${d.id})">
+                  Copiar Dossiê Anônimo (Órgão/MP)
+                </button>
                 <button type="button" class="btn-excel-tool primary" style="width:100%; justify-content:center; font-size:11px;" onclick="encaminharDenunciaWhatsAppMesa(${d.id})">
                   Repassar via WhatsApp →
                 </button>
@@ -4704,6 +4712,33 @@
         }).join('');
       } catch (err) {
         console.error('Erro carregarDenunciasMesa:', err);
+      }
+    }
+
+    function montarTextoDossieAnonimoMesa(d) {
+      const end = [d.rua, d.bairro, `${d.cidade || 'Cascavel'} - ${d.uf || d.estado || 'PR'}`].filter(Boolean).join(' • ');
+      let msg = `DOSSIÊ OFICIAL SIGILOSO — ALERTA PET BRASIL (PROTOCOLO #${d.id})\n`;
+      msg += `Base Legal: Lei Federal nº 9.605/1998 (Art. 32) e Lei Sansão nº 14.064/2020\n\n`;
+      msg += `• Ocorrência: ${d.titulo || 'Denúncia de Maus-Tratos'}\n`;
+      msg += `• Local / Endereço: ${end}\n`;
+      if (d.lat && d.lng && Number(d.lat) !== 0) {
+        msg += `• Ponto Exato no Mapa: https://maps.google.com/?q=${d.lat},${d.lng}\n`;
+      }
+      if (d.infrator_nome) msg += `• Identificação informada: ${d.infrator_nome}\n`;
+      msg += `• Relato: ${d.descricao || '-'}\n`;
+      if (d.foto_url) msg += `• Evidência Fotográfica: ${location.origin}${d.foto_url.startsWith('/') ? '' : '/'}${d.foto_url}\n`;
+      msg += `\n(Identidade do denunciante preservada sob sigilo LGPD na Central Alerta Pet Brasil — disponibilizada exclusivamente mediante requisição legal/judicial.)`;
+      return msg;
+    }
+
+    function copiarDossieAnonimoMesa(denId) {
+      const d = (window.__denunciasMesaCache || []).find(x => x.id === denId);
+      if (!d) return;
+      const txt = montarTextoDossieAnonimoMesa(d);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => alert('Dossiê Oficial Anônimo copiado! Pronto para colar no protocolo da Polícia Ambiental, Prefeitura, Disque 181 ou Ministério Público.')).catch(() => prompt('Copie o Dossiê Anônimo:', txt));
+      } else {
+        prompt('Copie o Dossiê Anônimo:', txt);
       }
     }
 

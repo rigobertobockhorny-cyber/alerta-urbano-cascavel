@@ -681,54 +681,34 @@
     }
 
     /* Modos de Alerta da Pílula com Cor na Frase e Borda Temática (Diretriz Rigo) */
-    .facebook-clima-pill.alerta-laranja {
-      background: #FFF8F1 !important;
-      border: 1.5px solid #EA580C !important;
-      box-shadow: 0 2px 10px rgba(234, 88, 12, 0.22) !important;
-    }
-    .facebook-clima-pill.alerta-laranja .clima-pill-texto-unico {
-      color: #EA580C !important;
-      font-weight: 800 !important;
-    }
-
-    .facebook-clima-pill.alerta-vermelho {
-      background: #FFF5F5 !important;
-      border: 1.5px solid #DC2626 !important;
-      box-shadow: 0 3px 12px rgba(220, 38, 38, 0.28) !important;
-      animation: pulseAlertaVermelho 1.8s infinite ease-in-out;
+    /* DIRETRIZ RIGO: A pílula mantém fundo branco limpo; SOMENTE A COR DA LETRA indica o nível do alerta climático */
+    .facebook-clima-pill.alerta-laranja,
+    .facebook-clima-pill.alerta-vermelho,
+    .facebook-clima-pill.alerta-amarelo,
+    .facebook-clima-pill.alerta-frio,
+    .facebook-clima-pill.alerta-calor,
+    .facebook-clima-pill.alerta-ar-seco {
+      background: var(--cor-bloco-card, #FFFFFF) !important;
+      border: 1.5px solid var(--cor-bloco-borda, #E8DFD3) !important;
+      box-shadow: 0 2px 8px rgba(46, 36, 23, 0.06) !important;
+      animation: none !important;
     }
     .facebook-clima-pill.alerta-vermelho .clima-pill-texto-unico {
       color: #DC2626 !important;
       font-weight: 900 !important;
     }
-
-    .facebook-clima-pill.alerta-frio {
-      background: #F0F9FF !important;
-      border: 1.5px solid #0284C7 !important;
-      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.22) !important;
+    .facebook-clima-pill.alerta-laranja .clima-pill-texto-unico {
+      color: #EA580C !important;
+      font-weight: 900 !important;
+    }
+    .facebook-clima-pill.alerta-amarelo .clima-pill-texto-unico,
+    .facebook-clima-pill.alerta-calor .clima-pill-texto-unico,
+    .facebook-clima-pill.alerta-ar-seco .clima-pill-texto-unico {
+      color: #B45309 !important;
+      font-weight: 800 !important;
     }
     .facebook-clima-pill.alerta-frio .clima-pill-texto-unico {
       color: #0284C7 !important;
-      font-weight: 800 !important;
-    }
-
-    .facebook-clima-pill.alerta-calor {
-      background: #FFFBEB !important;
-      border: 1.5px solid #D97706 !important;
-      box-shadow: 0 2px 10px rgba(217, 119, 6, 0.22) !important;
-    }
-    .facebook-clima-pill.alerta-calor .clima-pill-texto-unico {
-      color: #D97706 !important;
-      font-weight: 800 !important;
-    }
-
-    .facebook-clima-pill.alerta-ar-seco {
-      background: #FEF3C7 !important;
-      border: 1.5px solid #B45309 !important;
-      box-shadow: 0 2px 10px rgba(180, 83, 9, 0.22) !important;
-    }
-    .facebook-clima-pill.alerta-ar-seco .clima-pill-texto-unico {
-      color: #B45309 !important;
       font-weight: 800 !important;
     }
 
@@ -9059,7 +9039,7 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
             <div class="form-group">
               <label class="form-label" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Espécie *</label>
-              <select class="form-select" id="pet-especie" required style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+              <select class="form-select" id="pet-especie" required onchange="alternarCampoEspecieOutro(this.value)" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid #E8DFD3; background:#FAF8F5; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
                 <option value="Cachorro" selected>Cachorro / Cão</option>
                 <option value="Gato">Gato</option>
                 <option value="Ave">Ave / Pássaro</option>
@@ -9079,6 +9059,12 @@
                 <option value="Grande">Grande</option>
               </select>
             </div>
+          </div>
+
+          <!-- Campo condicional: Qual a espécie? (quando selecionar "Outro" • Diretriz Rigo) -->
+          <div id="wrap-pet-especie-outro" style="display:none; margin-bottom:12px;">
+            <label class="form-label" for="pet-especie-outro" style="font-size:11px; font-weight:800; color:#2E2417; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Qual é a espécie do animal? *</label>
+            <input type="text" class="form-input" id="pet-especie-outro" maxlength="60" placeholder="Ex.: Cabra, Porquinho-da-índia, Calopsita, Jabuti..." style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #9E8560; background:#EDE8DF; font-size:14px; font-weight:700; color:#2E2417; box-sizing:border-box;">
           </div>
 
           <!-- Sexo e Cor Predominante (Casamento Total com Filtros • Diretriz Rigo) -->
@@ -12975,25 +12961,41 @@
         }
       }
 
-      // 3. Monta a esteira integrada priorizando os alertas intercalados com campanhas
+      // 3. Monta a esteira integrada:
+      // - Com alerta climático (INMET/sensores): intercala 1 alerta -> 2 campanhas -> repete alerta enquanto ativo!
+      // - Sem alerta climático: usa saudação real do horário (Manhã/Tarde/Noite/Madrugada) + temperatura real (°C) intercalada a cada 3 campanhas!
       const novaEsteira = [];
       if (frasesAlertas.length > 0) {
         let aIdx = 0;
         let cIdx = 0;
-        while (aIdx < frasesAlertas.length || cIdx < frasesCampanha.length) {
-          if (aIdx < frasesAlertas.length) {
-            novaEsteira.push(frasesAlertas[aIdx++]);
-          }
-          if (cIdx < frasesCampanha.length) {
-            novaEsteira.push(frasesCampanha[cIdx++]);
+        const totalCiclos = Math.max(frasesCampanha.length, frasesAlertas.length * 2);
+        for (let k = 0; k < totalCiclos; k++) {
+          if (k % 3 === 0) {
+            novaEsteira.push(frasesAlertas[aIdx % frasesAlertas.length]);
+            aIdx++;
+          } else {
+            novaEsteira.push(frasesCampanha[cIdx % frasesCampanha.length]);
+            cIdx++;
           }
         }
       } else {
-        // Se tempo normal sem alertas críticos
-        novaEsteira.push(
-          { tipo: 'campanha', texto: `Tempo estável em ${localFormatado}: Aproveite o dia com seu pet!`, cor: '', icone: '🌤️' },
-          ...frasesCampanha
-        );
+        const horaLocal = new Date().getHours();
+        const tempTxt = (c && typeof c.temp === 'number') ? ` (${Math.round(c.temp)}°C)` : '';
+        let frasePeriodo = '';
+        if (horaLocal >= 5 && horaLocal <= 11) {
+          frasePeriodo = `Manhã estável em ${localFormatado}${tempTxt}: aproveite o dia com seu pet.`;
+        } else if (horaLocal >= 12 && horaLocal <= 17) {
+          frasePeriodo = `Tarde estável em ${localFormatado}${tempTxt}: água fresca para seu pet.`;
+        } else if (horaLocal >= 18 && horaLocal <= 23) {
+          frasePeriodo = `Noite tranquila em ${localFormatado}${tempTxt}: mantenha seu pet seguro.`;
+        } else {
+          frasePeriodo = `Madrugada calma em ${localFormatado}${tempTxt}: pets abrigados e seguros.`;
+        }
+        const itemTempo = { tipo: 'campanha', texto: frasePeriodo, cor: '', icone: '' };
+        frasesCampanha.forEach((camp, idxCamp) => {
+          if (idxCamp % 3 === 0) novaEsteira.push(itemTempo);
+          novaEsteira.push(camp);
+        });
       }
 
       _esteiraPilulaItens = novaEsteira;
@@ -13007,14 +13009,14 @@
 
       function renderItem(item) {
         if (!item) return;
-        txtEl.textContent = padronizarFrasePilula(item.texto, 12);
+        txtEl.textContent = padronizarFrasePilula(item.texto, 13);
         
-        // Remove classes de alerta anteriores
-        pill.classList.remove('alerta-vermelho', 'alerta-laranja', 'alerta-frio', 'alerta-calor', 'alerta-ar-seco');
+        // Remove classes de alerta anteriores (pílula permanece branca; apenas a cor da letra muda)
+        pill.classList.remove('alerta-vermelho', 'alerta-laranja', 'alerta-amarelo', 'alerta-frio', 'alerta-calor', 'alerta-ar-seco');
 
         if (item.cor) {
           txtEl.style.color = item.cor;
-          txtEl.style.fontWeight = '800';
+          txtEl.style.fontWeight = (item.nivel === 'vermelho' || item.nivel === 'laranja') ? '900' : '800';
           if (item.nivel) {
             pill.classList.add(`alerta-${item.nivel}`);
           }
@@ -17277,15 +17279,34 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
     }
 
+    function alternarCampoEspecieOutro(val) {
+      const wrap = document.getElementById('wrap-pet-especie-outro');
+      const inp = document.getElementById('pet-especie-outro');
+      const ehOutro = String(val || '').toLowerCase() === 'outro';
+      if (wrap) wrap.style.display = ehOutro ? 'block' : 'none';
+      if (inp) {
+        inp.required = ehOutro;
+        if (!ehOutro) inp.value = '';
+      }
+    }
+
     async function enviarPet(e) {
       e.preventDefault();
       const tipo = document.getElementById('pet-tipo-input').value;
       const petPaiId = document.getElementById('pet-pai-select').value;
       const titulo = document.getElementById('pet-titulo').value.trim();
-      const especie = document.getElementById('pet-especie').value;
+      let especie = document.getElementById('pet-especie').value;
       if (!especie) {
         mostrarToast('Selecione a espécie do animal (obrigatório).');
         return;
+      }
+      if (especie.toLowerCase() === 'outro') {
+        const espCustom = (document.getElementById('pet-especie-outro')?.value || '').trim();
+        if (!espCustom) {
+          mostrarAlertaCentral('Você selecionou "Outro" em Espécie. Informe qual é a espécie do animal (ex.: Cabra, Coelho, Calopsita).', 'aviso', 'Informe a Espécie');
+          return;
+        }
+        especie = espCustom;
       }
       if (especie.toLowerCase() === 'peixe' && tipo === 'pet_perdido') {
         mostrarToast('Peixe é reservado para adoção/doação responsável.');
@@ -22307,6 +22328,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           carregarMeusAvistamentosTutor();
         }
       }, 45000);
+      // Atualiza alertas climáticos INMET em tempo real a cada 10 minutos
+      setInterval(async () => {
+        if (document.visibilityState !== 'visible') return;
+        try {
+          const { cidade } = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' };
+          const urlC = (state.userLat && state.userLng)
+            ? `/api/clima?lat=${Number(state.userLat).toFixed(4)}&lng=${Number(state.userLng).toFixed(4)}`
+            : `/api/clima?cidade=${encodeURIComponent(cidade || 'Cascavel')}`;
+          const rC = await fetch(urlC, { cache: 'no-store' });
+          if (rC && rC.ok) {
+            state.clima = await rC.json();
+            if (typeof atualizarFacebookClimaPill === 'function') atualizarFacebookClimaPill(state.clima.nivel_alerta, state.clima);
+          }
+        } catch (_) {}
+      }, 600000);
     });
   </script>
 
