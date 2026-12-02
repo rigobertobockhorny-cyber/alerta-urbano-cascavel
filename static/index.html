@@ -17752,19 +17752,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     let _escudoContatoPendente = null;
     let reivFotoUploadUrl = '';
 
-    function extrairTelefoneTextoPet(pet) {
-      if (!pet) return '';
-      const direto = String(pet.contato || pet.whatsapp || pet.telefone || '').replace(/\D/g, '');
-      if (direto.length >= 10) return direto;
-      const texto = `${pet.descricao || ''} ${pet.titulo || ''}`;
-      const match = texto.match(/(?:\+?55\s*)?(?:\(?\d{2}\)?[\s.-]*)?\d{4,5}[\s.-]*\d{4}/);
-      if (match) {
-        const digits = match[0].replace(/\D/g, '');
-        if (digits.length >= 10) return digits;
-      }
-      return '';
-    }
-
     function abrirModalReivindicarTutor(petId) {
       if (!verificarUsuarioLogado("avisar que este animal é seu")) return;
       const pet = (state.alertas || []).find(a => Number(a.id) === Number(petId));
@@ -17788,19 +17775,12 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         `;
       }
 
-      const ehImprensaSemTutor = Boolean(pet.fonte_tipo === 'imprensa' || !pet.autor_token);
       const descEl = document.getElementById('reiv-modal-desc');
       const wrapWa = document.getElementById('wrap-reiv-autorizar-wa');
       const btnEnviar = document.getElementById('btn-enviar-reiv-tutor');
-      if (ehImprensaSemTutor) {
-        if (descEl) descEl.innerHTML = 'Este resgate foi divulgado pela <strong>Imprensa Local</strong>. Descreva abaixo os detalhes que comprovam que o animal é seu — em seguida, você passará pelo <strong>Escudo Antigolpe</strong> para falar com o contato informado na publicação.';
-        if (wrapWa) wrapWa.style.display = 'none';
-        if (btnEnviar) btnEnviar.textContent = 'Continuar com Entrega Segura';
-      } else {
-        if (descEl) descEl.innerHTML = 'Informe um detalhe que comprove que este animal é seu. Quem resgatou receberá seu aviso em <strong>Minhas Notificações</strong> para combinar a entrega segura. Nenhum número de WhatsApp será exposto sem autorização.';
-        if (wrapWa) wrapWa.style.display = 'block';
-        if (btnEnviar) btnEnviar.textContent = 'Enviar Aviso a Quem Resgatou';
-      }
+      if (descEl) descEl.innerHTML = 'Informe um detalhe que comprove que este animal é seu. Quem resgatou receberá seu aviso em <strong>Minhas Notificações</strong> para combinar a entrega segura. Nenhum número de WhatsApp será exposto sem autorização.';
+      if (wrapWa) wrapWa.style.display = 'block';
+      if (btnEnviar) btnEnviar.textContent = 'Enviar Aviso a Quem Resgatou';
 
       // Lista os cards de Pet Perdido ativos do próprio tutor (se já cadastrou antes)
       const wrapPerd = document.getElementById('wrap-reiv-meu-perdido');
@@ -17903,19 +17883,7 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         ? (selPerd.selectedOptions[0].getAttribute('data-titulo') || '')
         : '';
 
-      const ehImprensaSemTutor = Boolean(pet.fonte_tipo === 'imprensa' || !pet.autor_token);
-      if (ehImprensaSemTutor) {
-        const tel = extrairTelefoneTextoPet(pet);
-        fecharModalReivindicarTutor();
-        if (tel) {
-          const msgTutor = `Olá! Vi no Alerta Pet Brasil o registro de animal resgatado (${pet.titulo || 'animal'}) e acredito que seja o meu animal.${petPerdidoTitulo ? ` Inclusive já tenho o alerta de desaparecimento (${petPerdidoTitulo}) no app.` : ''} Comprovação: ${obs}. Podemos combinar a entrega segura em local público?`;
-          abrirEscudoAntigolpeContato(tel, pet.titulo || 'Animal Resgatado', msgTutor);
-        } else {
-          mostrarAlertaCentral('Esta publicação da Imprensa Local não informou número de telefone no texto. Verifique os comentários da publicação ou procure apoio de uma ONG/Protetor na aba Rede.', 'aviso', 'Contato Não Informado');
-        }
-        return;
-      }
-
+      // DIRETRIZ RIGO: NUNCA extrair nem acionar telefones externos da imprensa; tudo passa exclusivamente pelo fluxo interno seguro do Alerta Pet!
       const permitirWa = Boolean(document.getElementById('reiv-autorizar-wa')?.checked);
       const waVal = (document.getElementById('reiv-wa-input')?.value || '').trim();
       const btn = document.getElementById('btn-enviar-reiv-tutor');

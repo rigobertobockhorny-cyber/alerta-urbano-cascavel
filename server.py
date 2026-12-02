@@ -3491,13 +3491,13 @@ def reivindicar_tutor_pet_resgatado(pet_id):
         return jsonify({"error": "Registro de animal resgatado não encontrado."}), 404
 
     if autor_token:
-        bloq_global = cur.execute("SELECT 1 FROM usuarios_bloqueados WHERE autor_token = ?", (autor_token,)).fetchone()
+        bloq_global = cur.execute("SELECT 1 FROM usuarios_bloqueados WHERE token = ?", (autor_token,)).fetchone()
         if bloq_global:
             conn.close()
             return jsonify({"error": "Sua conta está temporariamente suspensa para envios por violação das diretrizes de segurança."}), 403
         if pet_pai["autor_token"]:
             bloq_tutor = cur.execute(
-                "SELECT 1 FROM informantes_bloqueados_tutor WHERE tutor_token = ? AND avistador_token = ?",
+                "SELECT 1 FROM informantes_bloqueados_tutor WHERE tutor_token = ? AND informante_token = ?",
                 (pet_pai["autor_token"], autor_token),
             ).fetchone()
             if bloq_tutor:
