@@ -14416,13 +14416,26 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         `;
       }
 
-      // RITMO DE BUSCA INTEGRADO DIRETAMENTE DENTRO DO CARD (DIRETRIZ SUPREMA RIGO - ZERO BLOCO SEPARADO)
+      // RITMO DE BUSCA INTEGRADO DIRETAMENTE DENTRO DO CARD (DIRETRIZ SUPREMA RIGO - SINCRONIZADO COM COPILOTO)
       let seletorRitmoHtml = '';
       if (ehPerdido && !ehEncontrado) {
         const modoAtual = typeof obterModoBuscaPet === 'function' ? obterModoBuscaPet(p.id) : 'padrao';
+        let temPersPet = false;
+        try { temPersPet = Boolean(localStorage.getItem('ritmo_pet_' + p.id)); } catch (_) {}
+        const badgeModoTexto = modoAtual === 'pausado'
+          ? 'Pausado'
+          : (temPersPet ? 'Personalizado' : 'Do Copiloto');
+        const descModoTexto = modoAtual === 'pausado'
+          ? 'Radar pausado para este animal. Toque em um ritmo acima para ativar a busca só para ele.'
+          : (temPersPet
+              ? 'Ritmo personalizado só para este animal (mantém o padrão do Copiloto nos demais).'
+              : 'Seguindo o ritmo do seu Copiloto. Toque acima para personalizar só este animal.');
         seletorRitmoHtml = `
           <div style="margin:0 14px 10px; background:rgba(255,255,255,0.65); border:1px solid rgba(0,0,0,0.08); border-radius:12px; padding:10px 12px; position:relative; z-index:2;">
-            <div style="font-size:11px; font-weight:900; letter-spacing:0.5px; text-transform:uppercase; color:#1E293B; margin-bottom:8px;">Ritmo de Busca deste Pet</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+              <div style="font-size:11px; font-weight:900; letter-spacing:0.5px; text-transform:uppercase; color:#1E293B;">Ritmo de Busca deste Pet</div>
+              <span id="badge-modo-pet-${p.id}" style="font-size:10px; font-weight:800; color:#475569;">${badgeModoTexto}</span>
+            </div>
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
               <button type="button" id="btn-pet-modo-padrao-${p.id}" class="btn-ritmo-pill ${modoAtual === 'padrao' ? 'active' : ''}" onclick="definirModoBuscaPet(${p.id}, 'padrao')">
                 <span style="font-size:11px; font-weight:900;">Padrão</span>
@@ -14437,8 +14450,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
                 <span style="font-size:8.5px; font-weight:700;">4h • 2.000m</span>
               </button>
             </div>
-            <div style="margin-top:6px; font-size:9.5px; color:#475569; text-align:center; line-height:1.3;">
-              Busca Intensiva: o Copiloto abre o radar para 2.000m e repete alertas na Janela de Busca.
+            <div id="desc-modo-pet-${p.id}" style="margin-top:6px; font-size:9.5px; color:#475569; text-align:center; line-height:1.35;">
+              ${descModoTexto}
             </div>
           </div>
         `;
@@ -15031,7 +15044,13 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       else if (ehResgatado) statusPalavra = 'Resgatado';
 
       const nomeAnimalLimpo = (pet.nome_pet || pet.titulo || 'Animal').trim();
-      let ritmoAtual = localStorage.getItem('ritmo_pet_' + petId) || 'Padrão';
+      const modoEfetivoMenu = (typeof obterModoBuscaPet === 'function') ? obterModoBuscaPet(petId) : 'padrao';
+      const mapaModoParaRotulo = { intensiva: 'Intensivo', ativa: 'Ativo', padrao: 'Padrão', pausado: 'Desativar' };
+      const ritmoAtual = mapaModoParaRotulo[modoEfetivoMenu] || 'Padrão';
+      const temPersonalizacaoIndividual = Boolean(localStorage.getItem('ritmo_pet_' + petId));
+      const statusRitmoTexto = ritmoAtual === 'Desativar'
+        ? 'Pausado'
+        : `${ritmoAtual}${temPersonalizacaoIndividual ? ' • Personalizado' : ' • Do Copiloto'}`;
 
       // Cabeçalho enxuto na paleta Areia: APENAS nome do animal + palavra do status (SEM foto e SEM pílula)
       let html = `
@@ -15043,14 +15062,15 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
       // Bloco 1: Ritmo de Busca — ESTRITAMENTE para Animais PERDIDOS (Diretriz Rigo: zero Ritmo em Adoção/Resgate/Finalizados)
       if (ehPerdidoMenu) {
+        const estaPausado = (ritmoAtual === 'Desativar');
         html += `
           <div style="background:#E4D5BC; border:1px solid rgba(110,90,60,0.22); border-radius:15px; padding:14px; margin-bottom:14px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px;">
               <div style="font-size:13px; font-weight:900; color:#2E2417;">Ritmo de Busca</div>
-              <span style="font-size:11px; font-weight:800; color:#5A4730;">${ritmoAtual === 'Desativar' ? 'Pausado' : escapeHtml(ritmoAtual)}</span>
+              <span id="pet-sheet-ritmo-status" style="font-size:11px; font-weight:800; color:#5A4730;">${escapeHtml(statusRitmoTexto)}</span>
             </div>
             <div style="font-size:11px; color:#5A4730; line-height:1.4; margin-bottom:10px;">
-              Frequência e distância dos alertas sonoros do Copiloto para este animal.
+              Escolha um ritmo só para este animal (substitui o padrão do Copiloto apenas para ele).
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:4px; background:#EDE8DF; padding:3px; border-radius:11px;">
@@ -15068,13 +15088,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
               </button>
             </div>
 
-            ${ritmoAtual && ritmoAtual !== 'Desativar' ? `
-            <div style="text-align:center; margin-top:10px;">
-              <button type="button" onclick="definirRitmoBuscaPet(${petId}, 'Desativar')" style="background:none; border:none; color:#5A4730; font-size:11.5px; font-weight:800; cursor:pointer; text-decoration:underline;">
-                Pausar radar sonoro para este animal
-              </button>
-            </div>
-            ` : ''}
+            <button type="button" id="btn-pausar-radar-pet-tela" onclick="definirRitmoBuscaPet(${petId}, 'Desativar')" style="width:100%; height:42px; margin-top:10px; border-radius:11px; border:1.5px solid #9E8560; background:${estaPausado ? '#9E8560' : '#EDE8DF'}; color:${estaPausado ? '#FFFFFF' : '#2E2417'}; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.15s ease;">
+              ${estaPausado ? 'Radar pausado para este animal' : 'Pausar radar sonoro para este animal'}
+            </button>
           </div>
         `;
       }
@@ -15244,38 +15260,84 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
     }
 
     function definirRitmoBuscaPet(petId, ritmo) {
+      const ehPausar = (ritmo === 'Desativar');
+      const modoNormalizado = ehPausar ? 'pausado' : (ritmo === 'Intensivo' ? 'intensiva' : (ritmo === 'Ativo' ? 'ativa' : 'padrao'));
       try {
-        if (ritmo === 'Desativar') {
-          localStorage.removeItem('ritmo_pet_' + petId);
+        if (ehPausar) {
+          localStorage.setItem('ritmo_pet_' + petId, 'Desativar');
         } else {
           localStorage.setItem('ritmo_pet_' + petId, ritmo);
         }
+        const modos = (typeof obterModosBuscaPets === 'function') ? obterModosBuscaPets() : {};
+        modos[petId] = modoNormalizado;
+        localStorage.setItem('au_modos_busca_pets', JSON.stringify(modos));
+
+        // Sincroniza também com a lista Na Busca (patinha amarela) e Animais na Minha Busca
+        let curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]').map(Number);
+        if (ehPausar) {
+          curtidos = curtidos.filter(id => id !== Number(petId));
+        } else if (!curtidos.includes(Number(petId))) {
+          curtidos.push(Number(petId));
+        }
+        localStorage.setItem('alerta_pets_curtidos', JSON.stringify(curtidos));
       } catch (e) {}
+
+      // Atualiza botões visuais da tela dos 3 Pontinhos instantaneamente (ZERO pop-up modal!)
       document.querySelectorAll('.btn-ritmo-pet-tela').forEach(b => {
-        if (b.getAttribute('data-ritmo') === ritmo) {
+        if (!ehPausar && b.getAttribute('data-ritmo') === ritmo) {
           b.classList.add('active');
         } else {
           b.classList.remove('active');
         }
       });
-      salvarPrefsCopilotoSilencioso();
-      const btnBuscaCard = document.querySelector(`#pet-card-${petId} .btn-cta-busca span`);
-      if (btnBuscaCard) {
-        btnBuscaCard.textContent = (ritmo === 'Desativar') ? 'Busca' : `Busca • ${ritmo}`;
-      }
-      const btnBuscaEl = document.querySelector(`#pet-card-${petId} .btn-cta-busca`);
-      if (btnBuscaEl) {
-        if (ritmo === 'Desativar') btnBuscaEl.classList.remove('ativo');
-        else btnBuscaEl.classList.add('ativo');
+      const stEl = document.getElementById('pet-sheet-ritmo-status');
+      if (stEl) stEl.textContent = ehPausar ? 'Pausado' : `${ritmo} • Personalizado`;
+      const btnPausa = document.getElementById('btn-pausar-radar-pet-tela');
+      if (btnPausa) {
+        btnPausa.style.background = ehPausar ? '#9E8560' : '#EDE8DF';
+        btnPausa.style.color = ehPausar ? '#FFFFFF' : '#2E2417';
+        btnPausa.textContent = ehPausar ? 'Radar pausado para este animal' : 'Pausar radar sonoro para este animal';
       }
 
-      // Sincroniza ritmo/apoio com o servidor e atualiza contagem pública
+      // Sincroniza botões e textos do Super Card aberto/feed (se visível)
+      const bPadrao = document.getElementById(`btn-pet-modo-padrao-${petId}`);
+      const bAtiva = document.getElementById(`btn-pet-modo-ativa-${petId}`);
+      const bIntensiva = document.getElementById(`btn-pet-modo-intensiva-${petId}`);
+      const badgeSuper = document.getElementById(`badge-modo-pet-${petId}`);
+      const descSuper = document.getElementById(`desc-modo-pet-${petId}`);
+      [bPadrao, bAtiva, bIntensiva].forEach(b => { if (b) b.classList.remove('active'); });
+      if (!ehPausar) {
+        if (modoNormalizado === 'intensiva' && bIntensiva) bIntensiva.classList.add('active');
+        else if (modoNormalizado === 'ativa' && bAtiva) bAtiva.classList.add('active');
+        else if (bPadrao) bPadrao.classList.add('active');
+      }
+      if (badgeSuper) badgeSuper.textContent = ehPausar ? 'Pausado' : 'Personalizado';
+      if (descSuper) {
+        descSuper.textContent = ehPausar
+          ? 'Radar pausado para este animal. Toque em um ritmo acima para ativar a busca só para ele.'
+          : 'Ritmo personalizado só para este animal (mantém o padrão do Copiloto nos demais).';
+      }
+
+      // Sincroniza visual da patinha amarela Na Busca nos cards
+      document.querySelectorAll(`.btn-apoio-${petId}`).forEach(btn => {
+        btn.classList.toggle('liked', !ehPausar);
+        const svg = btn.querySelector('.paw-btn-icon');
+        if (svg) {
+          svg.setAttribute('fill', ehPausar ? 'none' : '#FFDF00');
+          svg.setAttribute('stroke', ehPausar ? '#000000' : 'none');
+        }
+      });
+
+      salvarPrefsCopilotoSilencioso();
+      if (typeof atualizarResumoMinhaBuscaPerfil === 'function') atualizarResumoMinhaBuscaPerfil();
+
+      // Sincroniza ritmo/apoio com o servidor silenciosamente
       fetch(`/api/alertas/${petId}/apoiar`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           autor_token: state.autorToken || '',
-          desapoiar: (ritmo === 'Desativar'),
+          desapoiar: ehPausar,
           tipo_busca: ritmo
         })
       })
@@ -15283,15 +15345,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       .then(d => {
         if (d && typeof d.total_apoios !== 'undefined') {
           const petNoCache = (state.alertas || []).find(a => a.id === petId);
-          if (petNoCache) petNoCache.total_apoios = d.total_apoios;
-          const countSpan = document.querySelector(`#pet-card-${petId} .like-count`);
-          if (countSpan) countSpan.innerText = `(${d.total_apoios})`;
+          if (petNoCache) {
+            petNoCache.total_apoios = d.total_apoios;
+            petNoCache.na_busca_por_mim = !ehPausar;
+          }
+          document.querySelectorAll(`.like-count-${petId}`).forEach(sp => { sp.textContent = String(d.total_apoios); });
         }
       })
       .catch(() => {});
-
-      mostrarToast(ritmo === 'Desativar' ? 'Busca pausada para este pet.' : `Ritmo de busca definido para: ${ritmo}`);
-      setTimeout(() => fecharMenuPetCard(), 400);
     }
 
     function fecharMenuPetCard() {
@@ -15439,13 +15500,22 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       const jaNaBusca = (idx > -1) || Boolean(pet && pet.na_busca_por_mim) || Boolean(btn && btn.classList.contains('liked'));
       const novoEstado = !jaNaBusca;
 
-      // 1. Atualiza localStorage imediatamente
+      // 1. Atualiza localStorage imediatamente (e reativa radar se estava pausado)
       if (novoEstado) {
         if (idx === -1) curtidos.push(pId);
+        try {
+          if (localStorage.getItem('ritmo_pet_' + pId) === 'Desativar') {
+            localStorage.removeItem('ritmo_pet_' + pId);
+            const modos = (typeof obterModosBuscaPets === 'function') ? obterModosBuscaPets() : {};
+            delete modos[pId];
+            localStorage.setItem('au_modos_busca_pets', JSON.stringify(modos));
+          }
+        } catch (_) {}
       } else {
         if (idx > -1) curtidos.splice(idx, 1);
       }
       try { localStorage.setItem('alerta_pets_curtidos', JSON.stringify(curtidos)); } catch(e) {}
+      if (typeof salvarPrefsCopilotoSilencioso === 'function') salvarPrefsCopilotoSilencioso();
 
       // 2. Atualiza contagem localmente de forma otimista
       let novoTotal = 2;
@@ -17923,19 +17993,14 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       else if (b12) b12.classList.add('active');
 
       salvarPrefsCopilotoSilencioso();
-      if (emitirToast) {
-        const txt = (ritmoBuscaAtual === '4h' || ritmoBuscaAtual === '6h') ? 'Busca Intensiva (4h • Janela de Ouro) ativada' :
-                    (ritmoBuscaAtual === '24h' ? 'Busca Padrão (24h) ativada' : 'Busca Ativa (12h • Recomendado) ativada');
-        mostrarToast(txt);
-      }
     }
 
     // =========================================================================
     // PROTOCOLO REDE TÁTICA DE BUSCA: TRÍADE OFICIAL RIGO (500m • 1.000m • 2.000m)
-    // Modos de Busca:
-    // 1. 'padrao': 24 horas • 500m (comportamento geral da cidade / comunitário)
-    // 2. 'ativa': 12 horas • 1.000m (engajamento voluntário declarado)
-    // 3. 'intensiva': 6 horas • 2.000m (Rede Solidária / Tutor / Link WhatsApp)
+    // Fonte ÚNICA de verdade sincronizada entre Copiloto, Super Card, 3 Pontinhos e Na Busca:
+    // - Se personalizado para este animal: usa a escolha individual (ou 'pausado')
+    // - Se NÃO personalizado: herda automaticamente o ritmo global do Copiloto
+    //   (e se o Copiloto estiver em Modo Personalizado, retorna 'pausado' até marcar este pet)
     // =========================================================================
     function obterModosBuscaPets() {
       try {
@@ -17945,26 +18010,46 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
     function obterModoBuscaPet(petId) {
       try {
+        // 1. Verifica personalização individual explícita (3 Pontinhos ou Super Card)
+        const salvoIndividual = localStorage.getItem('ritmo_pet_' + petId);
+        if (salvoIndividual) {
+          const s = salvoIndividual.toLowerCase();
+          if (s === 'desativar' || s === 'pausado') return 'pausado';
+          if (s.startsWith('intensiv')) return 'intensiva';
+          if (s.startsWith('ativ')) return 'ativa';
+          return 'padrao';
+        }
         const modos = obterModosBuscaPets();
         if (modos[petId]) return modos[petId];
 
         const amigos = JSON.parse(localStorage.getItem('radar_pets_amigos_prioritarios') || '[]');
-        const meuUsuario = JSON.parse(localStorage.getItem('au_usuario_logado') || '{}');
-        const pet = (state && state.alertas ? state.alertas : []).find(p => p.id === petId);
-        const souTutor = Boolean(pet && meuUsuario && meuUsuario.id && pet.tutor_id === meuUsuario.id);
+        if (amigos.includes(Number(petId))) return 'intensiva';
 
-        if (souTutor || amigos.includes(Number(petId))) {
-          return 'intensiva'; // Tutor e Amigos entram cravados em Busca Intensiva
+        // 2. Verifica se a Busca Geral do Copiloto está desligada (Modo Personalizado)
+        const prefsCop = JSON.parse(localStorage.getItem('au_copiloto_prefs') || '{}');
+        const buscaGeralLigada = (prefsCop.pet !== undefined) ? Boolean(prefsCop.pet) : true;
+        const curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]').map(Number);
+        if (!buscaGeralLigada && !curtidos.includes(Number(petId))) {
+          return 'pausado';
         }
+
+        // 3. Herda automaticamente o ritmo global configurado na Aba Copiloto!
+        const ritmoGlobal = (localStorage.getItem('au_copiloto_ritmo') || prefsCop.ritmo_busca || '12h').toLowerCase();
+        if (ritmoGlobal === '4h' || ritmoGlobal === '6h' || ritmoGlobal.startsWith('intensiv')) return 'intensiva';
+        if (ritmoGlobal === '12h' || ritmoGlobal.startsWith('ativ')) return 'ativa';
+        return 'padrao';
       } catch (_) {}
       return 'padrao';
     }
 
-    function definirModoBuscaPet(petId, modo, emitirToast = true) {
+    function definirModoBuscaPet(petId, modo) {
       try {
         const modos = obterModosBuscaPets();
         modos[petId] = modo;
         localStorage.setItem('au_modos_busca_pets', JSON.stringify(modos));
+
+        const rotulo = modo === 'intensiva' ? 'Intensivo' : (modo === 'ativa' ? 'Ativo' : (modo === 'pausado' ? 'Desativar' : 'Padrão'));
+        localStorage.setItem('ritmo_pet_' + petId, rotulo);
 
         let amigos = JSON.parse(localStorage.getItem('radar_pets_amigos_prioritarios') || '[]');
         if (modo === 'intensiva' && !amigos.includes(Number(petId))) {
@@ -17974,10 +18059,21 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         }
         localStorage.setItem('radar_pets_amigos_prioritarios', JSON.stringify(amigos));
 
+        // Sincroniza Na Busca (patinha amarela) e lista Animais na Minha Busca
+        let curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]').map(Number);
+        if (modo === 'pausado') {
+          curtidos = curtidos.filter(id => id !== Number(petId));
+        } else if (!curtidos.includes(Number(petId))) {
+          curtidos.push(Number(petId));
+        }
+        localStorage.setItem('alerta_pets_curtidos', JSON.stringify(curtidos));
+
         const bPadrao = document.getElementById(`btn-pet-modo-padrao-${petId}`);
         const bAtiva = document.getElementById(`btn-pet-modo-ativa-${petId}`);
         const bIntensiva = document.getElementById(`btn-pet-modo-intensiva-${petId}`);
         const lbl = document.getElementById(`label-modo-pet-${petId}`);
+        const badgeSuper = document.getElementById(`badge-modo-pet-${petId}`);
+        const descSuper = document.getElementById(`desc-modo-pet-${petId}`);
 
         [bPadrao, bAtiva, bIntensiva].forEach(b => { if (b) b.classList.remove('active'); });
 
@@ -17987,21 +18083,31 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         } else if (modo === 'ativa') {
           if (bAtiva) bAtiva.classList.add('active');
           if (lbl) lbl.textContent = 'Busca Ativa (12h • 1.000m)';
-        } else {
+        } else if (modo === 'padrao') {
           if (bPadrao) bPadrao.classList.add('active');
           if (lbl) lbl.textContent = 'Busca Padrão (24h • 500m)';
         }
 
-        if (emitirToast) {
-          const pet = (state && state.alertas ? state.alertas : []).find(p => p.id === petId);
-          const nome = pet ? pet.titulo : 'animal';
-          const txt = modo === 'intensiva'
-            ? `Busca Intensiva ativada para ${nome}! Raio ampliado para 2.000m na Patinha.`
-            : (modo === 'ativa'
-                ? `Busca Ativa ativada para ${nome}! Raio ampliado para 1.000m.`
-                : `Busca Padrão (24h • 500m) ativada para ${nome}.`);
-          mostrarToast(txt);
+        if (badgeSuper) badgeSuper.textContent = modo === 'pausado' ? 'Pausado' : 'Personalizado';
+        if (descSuper) {
+          descSuper.textContent = modo === 'pausado'
+            ? 'Radar pausado para este animal. Toque em um ritmo acima para ativar a busca só para ele.'
+            : 'Ritmo personalizado só para este animal (mantém o padrão do Copiloto nos demais).';
         }
+
+        // Acende/apaga patinha amarela Na Busca nos cards
+        document.querySelectorAll(`.btn-apoio-${petId}`).forEach(btn => {
+          const ativo = modo !== 'pausado';
+          btn.classList.toggle('liked', ativo);
+          const svg = btn.querySelector('.paw-btn-icon');
+          if (svg) {
+            svg.setAttribute('fill', ativo ? '#FFDF00' : 'none');
+            svg.setAttribute('stroke', ativo ? 'none' : '#000000');
+          }
+        });
+
+        salvarPrefsCopilotoSilencioso();
+        if (typeof atualizarResumoMinhaBuscaPerfil === 'function') atualizarResumoMinhaBuscaPerfil();
       } catch (_) {}
     }
 
@@ -18053,9 +18159,6 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
       }
 
       salvarPrefsCopilotoSilencioso();
-      if (emitirToast) {
-        mostrarToast(`Raio de busca: ${raioPetAtual === '2000' ? '2.000m (Amplo)' : (raioPetAtual === '500' ? '500m (Perto)' : '1.000m (Recomendado)')}`);
-      }
     }
 
     function alternarAvisosPetCopiloto(inputEl, salvarSilencioso = false) {
@@ -18127,13 +18230,16 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
 
     function salvarPrefsCopilotoSilencioso() {
       const petsPersonalizados = [];
+      const petsPausados = [];
       try {
         for (let i = 0; i < localStorage.length; i++) {
           const key = localStorage.key(i);
           if (key && key.startsWith('ritmo_pet_')) {
             const petId = parseInt(key.replace('ritmo_pet_', ''), 10);
             const val = localStorage.getItem(key);
-            if (petId && val && val !== 'Desativar') {
+            if (petId && val === 'Desativar') {
+              petsPausados.push(petId);
+            } else if (petId && val) {
               petsPersonalizados.push({ id: petId, ritmo: val });
             }
           }
@@ -18147,7 +18253,8 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         uti: document.getElementById('pref-uti') ? document.getElementById('pref-uti').checked : true,
         voz: vozCopilotoAtual,
         ritmo_busca: ritmoBuscaAtual,
-        pets_personalizados: petsPersonalizados
+        pets_personalizados: petsPersonalizados,
+        pets_pausados: petsPausados
       };
       localStorage.setItem('au_copiloto_prefs', JSON.stringify(prefs));
       localStorage.setItem('au_copiloto_raio_pet', raioPetAtual);
@@ -21743,6 +21850,9 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
         curtidos = curtidos.filter(id => Number(id) !== Number(petId));
         localStorage.setItem('alerta_pets_curtidos', JSON.stringify(curtidos));
         localStorage.removeItem('ritmo_pet_' + petId);
+        const modos = (typeof obterModosBuscaPets === 'function') ? obterModosBuscaPets() : {};
+        delete modos[petId];
+        localStorage.setItem('au_modos_busca_pets', JSON.stringify(modos));
       } catch (_) {}
 
       // Atualiza visual da patinha em todos os cards do feed
@@ -21785,7 +21895,10 @@ Estou disposto a recebê-lo e acolhê-lo. Fico no aguardo do contato!`;
           }
         });
       });
-      try { localStorage.setItem('alerta_pets_curtidos', '[]'); } catch (_) {}
+      try {
+        localStorage.setItem('alerta_pets_curtidos', '[]');
+        localStorage.setItem('au_modos_busca_pets', '{}');
+      } catch (_) {}
       if (typeof salvarPrefsCopilotoSilencioso === 'function') salvarPrefsCopilotoSilencioso();
       renderizarTelaAnimaisNaBusca();
       mostrarToast('Lista de busca limpa com sucesso.');
