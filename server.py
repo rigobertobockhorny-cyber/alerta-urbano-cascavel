@@ -1007,6 +1007,80 @@ def termos_uso():
     return send_from_directory("static", "termos_uso.html")
 
 
+@app.route("/llms.txt")
+@app.route("/llms-full.txt")
+def rota_llms_txt():
+    """Manual público oficial estruturado para IAs (Gemini, ChatGPT, Claude, Perplexity)."""
+    resp = make_response(send_from_directory("static", "llms.txt", mimetype="text/plain; charset=utf-8"))
+    resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+@app.route("/ajuda")
+@app.route("/ajuda.html")
+@app.route("/faq")
+def rota_central_ajuda():
+    """Central de Ajuda e Perguntas Frequentes (FAQPage Schema.org) para usuários e buscadores/IAs."""
+    resp = make_response(send_from_directory("static", "ajuda.html"))
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+@app.route("/robots.txt")
+def rota_robots_txt():
+    """Diretrizes para mecanismos de busca e robôs de IA (libera páginas públicas e protege Mesa/Admin)."""
+    base_url = request.host_url.rstrip("/")
+    conteudo = "\n".join([
+        "User-agent: *",
+        "Allow: /",
+        "Allow: /ajuda",
+        "Allow: /llms.txt",
+        "Allow: /termos",
+        "Allow: /privacidade",
+        "Disallow: /mesa",
+        "Disallow: /mesa-operacional",
+        "Disallow: /admin/",
+        "Disallow: /api/admin/",
+        "Disallow: /api/mesa/",
+        "",
+        f"Sitemap: {base_url}/sitemap.xml",
+        "",
+    ])
+    resp = make_response(conteudo, 200)
+    resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+@app.route("/sitemap.xml")
+def rota_sitemap_xml():
+    """Mapa oficial de páginas públicas do Alerta Pet Brasil para Google e buscadores de IA."""
+    base_url = request.host_url.rstrip("/")
+    hoje = datetime.now().strftime("%Y-%m-%d")
+    urls = [
+        (f"{base_url}/", "1.0", "daily"),
+        (f"{base_url}/ajuda", "0.9", "weekly"),
+        (f"{base_url}/llms.txt", "0.9", "weekly"),
+        (f"{base_url}/termos", "0.5", "monthly"),
+        (f"{base_url}/privacidade", "0.5", "monthly"),
+    ]
+    itens = "\n".join([
+        f"  <url><loc>{u}</loc><lastmod>{hoje}</lastmod><changefreq>{freq}</changefreq><priority>{prio}</priority></url>"
+        for u, prio, freq in urls
+    ])
+    xml_body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{itens}\n"
+        "</urlset>\n"
+    )
+    resp = make_response(xml_body, 200)
+    resp.headers["Content-Type"] = "application/xml; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
 @app.route("/mesa")
 @app.route("/mesa-operacional")
 @app.route("/admin/mesa")
