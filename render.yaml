@@ -7,6 +7,12 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn server:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --preload --timeout 120
     healthCheckPath: /api/health
+    disk:
+      name: alerta-pet-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: ALERTA_DATA_DIR
+        value: /var/data
