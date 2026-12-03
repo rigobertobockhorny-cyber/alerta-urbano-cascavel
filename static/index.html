@@ -11514,9 +11514,9 @@
           <input type="hidden" id="com-input-subtipo" value="quadra">
         </div>
 
-        <!-- Passo 2: Checklist Fechado de Detalhes (Sem texto livre!) -->
-        <div>
-          <label style="font-size:11px; font-weight:900; color:#2E2417; display:block; margin-bottom:6px; text-transform:uppercase;">2. Selecione o detalhe (toque no botão)</label>
+        <!-- Passo 2: Checklist Fechado de Detalhes (Assume a mesma cor do bloco que vai sair no feed • Diretriz Rigo) -->
+        <div id="com-bloco-checklist" style="background:rgba(180,83,9,0.10); border:2px solid #B45309; border-radius:14px; padding:11px 12px; transition:background 0.2s ease, border-color 0.2s ease;">
+          <label id="com-subtipo-label" style="font-size:11px; font-weight:900; color:#B45309; display:block; margin-bottom:7px; text-transform:uppercase; letter-spacing:0.3px;">2. Detalhe — Falta de Luz (toque no botão)</label>
           <div id="com-subtipo-grid" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
 
@@ -24338,12 +24338,12 @@
     state.universoAtual = 'pet';
 
     const COMUNIDADE_META_FRONT = {
-      falta_luz: { label: 'Falta de Luz', cor: '#B45309', grad: 'linear-gradient(135deg,#C27803 0%,#8E5200 100%)', prazo: '6 horas' },
-      falta_agua: { label: 'Falta de Água', cor: '#0369A1', grad: 'linear-gradient(135deg,#0284C7 0%,#075985 100%)', prazo: '12 horas' },
-      alagamento_via: { label: 'Alagamento / Via', cor: '#C2410C', grad: 'linear-gradient(135deg,#D9531E 0%,#9A3412 100%)', prazo: '12 horas' },
-      iluminacao: { label: 'Sem Iluminação', cor: '#5B21B6', grad: 'linear-gradient(135deg,#6D28D9 0%,#4C1D95 100%)', prazo: '7 dias' },
-      vazamento_bueiro: { label: 'Vazamento / Bueiro', cor: '#0F766E', grad: 'linear-gradient(135deg,#0D9488 0%,#115E59 100%)', prazo: '5 dias' },
-      lixo_dengue: { label: 'Lixo / Foco Dengue', cor: '#15803D', grad: 'linear-gradient(135deg,#16A34A 0%,#166534 100%)', prazo: '7 dias' }
+      falta_luz: { label: 'Falta de Luz', cor: '#B45309', tint: 'rgba(180,83,9,0.12)', grad: 'linear-gradient(135deg,#C27803 0%,#8E5200 100%)', prazo: '6 horas' },
+      falta_agua: { label: 'Falta de Água', cor: '#0369A1', tint: 'rgba(3,105,161,0.12)', grad: 'linear-gradient(135deg,#0284C7 0%,#075985 100%)', prazo: '12 horas' },
+      alagamento_via: { label: 'Alagamento / Via', cor: '#C2410C', tint: 'rgba(194,65,12,0.12)', grad: 'linear-gradient(135deg,#D9531E 0%,#9A3412 100%)', prazo: '12 horas' },
+      iluminacao: { label: 'Sem Iluminação', cor: '#5B21B6', tint: 'rgba(91,33,182,0.12)', grad: 'linear-gradient(135deg,#6D28D9 0%,#4C1D95 100%)', prazo: '7 dias' },
+      vazamento_bueiro: { label: 'Vazamento / Bueiro', cor: '#0F766E', tint: 'rgba(15,118,110,0.12)', grad: 'linear-gradient(135deg,#0D9488 0%,#115E59 100%)', prazo: '5 dias' },
+      lixo_dengue: { label: 'Lixo / Foco Dengue', cor: '#15803D', tint: 'rgba(21,128,61,0.12)', grad: 'linear-gradient(135deg,#16A34A 0%,#166534 100%)', prazo: '7 dias' }
     };
 
     const URBANO_CHECKLIST_SUBTIPOS = {
@@ -24429,6 +24429,22 @@
     window.renderizarSubtiposUrbano = function(cat) {
       const box = document.getElementById('com-subtipo-grid');
       if (!box) return;
+      const meta = COMUNIDADE_META_FRONT[cat] || COMUNIDADE_META_FRONT.falta_luz;
+      const bloco = document.getElementById('com-bloco-checklist');
+      const lbl = document.getElementById('com-subtipo-label');
+      const btnPub = document.getElementById('btn-enviar-comunidade');
+      if (bloco) {
+        bloco.style.background = meta.tint || 'rgba(180,83,9,0.12)';
+        bloco.style.borderColor = meta.cor;
+      }
+      if (lbl) {
+        lbl.style.color = meta.cor;
+        lbl.textContent = `2. Detalhe — ${meta.label} (toque no botão)`;
+      }
+      if (btnPub) {
+        btnPub.style.background = meta.grad;
+      }
+
       const lista = URBANO_CHECKLIST_SUBTIPOS[cat] || URBANO_CHECKLIST_SUBTIPOS.falta_luz;
       const atualInp = document.getElementById('com-input-subtipo');
       const escolhido = (atualInp && lista.some(x => x.id === atualInp.value)) ? atualInp.value : lista[0].id;
@@ -24436,9 +24452,9 @@
       box.innerHTML = lista.map(item => {
         const ativo = item.id === escolhido;
         return `
-          <button type="button" onclick="selecionarSubtipoUrbano('${item.id}')" style="width:100%; padding:10px 12px; border-radius:10px; border:${ativo ? '2px solid #9E8560' : '1.5px solid #D6C2A3'}; background:${ativo ? '#FAF7F2' : '#EDE8DF'}; color:#2E2417; text-align:left; font-size:12.5px; font-weight:${ativo ? '900' : '700'}; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
+          <button type="button" onclick="selecionarSubtipoUrbano('${item.id}')" style="width:100%; padding:10px 12px; border-radius:10px; border:${ativo ? `2px solid ${meta.cor}` : '1.5px solid rgba(46,36,23,0.16)'}; background:${ativo ? '#FFFFFF' : 'rgba(255,255,255,0.72)'}; color:#2E2417; text-align:left; font-size:12.5px; font-weight:${ativo ? '900' : '700'}; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
             <span>${escapeHtml(item.label)}</span>
-            <span style="width:16px; height:16px; border-radius:50%; border:2px solid #9E8560; background:${ativo ? '#9E8560' : 'transparent'}; display:inline-block; flex-shrink:0;"></span>
+            <span style="width:16px; height:16px; border-radius:50%; border:2px solid ${meta.cor}; background:${ativo ? meta.cor : 'transparent'}; display:inline-block; flex-shrink:0;"></span>
           </button>
         `;
       }).join('');
