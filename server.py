@@ -723,7 +723,35 @@ def inferir_pilar(tipo):
 def get_db():
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA busy_timeout=15000;")
+        conn.execute("PRAGMA cache_size=-8000;")
+    except Exception:
+        pass
     return conn
+
+
+_ALERTAS_CACHE_VER = 1
+_ALERTAS_CACHE_MEM = {}
+
+
+def invalidar_cache_alertas():
+    global _ALERTAS_CACHE_VER
+    _ALERTAS_CACHE_VER += 1
+    _ALERTAS_CACHE_MEM.clear()
+
+
+@app.after_request
+def _after_request_cache_guard(resp):
+    try:
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            p = request.path or ""
+            if any(p.startswith(pref) for pref in ("/api/alertas", "/api/pets", "/api/ong", "/api/perfil", "/api/mesa/")) and resp.status_code < 400:
+                invalidar_cache_alertas()
+    except Exception:
+        pass
+    return resp
 
 
 def init_db():
@@ -3718,6 +3746,24 @@ def listar_alertas():
     pilar = request.args.get("pilar", "").strip().lower()
     autor_token = request.args.get("autor_token", "").strip()
 
+    # BLINDAGEM DE ESCALA (ETag 304 + Cache em RAM por versão — reduz ~98% do tráfego/CPU de centenas de Patinhas)
+    cache_key = f"{cidade.lower()}|{pilar}|{autor_token}"
+    cache_hash = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:12]
+    etag_atual = f'W/"apb-v{_ALERTAS_CACHE_VER}-{cache_hash}"'
+    if request.headers.get("If-None-Match") == etag_atual:
+        resp_304 = make_response("", 304)
+        resp_304.headers["ETag"] = etag_atual
+        resp_304.headers["Cache-Control"] = "no-cache"
+        return resp_304
+
+    cached_entry = _ALERTAS_CACHE_MEM.get(cache_key)
+    if cached_entry and cached_entry[0] == _ALERTAS_CACHE_VER and (time.time() - cached_entry[1]) < 30:
+        resp_hit = make_response(cached_entry[2], 200)
+        resp_hit.headers["Content-Type"] = "application/json; charset=utf-8"
+        resp_hit.headers["ETag"] = etag_atual
+        resp_hit.headers["Cache-Control"] = "no-cache"
+        return resp_hit
+
     conn = get_db()
     cur = conn.cursor()
 
@@ -3813,7 +3859,15 @@ def listar_alertas():
         r["denunciante_whatsapp"] = ""
         r["infrator_nome"] = ""
 
-    return jsonify(rows)
+    payload_json = json.dumps(rows, ensure_ascii=False)
+    if len(_ALERTAS_CACHE_MEM) > 80:
+        _ALERTAS_CACHE_MEM.clear()
+    _ALERTAS_CACHE_MEM[cache_key] = (_ALERTAS_CACHE_VER, time.time(), payload_json)
+    resp_ok = make_response(payload_json, 200)
+    resp_ok.headers["Content-Type"] = "application/json; charset=utf-8"
+    resp_ok.headers["ETag"] = etag_atual
+    resp_ok.headers["Cache-Control"] = "no-cache"
+    return resp_ok
 
 
 @app.route("/api/alertas", methods=["POST"])

@@ -733,6 +733,9 @@
         <span style="font-size:11px; font-weight:800; background:var(--bg-subtle); border:1px solid var(--border-grid); padding:3px 8px; border-radius:4px; color:var(--brand-green);">SISTEMA 100% OPERACIONAL</span>
       </div>
 
+      <!-- Alerta Automático de Vencimentos (5 dias antes • Diretriz Rigo) -->
+      <div id="mesa-alerta-vencimentos-hub" style="display:none;"></div>
+
       <!-- Grade dos 7 Setores com Nomes Limpos e Cofre Individual -->
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px;">
         
@@ -883,6 +886,9 @@
           </button>
         </div>
       </div>
+
+      <!-- Alerta Automático de Vencimentos na Diretoria (5 dias antes • Diretriz Rigo) -->
+      <div id="mesa-alerta-vencimentos-dir" style="display:none;"></div>
 
       <!-- FAIXA HORIZONTAL SUPERIOR: AÇÕES RÁPIDAS DE COMANDO (LIBERA 100% DA LARGURA PARA A PLANILHA!) -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
@@ -1342,17 +1348,20 @@
         </div>
       </div>
 
+      <!-- Alerta Automático de Vencimentos (5 dias antes • Diretriz Rigo) -->
+      <div id="mesa-alerta-vencimentos-fin" style="display:none;"></div>
+
       <!-- KPIs Reais Calculados Automaticamente -->
       <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:12px;">
         <div class="kpi-office-card">
           <span class="kpi-title">Total Mensal Recorrente</span>
-          <span class="kpi-num" id="fin-kpi-mensal" style="color:#DC2626;">R$ 340,00</span>
+          <span class="kpi-num" id="fin-kpi-mensal" style="color:#DC2626;">R$ 242,00</span>
           <span class="kpi-sub">Soma de todos os custos mensais</span>
         </div>
         <div class="kpi-office-card">
-          <span class="kpi-title">Render Cloud (Servidor)</span>
-          <span class="kpi-num" style="color:#000000;">R$ 140,00</span>
-          <span class="kpi-sub">Plano Produção (~US$ 25/mês)</span>
+          <span class="kpi-title">Render Cloud (Starter + Disco)</span>
+          <span class="kpi-num" id="fin-kpi-render" style="color:#000000;">R$ 42,00</span>
+          <span class="kpi-sub">Dia 01 • Visa 4833 (~US$ 7,25/mês)</span>
         </div>
         <div class="kpi-office-card">
           <span class="kpi-title">Google Família / Flow</span>
@@ -1366,10 +1375,10 @@
         </div>
       </div>
 
-      <!-- Formulário para Rigo Cadastrar Novos Custos Conforme Lembrar -->
+      <!-- Formulário para Rigo Cadastrar Novos Custos e Dia de Vencimento -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px 16px;">
-        <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">Adicionar Novo Custo / Ferramenta</h3>
-        <div style="display:grid; grid-template-columns: 1.1fr 1.4fr 110px 115px 1.6fr auto; gap:10px; align-items:end;">
+        <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0 0 10px 0; text-transform:uppercase;">Adicionar Novo Custo / Ferramenta & Dia de Vencimento (Alerta Automático 5 Dias Antes)</h3>
+        <div style="display:grid; grid-template-columns: 1.05fr 1.35fr 100px 95px 105px 1.45fr auto; gap:10px; align-items:end;">
           <div class="form-group">
             <label>Categoria *</label>
             <select id="fin-novo-categoria" class="form-select">
@@ -1383,7 +1392,7 @@
           </div>
           <div class="form-group">
             <label>Serviço / Fornecedor *</label>
-            <input type="text" id="fin-novo-servico" class="form-input" placeholder="Ex.: Domínio .com.br, ElevenLabs..." />
+            <input type="text" id="fin-novo-servico" class="form-input" placeholder="Ex.: Render, Domínio .com.br, Flow..." />
           </div>
           <div class="form-group">
             <label>Frequência *</label>
@@ -1394,12 +1403,16 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Valor (R$) *</label>
-            <input type="number" id="fin-novo-valor" class="form-input" step="0.01" placeholder="Ex.: 40.00" />
+            <label>Dia Venc.</label>
+            <input type="number" id="fin-novo-dia" class="form-input" min="1" max="31" placeholder="Ex.: 1" />
           </div>
           <div class="form-group">
-            <label>Finalidade / Observação</label>
-            <input type="text" id="fin-novo-finalidade" class="form-input" placeholder="Para que serve este gasto" />
+            <label>Valor (R$) *</label>
+            <input type="number" id="fin-novo-valor" class="form-input" step="0.01" placeholder="Ex.: 42.00" />
+          </div>
+          <div class="form-group">
+            <label>Finalidade / Cartão</label>
+            <input type="text" id="fin-novo-finalidade" class="form-input" placeholder="Ex.: Visa 4833, servidor 24h..." />
           </div>
           <button type="button" onclick="adicionarCustoRealMesa()" class="btn-excel-tool primary" style="height:34px; padding:0 16px;">
             + Adicionar
@@ -1444,14 +1457,15 @@
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th style="width:52px;">ID</th>
-                <th style="width:130px;">Categoria</th>
-                <th style="width:92px;">Frequência</th>
+                <th style="width:44px;">ID</th>
+                <th style="width:120px;">Categoria</th>
+                <th style="width:88px;">Frequência</th>
+                <th style="width:118px;">Vencimento</th>
                 <th>Serviço / Fornecedor</th>
-                <th>Finalidade / Observação</th>
-                <th style="width:115px;">Valor (R$)</th>
-                <th style="width:90px;">Status</th>
-                <th style="width:86px;">Ação</th>
+                <th>Finalidade / Cartão</th>
+                <th style="width:105px;">Valor (R$)</th>
+                <th style="width:105px;">Status</th>
+                <th style="width:155px;">Ações</th>
               </tr>
             </thead>
             <tbody id="tbody-custos-reais-mesa"></tbody>
@@ -6607,31 +6621,135 @@
       );
     };
 
-    // ---- SETOR 3: FINANCEIRO & CUSTOS (CATEGORIA + FILTROS + EXCEL) ----
+    // ---- SETOR 3: FINANCEIRO & CUSTOS + ALERTA AUTOMÁTICO DE VENCIMENTOS (5 DIAS ANTES • DIRETRIZ RIGO) ----
     window.__finFiltradosCache = [];
+
+    function _chaveMesAtualFin() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function _diasAteVencimento(diaVenc) {
+      const dV = parseInt(diaVenc, 10);
+      if (!dV || dV < 1 || dV > 31) return null;
+      const hoje = new Date();
+      const hojeZero = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+      const ultimoDiaMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+      const diaRealMes = Math.min(dV, ultimoDiaMes);
+      let alvo = new Date(hoje.getFullYear(), hoje.getMonth(), diaRealMes);
+      let diff = Math.round((alvo - hojeZero) / 86400000);
+      // Se já passou mais de 3 dias neste mês, calcula para o próximo mês
+      if (diff < -3) {
+        const proxAno = hoje.getMonth() === 11 ? hoje.getFullYear() + 1 : hoje.getFullYear();
+        const proxMes = (hoje.getMonth() + 1) % 12;
+        const ultProx = new Date(proxAno, proxMes + 1, 0).getDate();
+        alvo = new Date(proxAno, proxMes, Math.min(dV, ultProx));
+        diff = Math.round((alvo - hojeZero) / 86400000);
+      }
+      return { diff, diaAlvo: alvo.getDate(), mesAlvo: alvo.getMonth() + 1 };
+    }
 
     window.obterCustosReaisMesa = function() {
       const defaults = [
-        { id: 1, categoria: 'IA & Ferramentas', freq: 'Mensal', servico: 'Google Plano Família / Flow', finalidade: 'Plano família Google + ferramentas Flow / IA / Armazenamento', valor: 200.00, status: 'Ativo' },
-        { id: 2, categoria: 'Infraestrutura', freq: 'Mensal', servico: 'Render Cloud Platform (Produção)', finalidade: 'Servidor Web Python + Banco de Dados SQLite (~US$ 25/mês)', valor: 140.00, status: 'Ativo' },
-        { id: 3, categoria: 'Lojas & Taxas', freq: 'Único', servico: 'Google Play Developer Console', finalidade: 'Taxa oficial de registro de desenvolvedor Google Play (US$ 25)', valor: 140.00, status: 'Pago' },
-        { id: 4, categoria: 'Infraestrutura', freq: 'Contínuo', servico: 'OpenStreetMap & Leaflet Nativo', finalidade: 'Mapas e geocodificação open-source', valor: 0.00, status: 'Gratuito' }
+        { id: 1, categoria: 'Infraestrutura', freq: 'Mensal', dia_vencimento: 1, servico: 'Render Cloud (Starter + Disco 1 GB)', finalidade: 'Hobby $0 + Servidor Starter $7 + Disco /var/data 1GB $0,25 — Debita Visa 4833 todo dia 01', valor: 42.00, status: 'Ativo', pago_mes: '' },
+        { id: 2, categoria: 'IA & Ferramentas', freq: 'Mensal', dia_vencimento: 10, servico: 'Google Plano Família / Flow', finalidade: 'Plano família Google + ferramentas Flow / IA / Armazenamento mensal (edite o dia de vencimento)', valor: 200.00, status: 'Ativo', pago_mes: '' },
+        { id: 3, categoria: 'Infraestrutura', freq: 'Contínuo', dia_vencimento: null, servico: 'Cloudflare R2 (Armazenamento de Fotos)', finalidade: '10 GB gratuitos (~130 mil fotos WebP) + tráfego de visualização R$ 0,00', valor: 0.00, status: 'Gratuito', pago_mes: '' },
+        { id: 4, categoria: 'Lojas & Taxas', freq: 'Único', dia_vencimento: null, servico: 'Google Play Developer Console', finalidade: 'Taxa única de registro de desenvolvedor Google Play (US$ 25)', valor: 140.00, status: 'Pago', pago_mes: '' },
+        { id: 5, categoria: 'Infraestrutura', freq: 'Contínuo', dia_vencimento: null, servico: 'OpenStreetMap & Leaflet Nativo', finalidade: 'Mapas e geocodificação open-source', valor: 0.00, status: 'Gratuito', pago_mes: '' }
       ];
       try {
-        const saved = localStorage.getItem('apb_custos_reais_rigo_v1');
+        const saved = localStorage.getItem('apb_custos_reais_rigo_v2');
         if (saved) {
           return JSON.parse(saved).map((c, idx) => ({
             id: c.id || (idx + 1),
-            categoria: c.categoria || (String(c.servico).toLowerCase().includes('google play') ? 'Lojas & Taxas' : (String(c.servico).toLowerCase().includes('flow') ? 'IA & Ferramentas' : 'Infraestrutura')),
+            categoria: c.categoria || 'Outros',
             freq: c.freq || 'Mensal',
+            dia_vencimento: c.dia_vencimento ? parseInt(c.dia_vencimento, 10) : null,
             servico: c.servico || '',
             finalidade: c.finalidade || '',
             valor: Number(c.valor || 0),
-            status: c.status || 'Ativo'
+            status: c.status || 'Ativo',
+            pago_mes: c.pago_mes || ''
           }));
         }
       } catch (_) {}
       return defaults;
+    };
+
+    window.salvarCustosReaisMesa = function(lista) {
+      try { localStorage.setItem('apb_custos_reais_rigo_v2', JSON.stringify(lista)); } catch (_) {}
+    };
+
+    window.marcarCustoPagoMes = function(origIdx) {
+      const lista = obterCustosReaisMesa();
+      if (!lista[origIdx]) return;
+      const mes = _chaveMesAtualFin();
+      lista[origIdx].pago_mes = (lista[origIdx].pago_mes === mes) ? '' : mes;
+      salvarCustosReaisMesa(lista);
+      renderizarCustosReaisMesa();
+    };
+
+    window.editarDiaVencimentoCusto = function(origIdx) {
+      const lista = obterCustosReaisMesa();
+      if (!lista[origIdx]) return;
+      const atual = lista[origIdx].dia_vencimento || '';
+      const resp = prompt(`Informe o dia do vencimento (1 a 31) para "${lista[origIdx].servico}":`, atual);
+      if (resp === null) return;
+      const n = parseInt(resp.trim(), 10);
+      lista[origIdx].dia_vencimento = (!isNaN(n) && n >= 1 && n <= 31) ? n : null;
+      salvarCustosReaisMesa(lista);
+      renderizarCustosReaisMesa();
+    };
+
+    window.atualizarAlertasVencimentoMesa = function() {
+      const lista = obterCustosReaisMesa();
+      const mesAtual = _chaveMesAtualFin();
+      const alertas = [];
+      lista.forEach((c, idx) => {
+        if ((c.freq === 'Mensal' || c.freq === 'Anual') && Number(c.valor || 0) > 0 && c.dia_vencimento) {
+          if (c.pago_mes === mesAtual) return;
+          const info = _diasAteVencimento(c.dia_vencimento);
+          if (info && info.diff <= 5) {
+            alertas.push({ item: c, origIdx: idx, info });
+          }
+        }
+      });
+      const ids = ['mesa-alerta-vencimentos-hub', 'mesa-alerta-vencimentos-dir', 'mesa-alerta-vencimentos-fin'];
+      if (!alertas.length) {
+        ids.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+        return;
+      }
+      const itensHtml = alertas.map(({ item, origIdx, info }) => {
+        const prazoTxt = info.diff < 0
+          ? `VENCEU há ${Math.abs(info.diff)} dia(s) (Dia ${String(info.diaAlvo).padStart(2,'0')})`
+          : (info.diff === 0 ? `VENCE HOJE (Dia ${String(info.diaAlvo).padStart(2,'0')})` : `Vence em ${info.diff} dia(s) — Dia ${String(info.diaAlvo).padStart(2,'0')}/${String(info.mesAlvo).padStart(2,'0')}`);
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:7px 10px; background:#FFFFFF; border:1px solid #F59E0B; border-radius:4px;">
+            <div style="font-size:12px; color:#2E2417;">
+              <strong style="color:#B45309;">${prazoTxt}:</strong>
+              <strong>${_escMesa(item.servico)}</strong> — R$ ${Number(item.valor || 0).toFixed(2).replace('.', ',')}
+              <span style="color:#64748B; font-size:11px;">(${_escMesa(item.finalidade || '')})</span>
+            </div>
+            <button type="button" class="btn-excel-tool" style="padding:3px 10px; font-size:11px; color:#15803D; font-weight:800;" onclick="marcarCustoPagoMes(${origIdx})">✓ Marcar Pago</button>
+          </div>`;
+      }).join('');
+
+      const bannerHtml = `
+        <div style="background:#FFFBEB; border:1.5px solid #F59E0B; border-left:5px solid #D97706; border-radius:4px; padding:12px 16px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:12.5px; color:#92400E; text-transform:uppercase; letter-spacing:0.4px;">ALERTA DE PAGAMENTO PRÓXIMO (${alertas.length} conta${alertas.length > 1 ? 's' : ''} nos próximos 5 dias)</strong>
+            <button type="button" class="btn-excel-tool" style="padding:3px 10px; font-size:11px;" onclick="solicitarAcessoSetorMesa('financeiro', 'financeiro')">Abrir Financeiro →</button>
+          </div>
+          ${itensHtml}
+        </div>`;
+
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.innerHTML = bannerHtml;
+          el.style.display = 'block';
+        }
+      });
     };
 
     window.limparFiltrosFinanceiroMesa = function() {
@@ -6644,6 +6762,7 @@
 
     window.renderizarCustosReaisMesa = function() {
       const todos = obterCustosReaisMesa();
+      const mesAtual = _chaveMesAtualFin();
       let somaMensal = 0;
       let somaUnico = 0;
       todos.forEach(c => {
@@ -6656,6 +6775,8 @@
       const elU = document.getElementById('fin-kpi-unico');
       if (elM) elM.textContent = 'R$ ' + somaMensal.toFixed(2).replace('.', ',');
       if (elU) elU.textContent = 'R$ ' + somaUnico.toFixed(2).replace('.', ',');
+
+      atualizarAlertasVencimentoMesa();
 
       const fCat = document.getElementById('fin-filtro-cat')?.value || 'todos';
       const fFreq = document.getElementById('fin-filtro-freq')?.value || 'todos';
@@ -6677,29 +6798,42 @@
       const tbody = document.getElementById('tbody-custos-reais-mesa');
       if (!tbody) return;
       if (!filtrados.length) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px;">Nenhum custo encontrado para este filtro.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:16px;">Nenhum custo encontrado para este filtro.</td></tr>';
         return;
       }
-      tbody.innerHTML = filtrados.map((c, i) => `
+      tbody.innerHTML = filtrados.map((c, i) => {
+        const pagoEsteMes = (c.pago_mes === mesAtual);
+        let vencHtml = '<span style="color:#94A3B8;">—</span>';
+        if (c.dia_vencimento) {
+          const info = _diasAteVencimento(c.dia_vencimento);
+          const corVenc = pagoEsteMes ? '#15803D' : (info && info.diff <= 5 ? '#DC2626' : '#334155');
+          const subVenc = pagoEsteMes ? 'Pago este mês' : (info && info.diff === 0 ? 'Vence hoje!' : (info && info.diff <= 5 && info.diff > 0 ? `em ${info.diff}d` : ''));
+          vencHtml = `<strong style="color:${corVenc};">Dia ${String(c.dia_vencimento).padStart(2,'0')}</strong>${subVenc ? `<br><span style="font-size:10px; font-weight:800; color:${corVenc};">${subVenc}</span>` : ''}`;
+        }
+        return `
         <tr>
           <td style="font-family:monospace; font-weight:800;">${i + 1}</td>
           <td><span style="font-weight:800; font-size:11px;">${_escMesa(c.categoria)}</span></td>
           <td><strong>${_escMesa(c.freq)}</strong></td>
+          <td style="font-size:11.5px; white-space:nowrap;">${vencHtml}</td>
           <td><strong>${_escMesa(c.servico)}</strong></td>
           <td style="font-size:11.5px;">${_escMesa(c.finalidade || '-')}</td>
           <td style="font-weight:900; white-space:nowrap;">R$ ${Number(c.valor || 0).toFixed(2).replace('.', ',')}</td>
-          <td><span style="font-weight:800; color:#16A34A;">${_escMesa(c.status || 'Ativo')}</span></td>
-          <td>
-            <button type="button" class="btn-excel-tool" style="padding:2px 8px; font-size:10.5px; color:#DC2626;" onclick="removerCustoRealMesa(${c._origIdx})">Remover</button>
+          <td><span style="font-weight:800; color:${pagoEsteMes ? '#15803D' : '#16A34A'};">${pagoEsteMes ? 'Pago (mês)' : _escMesa(c.status || 'Ativo')}</span></td>
+          <td style="white-space:nowrap;">
+            ${c.freq === 'Mensal' || c.freq === 'Anual' ? `<button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10px; margin-right:3px;" onclick="editarDiaVencimentoCusto(${c._origIdx})">Dia</button><button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10px; color:#15803D; margin-right:3px;" onclick="marcarCustoPagoMes(${c._origIdx})">${pagoEsteMes ? 'Desfazer' : 'Pago'}</button>` : ''}
+            <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10px; color:#DC2626;" onclick="removerCustoRealMesa(${c._origIdx})">Remover</button>
           </td>
-        </tr>
-      `).join('');
+        </tr>`;
+      }).join('');
     };
 
     window.adicionarCustoRealMesa = function() {
       const categoria = document.getElementById('fin-novo-categoria')?.value || 'Outros';
       const servico = (document.getElementById('fin-novo-servico')?.value || '').trim();
       const freq = document.getElementById('fin-novo-tipo')?.value || 'Mensal';
+      const diaRaw = parseInt(document.getElementById('fin-novo-dia')?.value || '', 10);
+      const dia_vencimento = (!isNaN(diaRaw) && diaRaw >= 1 && diaRaw <= 31) ? diaRaw : null;
       const valor = parseFloat(document.getElementById('fin-novo-valor')?.value || '0');
       const finalidade = (document.getElementById('fin-novo-finalidade')?.value || '').trim();
       if (!servico || isNaN(valor)) {
@@ -6707,13 +6841,18 @@
         return;
       }
       const lista = obterCustosReaisMesa();
-      lista.push({ id: Date.now(), categoria, freq, servico, finalidade, valor, status: freq === 'Único' ? 'Pago' : 'Ativo' });
+      lista.push({ id: Date.now(), categoria, freq, dia_vencimento, servico, finalidade, valor, status: freq === 'Único' ? 'Pago' : 'Ativo', pago_mes: '' });
       salvarCustosReaisMesa(lista);
       document.getElementById('fin-novo-servico').value = '';
+      if (document.getElementById('fin-novo-dia')) document.getElementById('fin-novo-dia').value = '';
       document.getElementById('fin-novo-valor').value = '';
       document.getElementById('fin-novo-finalidade').value = '';
       renderizarCustosReaisMesa();
     };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try { atualizarAlertasVencimentoMesa(); } catch (_) {}
+    });
 
     window.exportarFinanceiroCSV = function() {
       const lista = window.__finFiltradosCache.length ? window.__finFiltradosCache : obterCustosReaisMesa();
