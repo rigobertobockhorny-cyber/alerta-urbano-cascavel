@@ -7807,44 +7807,44 @@ def api_mesa_diretoria_cofre_delete(item_id):
 
 
 COMUNIDADE_CATEGORIAS = {
-    "falta_luz": {"label": "Falta de Luz", "horas": 6, "cor": "#B45309"},
-    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#0369A1"},
-    "alagamento_via": {"label": "Alagamento / Via", "horas": 12, "cor": "#C2410C"},
-    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#5B21B6"},
-    "vazamento_bueiro": {"label": "Vazamento / Bueiro", "horas": 120, "cor": "#0F766E"},
-    "lixo_dengue": {"label": "Lixo / Foco Dengue", "horas": 168, "cor": "#15803D"},
+    "falta_luz": {"label": "Falta de Luz", "horas": 6, "cor": "#EA580C"},
+    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#0066FF"},
+    "alagamento_via": {"label": "Alagamento / Via", "horas": 12, "cor": "#E11D48"},
+    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#6D28D9"},
+    "vazamento_bueiro": {"label": "Vazamento / Bueiro", "horas": 120, "cor": "#DB2777"},
+    "lixo_dengue": {"label": "Lixo / Foco Dengue", "horas": 168, "cor": "#16A34A"},
 }
 
 COMUNIDADE_SUBTIPOS_OFICIAIS = {
     "falta_luz": {
-        "quadra": "Falta de energia elétrica em toda a quadra",
+        "sem_energia_local": "Falta de energia elétrica neste local",
         "oscilando": "Energia oscilando ou em meia fase",
-        "fio_transformador": "Queda de energia com problema em poste ou transformador",
+        "fio_transformador": "Problema em poste ou transformador",
     },
     "falta_agua": {
-        "sem_agua": "Falta de água registrada nas torneiras",
-        "pressao_fraca": "Abastecimento de água com pressão muito fraca",
-        "agua_turva": "Água saindo turva ou com alteração na rede",
+        "sem_agua": "Falta de água nas torneiras neste local",
+        "pressao_fraca": "Água com pressão muito fraca",
+        "agua_turva": "Água saindo turva ou suja na rede",
     },
     "alagamento_via": {
-        "rua_alagada": "Alagamento na via dificultando a passagem",
-        "arvore_caida": "Árvore ou galho caído obstruindo a via",
-        "via_interditada": "Via interditada ou com obra bloqueando o trânsito",
+        "rua_alagada": "Rua alagada dificultando a passagem",
+        "arvore_caida": "Árvore ou galho caído na via",
+        "via_interditada": "Via interditada ou obra no trecho",
     },
     "iluminacao": {
-        "poste_apagado": "Poste de iluminação pública apagado na rua",
-        "varios_postes": "Vários postes apagados deixando a quadra no escuro",
-        "praca_escura": "Praça ou calçada sem iluminação pública",
+        "poste_apagado": "Poste sem iluminação pública neste ponto",
+        "varios_postes": "Vários postes apagados na rua",
+        "praca_escura": "Praça ou calçada sem iluminação",
     },
     "vazamento_bueiro": {
-        "vazamento_agua": "Vazamento de água potável correndo na via pública",
-        "esgoto_vazando": "Vazamento de esgoto registrado na rua",
-        "bueiro_entupido": "Bueiro ou boca de lobo entupido com risco de alagamento",
+        "vazamento_agua": "Vazamento de água correndo na rua",
+        "esgoto_vazando": "Vazamento de esgoto a céu aberto",
+        "bueiro_entupido": "Bueiro entupido com risco de alagamento",
     },
     "lixo_dengue": {
-        "foco_dengue": "Possível foco de dengue com água parada ou acúmulo",
-        "entulho_calcada": "Descarte irregular de entulho ou lixo na calçada",
-        "terreno_baldio": "Terreno baldio com mato alto e lixo acumulado",
+        "foco_dengue": "Possível foco de dengue / água parada",
+        "entulho_calcada": "Entulho ou lixo descartado na calçada",
+        "terreno_baldio": "Terreno baldio com mato alto e lixo",
     },
 }
 
@@ -7854,20 +7854,21 @@ _COMUNIDADE_BLOQUEIO_RE = re.compile(
 )
 
 
-def _montar_frase_padrao_urbano(cat, subtipo, bairro, rua):
+def _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero=""):
+    meta = COMUNIDADE_CATEGORIAS.get(cat, {"label": "Utilidade Pública"})
     subs = COMUNIDADE_SUBTIPOS_OFICIAIS.get(cat, {})
-    base = subs.get(subtipo) or (next(iter(subs.values())) if subs else "Registro de utilidade pública")
+    detalhe = subs.get(subtipo) or (next(iter(subs.values())) if subs else "Registro de utilidade pública")
     b = (bairro or "").strip()
     r = (rua or "").strip()
-    if r and b:
-        local = f"na região da {r}, bairro {b}"
-    elif b:
-        local = f"na região do bairro {b}"
+    num = (numero or "").strip()
+    if r and num:
+        linha_local = f"{r}, próx. ao nº {num}"
     elif r:
-        local = f"na região da {r}"
+        linha_local = f"Próximo à {r}"
     else:
-        local = "nesta região"
-    return f"{base} {local}."
+        linha_local = "Localização marcada pelo GPS"
+    linha_bairro = f"Bairro {b} • Cascavel" if b else "Cascavel • PR"
+    return f"{meta['label'].upper()}\n{detalhe}\n{linha_local}\n{linha_bairro}"
 
 
 def _ensure_comunidade_tables(cur):
@@ -7952,22 +7953,24 @@ def api_comunidade_alertas():
                 "error": "O Alerta Urbano é exclusivo para utilidade pública e infraestrutura do bairro. Acusações criminais ou exposição de pessoas não são permitidas."
             }), 400
 
-        # Trava Anti-Malandro (Cooldown 2h por conta — impede spam em vários bairros)
-        if autor_token and not data.get("ignorar_cooldown_teste"):
+        # Trava Anti-Malandro (Cooldown 2h por CATEGORIA e conta — permite avisar Luz e Água juntos, mas impede spam da mesma categoria!)
+        eh_fundador = autor_token in ("token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g", "alerta_pet_brasil_oficial") or ("rigoberto" in autor_nome.lower())
+        if autor_token and not eh_fundador and not data.get("ignorar_cooldown_teste"):
             recente = cur.execute("""
                 SELECT id FROM alertas_comunidade
-                WHERE autor_token = ? AND ativo = 1 AND created_at >= datetime('now', '-2 hours')
+                WHERE autor_token = ? AND categoria = ? AND ativo = 1 AND created_at >= datetime('now', '-2 hours')
                 LIMIT 1
-            """, (autor_token,)).fetchone()
+            """, (autor_token, cat)).fetchone()
             if recente:
                 conn.close()
                 return jsonify({
                     "ok": False,
-                    "error": "Para proteger a comunidade contra relatos falsos, cada conta pode publicar 1 aviso a cada 2 horas. Você ainda pode confirmar avisos de outros moradores!"
+                    "error": f"Você já registrou {meta['label']} nas últimas 2 horas. Você pode registrar outra categoria ou confirmar avisos de outros moradores!"
                 }), 429
 
-        # Monta frase padrão elegante 100% pelo checklist (ZERO texto livre!)
-        frase_padrao = _montar_frase_padrao_urbano(cat, subtipo, bairro, rua)
+        # Monta texto estruturado em 4 linhas limpas 100% pelo checklist + GPS (com número aproximado!)
+        numero = (data.get("numero") or "").strip()[:24]
+        frase_padrao = _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero)
         titulo = meta["label"]
         horas = int(meta["horas"])
         expira_em = cur.execute(f"SELECT datetime('now', '+{horas} hours')").fetchone()[0]
