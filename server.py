@@ -7749,6 +7749,63 @@ def api_mesa_diretoria_projecao_real():
     })
 
 
+def _ensure_cofre_diretoria_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS cofre_diretoria (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plataforma TEXT NOT NULL,
+            projeto TEXT DEFAULT '',
+            email_login TEXT DEFAULT '',
+            telefone TEXT DEFAULT '',
+            usuario TEXT DEFAULT '',
+            senha_nota TEXT DEFAULT '',
+            observacao TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+
+@app.route("/api/mesa/diretoria/cofre", methods=["GET", "POST"])
+def api_mesa_diretoria_cofre():
+    """Cofre privado exclusivo da Diretoria (salvo apenas no disco /var/data, nunca no GitHub)."""
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_cofre_diretoria_table(cur)
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        plataforma = (data.get("plataforma") or "").strip()[:120]
+        if not plataforma:
+            conn.close()
+            return jsonify({"ok": False, "error": "Informe o nome da plataforma ou serviço."}), 400
+        cur.execute("""
+            INSERT INTO cofre_diretoria (plataforma, projeto, email_login, telefone, usuario, senha_nota, observacao)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            plataforma,
+            (data.get("projeto") or "").strip()[:140],
+            (data.get("email_login") or "").strip()[:160],
+            (data.get("telefone") or "").strip()[:60],
+            (data.get("usuario") or "").strip()[:120],
+            (data.get("senha_nota") or "").strip()[:160],
+            (data.get("observacao") or "").strip()[:400],
+        ))
+        conn.commit()
+    rows = [dict(r) for r in cur.execute("SELECT * FROM cofre_diretoria ORDER BY id DESC").fetchall()]
+    conn.close()
+    return jsonify({"ok": True, "itens": rows})
+
+
+@app.route("/api/mesa/diretoria/cofre/<int:item_id>", methods=["DELETE"])
+def api_mesa_diretoria_cofre_delete(item_id):
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_cofre_diretoria_table(cur)
+    cur.execute("DELETE FROM cofre_diretoria WHERE id = ?", (item_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": item_id})
+
+
 @app.route("/api/health", methods=["GET"])
 def api_health_check():
     """Health check ultraleve para Zero-Downtime Deploy do Render (evita Erro 520)."""

@@ -875,6 +875,9 @@
           <button type="button" class="btn-excel-tool primary" onclick="trocarVisao('projecao')" style="border-color:#B45309;">
             Projeção &amp; Escala 12M
           </button>
+          <button type="button" class="btn-excel-tool" onclick="trocarVisao('cofre')">
+            Cofre &amp; Contas (Privado)
+          </button>
           <button type="button" class="btn-excel-tool" onclick="abrirModalSenhasSetoresMesa()">
             Gerenciar Senhas dos Setores
           </button>
@@ -892,6 +895,18 @@
 
       <!-- Alerta Automático de Vencimentos na Diretoria (5 dias antes • Diretriz Rigo) -->
       <div id="mesa-alerta-vencimentos-dir" style="display:none;"></div>
+
+      <!-- Lembrete Executivo Diretoria: Pendência OffStep (Músicas) + Cofre Privado -->
+      <div id="mesa-pendencia-offstep-dir" style="background:#FFFDF8; border:1px solid #D6C2A3; border-left:4px solid #B45309; border-radius:4px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="font-size:11.5px; color:#3B2F1E; line-height:1.45;">
+          <strong style="color:#92400E; text-transform:uppercase; font-size:11px;">PENDÊNCIA ANOTADA (DIRETORIA): Auditoria OffStep (Músicas)</strong><br>
+          Verificar depois no outro chat da IA: <strong>qual o valor pago na OffStep, onde consultar faturas/renovações, quanto custa e por quantos anos estão cobertas</strong> as contas musicais (<em>Neon Ascher</em>, <em>Patinhas e Canções</em> e <em>Rock Incorruptível</em>). • <em>Suno Pro Anual já quitado até 01/09/2027.</em>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-excel-tool" onclick="trocarVisao('cofre')">Abrir Cofre de Contas →</button>
+          <button type="button" class="btn-excel-tool" onclick="trocarVisao('financeiro')">Ver Financeiro →</button>
+        </div>
+      </div>
 
       <!-- FAIXA HORIZONTAL SUPERIOR: AÇÕES RÁPIDAS DE COMANDO (LIBERA 100% DA LARGURA PARA A PLANILHA!) -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
@@ -2297,6 +2312,58 @@
 
     </section>
 
+    <!-- VISAO EXTRA DIRETORIA: COFRE PRIVADO DE CONTAS & ACESSOS (SALVO SÓ NO BANCO /var/data, NUNCA NO GITHUB) -->
+    <section id="view-cofre" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:14px;">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 style="font-size:16px; font-weight:900; color:var(--text-main); margin:0 0 2px 0;">Cofre Privado de Contas &amp; Acessos — Exclusivo Diretoria</h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Protegido pela senha da Diretoria e salvo exclusivamente no disco privado <code>/var/data</code> do servidor (nunca enviado ao GitHub). Ideal para guardar seus logins de Oracle Cloud, OffStep, Dark Planner, Suno e Cloudflare.</p>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-excel-tool" onclick="trocarVisao('painel_geral')">← Voltar à Diretoria</button>
+          <button type="button" class="btn-excel-tool primary" onclick="carregarCofreDiretoriaMesa()">Atualizar Cofre</button>
+        </div>
+      </div>
+
+      <!-- Formulário de Novo Registro Seguro -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px 16px;">
+        <div style="font-size:11.5px; font-weight:900; color:var(--text-main); text-transform:uppercase; margin-bottom:8px;">ADICIONAR CONTA / ACESSO AO COFRE PRIVADO</div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:8px;">
+          <input id="cofre-plataforma" type="text" class="excel-input" placeholder="Plataforma (ex: OffStep, Oracle Cloud, Dark Planner)" style="min-width:0;">
+          <input id="cofre-projeto" type="text" class="excel-input" placeholder="Projeto / Canal (ex: Neon Ascher, Patinhas e Canções)" style="min-width:0;">
+          <input id="cofre-email" type="text" class="excel-input" placeholder="E-mail de acesso" style="min-width:0;">
+          <input id="cofre-telefone" type="text" class="excel-input" placeholder="Telefone / Verificação (ex: 45-99814-3263)" style="min-width:0;">
+          <input id="cofre-usuario" type="text" class="excel-input" placeholder="Usuário / ID (opcional)" style="min-width:0;">
+          <input id="cofre-senha" type="password" class="excel-input" placeholder="Senha / Chave / Nota secreta (opcional)" style="min-width:0;">
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="cofre-obs" type="text" class="excel-input" placeholder="Observação (ex: renovação, validade, detalhes da conta)" style="flex:1; min-width:0;">
+          <button type="button" class="btn-excel-tool primary" style="padding:7px 16px;" onclick="salvarItemCofreDiretoria()">Salvar no Cofre Privado</button>
+        </div>
+      </div>
+
+      <!-- Tabela do Cofre Privado -->
+      <div class="excel-table-wrap">
+        <table class="excel-grid">
+          <thead>
+            <tr>
+              <th style="width:140px;">Plataforma</th>
+              <th style="width:155px;">Projeto / Canal</th>
+              <th>E-mail</th>
+              <th style="width:130px;">Telefone</th>
+              <th style="width:120px;">Usuário</th>
+              <th style="width:170px;">Senha / Nota</th>
+              <th>Observação</th>
+              <th style="width:85px;">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-cofre-diretoria">
+            <tr><td colspan="8" style="text-align:center; padding:18px;">Carregando cofre privado...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
 </main>
 
   <div class="toast-mesa" id="toast-mesa"></div>
@@ -2322,7 +2389,8 @@
           'engenharia': 'view-engenharia',
           'expansao': 'view-expansao',
           'denuncias': 'view-denuncias',
-          'projecao': 'view-projecao'
+          'projecao': 'view-projecao',
+          'cofre': 'view-cofre'
         };
 
         // 1. Oculta categoricamente todas as seções
@@ -2378,6 +2446,8 @@
           try { if (typeof carregarDenunciasMesa === 'function') carregarDenunciasMesa(); } catch (_) {}
         } else if (visao === 'projecao') {
           try { if (typeof carregarProjecaoEscalaMesa === 'function') carregarProjecaoEscalaMesa(); } catch (_) {}
+        } else if (visao === 'cofre') {
+          try { if (typeof carregarCofreDiretoriaMesa === 'function') carregarCofreDiretoriaMesa(); } catch (_) {}
         }
       } catch (err) {
         console.error('Falha crítica em trocarVisao:', err);
@@ -6826,14 +6896,17 @@
 
     window.obterCustosReaisMesa = function() {
       const defaults = [
-        { id: 1, categoria: 'Infraestrutura', freq: 'Mensal', dia_vencimento: 1, servico: 'Render Cloud (Starter + Disco 1 GB)', finalidade: 'Hobby $0 + Servidor Starter $7 + Disco /var/data 1GB $0,25 — Debita Visa 4833 todo dia 01', valor: 42.00, status: 'Ativo', pago_mes: '' },
-        { id: 2, categoria: 'IA & Ferramentas', freq: 'Mensal', dia_vencimento: 10, servico: 'Google Plano Família / Flow', finalidade: 'Plano família Google + ferramentas Flow / IA / Armazenamento mensal (edite o dia de vencimento)', valor: 200.00, status: 'Ativo', pago_mes: '' },
-        { id: 3, categoria: 'Infraestrutura', freq: 'Contínuo', dia_vencimento: null, servico: 'Cloudflare R2 (Armazenamento de Fotos)', finalidade: '10 GB gratuitos (~130 mil fotos WebP) + tráfego de visualização R$ 0,00', valor: 0.00, status: 'Gratuito', pago_mes: '' },
-        { id: 4, categoria: 'Lojas & Taxas', freq: 'Único', dia_vencimento: null, servico: 'Google Play Developer Console', finalidade: 'Taxa única de registro de desenvolvedor Google Play (US$ 25)', valor: 140.00, status: 'Pago', pago_mes: '' },
-        { id: 5, categoria: 'Infraestrutura', freq: 'Contínuo', dia_vencimento: null, servico: 'OpenStreetMap & Leaflet Nativo', finalidade: 'Mapas e geocodificação open-source', valor: 0.00, status: 'Gratuito', pago_mes: '' }
+        { id: 1, categoria: 'Infraestrutura', freq: 'Mensal', dia_vencimento: 1, servico: 'Render Cloud (Starter + Disco 1 GB)', finalidade: 'Hobby $0 + Servidor Starter $7 + Disco /var/data 1GB $0,25 — Debita Meli Dólar / Visa 4833 dia 01–02 (Nov/Dez quitado Recibo #2584-4989; saldo MUSD 18,57 já cobre Jan e Fev/2027)', valor: 42.00, status: 'Ativo', pago_mes: '2026-12' },
+        { id: 2, categoria: 'IA & Ferramentas', freq: 'Mensal', dia_vencimento: 4, servico: 'Dark Planner Pro', finalidade: 'Plano PRO mensal (confirmado no painel: próxima cobrança 04/12/2026 — R$ 109,99/mês)', valor: 109.99, status: 'Ativo', pago_mes: '' },
+        { id: 3, categoria: 'IA & Ferramentas', freq: 'Mensal', dia_vencimento: 26, servico: 'Google Plano Família / Flow', finalidade: 'Vence todo dia 26 • Histórico: até Out/2026 era R$ 168,00; reajustou para R$ 200,00 a partir de Nov/2026', valor: 200.00, status: 'Ativo', pago_mes: '' },
+        { id: 4, categoria: 'IA & Ferramentas', freq: 'Anual', dia_vencimento: 1, servico: 'Suno Pro Anual (Músicas)', finalidade: 'Plano Pro Anual já quitado — próxima data de faturamento apenas em 01/09/2027 (100% créditos ativos)', valor: 0.00, status: 'Pago até 01/09/2027', pago_mes: '2026-12' },
+        { id: 5, categoria: 'Projetos Paralelos', freq: 'Contínuo', dia_vencimento: null, servico: 'OffStep — Distribuição Musical (Auditar)', finalidade: 'PENDÊNCIA DIRETORIA: verificar no outro chat valor pago, renovação e validade das contas Neon Ascher, Patinhas e Canções e Rock Incorruptível', valor: 0.00, status: 'Auditar / Pendência', pago_mes: '' },
+        { id: 6, categoria: 'Infraestrutura', freq: 'Contínuo', dia_vencimento: null, servico: 'Cloudflare R2 (Armazenamento de Fotos)', finalidade: 'Ainda não ativado — quando ativar libera 10 GB grátis (~130 mil fotos WebP) + tráfego R$ 0,00', valor: 0.00, status: 'Pendente Ativação', pago_mes: '' },
+        { id: 7, categoria: 'Lojas & Taxas', freq: 'Único', dia_vencimento: null, servico: 'Google Play Developer Console', finalidade: 'Taxa única de registro de desenvolvedor Google Play já quitada (US$ 25)', valor: 140.00, status: 'Pago', pago_mes: '' },
+        { id: 8, categoria: 'Infraestrutura', freq: 'Contínuo', dia_vencimento: null, servico: 'OpenStreetMap & Leaflet Nativo', finalidade: 'Mapas e geocodificação open-source (100% gratuito)', valor: 0.00, status: 'Gratuito', pago_mes: '' }
       ];
       try {
-        const saved = localStorage.getItem('apb_custos_reais_rigo_v2');
+        const saved = localStorage.getItem('apb_custos_reais_rigo_v3');
         if (saved) {
           return JSON.parse(saved).map((c, idx) => ({
             id: c.id || (idx + 1),
@@ -6852,7 +6925,7 @@
     };
 
     window.salvarCustosReaisMesa = function(lista) {
-      try { localStorage.setItem('apb_custos_reais_rigo_v2', JSON.stringify(lista)); } catch (_) {}
+      try { localStorage.setItem('apb_custos_reais_rigo_v3', JSON.stringify(lista)); } catch (_) {}
     };
 
     window.marcarCustoPagoMes = function(origIdx) {
@@ -8049,6 +8122,97 @@
           m.custoBrl.toFixed(2).replace('.', ',')
         ])
       );
+    };
+    /* =====================================================================
+       COFRE PRIVADO DE CONTAS & ACESSOS (EXCLUSIVO DIRETORIA — /var/data)
+       ===================================================================== */
+    window.__cofreItensCache = [];
+
+    window.alternarVisibilidadeSenhaCofre = function(idx) {
+      const span = document.getElementById('cofre-senha-val-' + idx);
+      const btn = document.getElementById('cofre-senha-btn-' + idx);
+      const item = (window.__cofreItensCache || [])[idx];
+      if (!span || !item) return;
+      const mostrando = span.dataset.visivel === '1';
+      if (mostrando) {
+        span.textContent = item.senha_nota ? '••••••••' : '—';
+        span.dataset.visivel = '0';
+        if (btn) btn.textContent = 'Ver';
+      } else {
+        span.textContent = item.senha_nota || '—';
+        span.dataset.visivel = '1';
+        if (btn) btn.textContent = 'Ocultar';
+      }
+    };
+
+    window.carregarCofreDiretoriaMesa = async function() {
+      const tbody = document.getElementById('tbody-cofre-diretoria');
+      if (!tbody) return;
+      try {
+        const r = await fetch('/api/mesa/diretoria/cofre', { credentials: 'same-origin', cache: 'no-store' });
+        const d = await r.json();
+        const itens = (d && d.ok && Array.isArray(d.itens)) ? d.itens : [];
+        window.__cofreItensCache = itens;
+        if (!itens.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:#64748B;">Nenhuma conta salva no Cofre Privado ainda. Cadastre acima seus acessos de OffStep, Oracle Cloud, Dark Planner, Suno ou Cloudflare (ficam salvos apenas no disco privado /var/data, nunca no GitHub).</td></tr>';
+          return;
+        }
+        tbody.innerHTML = itens.map((it, idx) => `
+          <tr>
+            <td><strong>${_escMesa(it.plataforma)}</strong></td>
+            <td>${_escMesa(it.projeto || '—')}</td>
+            <td style="font-family:monospace; font-size:11px;">${_escMesa(it.email_login || '—')}</td>
+            <td style="white-space:nowrap;">${_escMesa(it.telefone || '—')}</td>
+            <td style="font-family:monospace; font-size:11px;">${_escMesa(it.usuario || '—')}</td>
+            <td style="white-space:nowrap;">
+              <span id="cofre-senha-val-${idx}" data-visivel="0" style="font-family:monospace; font-size:11px;">${it.senha_nota ? '••••••••' : '—'}</span>
+              ${it.senha_nota ? `<button type="button" id="cofre-senha-btn-${idx}" class="btn-excel-tool" style="padding:1px 6px; font-size:10px; margin-left:6px;" onclick="alternarVisibilidadeSenhaCofre(${idx})">Ver</button>` : ''}
+            </td>
+            <td style="font-size:11px;">${_escMesa(it.observacao || '—')}</td>
+            <td><button type="button" class="btn-excel-tool" style="padding:2px 7px; font-size:10px; color:#DC2626;" onclick="excluirItemCofreDiretoria(${it.id})">Remover</button></td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:#DC2626;">Erro ao carregar Cofre Privado (verifique se você entrou com a senha da Diretoria).</td></tr>';
+      }
+    };
+
+    window.salvarItemCofreDiretoria = async function() {
+      const payload = {
+        plataforma: (document.getElementById('cofre-plataforma')?.value || '').trim(),
+        projeto: (document.getElementById('cofre-projeto')?.value || '').trim(),
+        email_login: (document.getElementById('cofre-email')?.value || '').trim(),
+        telefone: (document.getElementById('cofre-telefone')?.value || '').trim(),
+        usuario: (document.getElementById('cofre-usuario')?.value || '').trim(),
+        senha_nota: (document.getElementById('cofre-senha')?.value || '').trim(),
+        observacao: (document.getElementById('cofre-obs')?.value || '').trim()
+      };
+      if (!payload.plataforma) {
+        alert('Informe o nome da Plataforma / Serviço (ex: OffStep, Oracle Cloud, Dark Planner).');
+        return;
+      }
+      const r = await fetch('/api/mesa/diretoria/cofre', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const d = await r.json();
+      if (d && d.ok) {
+        ['cofre-plataforma', 'cofre-projeto', 'cofre-email', 'cofre-telefone', 'cofre-usuario', 'cofre-senha', 'cofre-obs'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.value = '';
+        });
+        carregarCofreDiretoriaMesa();
+        if (typeof mostrarToastMesa === 'function') mostrarToastMesa('Registro salvo com segurança no Cofre Privado!');
+      } else {
+        alert(d?.error || 'Não foi possível salvar no cofre.');
+      }
+    };
+
+    window.excluirItemCofreDiretoria = async function(id) {
+      if (!confirm('Remover este registro do Cofre Privado da Diretoria?')) return;
+      await fetch('/api/mesa/diretoria/cofre/' + id, { method: 'DELETE', credentials: 'same-origin' });
+      carregarCofreDiretoriaMesa();
     };
   </script>
 </body>
