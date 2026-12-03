@@ -872,7 +872,10 @@
         </div>
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
-          <button type="button" class="btn-excel-tool primary" onclick="abrirModalSenhasSetoresMesa()">
+          <button type="button" class="btn-excel-tool primary" onclick="trocarVisao('projecao')" style="border-color:#B45309;">
+            Projeção &amp; Escala 12M
+          </button>
+          <button type="button" class="btn-excel-tool" onclick="abrirModalSenhasSetoresMesa()">
             Gerenciar Senhas dos Setores
           </button>
           <button type="button" class="btn-excel-tool" onclick="carregarResumoDiretoriaMesa(); carregarFeedCockpit();">
@@ -919,6 +922,9 @@
           <button type="button" onclick="trocarVisao('denuncias');" class="btn-excel-tool" style="padding:7px 12px; gap:6px; border-color:var(--brand-red); color:var(--brand-red);">
             <span>Denúncias</span>
             <span id="badge-dir-notif-denuncias" style="display:none; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; align-items:center; justify-content:center;">0</span>
+          </button>
+          <button type="button" onclick="trocarVisao('projecao');" class="btn-excel-tool primary" style="padding:7px 12px; gap:6px;">
+            <span>Projeção 12M &amp; Escala</span>
           </button>
         </div>
         <button type="button" onclick="trocarVisao('hub');" class="btn-breadcrumb-voltar" style="padding:7px 12px;">
@@ -2125,6 +2131,172 @@
       </div>
     </section>
 
+    <!-- VISAO EXTRA DIRETORIA: PROJEÇÃO 12 MESES, ESPELHO RENDER E ESCADA DE ESCALA -->
+    <section id="view-projecao" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:14px;">
+
+      <!-- Topo Executivo -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h2 style="font-size:16px; font-weight:900; color:var(--text-main); margin:0 0 2px 0;">Projeção de Crescimento, Custos 12M &amp; Espelho Render — Diretoria</h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Comparativo em tempo real (Real vs Projetado), previsão de fatura do Dia 01 (Visa 4833), planilha mês a mês (Mês 1 a 12), escada até 1 milhão de downloads e comparativo com grandes redes sociais.</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-excel-tool" onclick="trocarVisao('painel_geral')">← Voltar à Diretoria</button>
+          <button type="button" class="btn-excel-tool primary" onclick="carregarProjecaoEscalaMesa(true)">Atualizar Dados Reais</button>
+          <button type="button" class="btn-excel-tool" onclick="exportarProjecao12MCSV()">Exportar Planilha 12M (.CSV)</button>
+        </div>
+      </div>
+
+      <!-- BLOCO 1: SEMÁFORO AUTOMÁTICO DO BOLSO (VERDE / AMARELO / VERMELHO ALERTA) -->
+      <div id="proj-veredito-banner" style="background:#ECFDF5; border:1.5px solid #16A34A; border-left:6px solid #15803D; border-radius:4px; padding:14px 18px; display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span id="proj-veredito-titulo" style="font-size:13.5px; font-weight:900; color:#14532D;">CARREGANDO DIAGNÓSTICO REAL DO SERVIDOR...</span>
+          <span id="proj-render-badge" style="font-size:10.5px; font-weight:900; padding:3px 9px; border-radius:4px; background:#FFFFFF; border:1px solid var(--border-grid); color:var(--text-main);">Verificando Espelho Render...</span>
+        </div>
+        <p id="proj-veredito-detalhe" style="font-size:12px; font-weight:600; color:#166534; margin:0; line-height:1.45;">Consultando banco de dados, fotos reais, disco /var/data e API do Render...</p>
+      </div>
+
+      <!-- KPIs EM TEMPO REAL (6 CARDS) -->
+      <div style="display:grid; grid-template-columns:repeat(6, minmax(140px, 1fr)); gap:10px;">
+        <div class="kpi-office-card">
+          <span class="kpi-title">Base Real Hoje</span>
+          <span class="kpi-num" id="proj-kpi-base">--</span>
+          <span class="kpi-sub" id="proj-kpi-base-sub">Perfis + Visitantes</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Fotos &amp; Banco Real</span>
+          <span class="kpi-num" id="proj-kpi-fotos">--</span>
+          <span class="kpi-sub" id="proj-kpi-fotos-sub">Uploads + SQLite</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Disco /var/data</span>
+          <span class="kpi-num" id="proj-kpi-disco">--</span>
+          <span class="kpi-sub" id="proj-kpi-disco-sub">Armazenamento permanente</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Banda Render (Mês)</span>
+          <span class="kpi-num" id="proj-kpi-banda">--</span>
+          <span class="kpi-sub" id="proj-kpi-banda-sub">Cota grátis: 5,0 GB</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Extra Banda Atual</span>
+          <span class="kpi-num" id="proj-kpi-extra" style="color:var(--brand-green);">R$ 0,00</span>
+          <span class="kpi-sub">Só cobra acima de 5 GB</span>
+        </div>
+        <div class="kpi-office-card" style="background:#FFFDF5; border-color:#D6B25E;">
+          <span class="kpi-title">Previsão Dia 01 (Visa 4833)</span>
+          <span class="kpi-num" id="proj-kpi-fatura" style="color:#92400E;">R$ 43,50</span>
+          <span class="kpi-sub" id="proj-kpi-fatura-sub">Fixo Starter + Disco 1GB</span>
+        </div>
+      </div>
+
+      <!-- REGRA DO CARTÃO + CONEXÃO API RENDER -->
+      <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:12px;">
+        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:12px 14px;">
+          <div style="font-size:11.5px; font-weight:900; color:var(--text-main); text-transform:uppercase; margin-bottom:6px;">
+            REGRA REAL DE COBRANÇA NO CARTÃO (ZERO SUSTO)
+          </div>
+          <p style="font-size:11.5px; color:var(--text-muted); line-height:1.5; margin:0;">
+            <strong>1) Se a projeção NÃO se confirmar no mês:</strong> você <strong>NÃO paga</strong> os extras da tabela (R$ 1,80 / R$ 5,40 / R$ 9,90). Você continua pagando apenas o fixo de <strong>~R$ 43,50/mês</strong> (Render Starter US$ 7 + Disco 1 GB US$ 0,25).<br>
+            <strong>2) Se crescer acima do previsto:</strong> o Render cobra automaticamente só o excedente acima de 5 GB (<strong>US$ 0,15/GB ≈ R$ 0,90/GB</strong>) na fatura do <strong>dia 01</strong> — e esta tela acende alerta <strong>AMARELO / VERMELHO</strong> avisando o valor exato para colocar no <strong>Visa 4833</strong> e o momento certo de ligar o Cloudflare R2 ou subir o servidor.
+          </p>
+        </div>
+        <div style="background:#FFFDF8; border:1px solid #D6C2A3; border-radius:4px; padding:12px 14px;">
+          <div style="font-size:11.5px; font-weight:900; color:#7A5412; text-transform:uppercase; margin-bottom:6px;">
+            ESPELHO 100% AO VIVO DO RENDER (CHAVE API)
+          </div>
+          <p id="proj-api-instrucoes" style="font-size:11.5px; color:#4A3B22; line-height:1.5; margin:0;">
+            Para espelhar <strong>Banda GB, RAM e Fatura Real</strong> direto da sua conta Render: no painel Render, clique na sua foto (canto superior direito) → <strong>Account Settings → API Keys → Create API Key</strong>, copie a chave e adicione em <strong>alerta-urbano-cascavel → Environment → RENDER_API_KEY</strong>. A Mesa passa a espelhar tudo automaticamente a cada 2 minutos!
+          </p>
+        </div>
+      </div>
+
+      <!-- BLOCO 2: GRÁFICO VISUAL + PLANILHA MÊS A MÊS (MÊS 1 A MÊS 12 — R$ 43,50 A R$ 221,00) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px 16px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="font-size:13.5px; font-weight:900; color:var(--text-main); margin:0;">1. Projeção Financeira e Técnica Mês a Mês (12 Meses — R$ 43,50 a R$ 221,00)</h3>
+            <span style="font-size:11px; color:var(--text-dim);">Base conservadora: Dólar+IOF = R$ 6,00 • Foto WebP média = 80 KB (12.500 fotos = 1 GB) • Arquitetura: Render Starter → Standard (Mês 8) + Disco /var/data + Cloudflare R2 (10 GB grátis, tráfego R$ 0)</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span class="status-tag" style="background:#FEF3C7; color:#92400E; border-color:#F59E0B;">6 Meses Somados: ~R$ 314,30 (média R$ 52/mês)</span>
+            <span class="status-tag" style="background:#DBEAFE; color:#1E40AF; border-color:#60A5FA;">Ano Inteiro (12M): ~R$ 1.413,00</span>
+          </div>
+        </div>
+
+        <!-- Gráfico SVG Responsivo da Curva de 12 Meses -->
+        <div id="proj-grafico-svg-wrap" style="background:#FAF7F2; border:1px solid var(--border-grid); border-radius:4px; padding:12px 14px; overflow-x:auto;"></div>
+
+        <!-- Planilha Excel Oficial 12 Meses -->
+        <div class="excel-table-wrap" style="max-height:none;">
+          <table class="excel-grid">
+            <thead>
+              <tr>
+                <th style="width:74px;">Mês</th>
+                <th>Downloads / Patinhas Ativas</th>
+                <th>Fotos Acumuladas (R2)</th>
+                <th style="width:105px;">Banda Render</th>
+                <th style="width:105px;">Extra Banda</th>
+                <th>O que estoura / Gatilho de Upgrade no mês</th>
+                <th style="width:118px;">Custo Previsto</th>
+                <th style="width:145px;">Real vs Meta Hoje</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-projecao-12m"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- BLOCO 3: ESCADA COMPLETA DE ESCALA (DEGRAU 1 LANÇAMENTO -> DEGRAU 5 REDE NACIONAL 1 MILHÃO) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <h3 style="font-size:13.5px; font-weight:900; color:var(--text-main); margin:0;">2. Escada Completa de Escala — Do Lançamento a 1 Milhão de Downloads (Só Fotos WebP)</h3>
+          <span style="font-size:11px; color:var(--text-dim);">Visão de longo prazo para o caixa do fundador: quanto custa o servidor em cada degrau e qual % do faturamento isso representa.</span>
+        </div>
+        <div class="excel-table-wrap" style="max-height:none;">
+          <table class="excel-grid">
+            <thead>
+              <tr>
+                <th style="width:190px;">Degrau de Crescimento</th>
+                <th style="width:155px;">Downloads / Patinhas</th>
+                <th style="width:155px;">Fotos Acumuladas</th>
+                <th>Arquitetura Recomendada (Processamento + Banco + Fotos)</th>
+                <th style="width:140px;">Custo Mensal</th>
+                <th style="width:165px;">Receita Estimada / % Infra</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-escada-completa"></tbody>
+          </table>
+        </div>
+        <div style="background:#FAF7F2; border:1px solid var(--border-grid); border-left:4px solid #B45309; border-radius:4px; padding:10px 14px; font-size:11.5px; color:var(--text-muted); line-height:1.5;">
+          <strong>Nota Técnica sobre Vídeos Curtos (1 a 2 minutos — Futuro):</strong> 1 foto WebP ocupa <strong>~75–80 KB</strong>. Um vídeo de <strong>1 minuto (720p)</strong> ocupa <strong>12 a 20 MB (≈ 220 fotos)</strong> e de 2 minutos ocupa <strong>25 a 40 MB (≈ 450 fotos)</strong>. Quando ativar vídeo no futuro, comprima no próprio Android antes do envio (720p, máx. 45–60s) usando <strong>Cloudflare R2 / Cloudflare Stream</strong> e libere primeiro para <strong>Anunciantes Pagos, ONGs Verificadas e Alertas Urgentes</strong>.
+        </div>
+      </div>
+
+      <!-- BLOCO 4: COMPARATIVO REAL DE MERCADO (GRANDES REDES SOCIAIS + APPS SIMILARES) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <h3 style="font-size:13.5px; font-weight:900; color:var(--text-main); margin:0;">3. Comparativo Real de Mercado — Grandes Redes Sociais no Brasil &amp; Apps Parecidos</h3>
+          <span style="font-size:11px; color:var(--text-dim);">Referência de mercado (DataReportal / relatórios 2025–2026) para calibrar crescimento, volume de imagens e posicionamento competitivo do Alerta Pet Brasil e do futuro Alerta Urbano.</span>
+        </div>
+        <div class="excel-table-wrap" style="max-height:none;">
+          <table class="excel-grid">
+            <thead>
+              <tr>
+                <th style="width:165px;">Plataforma / App</th>
+                <th style="width:130px;">Categoria</th>
+                <th style="width:165px;">Usuários / Escala Real</th>
+                <th style="width:190px;">Volume de Mídia / Fotos</th>
+                <th>Comparativo Estratégico vs Alerta Pet Brasil</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-comparativo-mercado"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
 </main>
 
   <div class="toast-mesa" id="toast-mesa"></div>
@@ -2149,7 +2321,8 @@
           'moderacao': 'view-moderacao',
           'engenharia': 'view-engenharia',
           'expansao': 'view-expansao',
-          'denuncias': 'view-denuncias'
+          'denuncias': 'view-denuncias',
+          'projecao': 'view-projecao'
         };
 
         // 1. Oculta categoricamente todas as seções
@@ -2203,6 +2376,8 @@
           try { if (typeof carregarExpansaoMesa === 'function') carregarExpansaoMesa(); } catch (_) {}
         } else if (visao === 'denuncias') {
           try { if (typeof carregarDenunciasMesa === 'function') carregarDenunciasMesa(); } catch (_) {}
+        } else if (visao === 'projecao') {
+          try { if (typeof carregarProjecaoEscalaMesa === 'function') carregarProjecaoEscalaMesa(); } catch (_) {}
         }
       } catch (err) {
         console.error('Falha crítica em trocarVisao:', err);
@@ -7543,6 +7718,335 @@
           d.denunciante_whatsapp ? (d.denunciante_nome || d.autor_nome || '') : 'Denunciante Sigiloso',
           d.denunciante_whatsapp || 'Sigilo LGPD',
           d.infrator_nome || '', d.descricao || '', d.status_denuncia || 'nova'
+        ])
+      );
+    };
+    /* =====================================================================
+       MÓDULO DIRETORIA: PROJEÇÃO 12 MESES, ESCADA DE ESCALA & ESPELHO RENDER
+       ===================================================================== */
+    const PROJECAO_12M_OFICIAL = [
+      { mes: 1, dlMin: 0, dlMeta: 300, patinhas: 60, fotos: '3.000 (0,24 GB)', bandaGb: 4, extraBrl: 0.00, gatilho: 'Ativar Starter ($7) + Disco 1 GB ($0,25) + R2 ($0)', custoBrl: 43.50, plano: 'Starter' },
+      { mes: 2, dlMin: 301, dlMeta: 800, patinhas: 180, fotos: '12.000 (1,0 GB)', bandaGb: 7, extraBrl: 1.80, gatilho: 'Nenhum (2 GB banda extra sob demanda)', custoBrl: 45.30, plano: 'Starter' },
+      { mes: 3, dlMin: 801, dlMeta: 1500, patinhas: 350, fotos: '30.000 (2,4 GB)', bandaGb: 11, extraBrl: 5.40, gatilho: 'Nenhum (6 GB banda extra sob demanda)', custoBrl: 48.90, plano: 'Starter' },
+      { mes: 4, dlMin: 1501, dlMeta: 2500, patinhas: 550, fotos: '60.000 (4,8 GB)', bandaGb: 16, extraBrl: 9.90, gatilho: 'Nenhum (11 GB banda extra sob demanda)', custoBrl: 53.40, plano: 'Starter' },
+      { mes: 5, dlMin: 2501, dlMeta: 3800, patinhas: 800, fotos: '100.000 (8,0 GB)', bandaGb: 22, extraBrl: 15.30, gatilho: 'Nenhum (R2 ainda 100% grátis nos 10 GB)', custoBrl: 58.80, plano: 'Starter' },
+      { mes: 6, dlMin: 3801, dlMeta: 5000, patinhas: 1100, fotos: '150.000 (12,0 GB)', bandaGb: 28, extraBrl: 20.70, gatilho: 'Passa dos 10 GB grátis do R2 (+R$ 0,18/mês automático)', custoBrl: 64.40, plano: 'Starter' },
+      { mes: 7, dlMin: 5001, dlMeta: 7000, patinhas: 1400, fotos: '210.000 (16,8 GB)', bandaGb: 35, extraBrl: 27.00, gatilho: 'Subir Disco /var/data para 2 GB (+R$ 1,50/mês) se banco > 600 MB', custoBrl: 72.60, plano: 'Starter' },
+      { mes: 8, dlMin: 7001, dlMeta: 9000, patinhas: 1800, fotos: '280.000 (22,4 GB)', bandaGb: 45, extraBrl: 36.00, gatilho: 'UPGRADE PROCESSADOR: 512 MB RAM aperta -> mudar 1 linha para Standard (2 GB RAM / 1 CPU = $25)', custoBrl: 190.00, plano: 'Standard' },
+      { mes: 9, dlMin: 9001, dlMeta: 11000, patinhas: 2200, fotos: '360.000 (28,8 GB)', bandaGb: 52, extraBrl: 42.30, gatilho: 'Nenhum (Render Standard aguenta com folga)', custoBrl: 197.00, plano: 'Standard' },
+      { mes: 10, dlMin: 11001, dlMeta: 13000, patinhas: 2600, fotos: '450.000 (36,0 GB)', bandaGb: 60, extraBrl: 49.50, gatilho: 'Nenhum (Standard + R2 estáveis)', custoBrl: 205.00, plano: 'Standard' },
+      { mes: 11, dlMin: 13001, dlMeta: 15000, patinhas: 3000, fotos: '540.000 (43,2 GB)', bandaGb: 68, extraBrl: 56.70, gatilho: 'Nenhum (Standard + R2 estáveis)', custoBrl: 213.00, plano: 'Standard' },
+      { mes: 12, dlMin: 15001, dlMeta: 18000, patinhas: 3500, fotos: '640.000 (51,2 GB)', bandaGb: 76, extraBrl: 63.90, gatilho: 'Planejar migração SQLite -> PostgreSQL no Ano 2 se passar de 20k+ downloads', custoBrl: 221.00, plano: 'Standard' }
+    ];
+
+    const ESCADA_ESCALA_COMPLETA = [
+      {
+        degrau: 'Degrau 1 — Lançamento (Meses 1 a 3)',
+        dlMin: 0, dlMax: 1500,
+        dlTexto: '300 a 1.500 downloads • ~60 a 350 patinhas/dia',
+        fotos: '3.000 a 30.000 fotos (até 2,4 GB)',
+        arquitetura: 'Render Workspace Hobby ($0) + Web Service Starter ($7) + Disco 1 GB /var/data ($0,25) + Cloudflare R2 (grátis) + ETag 304',
+        custo: 'R$ 43,50 a R$ 48,90/mês',
+        receita: 'Fase de validação (1 parceiro já paga 2 meses de servidor)'
+      },
+      {
+        degrau: 'Degrau 2 — Mapa Regional Forte (Meses 4 a 7)',
+        dlMin: 1501, dlMax: 7000,
+        dlTexto: '2.500 a 7.000 downloads • ~550 a 1.400 patinhas/dia',
+        fotos: '60.000 a 210.000 fotos (4,8 a 16,8 GB)',
+        arquitetura: 'Render Starter + Disco 1–2 GB /var/data + Cloudflare R2 (tráfego R$ 0,00) + Banda API sob demanda',
+        custo: 'R$ 53,40 a R$ 72,60/mês',
+        receita: '5 a 15 parceiros locais = R$ 750 a R$ 3.000/mês (Infra < 5%)'
+      },
+      {
+        degrau: 'Degrau 3 — Expansão Estadual (Meses 8 a 12)',
+        dlMin: 7001, dlMax: 25000,
+        dlTexto: '9.000 a 18.000+ downloads • ~1.800 a 3.500 patinhas/dia',
+        fotos: '280.000 a 640.000 fotos (22 a 51 GB no R2 = R$ 3,71/mês)',
+        arquitetura: 'Render Standard (2 GB RAM / 1 CPU = $25) + Disco 2 GB + Cloudflare R2 (tráfego R$ 0,00)',
+        custo: 'R$ 190,00 a R$ 221,00/mês',
+        receita: '20 a 60 parceiros = R$ 3.000 a R$ 12.000/mês (Infra ~2% a 6%)'
+      },
+      {
+        degrau: 'Degrau 4 — Multi-Estados (50k a 150k)',
+        dlMin: 25001, dlMax: 150000,
+        dlTexto: '50.000 a 150.000 downloads • 5.000 a 12.000 patinhas simultâneas',
+        fotos: '2 milhões a 5 milhões de fotos WebP (160 a 400 GB no R2)',
+        arquitetura: 'Render Pro (4–8 GB RAM) + Banco PostgreSQL Dedicado + Redis Cache + Cloudflare R2 + CDN',
+        custo: 'R$ 800 a R$ 2.200/mês',
+        receita: 'R$ 20.000 a R$ 60.000/mês (Infra ~3% a 5%)'
+      },
+      {
+        degrau: 'Degrau 5 — Rede Nacional Master (500k a 1 Milhão)',
+        dlMin: 150001, dlMax: 10000000,
+        dlTexto: '500.000 a 1.000.000 downloads • Até 50.000 patinhas simultâneas',
+        fotos: '10M a 50M+ fotos WebP (750 GB a 3,75 TB no R2 = R$ 65 a R$ 320/mês)',
+        arquitetura: '3 a 6 servidores Render Pro/Pro Plus em paralelo + PostgreSQL Dedicado + Redis Alta Velocidade + Cloudflare R2 + Push + Backups',
+        custo: 'R$ 5.000 a R$ 10.000/mês',
+        receita: 'R$ 100.000 a R$ 300.000+/mês (Infra = apenas 3% a 8% da receita!)'
+      }
+    ];
+
+    const COMPARATIVO_MERCADO_REAL = [
+      { nome: 'WhatsApp', cat: 'Mensageria (Meta)', escala: '147M a 169M no Brasil', midia: '~7,6 bilhões de imagens/dia (global)', diff: 'Grupos de bairro viram bagunça sem mapa, sem filtro e sem alerta de proximidade.' },
+      { nome: 'YouTube', cat: 'Vídeo (Google)', escala: '150M a 154M no Brasil', midia: '500+ horas de vídeo/minuto (global)', diff: 'Entretenimento/busca global; custo bilionário por causa de streaming de vídeo.' },
+      { nome: 'Instagram', cat: 'Social Foto/Vídeo (Meta)', escala: '144M a 147M no Brasil', midia: '~1,4 bilhão de mídias/dia (global)', diff: 'Algoritmo esconde posts locais de pet perdido se não pagar tráfego.' },
+      { nome: 'TikTok / Kwai', cat: 'Vídeos Curtos', escala: '131M–152M (TikTok) / ~60M (Kwai)', midia: 'Dezenas de milhões de vídeos/dia', diff: 'Consumo passivo de entretenimento; sem mapa colaborativo nem utilidade de rua.' },
+      { nome: 'Facebook', cat: 'Social / Grupos (Meta)', escala: '109M a 112M no Brasil', midia: '300M a 2B+ mídias/dia (global)', diff: 'Onde hoje as pessoas tentam achar pet perdido — mas sem GPS, sem voz e sem rastro.' },
+      { nome: 'Pinterest', cat: 'Catálogo Visual', escala: '~42M no Brasil (640M+ global)', midia: 'Centenas de milhões de pins/dia', diff: 'Inspiração visual; mostra o poder de banco de imagens bem organizado.' },
+      { nome: 'PawBoost', cat: 'App Pet Perdido (Global)', escala: '5M+ usuários • 1M+ pets reunidos', midia: 'Milhões de alertas/fotos + cartazes', diff: 'Modelo "Alerta AMBER Pet" (ganha com impulsionamento pago). NÃO tem bolha flutuante estilo Waze, nem voz na rua, nem Mapa do Rastro.' },
+      { nome: 'Waze (Brasil)', cat: 'Mapa Colaborativo GPS', escala: '10M a 16M ativos no Brasil', midia: 'Milhões de alertas/pinos em tempo real', diff: 'Prova que o brasileiro ama mapa ao vivo + voz dirigindo — DNA direto da nossa Patinha Copiloto.' },
+      { nome: 'iNaturalist', cat: 'Social Fotos Animais + GPS', escala: 'Milhões de observadores globais', midia: '400+ milhões de fotos no mapa', diff: 'Prova técnica: comprime fotos na entrada e guarda barato em Object Storage (igual ao nosso plano R2).' },
+      { nome: 'Nextdoor', cat: 'Rede Social de Bairros', escala: 'Dezenas de milhões EUA/Europa (Fraco no BR)', midia: 'Feed hiperlocal por bairro (pets + avisos)', diff: 'OPORTUNIDADE GIGANTE NO BRASIL: vamos usar Filtro por Bairro no Alerta Pet e depois lançar o Alerta Urbano!' },
+      { nome: 'Petlove / DogHero', cat: 'E-commerce / Serviços Pet BR', escala: 'Milhões de clientes no Brasil', midia: 'Catálogo comercial + serviços', diff: 'Foco em vender ração/plano de saúde; não têm radar comunitário nem rede de ONGs.' },
+      { nome: 'PataAchada / PetMapa / Viu Meu Pet', cat: 'Pet Perdido (Brasil)', escala: 'Nicho pequeno/fragmentado', midia: 'Sites/apps passivos + cartazes', diff: 'Ninguém abre todo dia na rua. Só o Alerta Pet Brasil une Bolha + Voz + Rastro + Feed Diário + ONGs + Comércio Local.' }
+    ];
+
+    function _fmtBrlMesa(val) {
+      return 'R$ ' + Number(val || 0).toFixed(2).replace('.', ',');
+    }
+
+    function renderizarGraficoProjecao12M(custoRealAtual, mesAtualIdx) {
+      const wrap = document.getElementById('proj-grafico-svg-wrap');
+      if (!wrap) return;
+      const w = 960;
+      const h = 230;
+      const padL = 54;
+      const padR = 24;
+      const padT = 32;
+      const padB = 42;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const maxVal = 240;
+      const colW = plotW / PROJECAO_12M_OFICIAL.length;
+      const barW = Math.min(44, colW * 0.58);
+
+      let gridHtml = '';
+      [0, 50, 100, 150, 200, 240].forEach(v => {
+        const y = padT + plotH - (v / maxVal) * plotH;
+        gridHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#E5DEC9" stroke-width="1" stroke-dasharray="${v === 0 ? '' : '3,3'}"/>`;
+        gridHtml += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" font-weight="700" fill="#6B7280">R$${v}</text>`;
+      });
+
+      // Linha horizontal do custo real atual hoje
+      const yReal = padT + plotH - (Math.min(custoRealAtual, maxVal) / maxVal) * plotH;
+      const linhaRealHtml = `
+        <line x1="${padL}" y1="${yReal.toFixed(1)}" x2="${w - padR}" y2="${yReal.toFixed(1)}" stroke="#15803D" stroke-width="2" stroke-dasharray="6,4"/>
+        <rect x="${w - padR - 178}" y="${Math.max(4, yReal - 20).toFixed(1)}" width="176" height="17" rx="3" fill="#DCFCE7" stroke="#15803D" stroke-width="1"/>
+        <text x="${w - padR - 90}" y="${Math.max(16, yReal - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#14532D">CUSTO REAL HOJE: ${_fmtBrlMesa(custoRealAtual)}</text>
+      `;
+
+      let barsHtml = '';
+      PROJECAO_12M_OFICIAL.forEach((m, idx) => {
+        const cx = padL + idx * colW + colW / 2;
+        const x = cx - barW / 2;
+        const bh = (m.custoBrl / maxVal) * plotH;
+        const y = padT + plotH - bh;
+        const ehAtual = (idx + 1) === mesAtualIdx;
+        const fill = m.plano === 'Standard' ? '#1D4ED8' : (ehAtual ? '#15803D' : '#D97706');
+        const stroke = ehAtual ? '#14532D' : 'none';
+        barsHtml += `
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${ehAtual ? 2 : 0}"/>
+          <text x="${cx.toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="900" fill="#111827">R$${Math.round(m.custoBrl)}</text>
+          <text x="${cx.toFixed(1)}" y="${(padT + plotH + 15).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${ehAtual ? '#15803D' : '#374151'}">Mês ${m.mes}</text>
+          <text x="${cx.toFixed(1)}" y="${(padT + plotH + 29).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#6B7280">${m.dlMeta >= 1000 ? (m.dlMeta / 1000).toFixed(1).replace('.0','') + 'k' : m.dlMeta} dl</text>
+        `;
+      });
+
+      wrap.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <span style="font-size:11px; font-weight:900; color:#374151; text-transform:uppercase;">CURVA DE CUSTO MENSAL PROJETADO (MÊS 1 A MÊS 12) VS CUSTO REAL HOJE</span>
+          <div style="display:flex; gap:12px; font-size:10.5px; font-weight:800; color:#374151;">
+            <span><span style="display:inline-block; width:10px; height:10px; background:#15803D; border-radius:2px; margin-right:4px;"></span>Degrau Atual Hoje</span>
+            <span><span style="display:inline-block; width:10px; height:10px; background:#D97706; border-radius:2px; margin-right:4px;"></span>Fase Starter (Meses 1–7)</span>
+            <span><span style="display:inline-block; width:10px; height:10px; background:#1D4ED8; border-radius:2px; margin-right:4px;"></span>Fase Standard 2GB RAM (Meses 8–12)</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%; min-width:680px; height:auto; display:block;">
+          ${gridHtml}
+          ${barsHtml}
+          ${linhaRealHtml}
+        </svg>
+      `;
+    }
+
+    function renderizarPlanilhaProjecao12M(baseReal, faturaAtualBrl) {
+      const tbody = document.getElementById('tbody-projecao-12m');
+      if (!tbody) return;
+      let mesAtual = 1;
+      for (const m of PROJECAO_12M_OFICIAL) {
+        if (baseReal >= m.dlMin) mesAtual = m.mes;
+      }
+
+      tbody.innerHTML = PROJECAO_12M_OFICIAL.map(m => {
+        const ehAtual = m.mes === mesAtual;
+        const bateu = baseReal >= m.dlMeta;
+        const badgeReal = ehAtual
+          ? `<span class="status-tag" style="background:#DCFCE7; color:#14532D; border-color:#15803D;">VOCÊ ESTÁ AQUI (${baseReal} reais)</span>`
+          : (bateu
+              ? `<span class="status-tag" style="background:#DBEAFE; color:#1E40AF; border-color:#3B82F6;">META SUPERADA</span>`
+              : `<span class="status-tag" style="background:#FAF7F2; color:#6B7280; border-color:#D8CEBD;">FUTURO (Faltam ${Math.max(0, m.dlMeta - baseReal)})</span>`);
+        const rowBg = ehAtual ? 'background:#F0FDF4 !important;' : (m.mes === 8 ? 'background:#EFF6FF !important;' : '');
+        return `
+          <tr style="${rowBg}">
+            <td style="font-weight:900; color:${ehAtual ? '#15803D' : '#111827'};">Mês ${m.mes}</td>
+            <td><strong>${m.dlMeta.toLocaleString('pt-BR')} dl</strong> • ~${m.patinhas.toLocaleString('pt-BR')} patinhas</td>
+            <td>${m.fotos}</td>
+            <td style="font-weight:800;">${m.bandaGb} GB</td>
+            <td style="color:${m.extraBrl > 0 ? '#92400E' : '#15803D'}; font-weight:800;">${m.extraBrl > 0 ? '+' + _fmtBrlMesa(m.extraBrl) : 'R$ 0,00'}</td>
+            <td style="font-size:11px;">${m.gatilho}</td>
+            <td style="font-weight:900; font-size:12px; color:${m.plano === 'Standard' ? '#1D4ED8' : '#111827'};">${_fmtBrlMesa(m.custoBrl)}</td>
+            <td>${badgeReal}</td>
+          </tr>
+        `;
+      }).join('') + `
+        <tr style="background:#F5EFE6 !important; font-weight:900;">
+          <td colspan="5" style="text-align:right; font-weight:900;">RESUMO DE CAIXA (SE TODOS OS 12 MESES SE CONFIRMAREM):</td>
+          <td style="font-size:11px;">6 primeiros meses: <strong>R$ 314,30</strong> (média R$ 52/mês) • 7º ao 12º mês: <strong>R$ 1.098,60</strong></td>
+          <td style="font-size:12.5px; color:#15803D; font-weight:900;">R$ 1.413,00/ano</td>
+          <td><span class="status-tag" style="background:#FEF3C7; color:#92400E; border-color:#D97706;">Hoje: ${_fmtBrlMesa(faturaAtualBrl)}/mês</span></td>
+        </tr>
+      `;
+      return mesAtual;
+    }
+
+    function renderizarEscadaCompleta(baseReal) {
+      const tbody = document.getElementById('tbody-escada-completa');
+      if (!tbody) return;
+      tbody.innerHTML = ESCADA_ESCALA_COMPLETA.map(e => {
+        const ativo = baseReal >= e.dlMin && baseReal <= e.dlMax;
+        return `
+          <tr style="${ativo ? 'background:#F0FDF4 !important;' : ''}">
+            <td style="font-weight:900; color:${ativo ? '#15803D' : '#111827'};">
+              ${e.degrau}
+              ${ativo ? '<br><span class="status-tag" style="margin-top:4px; background:#DCFCE7; color:#14532D; border-color:#15803D;">DEGRAU ATUAL HOJE</span>' : ''}
+            </td>
+            <td style="font-weight:700;">${e.dlTexto}</td>
+            <td>${e.fotos}</td>
+            <td style="font-size:11px;">${e.arquitetura}</td>
+            <td style="font-weight:900; color:#1D4ED8; font-size:12px;">${e.custo}</td>
+            <td style="font-size:11px; font-weight:700; color:#15803D;">${e.receita}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderizarComparativoMercado() {
+      const tbody = document.getElementById('tbody-comparativo-mercado');
+      if (!tbody) return;
+      tbody.innerHTML = COMPARATIVO_MERCADO_REAL.map(c => `
+        <tr>
+          <td style="font-weight:900;">${c.nome}</td>
+          <td><span class="status-tag">${c.cat}</span></td>
+          <td style="font-weight:800;">${c.escala}</td>
+          <td style="font-size:11px;">${c.midia}</td>
+          <td style="font-size:11px;">${c.diff}</td>
+        </tr>
+      `).join('');
+    }
+
+    window.carregarProjecaoEscalaMesa = async function(forcarAviso) {
+      renderizarComparativoMercado();
+      let baseReal = 0;
+      let faturaAtual = 43.50;
+      try {
+        const resp = await fetch('/api/mesa/diretoria/projecao-real', { credentials: 'same-origin', cache: 'no-store' });
+        const d = await resp.json();
+        if (d && d.ok) {
+          const br = d.base_real || {};
+          const arm = d.armazenamento || {};
+          const rnd = d.render || {};
+          const fin = d.financeiro_mes || {};
+          const ver = d.veredito || {};
+
+          baseReal = Number(br.total_alcance_real || 0);
+          faturaAtual = Number(fin.fatura_atual_brl || 43.50);
+
+          const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+          setTxt('proj-kpi-base', baseReal.toLocaleString('pt-BR'));
+          setTxt('proj-kpi-base-sub', `${br.perfis_cadastrados || 0} perfis + ${br.visitantes_sem_cadastro || 0} visitantes (${br.patinhas_ativas_24h || 0} ativos 24h)`);
+          setTxt('proj-kpi-fotos', `${arm.fotos_qtd || 0} arq.`);
+          setTxt('proj-kpi-fotos-sub', `Fotos: ${arm.fotos_mb || 0} MB • SQLite: ${arm.db_mb || 0} MB`);
+          setTxt('proj-kpi-disco', arm.disco_persistente_ativo ? `${arm.disco_pct || 0}%` : 'Aguardando');
+          setTxt('proj-kpi-disco-sub', arm.disco_persistente_ativo
+            ? `${arm.disco_usado_gb} GB / ${arm.disco_total_gb} GB (/var/data ativo)`
+            : `Local (${arm.disco_path || 'repo'}) — finalize Passo 2 no Render`);
+
+          if (rnd.conectada && rnd.banda_mes_gb !== null && rnd.banda_mes_gb !== undefined) {
+            setTxt('proj-kpi-banda', `${Number(rnd.banda_mes_gb).toFixed(2)} GB`);
+            setTxt('proj-kpi-banda-sub', `Projeção fim do mês: ~${rnd.banda_projetada_mes_gb || 0} GB • Plano: ${(rnd.plano_atual || 'starter').toUpperCase()}`);
+            setTxt('proj-render-badge', `ESPELHO RENDER AO VIVO (${(rnd.plano_atual || 'starter').toUpperCase()})`);
+          } else {
+            setTxt('proj-kpi-banda', 'Sem API Key');
+            setTxt('proj-kpi-banda-sub', 'Cole RENDER_API_KEY p/ ler GB real');
+            setTxt('proj-render-badge', rnd.conectada ? 'API RENDER COM AVISO' : 'MODO LOCAL (AGUARDANDO RENDER_API_KEY)');
+          }
+
+          const extraVal = Number(fin.custo_extra_banda_brl || 0);
+          const extraEl = document.getElementById('proj-kpi-extra');
+          if (extraEl) {
+            extraEl.textContent = _fmtBrlMesa(extraVal);
+            extraEl.style.color = extraVal > 0 ? '#DC2626' : '#15803D';
+          }
+          setTxt('proj-kpi-fatura', _fmtBrlMesa(fin.fatura_projetada_fim_mes_brl || faturaAtual));
+          setTxt('proj-kpi-fatura-sub', `Fixo ${_fmtBrlMesa(fin.custo_fixo_brl || 43.50)} + Extra ${_fmtBrlMesa(extraVal)}`);
+
+          // Aplica cor do Semáforo (Verde / Amarelo / Vermelho Alerta)
+          const banner = document.getElementById('proj-veredito-banner');
+          const titEl = document.getElementById('proj-veredito-titulo');
+          const detEl = document.getElementById('proj-veredito-detalhe');
+          if (banner && titEl && detEl) {
+            const nv = ver.nivel || 'verde';
+            if (nv === 'vermelho') {
+              banner.style.background = '#FEF2F2';
+              banner.style.borderColor = '#DC2626';
+              banner.style.borderLeftColor = '#991B1B';
+              titEl.style.color = '#991B1B';
+              detEl.style.color = '#7F1D1D';
+            } else if (nv === 'amarelo') {
+              banner.style.background = '#FFFBEB';
+              banner.style.borderColor = '#D97706';
+              banner.style.borderLeftColor = '#B45309';
+              titEl.style.color = '#92400E';
+              detEl.style.color = '#78350F';
+            } else {
+              banner.style.background = '#ECFDF5';
+              banner.style.borderColor = '#16A34A';
+              banner.style.borderLeftColor = '#15803D';
+              titEl.style.color = '#14532D';
+              detEl.style.color = '#166534';
+            }
+            titEl.textContent = ver.titulo || 'TUDO DENTRO DO PLANO BASE';
+            detEl.textContent = ver.detalhe || '';
+          }
+
+          if (rnd.conectada && !rnd.erro) {
+            const inst = document.getElementById('proj-api-instrucoes');
+            if (inst) {
+              inst.innerHTML = `<strong>Espelho oficial Render CONECTADO!</strong> Serviço <code>${_escMesa(rnd.service_id || '')}</code> • Plano ativo: <strong>${_escMesa((rnd.plano_atual || '').toUpperCase())}</strong> • RAM atual: <strong>${rnd.ram_atual_mb != null ? rnd.ram_atual_mb + ' MB' : 'lendo...'}</strong> • Atualizado em ${_escMesa(rnd.atualizado_em || 'agora')}.`;
+            }
+          }
+          if (forcarAviso && typeof mostrarToastMesa === 'function') {
+            mostrarToastMesa('Dados reais da Projeção 12M atualizados!');
+          }
+        }
+      } catch (e) {
+        console.warn('Falha ao carregar projeção real:', e);
+      }
+
+      const mesAtualIdx = renderizarPlanilhaProjecao12M(baseReal, faturaAtual) || 1;
+      renderizarGraficoProjecao12M(faturaAtual, mesAtualIdx);
+      renderizarEscadaCompleta(baseReal);
+    };
+
+    window.exportarProjecao12MCSV = function() {
+      baixarCSVExcel(
+        'AlertaPet_Projecao_12_Meses_Custos',
+        ['Mes', 'Downloads Meta', 'Patinhas Ativas/Dia', 'Fotos Acumuladas R2', 'Banda Render GB', 'Extra Banda BRL', 'Plano', 'Gatilho / Upgrade no Mes', 'Custo Total Previsto BRL'],
+        PROJECAO_12M_OFICIAL.map(m => [
+          `Mes ${m.mes}`, m.dlMeta, m.patinhas, m.fotos, `${m.bandaGb} GB`,
+          m.extraBrl.toFixed(2).replace('.', ','), m.plano, m.gatilho,
+          m.custoBrl.toFixed(2).replace('.', ',')
         ])
       );
     };

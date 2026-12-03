@@ -7396,6 +7396,272 @@ def api_denunciar_comentario_pet(comentario_id):
     return jsonify({"ok": True, "id": comentario_id})
 
 
+_RENDER_MIRROR_CACHE = {"ts": 0.0, "data": None}
+
+
+def _consultar_espelho_render_api():
+    """Espelho ao vivo da API oficial do Render (cache 120s em RAM) quando RENDER_API_KEY estiver configurada."""
+    api_key = (os.environ.get("RENDER_API_KEY") or "").strip()
+    service_id = (os.environ.get("RENDER_SERVICE_ID") or "srv-dbuoi59srm7s73fh8f60").strip()
+    if not api_key:
+        return {
+            "conectada": False,
+            "service_id": service_id,
+            "plano_atual": "starter",
+            "banda_mes_gb": None,
+            "banda_projetada_mes_gb": None,
+            "cpu_atual": None,
+            "ram_atual_mb": None,
+            "erro": None,
+        }
+
+    agora_ts = time.time()
+    if _RENDER_MIRROR_CACHE["data"] and (agora_ts - _RENDER_MIRROR_CACHE["ts"]) < 120:
+        return _RENDER_MIRROR_CACHE["data"]
+
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Accept": "application/json",
+        "User-Agent": "AlertaPetBrasil-Mesa/1.0",
+    }
+
+    def _get_json(url):
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+    res = {
+        "conectada": True,
+        "service_id": service_id,
+        "plano_atual": "starter",
+        "banda_mes_gb": None,
+        "banda_projetada_mes_gb": None,
+        "cpu_atual": None,
+        "ram_atual_mb": None,
+        "erro": None,
+        "atualizado_em": datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"),
+    }
+
+    try:
+        svc = _get_json(f"https://api.render.com/v1/services/{urllib.parse.quote(service_id)}")
+        svc_details = svc.get("serviceDetails") or svc.get("service", {}).get("serviceDetails") or {}
+        if svc_details.get("plan"):
+            res["plano_atual"] = str(svc_details.get("plan")).lower()
+    except Exception as _e_svc:
+        res["erro"] = f"Falha ao ler serviço Render: {_e_svc}"
+
+    try:
+        now_utc = datetime.utcnow()
+        inicio_mes = now_utc.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        qs = urllib.parse.urlencode({
+            "resource": service_id,
+            "startTime": inicio_mes.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "endTime": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "resolutionSeconds": 3600,
+        })
+        bw = _get_json(f"https://api.render.com/v1/metrics/bandwidth?{qs}")
+        total_bytes = 0.0
+        series = bw if isinstance(bw, list) else (bw.get("data") or bw.get("values") or [])
+        for item in series:
+            vals = item.get("values") if isinstance(item, dict) else None
+            if isinstance(vals, list):
+                for pt in vals:
+                    if isinstance(pt, dict) and pt.get("value") is not None:
+                        total_bytes += float(pt["value"])
+                    elif isinstance(pt, (list, tuple)) and len(pt) >= 2:
+                        total_bytes += float(pt[1])
+            elif isinstance(item, dict) and item.get("value") is not None:
+                total_bytes += float(item["value"])
+        gb_mes = round(total_bytes / (1024 ** 3), 3)
+        res["banda_mes_gb"] = gb_mes
+        dias_decorridos = max(now_utc.day - 1 + (now_utc.hour / 24.0), 0.5)
+        res["banda_projetada_mes_gb"] = round((gb_mes / dias_decorridos) * 30.0, 2)
+    except Exception as _e_bw:
+        if not res["erro"]:
+            res["erro"] = f"Banda Render indisponível: {_e_bw}"
+
+    try:
+        now_utc = datetime.utcnow()
+        start_1h = datetime.utcfromtimestamp(time.time() - 3600)
+        qs_m = urllib.parse.urlencode({
+            "resource": service_id,
+            "startTime": start_1h.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "endTime": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "resolutionSeconds": 300,
+        })
+        mem = _get_json(f"https://api.render.com/v1/metrics/memory?{qs_m}")
+        last_mem = None
+        for item in (mem if isinstance(mem, list) else []):
+            vals = item.get("values") or []
+            if vals:
+                v = vals[-1]
+                last_mem = float(v["value"]) if isinstance(v, dict) else float(v[1])
+        if last_mem is not None:
+            res["ram_atual_mb"] = round(last_mem / (1024 ** 2), 1)
+    except Exception:
+        pass
+
+    _RENDER_MIRROR_CACHE["ts"] = agora_ts
+    _RENDER_MIRROR_CACHE["data"] = res
+    return res
+
+
+@app.route("/api/mesa/diretoria/projecao-real", methods=["GET"])
+def api_mesa_diretoria_projecao_real():
+    """Telemetria real do servidor + banco + fotos + Espelho Render API vs Projeção 12 Meses."""
+    conn = get_db()
+    cur = conn.cursor()
+    perfis_total = cur.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0]
+    visitantes_total = 0
+    visitantes_sem_cadastro = 0
+    patinhas_24h = 0
+    try:
+        visitantes_total = cur.execute("SELECT COUNT(*) FROM dispositivos_visitantes").fetchone()[0]
+        visitantes_sem_cadastro = cur.execute(
+            "SELECT COUNT(*) FROM dispositivos_visitantes WHERE COALESCE(cadastrado, 0) = 0"
+        ).fetchone()[0]
+        patinhas_24h = cur.execute(
+            "SELECT COUNT(*) FROM dispositivos_visitantes WHERE ultimo_acesso >= datetime('now', '-1 day')"
+        ).fetchone()[0]
+    except Exception:
+        pass
+    alertas_ativos = cur.execute(
+        "SELECT COUNT(*) FROM alertas WHERE ativo = 1 AND pilar = 'pet' "
+        "AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')"
+    ).fetchone()[0]
+    ongs_ativas = cur.execute("SELECT COUNT(*) FROM ongs WHERE status = 'aprovada'").fetchone()[0]
+    conn.close()
+
+    # Fotos reais e tamanho em disco
+    fotos_qtd = 0
+    fotos_bytes = 0
+    try:
+        for fn in os.listdir(UPLOAD_FOLDER):
+            fp = os.path.join(UPLOAD_FOLDER, fn)
+            if os.path.isfile(fp):
+                fotos_qtd += 1
+                fotos_bytes += os.path.getsize(fp)
+    except Exception:
+        pass
+
+    db_bytes = 0
+    for suffix in ("", "-wal", "-shm"):
+        p = DB_PATH + suffix
+        if os.path.exists(p):
+            try:
+                db_bytes += os.path.getsize(p)
+            except Exception:
+                pass
+
+    disco_path = PERSISTENT_DATA_DIR if USE_PERSISTENT_DISK else BASE_DIR
+    disco_total_gb = 0.0
+    disco_usado_gb = 0.0
+    disco_livre_gb = 0.0
+    disco_pct = 0.0
+    try:
+        du = shutil.disk_usage(disco_path)
+        disco_total_gb = round(du.total / (1024 ** 3), 2)
+        disco_usado_gb = round(du.used / (1024 ** 3), 2)
+        disco_livre_gb = round(du.free / (1024 ** 3), 2)
+        disco_pct = round((du.used / du.total) * 100.0, 1) if du.total else 0.0
+    except Exception:
+        pass
+
+    render_mirror = _consultar_espelho_render_api()
+
+    # Cálculo real de custos (Base: Dólar+IOF = R$ 6,00 | Hobby 5GB grátis | Extra US$ 0,15/GB = R$ 0,90/GB)
+    plano = (render_mirror.get("plano_atual") or "starter").lower()
+    custo_base_usd = 7.0 if "starter" in plano else (25.0 if "standard" in plano else (85.0 if "pro" in plano else 0.0))
+    custo_disco_usd = 0.25 if USE_PERSISTENT_DISK else 0.25  # 1 GB previsto no Starter
+    custo_fixo_brl = round((custo_base_usd + custo_disco_usd) * 6.0, 2)
+    cota_gratis_gb = 5.0
+
+    bw_real = render_mirror.get("banda_mes_gb")
+    bw_proj = render_mirror.get("banda_projetada_mes_gb")
+    extra_gb_real = round(max(0.0, (bw_real or 0.0) - cota_gratis_gb), 2) if bw_real is not None else 0.0
+    extra_brl_real = round(extra_gb_real * 0.90, 2)
+    extra_gb_proj = round(max(0.0, (bw_proj or 0.0) - cota_gratis_gb), 2) if bw_proj is not None else 0.0
+    extra_brl_proj = round(extra_gb_proj * 0.90, 2)
+
+    fatura_atual_brl = round(custo_fixo_brl + extra_brl_real, 2)
+    fatura_projetada_fim_mes_brl = round(custo_fixo_brl + extra_brl_proj, 2)
+
+    base_real = perfis_total + visitantes_sem_cadastro
+    fotos_mb = round(fotos_bytes / (1024 ** 2), 2)
+    db_mb = round(db_bytes / (1024 ** 2), 2)
+
+    # Semáforo automático do bolso
+    nivel = "verde"
+    titulo_veredito = "TUDO DENTRO DO PLANO BASE — SEM CUSTO EXTRA DE UPGRADE"
+    detalhe_veredito = (
+        f"Base atual de {base_real} usuários/dispositivos e {fotos_qtd} fotos ({fotos_mb} MB). "
+        f"Mantenha o Render Starter + Disco 1 GB (~R$ {custo_fixo_brl:.2f}/mês). "
+        "Os valores extras da tabela (R$ 1,80 / R$ 5,40 / R$ 9,90) SÓ são cobrados se a banda passar de 5 GB no mês."
+    )
+
+    if bw_real is not None and bw_real > cota_gratis_gb:
+        nivel = "vermelho" if extra_brl_proj >= 25.0 else "amarelo"
+        titulo_veredito = (
+            f"BANDA PASSOU DOS 5 GB GRÁTIS ({bw_real:.2f} GB) — EXTRA ATUAL: +R$ {extra_brl_real:.2f}"
+        )
+        detalhe_veredito = (
+            f"Previsão de fechamento no dia 01 no Visa 4833: ~R$ {fatura_projetada_fim_mes_brl:.2f} "
+            f"(fixo R$ {custo_fixo_brl:.2f} + projeção extra R$ {extra_brl_proj:.2f} para ~{bw_proj:.1f} GB/mês). "
+            "Ativar Cloudflare R2 zera 100% da banda de fotos."
+        )
+    elif USE_PERSISTENT_DISK and disco_pct >= 75.0:
+        nivel = "vermelho"
+        titulo_veredito = f"ATENÇÃO: DISCO /var/data EM {disco_pct}% — HORA DE SUBIR PARA 2 GB OU LIGAR R2"
+        detalhe_veredito = (
+            f"O disco permanente está com {disco_usado_gb} GB usados de {disco_total_gb} GB. "
+            "Subir para 2 GB custa só +R$ 1,50/mês ou mover fotos para Cloudflare R2 (10 GB grátis)."
+        )
+    elif base_real >= 7500 and "starter" in plano:
+        nivel = "vermelho"
+        titulo_veredito = "GATILHO DE CRESCIMENTO ATINGIDO: PREPARAR UPGRADE PARA RENDER STANDARD (2 GB RAM)"
+        detalhe_veredito = "Base real acima de 7.500 usuários — recomenda-se migrar de Starter (512 MB RAM) para Standard (2 GB RAM)."
+
+    return jsonify({
+        "ok": True,
+        "base_real": {
+            "perfis_cadastrados": perfis_total,
+            "dispositivos_visitantes": visitantes_total,
+            "visitantes_sem_cadastro": visitantes_sem_cadastro,
+            "total_alcance_real": base_real,
+            "patinhas_ativas_24h": patinhas_24h,
+            "alertas_ativos": alertas_ativos,
+            "ongs_ativas": ongs_ativas,
+        },
+        "armazenamento": {
+            "disco_persistente_ativo": USE_PERSISTENT_DISK,
+            "disco_path": disco_path,
+            "fotos_qtd": fotos_qtd,
+            "fotos_mb": fotos_mb,
+            "db_mb": db_mb,
+            "disco_total_gb": disco_total_gb,
+            "disco_usado_gb": disco_usado_gb,
+            "disco_livre_gb": disco_livre_gb,
+            "disco_pct": disco_pct,
+            "r2_ativo": bool((os.environ.get("R2_BUCKET_NAME") or "").strip()),
+        },
+        "render": render_mirror,
+        "financeiro_mes": {
+            "custo_fixo_brl": custo_fixo_brl,
+            "cota_banda_gratis_gb": cota_gratis_gb,
+            "banda_extra_gb": extra_gb_real,
+            "custo_extra_banda_brl": extra_brl_real,
+            "fatura_atual_brl": fatura_atual_brl,
+            "fatura_projetada_fim_mes_brl": fatura_projetada_fim_mes_brl,
+            "cartao_ref": "Visa final 4833 (Vencimento todo dia 01)",
+        },
+        "veredito": {
+            "nivel": nivel,
+            "titulo": titulo_veredito,
+            "detalhe": detalhe_veredito,
+        },
+    })
+
+
 @app.route("/api/health", methods=["GET"])
 def api_health_check():
     """Health check ultraleve para Zero-Downtime Deploy do Render (evita Erro 520)."""
