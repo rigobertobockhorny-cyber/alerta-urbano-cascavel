@@ -19349,6 +19349,28 @@
     /* ==================== COPILOTO, BOLINHA & VOZ EXCLUSIVA ==================== */
     let vozCopilotoAtual = localStorage.getItem('au_copiloto_voz') || 'feminina';
 
+    function silenciarPreviaVozWebView() {
+      try {
+        if (ttsAudioPlayer) {
+          ttsAudioPlayer.onplaying = null;
+          ttsAudioPlayer.onended = null;
+          ttsAudioPlayer.onerror = null;
+          ttsAudioPlayer.pause();
+          ttsAudioPlayer.currentTime = 0;
+          ttsAudioPlayer.removeAttribute('src');
+          ttsAudioPlayer.load();
+        }
+      } catch (_) {}
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (_) {}
+    }
+    window.silenciarPreviaVozWebView = silenciarPreviaVozWebView;
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) silenciarPreviaVozWebView();
+    });
+
     function selecionarVozCopiloto(genero, emitirSom = true) {
       if (genero !== 'masculina' && genero !== 'feminina') genero = 'feminina';
       vozCopilotoAtual = genero;
@@ -19378,9 +19400,8 @@
         const locutor = (genero === 'masculina') ? 'guido' : 'natalia';
         const audioUrl = `/static/vozes_frases_oficiais/${locutor}_01_apresentacao.mp3?v=20261127`;
         try {
+          silenciarPreviaVozWebView();
           if (!ttsAudioPlayer) ttsAudioPlayer = new Audio();
-          ttsAudioPlayer.pause();
-          ttsAudioPlayer.currentTime = 0;
           ttsAudioPlayer.src = audioUrl;
           ttsAudioPlayer.play().catch(() => {});
         } catch (_) {}
@@ -19691,6 +19712,7 @@
     }
 
     function ativarBolhaFlutuante() {
+      silenciarPreviaVozWebView();
       salvarPrefsCopilotoSilencioso();
       if (window.AndroidAlerta && typeof window.AndroidAlerta.sincronizarAlertasOffline === 'function') {
         try {
