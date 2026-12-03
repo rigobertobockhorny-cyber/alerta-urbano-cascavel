@@ -3349,21 +3349,90 @@
     }
     .trail-bar {
       position: absolute !important;
-      top: 104px !important;
+      top: 112px;
       left: 12px !important;
       right: 12px !important;
-      z-index: 410 !important;
+      z-index: 480 !important;
       display: none;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      align-items: stretch;
       gap: 8px;
-      padding: 9px 12px;
-      border-radius: 14px;
-      background: #E4D5BC;
-      border: 1.5px solid rgba(110, 90, 60, 0.32);
-      box-shadow: 0 4px 16px rgba(74, 46, 27, 0.22);
+      padding: 11px 12px;
+      border-radius: 16px;
+      background: #FAF7F2;
+      border: 1.5px solid #CBB695;
+      box-shadow: 0 6px 20px rgba(46, 36, 23, 0.18);
+      box-sizing: border-box;
+      max-width: calc(100% - 24px);
     }
     .trail-bar.show { display: flex !important; }
+    .trail-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-width: 0;
+    }
+    .trail-bar-ident {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .trail-bar-badge {
+      flex-shrink: 0;
+      padding: 3px 7px;
+      border-radius: 7px;
+      background: #E4D5BC;
+      color: #5A4730;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+    .trail-bar-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #2E2417;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .trail-bar-voltar-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid #8A724E;
+      background: linear-gradient(135deg, #BFA782 0%, #9E8560 100%);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(90, 71, 48, 0.22);
+    }
+    .trail-bar-voltar-btn:active {
+      transform: scale(0.96);
+    }
+    .trail-bar-sub {
+      background: #EDE4D4;
+      border: 1px solid rgba(158, 133, 96, 0.26);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #4A3A25;
+      line-height: 1.35;
+      word-break: break-word;
+    }
 
     /* =========================================================================
        DIRETRIZ SUPREMA DO RASTRO NO MAPA (RIGO)
@@ -8530,12 +8599,15 @@
         </div>
 
 
-        <div class="trail-bar" id="trail-bar" style="background:#E4D5BC; border:1.5px solid rgba(110,90,60,0.28); border-radius:14px; box-shadow:0 4px 14px rgba(74,46,27,0.15);">
-          <div style="min-width:0;">
-            <div style="font-size:11.5px; font-weight:900; color:#2E2417;" id="trail-bar-title">Rastro do Pet</div>
-            <div style="font-size:10.5px; font-weight:700; color:#5A4730;" id="trail-bar-sub">Rastro de deslocamento em tempo real</div>
+        <div class="trail-bar" id="trail-bar">
+          <div class="trail-bar-top">
+            <div class="trail-bar-ident">
+              <span class="trail-bar-badge">RASTRO</span>
+              <div class="trail-bar-title" id="trail-bar-title">Rastro do Pet</div>
+            </div>
+            <button type="button" class="trail-bar-voltar-btn" id="btn-trail-voltar" onclick="limparTrilhaMapa()">← Voltar</button>
           </div>
-          <button type="button" class="btn-slim" onclick="limparTrilhaMapa()" style="display:flex; align-items:center; gap:4px; font-weight:800; font-size:11px; padding:6px 10px;">← Voltar ao Mapa Geral</button>
+          <div class="trail-bar-sub" id="trail-bar-sub">Carregando trajeto do animal...</div>
         </div>
 
         <div class="map-tools">
@@ -12804,7 +12876,8 @@
 
       const trailBar = document.getElementById('trail-bar');
       if (trailBar) {
-        trailBar.style.top = (h + 8) + 'px';
+        const topoSeguro = Math.max(12, Math.round(h) + 10);
+        trailBar.style.setProperty('top', topoSeguro + 'px', 'important');
       }
 
       // Garante que o offset atual continue respeitando a nova altura do cabeçalho
@@ -17434,7 +17507,10 @@
       // 2. Abre a aba do mapa
       trocarAba('mapa');
 
-      // 3. Oculta submenu padrão e ativa a barra superior de rastro
+      // 3. Oculta submenu padrão e ativa o card superior de rastro (100% abaixo do cabeçalho, sem cortar!)
+      if (typeof aplicarOffsetHeaderFacebook === 'function') {
+        aplicarOffsetHeaderFacebook(0);
+      }
       const topPills = document.querySelector('.map-top-pills');
       if (topPills) topPills.style.setProperty('display', 'none', 'important');
       const mapaSub = document.getElementById('mapa-submenu');
@@ -17443,9 +17519,23 @@
       const bar = document.getElementById('trail-bar');
       const trailTitle = document.getElementById('trail-bar-title');
       const trailSub = document.getElementById('trail-bar-sub');
+      const nomeLimpoRastro = (pet?.titulo || 'Pet')
+        .replace(/•\s*Perdido/gi, '')
+        .replace(/Perdido/gi, '')
+        .replace(/•\s*Desaparecido/gi, '')
+        .replace(/Desaparecido/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim()
+        .replace(/[•\-]\s*$/, '')
+        .trim() || 'Pet';
       if (bar) bar.classList.add('show');
-      if (trailTitle) trailTitle.textContent = `Rastro: ${pet ? pet.titulo : 'Pet'}`;
-      if (trailSub) trailSub.textContent = 'Carregando rastro de deslocamento...';
+      if (trailTitle) trailTitle.textContent = nomeLimpoRastro;
+      if (trailSub) trailSub.textContent = 'Carregando trajeto do animal...';
+      if (typeof sincronizarAlturaHeader === 'function') {
+        sincronizarAlturaHeader();
+        setTimeout(sincronizarAlturaHeader, 80);
+        setTimeout(sincronizarAlturaHeader, 240);
+      }
 
       const targetLat = pet?.lat || -24.9555;
       const targetLng = pet?.lng || -53.4550;
@@ -17575,26 +17665,26 @@
               smoothFactor: 1
             }).addTo(trailLayer);
 
-            map.fitBounds(coords, { padding: [70, 70], maxZoom: 17 });
+            map.fitBounds(coords, {
+              paddingTopLeft: [28, 190],
+              paddingBottomRight: [28, 56],
+              maxZoom: 17
+            });
           } else if (coords.length === 1) {
-            // Raio visual de busca inicial ao redor do Ponto 0
-            L.circle(coords[0], {
-              radius: 250,
-              color: '#F59E0B',
-              weight: 2,
-              dashArray: '6, 6',
-              fillColor: '#F59E0B',
-              fillOpacity: 0.12
-            }).addTo(trailLayer);
-            map.flyTo(coords[0], 17, { duration: 0.6 });
+            // Mostra apenas o ponto do animal no Rastro (sem círculo gigante de raio), centralizado abaixo do card superior
+            map.setView(coords[0], 17, { animate: false });
+            try { map.panBy([0, -55], { animate: false }); } catch (_) {}
           }
 
-          // Atualiza subtítulo do Trail Bar
+          // Atualiza subtítulo limpo e legível do card do Rastro
           const avistamentosCount = Math.max(0, coords.length - 1);
           if (trailSub) {
             trailSub.textContent = avistamentosCount > 0
-              ? `Ponto 0 inicial + ${avistamentosCount} avistamento${avistamentosCount > 1 ? 's' : ''} (outros animais ocultados)`
-              : 'Ponto 0 onde se perdeu (nenhum avistamento registrado ainda)';
+              ? `Ponto 0 onde desapareceu • ${avistamentosCount} avistamento${avistamentosCount > 1 ? 's' : ''} no trajeto`
+              : 'Ponto 0 onde desapareceu • Aguardando novos avistamentos';
+          }
+          if (typeof sincronizarAlturaHeader === 'function') {
+            sincronizarAlturaHeader();
           }
         }, 220);
       } catch (_) {
@@ -17614,6 +17704,7 @@
       if (topPills) topPills.style.removeProperty('display');
       const mapaSub = document.getElementById('mapa-submenu');
       if (mapaSub) mapaSub.style.removeProperty('display');
+      if (typeof sincronizarAlturaHeader === 'function') sincronizarAlturaHeader();
       renderizarMapa();
     }
 
