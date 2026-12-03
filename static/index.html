@@ -8347,7 +8347,7 @@
           <span>INCLUIR</span>
         </div>
 
-        <div class="home-submenu-grid">
+        <div class="home-submenu-grid" style="grid-template-columns: repeat(5, 1fr);">
           <!-- 1. Perdido (Megafone de Alerta / Procura-se Pet) -->
           <button type="button" class="btn-sub-inclusao" onclick="abrirModalPet('pet_perdido')" title="Incluir Pet Perdido">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -8386,6 +8386,15 @@
             </svg>
             <span>Denúncia</span>
           </button>
+
+          <!-- 5. Comunidade (Utilidade Pública do Bairro • Diretriz Rigo) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-inicio-sub-comunidade" onclick="abrirModalComunidade('avisar')" title="Comunidade e Utilidade Pública do Bairro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"></path>
+              <circle cx="12" cy="9" r="2.5"></circle>
+            </svg>
+            <span>Comunidade</span>
+          </button>
         </div>
       </div>
 
@@ -8394,7 +8403,7 @@
         <div class="home-submenu-inclusao-aviso">
           <span>EXIBIR NO MAPA</span>
         </div>
-        <div class="home-submenu-grid">
+        <div class="home-submenu-grid" style="grid-template-columns: repeat(4, 1fr);">
           <!-- 1. Pets -->
           <button type="button" class="btn-sub-inclusao active" id="btn-mapa-sub-pet" onclick="filtrarMapa('pet', this)" title="Ver Pets no Mapa">
             <svg viewBox="0 0 24 24" fill="currentColor">
@@ -8421,6 +8430,14 @@
               <path d="M8 12h8"></path>
             </svg>
             <span>Parceiros</span>
+          </button>
+
+          <!-- 4. Comunidade (Utilidade Pública no Mapa • Diretriz Rigo) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-mapa-sub-comunidade" onclick="filtrarMapa('comunidade', this)" title="Ver Alertas de Comunidade no Mapa">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+            </svg>
+            <span>Comunidade</span>
           </button>
         </div>
       </div>
@@ -8571,6 +8588,9 @@
       </div>
     </div>
 
+    <!-- 1.5 FEED COMPACTO DE UTILIDADE PÚBLICA DA COMUNIDADE (EXIBIDO QUANDO HÁ AVISOS ATIVOS NA CIDADE • DIRETRIZ RIGO) -->
+    <div id="home-comunidade-feed" style="display:none; padding:0 12px 6px 12px;"></div>
+
     <!-- 2. FEED DE BLOCOS DE ANIMAIS (ESTILO FACEBOOK • SOMENTE ANIMAIS PERDIDOS E ADOÇÃO) -->
     <div class="facebook-feed-stream" id="home-facebook-feed">
       <!-- Blocos grandes de animais gerados dinamicamente via JS -->
@@ -8582,6 +8602,23 @@
 
       <section class="tab-pane map-pane" id="tab-mapa">
         <div id="map"></div>
+
+        <!-- Barra Flutuante de Filtros de Comunidade no Mapa (Visível apenas quando aba Comunidade está ativa) -->
+        <div id="mapa-comunidade-bar" style="display:none; position:absolute; top:128px; left:10px; right:10px; z-index:920; background:rgba(250,247,242,0.96); border:1.5px solid #CBB695; border-radius:14px; padding:7px 8px; box-shadow:0 6px 18px rgba(46,36,23,0.16); backdrop-filter:blur(6px);">
+          <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px;">
+            <button type="button" class="com-map-chip active" data-cat="todos" onclick="filtrarMapaComunidade('todos', this)" style="flex-shrink:0; padding:6px 10px; border-radius:9px; border:1px solid #9E8560; background:linear-gradient(135deg,#BFA782,#9E8560); color:#FFFFFF; font-size:11px; font-weight:800; cursor:pointer;">Todos</button>
+            <button type="button" class="com-map-chip" data-cat="falta_luz" onclick="filtrarMapaComunidade('falta_luz', this)" style="flex-shrink:0; padding:6px 10px; border-radius:9px; border:1px solid #D6C2A3; background:#EDE8DF; color:#2E2417; font-size:11px; font-weight:800; cursor:pointer;">Sem Luz</button>
+            <button type="button" class="com-map-chip" data-cat="falta_agua" onclick="filtrarMapaComunidade('falta_agua', this)" style="flex-shrink:0; padding:6px 10px; border-radius:9px; border:1px solid #D6C2A3; background:#EDE8DF; color:#2E2417; font-size:11px; font-weight:800; cursor:pointer;">Sem Água</button>
+            <button type="button" class="com-map-chip" data-cat="alagamento_via" onclick="filtrarMapaComunidade('alagamento_via', this)" style="flex-shrink:0; padding:6px 10px; border-radius:9px; border:1px solid #D6C2A3; background:#EDE8DF; color:#2E2417; font-size:11px; font-weight:800; cursor:pointer;">Alagamento/Via</button>
+            <button type="button" class="com-map-chip" data-cat="iluminacao" onclick="filtrarMapaComunidade('iluminacao', this)" style="flex-shrink:0; padding:6px 10px; border-radius:9px; border:1px solid #D6C2A3; background:#EDE8DF; color:#2E2417; font-size:11px; font-weight:800; cursor:pointer;">Iluminação</button>
+            <button type="button" class="com-map-chip" data-cat="vazamento_bueiro" onclick="filtrarMapaComunidade('vazamento_bueiro', this)" style="flex-shrink:0; padding:6px 10px; border-radius:9px; border:1px solid #D6C2A3; background:#EDE8DF; color:#2E2417; font-size:11px; font-weight:800; cursor:pointer;">Vazamento</button>
+            <button type="button" class="com-map-chip" data-cat="lixo_dengue" onclick="filtrarMapaComunidade('lixo_dengue', this)" style="flex-shrink:0; padding:6px 10px; border-radius:9px; border:1px solid #D6C2A3; background:#EDE8DF; color:#2E2417; font-size:11px; font-weight:800; cursor:pointer;">Lixo/Dengue</button>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <button type="button" onclick="abrirModalComunidade('avisar')" style="flex:1; height:34px; border-radius:9px; border:none; background:linear-gradient(135deg,#BFA782 0%,#9E8560 100%); color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">+ Avisar o Bairro</button>
+            <button type="button" onclick="abrirModalComunidade('utilidades')" style="flex:1; height:34px; border-radius:9px; border:1px solid #CBB695; background:#EDE8DF; color:#2E2417; font-size:11.5px; font-weight:800; cursor:pointer;">Utilidade Pública</button>
+          </div>
+        </div>
         <!-- Aviso Elegante Modo Pioneiro para Parceiros (Fora de Cidade Liberada • Diretriz 19 Rigo) -->
         <div id="mapa-aviso-pioneiro-parceiros" style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); z-index:950; width:88%; max-width:360px; background:#FAF7F2; border:2px solid #DECDB6; border-radius:20px; padding:20px 18px; box-shadow:0 12px 32px rgba(0,0,0,0.22); text-align:center;">
           <div style="font-size:15px; font-weight:900; color:#000000; margin-bottom:6px;" id="mapa-pioneiro-titulo">Parceiros chegando na sua região</div>
@@ -11425,6 +11462,165 @@
       </form>
     </div>
   </div>
+
+  <!-- ==================== TELA CHEIA: COMUNIDADE & UTILIDADE PÚBLICA (PALETA AREIA • DIRETRIZ RIGO) ==================== -->
+  <div class="full-screen-view" id="modal-comunidade" style="display:none; z-index:9900; background:#DFCEB7; flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:#E4D5BC; border-bottom:1.5px solid #CBB695; flex-shrink:0;">
+      <button type="button" onclick="fecharModalComunidade()" style="height:36px; padding:0 12px; border-radius:10px; border:1px solid #9E8560; background:linear-gradient(135deg,#BFA782 0%,#9E8560 100%); color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">← Voltar</button>
+      <div style="text-align:center; flex:1; padding:0 8px;">
+        <div style="font-size:14.5px; font-weight:900; color:#2E2417;">Comunidade &amp; Utilidade Pública</div>
+        <div id="com-cidade-sub" style="font-size:11px; font-weight:700; color:#6B573B;">Avisos do bairro e serviços oficiais</div>
+      </div>
+      <div style="width:68px;"></div>
+    </div>
+
+    <!-- Alternador de 2 Abas Internas: Avisar o Bairro vs Guia Utilidade Pública -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px 14px 6px 14px; background:#DFCEB7; flex-shrink:0;">
+      <button type="button" id="btn-com-tab-avisar" onclick="alternarAbaComunidade('avisar')" style="height:40px; border-radius:11px; border:1px solid #9E8560; background:linear-gradient(135deg,#BFA782 0%,#9E8560 100%); color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">Avisar o Bairro</button>
+      <button type="button" id="btn-com-tab-utilidades" onclick="alternarAbaComunidade('utilidades')" style="height:40px; border-radius:11px; border:1px solid #CBB695; background:#EDE8DF; color:#2E2417; font-size:12.5px; font-weight:800; cursor:pointer;">Utilidade Pública</button>
+    </div>
+
+    <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:10px 14px 28px 14px;">
+
+      <!-- ABA 1: PUBLICAR AVISO DE UTILIDADE PÚBLICA NO MAPA -->
+      <div id="com-painel-avisar" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="background:#FAF7F2; border:1.5px solid #D6C2A3; border-radius:14px; padding:11px 13px; font-size:11.5px; font-weight:700; color:#4A3B22; line-height:1.45;">
+          <strong>Uso 100% Seguro e Comunitário:</strong> Registre apenas avisos de utilidade pública (luz, água, alagamento, iluminação, vazamento ou lixo/dengue). <strong>É proibido</strong> publicar fotos de pessoas, placas ou acusações criminais.
+        </div>
+
+        <div>
+          <label style="font-size:11px; font-weight:900; color:#2E2417; display:block; margin-bottom:6px; text-transform:uppercase;">1. Escolha o tipo de aviso *</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;" id="com-cat-grid">
+            <button type="button" class="com-cat-btn active" data-cat="falta_luz" onclick="selecionarCatComunidade('falta_luz', this)" style="padding:10px; border-radius:12px; border:2px solid #9E8560; background:#FAF7F2; text-align:left; cursor:pointer;">
+              <div style="font-size:12.5px; font-weight:900; color:#2E2417;">Falta de Luz</div>
+              <div style="font-size:10.5px; font-weight:700; color:#7A6242;">Ativo por 6h no mapa</div>
+            </button>
+            <button type="button" class="com-cat-btn" data-cat="falta_agua" onclick="selecionarCatComunidade('falta_agua', this)" style="padding:10px; border-radius:12px; border:1.5px solid #D6C2A3; background:#EDE8DF; text-align:left; cursor:pointer;">
+              <div style="font-size:12.5px; font-weight:900; color:#2E2417;">Falta de Água</div>
+              <div style="font-size:10.5px; font-weight:700; color:#7A6242;">Ativo por 12h no mapa</div>
+            </button>
+            <button type="button" class="com-cat-btn" data-cat="alagamento_via" onclick="selecionarCatComunidade('alagamento_via', this)" style="padding:10px; border-radius:12px; border:1.5px solid #D6C2A3; background:#EDE8DF; text-align:left; cursor:pointer;">
+              <div style="font-size:12.5px; font-weight:900; color:#2E2417;">Alagamento / Via</div>
+              <div style="font-size:10.5px; font-weight:700; color:#7A6242;">Árvore/Obra • 12h</div>
+            </button>
+            <button type="button" class="com-cat-btn" data-cat="iluminacao" onclick="selecionarCatComunidade('iluminacao', this)" style="padding:10px; border-radius:12px; border:1.5px solid #D6C2A3; background:#EDE8DF; text-align:left; cursor:pointer;">
+              <div style="font-size:12.5px; font-weight:900; color:#2E2417;">Sem Iluminação</div>
+              <div style="font-size:10.5px; font-weight:700; color:#7A6242;">Poste apagado • 7 dias</div>
+            </button>
+            <button type="button" class="com-cat-btn" data-cat="vazamento_bueiro" onclick="selecionarCatComunidade('vazamento_bueiro', this)" style="padding:10px; border-radius:12px; border:1.5px solid #D6C2A3; background:#EDE8DF; text-align:left; cursor:pointer;">
+              <div style="font-size:12.5px; font-weight:900; color:#2E2417;">Vazamento / Bueiro</div>
+              <div style="font-size:10.5px; font-weight:700; color:#7A6242;">Água/Esgoto • 5 dias</div>
+            </button>
+            <button type="button" class="com-cat-btn" data-cat="lixo_dengue" onclick="selecionarCatComunidade('lixo_dengue', this)" style="padding:10px; border-radius:12px; border:1.5px solid #D6C2A3; background:#EDE8DF; text-align:left; cursor:pointer;">
+              <div style="font-size:12.5px; font-weight:900; color:#2E2417;">Lixo / Foco Dengue</div>
+              <div style="font-size:10.5px; font-weight:700; color:#7A6242;">Descarte irregular • 7d</div>
+            </button>
+          </div>
+          <input type="hidden" id="com-input-categoria" value="falta_luz">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#2E2417; display:block; margin-bottom:4px;">BAIRRO / REGIÃO *</label>
+            <input type="text" id="com-input-bairro" placeholder="Ex.: Neva, Centro, Coqueiral" style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #CBB695; background:#FAF7F2; font-size:13px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#2E2417; display:block; margin-bottom:4px;">RUA / REFERÊNCIA</label>
+            <input type="text" id="com-input-rua" placeholder="Ex.: Rua Paraná perto da praça" style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #CBB695; background:#FAF7F2; font-size:13px; font-weight:700; color:#2E2417; box-sizing:border-box;">
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size:11px; font-weight:800; color:#2E2417; display:block; margin-bottom:4px;">DETALHE CURTO (OPCIONAL)</label>
+          <textarea id="com-input-desc" rows="2" maxlength="320" placeholder="Ex.: Faltou energia em toda a quadra agora há pouco." style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid #CBB695; background:#FAF7F2; font-size:13px; font-weight:600; color:#2E2417; box-sizing:border-box; resize:none;"></textarea>
+        </div>
+
+        <div id="com-aviso-prazo" style="background:#EDE8DF; border:1px solid #CBB695; border-radius:10px; padding:9px 12px; font-size:11.5px; font-weight:700; color:#5A4730;">
+          Este aviso entra no Mapa e no Início agora e sai automaticamente após <strong>6 horas</strong> (ou assim que os moradores marcarem <strong>Já voltou</strong>).
+        </div>
+
+        <button type="button" id="btn-enviar-comunidade" onclick="enviarAlertaComunidade()" style="height:48px; border-radius:12px; border:none; background:linear-gradient(135deg,#BFA782 0%,#9E8560 100%); color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(110,90,60,0.28);">
+          Publicar Aviso no Mapa da Comunidade
+        </button>
+      </div>
+
+      <!-- ABA 2: GUIA OFICIAL DE UTILIDADE PÚBLICA (COLETA DE LIXO, CASTRAMÓVEL, ÔNIBUS, LUZ/ÁGUA, EMERGÊNCIA) -->
+      <div id="com-painel-utilidades" style="display:none; flex-direction:column; gap:10px;">
+
+        <!-- 1. Castração Gratuita (Castramóvel • Cascavel) -->
+        <div style="background:#FAF7F2; border:1.5px solid #CBB695; border-radius:14px; padding:13px 14px;">
+          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">PROTEÇÃO ANIMAL • GRATUITO</div>
+          <div style="font-size:14px; font-weight:900; color:#2E2417; margin-bottom:4px;">Castração Gratuita (Castramóvel • Cascavel)</div>
+          <p style="font-size:12px; color:#4A3B22; line-height:1.45; margin:0 0 10px 0;">
+            Programa municipal gratuito para cães e gatos de famílias de baixa renda, ONGs e protetores independentes, com atendimento itinerante nos bairros.
+          </p>
+          <a href="https://wa.me/5545991467370" target="_blank" style="display:block; text-align:center; padding:10px; border-radius:10px; background:linear-gradient(135deg,#BFA782 0%,#9E8560 100%); color:#FFFFFF; font-size:12px; font-weight:900; text-decoration:none;">
+            Agendar / Triagem no WhatsApp Oficial (45) 99146-7370
+          </a>
+        </div>
+
+        <!-- 2. Coleta de Lixo & Coleta Seletiva (Cascavel) -->
+        <div style="background:#FAF7F2; border:1.5px solid #CBB695; border-radius:14px; padding:13px 14px;">
+          <div style="font-size:10px; font-weight:900; color:#7A6242; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">MEIO AMBIENTE • PREFEITURA DE CASCAVEL</div>
+          <div style="font-size:14px; font-weight:900; color:#2E2417; margin-bottom:4px;">Coleta de Lixo, Seletiva &amp; Volumosos</div>
+          <p style="font-size:12px; color:#4A3B22; line-height:1.48; margin:0 0 8px 0;">
+            <strong>• Coleta Seletiva (Recicláveis):</strong> Seg a Sex, das <strong>7h às 16h20</strong>.<br>
+            <strong>• Coleta Comum (Orgânico):</strong> Diurno <strong>6h às 14h20</strong> ou Noturno a partir das <strong>20h</strong>.<br>
+            <strong>• Ecopontos (UVRs):</strong> Santa Cruz, Cascavel Velho, Brasília, Melissa, Quebec e Rua Manaus.
+          </p>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            <a href="https://www.google.com/maps/d/viewer?mid=1gKIl414tV1tJQMug1rjgXHEHFP-E7O8" target="_blank" style="display:block; text-align:center; padding:10px; border-radius:10px; background:linear-gradient(135deg,#BFA782 0%,#9E8560 100%); color:#FFFFFF; font-size:12px; font-weight:900; text-decoration:none;">
+              Ver Mapa Oficial da Coleta por Rua / Bairro
+            </a>
+            <a href="https://wa.me/5545991461501" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:12px; font-weight:800; text-decoration:none;">
+              Agendar Coleta Grátis de Móveis Velhos (45) 99146-1501
+            </a>
+          </div>
+        </div>
+
+        <!-- 3. Transporte Coletivo / Ônibus (Transitar / ValeSim) -->
+        <div style="background:#FAF7F2; border:1.5px solid #CBB695; border-radius:14px; padding:13px 14px;">
+          <div style="font-size:10px; font-weight:900; color:#7A6242; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">TRANSPORTE COLETIVO • TRANSITAR</div>
+          <div style="font-size:14px; font-weight:900; color:#2E2417; margin-bottom:4px;">Horários de Ônibus em Tempo Real (Cascavel)</div>
+          <p style="font-size:12px; color:#4A3B22; line-height:1.45; margin:0 0 8px 0;">
+            Terminais Leste, Nordeste, Oeste, Sudoeste e Sul. Consulte horários, itinerários e localização dos ônibus em tempo real pelos canais oficiais da Transitar / ValeSim.
+          </p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+            <a href="https://play.google.com/store/search?q=ValeSim+Cascavel&c=apps" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:linear-gradient(135deg,#BFA782 0%,#9E8560 100%); color:#FFFFFF; font-size:11.5px; font-weight:900; text-decoration:none;">
+              Abrir App ValeSim
+            </a>
+            <a href="https://www.transitarcascavel.com.br" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:11.5px; font-weight:800; text-decoration:none;">
+              Portal Transitar
+            </a>
+          </div>
+        </div>
+
+        <!-- 4. Falta de Luz & Água Oficiais (ANEEL / Copel / Sanepar) -->
+        <div style="background:#FAF7F2; border:1.5px solid #CBB695; border-radius:14px; padding:13px 14px;">
+          <div style="font-size:10px; font-weight:900; color:#7A6242; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">ENERGIA &amp; ÁGUA • CANAIS OFICIAIS</div>
+          <div style="font-size:14px; font-weight:900; color:#2E2417; margin-bottom:6px;">Copel, ANEEL (Brasil) e Sanepar</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+            <a href="tel:08005100116" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:11.5px; font-weight:800; text-decoration:none;">Copel 0800 51 00 116</a>
+            <a href="tel:08002000115" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:11.5px; font-weight:800; text-decoration:none;">Sanepar 0800 200 0115</a>
+            <a href="https://www.copel.com" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:11.5px; font-weight:800; text-decoration:none;">Mapa Copel Online</a>
+            <a href="https://wa.me/5541995440115" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:11.5px; font-weight:800; text-decoration:none;">WhatsApp Sanepar</a>
+          </div>
+        </div>
+
+        <!-- 5. Emergências & Ouvidoria (1 Toque • Brasil) -->
+        <div style="background:#FAF7F2; border:1.5px solid #CBB695; border-radius:14px; padding:13px 14px;">
+          <div style="font-size:10px; font-weight:900; color:#B91C1C; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">EMERGÊNCIA &amp; CIDADANIA • 1 TOQUE</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:6px;">
+            <a href="tel:192" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:12px; font-weight:900; text-decoration:none;">SAMU — 192</a>
+            <a href="tel:193" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:12px; font-weight:900; text-decoration:none;">Bombeiros / Siate — 193</a>
+            <a href="tel:199" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:12px; font-weight:900; text-decoration:none;">Defesa Civil — 199</a>
+            <a href="tel:156" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:12px; font-weight:900; text-decoration:none;">Ouvidoria Prefeitura — 156</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
 <script src="/static/vendor/leaflet.js"></script>
   <script src="/static/vendor/leaflet.markercluster.js"></script>
   <script src="/static/vendor/leaflet-heat.js"></script>
@@ -11815,6 +12011,26 @@
       if (state.modoRastro) return;
       if (markersLayer) markersLayer.clearLayers();
       if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
+
+      // Barra flutuante de filtros de Comunidade no Mapa (visível só quando filtro 'comunidade' está ativo)
+      const comBar = document.getElementById('mapa-comunidade-bar');
+      if (comBar) {
+        if (state.mapaFilter === 'comunidade') {
+          const hdrEl = document.querySelector('.top-header') || document.querySelector('header');
+          const topoCom = hdrEl ? Math.max(96, Math.round(hdrEl.getBoundingClientRect().height) + 8) : 128;
+          comBar.style.top = topoCom + 'px';
+          comBar.style.display = 'block';
+        } else {
+          comBar.style.display = 'none';
+        }
+      }
+
+      if (state.mapaFilter === 'comunidade') {
+        const elAvCom = document.getElementById('mapa-aviso-pioneiro-parceiros');
+        if (elAvCom) elAvCom.style.display = 'none';
+        if (typeof renderizarPinosComunidadeMapa === 'function') renderizarPinosComunidadeMapa();
+        return;
+      }
 
       const filtrados = state.alertas.filter(a => {
         if (!a.lat || !a.lng) return false;
@@ -24115,7 +24331,308 @@
           }
         } catch (_) {}
       }, 600000);
+
+      // Carrega avisos ativos da Comunidade no Início e no Mapa
+      setTimeout(() => { if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade(); }, 700);
+      setInterval(() => {
+        if (document.visibilityState === 'visible' && typeof carregarAlertasComunidade === 'function') {
+          carregarAlertasComunidade();
+        }
+      }, 60000);
     });
+
+    /* =====================================================================
+       MÓDULO COMUNIDADE & UTILIDADE PÚBLICA (MAPA + INÍCIO • DIRETRIZ RIGO)
+       ===================================================================== */
+    state.comunidadeAlertas = state.comunidadeAlertas || [];
+    state.mapaComunidadeCat = state.mapaComunidadeCat || 'todos';
+
+    const COMUNIDADE_META_FRONT = {
+      falta_luz: { label: 'Falta de Luz', cor: '#D97706', prazo: '6 horas' },
+      falta_agua: { label: 'Falta de Água', cor: '#0284C7', prazo: '12 horas' },
+      alagamento_via: { label: 'Alagamento / Via', cor: '#0F766E', prazo: '12 horas' },
+      iluminacao: { label: 'Sem Iluminação', cor: '#7C3AED', prazo: '7 dias' },
+      vazamento_bueiro: { label: 'Vazamento / Bueiro', cor: '#2563EB', prazo: '5 dias' },
+      lixo_dengue: { label: 'Lixo / Foco Dengue', cor: '#15803D', prazo: '7 dias' }
+    };
+
+    window.abrirModalComunidade = function(aba) {
+      const modal = document.getElementById('modal-comunidade');
+      if (!modal) return;
+      const { cidade, uf } = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
+      const sub = document.getElementById('com-cidade-sub');
+      if (sub) sub.textContent = `${cidade} - ${uf} • Avisos do bairro e utilidade pública`;
+      const bInp = document.getElementById('com-input-bairro');
+      if (bInp && !bInp.value) {
+        const bSalvo = (localStorage.getItem('au_perfil_bairro') || '').trim();
+        if (bSalvo) bInp.value = bSalvo;
+      }
+      alternarAbaComunidade(aba || 'avisar');
+      modal.style.display = 'flex';
+    };
+
+    window.fecharModalComunidade = function() {
+      const modal = document.getElementById('modal-comunidade');
+      if (modal) modal.style.display = 'none';
+    };
+
+    window.alternarAbaComunidade = function(aba) {
+      const pAv = document.getElementById('com-painel-avisar');
+      const pUt = document.getElementById('com-painel-utilidades');
+      const bAv = document.getElementById('btn-com-tab-avisar');
+      const bUt = document.getElementById('btn-com-tab-utilidades');
+      const ehUt = (aba === 'utilidades');
+      if (pAv) pAv.style.display = ehUt ? 'none' : 'flex';
+      if (pUt) pUt.style.display = ehUt ? 'flex' : 'none';
+      if (bAv) {
+        bAv.style.background = ehUt ? '#EDE8DF' : 'linear-gradient(135deg,#BFA782 0%,#9E8560 100%)';
+        bAv.style.color = ehUt ? '#2E2417' : '#FFFFFF';
+        bAv.style.borderColor = ehUt ? '#CBB695' : '#9E8560';
+      }
+      if (bUt) {
+        bUt.style.background = ehUt ? 'linear-gradient(135deg,#BFA782 0%,#9E8560 100%)' : '#EDE8DF';
+        bUt.style.color = ehUt ? '#FFFFFF' : '#2E2417';
+        bUt.style.borderColor = ehUt ? '#9E8560' : '#CBB695';
+      }
+    };
+
+    window.selecionarCatComunidade = function(cat, btn) {
+      const inp = document.getElementById('com-input-categoria');
+      if (inp) inp.value = cat;
+      document.querySelectorAll('#com-cat-grid .com-cat-btn').forEach(b => {
+        b.style.border = '1.5px solid #D6C2A3';
+        b.style.background = '#EDE8DF';
+        b.classList.remove('active');
+      });
+      if (btn) {
+        btn.style.border = '2px solid #9E8560';
+        btn.style.background = '#FAF7F2';
+        btn.classList.add('active');
+      }
+      const meta = COMUNIDADE_META_FRONT[cat] || COMUNIDADE_META_FRONT.falta_luz;
+      const aviso = document.getElementById('com-aviso-prazo');
+      if (aviso) {
+        aviso.innerHTML = `Este aviso entra no Mapa e no Início agora e sai automaticamente após <strong>${meta.prazo}</strong> (ou assim que os moradores marcarem <strong>Já voltou</strong>).`;
+      }
+    };
+
+    window.carregarAlertasComunidade = async function() {
+      try {
+        const { cidade } = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' };
+        const resp = await fetch(`/api/comunidade/alertas?cidade=${encodeURIComponent(cidade || 'Cascavel')}`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && data.ok) {
+          state.comunidadeAlertas = Array.isArray(data.alertas) ? data.alertas : [];
+          renderizarFeedComunidadeInicio();
+          if (state.mapaFilter === 'comunidade' && typeof renderizarMapa === 'function') {
+            renderizarMapa();
+          }
+        }
+      } catch (_) {}
+    };
+
+    window.renderizarFeedComunidadeInicio = function() {
+      const box = document.getElementById('home-comunidade-feed');
+      if (!box) return;
+      const lista = state.comunidadeAlertas || [];
+      if (!lista.length) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      box.style.display = 'block';
+      const topoHtml = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:4px 2px 8px 2px;">
+          <span style="font-size:11px; font-weight:900; color:#5A4730; text-transform:uppercase; letter-spacing:0.6px;">COMUNIDADE &amp; UTILIDADE PÚBLICA (${lista.length})</span>
+          <button type="button" onclick="verComunidadeNoMapa()" style="background:#EDE8DF; border:1px solid #CBB695; color:#2E2417; font-size:11px; font-weight:800; padding:4px 9px; border-radius:8px; cursor:pointer;">Ver no Mapa ›</button>
+        </div>
+      `;
+      const cardsHtml = lista.slice(0, 6).map(a => {
+        const meta = COMUNIDADE_META_FRONT[a.categoria] || { label: a.categoria_label || 'Comunidade', cor: '#7A6343' };
+        const localTxt = [a.bairro, a.rua].filter(Boolean).join(' • ') || a.cidade || 'Região';
+        const confTxt = Number(a.confirmacoes || 1) >= 2
+          ? `Confirmado por ${a.confirmacoes} moradores`
+          : '1 relato no bairro';
+        return `
+          <div style="background:#FAF7F2; border:1.5px solid #D6C2A3; border-left:4px solid ${meta.cor}; border-radius:14px; padding:11px 12px; margin-bottom:8px; box-shadow:0 2px 8px rgba(46,36,23,0.06);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+              <span style="font-size:10px; font-weight:900; color:${meta.cor}; text-transform:uppercase; letter-spacing:0.4px;">COMUNIDADE • ${escapeHtml(meta.label)}</span>
+              <span style="font-size:10px; font-weight:800; color:#6B573B; background:#EDE8DF; padding:2px 7px; border-radius:6px;">${escapeHtml(a.tempo_restante_label || 'Ativo')}</span>
+            </div>
+            <div style="font-size:13.5px; font-weight:900; color:#2E2417; margin-bottom:2px;">${escapeHtml(localTxt)}</div>
+            ${a.descricao ? `<div style="font-size:12px; font-weight:600; color:#4A3B22; line-height:1.4; margin-bottom:6px;">${escapeHtml(a.descricao)}</div>` : ''}
+            <div style="font-size:10.5px; font-weight:800; color:#6B573B; margin-bottom:8px;">${escapeHtml(confTxt)}</div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" onclick="confirmarAlertaComunidade(${a.id})" style="flex:1; height:34px; border-radius:9px; border:none; background:linear-gradient(135deg,#BFA782 0%,#9E8560 100%); color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Confirmar (+${a.confirmacoes || 1})</button>
+              <button type="button" onclick="resolverAlertaComunidade(${a.id})" style="flex:1; height:34px; border-radius:9px; border:1px solid #CBB695; background:#EDE8DF; color:#2E2417; font-size:11.5px; font-weight:800; cursor:pointer;">Já voltou</button>
+              <button type="button" onclick="verAlertaComunidadeNoMapa(${a.id}, ${Number(a.lat||0)}, ${Number(a.lng||0)}, '${escapeAttr(a.categoria||'todos')}')" style="height:34px; padding:0 10px; border-radius:9px; border:1px solid #CBB695; background:#FAF7F2; color:#2E2417; font-size:11px; font-weight:800; cursor:pointer;">Mapa</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      box.innerHTML = topoHtml + cardsHtml;
+    };
+
+    window.filtrarMapaComunidade = function(cat, btn) {
+      state.mapaComunidadeCat = cat || 'todos';
+      document.querySelectorAll('#mapa-comunidade-bar .com-map-chip').forEach(b => {
+        b.classList.remove('active');
+        b.style.background = '#EDE8DF';
+        b.style.color = '#2E2417';
+        b.style.borderColor = '#D6C2A3';
+      });
+      if (btn) {
+        btn.classList.add('active');
+        btn.style.background = 'linear-gradient(135deg,#BFA782,#9E8560)';
+        btn.style.color = '#FFFFFF';
+        btn.style.borderColor = '#9E8560';
+      }
+      if (typeof renderizarMapa === 'function') renderizarMapa();
+    };
+
+    window.renderizarPinosComunidadeMapa = function() {
+      if (!map || !markersLayer) return;
+      const cat = state.mapaComunidadeCat || 'todos';
+      const lista = (state.comunidadeAlertas || []).filter(a => cat === 'todos' || a.categoria === cat);
+      lista.forEach(a => {
+        let lat = Number(a.lat);
+        let lng = Number(a.lng);
+        if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
+          const coord = (typeof BAIRROS_COORDS !== 'undefined' && BAIRROS_COORDS[a.bairro]) || (typeof CASCAVEL_CENTER !== 'undefined' ? CASCAVEL_CENTER : [-24.9555, -53.4552]);
+          lat = coord[0] + (((a.id || 1) % 7) - 3) * 0.0014;
+          lng = coord[1] + ((((a.id || 1) * 3) % 7) - 3) * 0.0014;
+        }
+        const meta = COMUNIDADE_META_FRONT[a.categoria] || { label: 'Comunidade', cor: '#9E8560' };
+
+        // Halo suave de área (vários relatos próximos criam visualmente a mancha/esteira no mapa!)
+        const halo = L.circle([lat, lng], {
+          radius: 260,
+          color: meta.cor,
+          weight: 1.5,
+          opacity: 0.45,
+          fillColor: meta.cor,
+          fillOpacity: 0.16
+        });
+        markersLayer.addLayer(halo);
+
+        const ic = L.divIcon({
+          className: 'custom-leaflet-comunidade-pin',
+          html: `<div style="width:34px; height:34px; border-radius:50%; background:${meta.cor}; border:2.5px solid #FAF7F2; box-shadow:0 3px 10px rgba(0,0,0,0.35); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:11px; font-weight:900;">${a.confirmacoes || 1}</div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        });
+        const m = L.marker([lat, lng], { icon: ic });
+        const localTxt = [a.bairro, a.rua].filter(Boolean).join(' • ') || a.cidade || 'Região';
+        const popupHtml = `
+          <div style="font-family:inherit; min-width:205px; padding:2px;">
+            <div style="font-size:10px; font-weight:900; color:${meta.cor}; text-transform:uppercase;">${escapeHtml(meta.label)} • ${escapeHtml(a.tempo_restante_label || 'Ativo')}</div>
+            <div style="font-size:13px; font-weight:900; color:#2E2417; margin:2px 0 4px 0;">${escapeHtml(localTxt)}</div>
+            ${a.descricao ? `<div style="font-size:11.5px; color:#4A3B22; margin-bottom:6px;">${escapeHtml(a.descricao)}</div>` : ''}
+            <div style="font-size:10.5px; font-weight:800; color:#6B573B; margin-bottom:8px;">Confirmado por ${a.confirmacoes || 1} morador(es)</div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" onclick="confirmarAlertaComunidade(${a.id})" style="flex:1; padding:6px 8px; border-radius:8px; border:none; background:#9E8560; color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer;">Confirmar (+1)</button>
+              <button type="button" onclick="resolverAlertaComunidade(${a.id})" style="flex:1; padding:6px 8px; border-radius:8px; border:1px solid #CBB695; background:#EDE8DF; color:#2E2417; font-size:11px; font-weight:800; cursor:pointer;">Já voltou</button>
+            </div>
+          </div>
+        `;
+        m.bindPopup(popupHtml);
+        markersLayer.addLayer(m);
+      });
+    };
+
+    window.verComunidadeNoMapa = function() {
+      if (typeof trocarAba === 'function') trocarAba('mapa');
+      setTimeout(() => {
+        if (typeof filtrarMapa === 'function') filtrarMapa('comunidade', document.getElementById('btn-mapa-sub-comunidade'));
+      }, 120);
+    };
+
+    window.verAlertaComunidadeNoMapa = function(id, lat, lng, cat) {
+      if (typeof trocarAba === 'function') trocarAba('mapa');
+      setTimeout(() => {
+        state.mapaComunidadeCat = cat || 'todos';
+        if (typeof filtrarMapa === 'function') filtrarMapa('comunidade', document.getElementById('btn-mapa-sub-comunidade'));
+        const chipBtn = document.querySelector(`#mapa-comunidade-bar .com-map-chip[data-cat="${cat}"]`);
+        if (chipBtn) filtrarMapaComunidade(cat, chipBtn);
+        if (map && lat && lng) map.flyTo([lat, lng], 15, { duration: 0.6 });
+      }, 160);
+    };
+
+    window.enviarAlertaComunidade = async function() {
+      const cat = (document.getElementById('com-input-categoria')?.value || 'falta_luz').trim();
+      const bairro = (document.getElementById('com-input-bairro')?.value || '').trim();
+      const rua = (document.getElementById('com-input-rua')?.value || '').trim();
+      const descricao = (document.getElementById('com-input-desc')?.value || '').trim();
+      if (!bairro) {
+        if (typeof showToast === 'function') showToast('Informe o bairro ou região do aviso.');
+        return;
+      }
+      const btn = document.getElementById('btn-enviar-comunidade');
+      if (btn) { btn.disabled = true; btn.textContent = 'Publicando aviso...'; }
+      try {
+        const { cidade, uf } = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
+        const autorToken = (typeof obterTokenAutor === 'function') ? obterTokenAutor() : (localStorage.getItem('au_autor_token') || '');
+        const autorNome = (localStorage.getItem('au_perfil_nome') || 'Morador').trim();
+        const lat = state.userLat || parseFloat(localStorage.getItem('au_perfil_lat') || '0') || 0;
+        const lng = state.userLng || parseFloat(localStorage.getItem('au_perfil_lng') || '0') || 0;
+        const meta = COMUNIDADE_META_FRONT[cat] || COMUNIDADE_META_FRONT.falta_luz;
+
+        const resp = await fetch('/api/comunidade/alertas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ categoria: cat, titulo: meta.label, descricao, bairro, rua, cidade, estado: uf, lat, lng, autor_nome: autorNome, autor_token: autorToken })
+        });
+        const d = await resp.json();
+        if (!resp.ok || !d.ok) {
+          if (typeof showToast === 'function') showToast(d.error || 'Não foi possível publicar este aviso.');
+          return;
+        }
+        if (document.getElementById('com-input-rua')) document.getElementById('com-input-rua').value = '';
+        if (document.getElementById('com-input-desc')) document.getElementById('com-input-desc').value = '';
+        fecharModalComunidade();
+        await carregarAlertasComunidade();
+        if (typeof showToast === 'function') showToast(`Aviso de ${meta.label} publicado no Mapa e no Início!`);
+      } catch (_) {
+        if (typeof showToast === 'function') showToast('Erro de conexão ao enviar aviso.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Publicar Aviso no Mapa da Comunidade'; }
+      }
+    };
+
+    window.confirmarAlertaComunidade = async function(id) {
+      try {
+        const autorToken = (typeof obterTokenAutor === 'function') ? obterTokenAutor() : (localStorage.getItem('au_autor_token') || '');
+        const resp = await fetch(`/api/comunidade/alertas/${id}/confirmar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: autorToken })
+        });
+        const d = await resp.json();
+        if (d && d.ok) {
+          await carregarAlertasComunidade();
+          if (typeof showToast === 'function') showToast(d.ja_votou ? 'Você já confirmou este aviso!' : 'Confirmação registrada no bairro!');
+        }
+      } catch (_) {}
+    };
+
+    window.resolverAlertaComunidade = async function(id) {
+      try {
+        const autorToken = (typeof obterTokenAutor === 'function') ? obterTokenAutor() : (localStorage.getItem('au_autor_token') || '');
+        const resp = await fetch(`/api/comunidade/alertas/${id}/resolver`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: autorToken })
+        });
+        const d = await resp.json();
+        if (d && d.ok) {
+          await carregarAlertasComunidade();
+          if (typeof showToast === 'function') {
+            showToast(d.encerrado ? 'Aviso encerrado e removido do mapa!' : 'Registrado! Mais 1 confirmação de vizinho encerra este aviso.');
+          }
+        }
+      } catch (_) {}
+    };
   </script>
 
   <!-- ==================== TELA CHEIA: GAVETA DE FILTROS DEDICADA DA ABA PETS (OPÇÃO 1 • DIRETRIZ RIGO) ==================== -->

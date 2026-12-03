@@ -7806,6 +7806,204 @@ def api_mesa_diretoria_cofre_delete(item_id):
     return jsonify({"ok": True, "id": item_id})
 
 
+COMUNIDADE_CATEGORIAS = {
+    "falta_luz": {"label": "Falta de Luz / Energia", "horas": 6, "cor": "#D97706"},
+    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#0284C7"},
+    "alagamento_via": {"label": "Alagamento / Árvore / Via", "horas": 12, "cor": "#0F766E"},
+    "iluminacao": {"label": "Poste / Rua Sem Iluminação", "horas": 168, "cor": "#7C3AED"},
+    "vazamento_bueiro": {"label": "Vazamento / Esgoto / Bueiro", "horas": 120, "cor": "#2563EB"},
+    "lixo_dengue": {"label": "Lixo Irregular / Foco de Dengue", "horas": 168, "cor": "#15803D"},
+}
+
+_COMUNIDADE_BLOQUEIO_RE = re.compile(
+    r"\b(ladr[aã]o|ladroes|bandid[oa]s?|assaltant\w*|assalt\w*|estupr\w*|pedofil\w*|matar|linch\w*|roubou|roubando|traficant\w*|meliant\w*|suspeit[oa]\s+de|criminos[oa]|vagabund[oa]|espanc\w*|fuzil\w*|tiroteio)\b",
+    re.IGNORECASE,
+)
+
+
+def _ensure_comunidade_tables(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS alertas_comunidade (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            categoria TEXT NOT NULL,
+            titulo TEXT NOT NULL,
+            descricao TEXT DEFAULT '',
+            bairro TEXT DEFAULT '',
+            rua TEXT DEFAULT '',
+            cidade TEXT DEFAULT 'Cascavel',
+            estado TEXT DEFAULT 'PR',
+            lat REAL DEFAULT 0,
+            lng REAL DEFAULT 0,
+            autor_nome TEXT DEFAULT 'Morador',
+            autor_token TEXT DEFAULT '',
+            confirmacoes INTEGER DEFAULT 1,
+            resolvidos INTEGER DEFAULT 0,
+            expira_em TEXT NOT NULL,
+            ativo INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS alertas_comunidade_votos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alerta_id INTEGER NOT NULL,
+            autor_token TEXT NOT NULL,
+            acao TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(alerta_id, autor_token, acao)
+        )
+    """)
+
+
+@app.route("/api/comunidade/alertas", methods=["GET", "POST"])
+def api_comunidade_alertas():
+    """Alertas colaborativos de Utilidade Pública da Comunidade com auto-expiração e blindagem jurídica."""
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_comunidade_tables(cur)
+
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        cat = (data.get("categoria") or "").strip().lower()
+        if cat not in COMUNIDADE_CATEGORIAS:
+            conn.close()
+            return jsonify({"ok": False, "error": "Categoria de utilidade pública inválida."}), 400
+        meta = COMUNIDADE_CATEGORIAS[cat]
+        titulo = (data.get("titulo") or meta["label"]).strip()[:120]
+        descricao = (data.get("descricao") or "").strip()[:360]
+        bairro = (data.get("bairro") or "").strip()[:100]
+        rua = (data.get("rua") or "").strip()[:140]
+        cidade = (data.get("cidade") or "Cascavel").strip()[:100] or "Cascavel"
+        estado = (data.get("estado") or "PR").strip().upper()[:2] or "PR"
+        autor_nome = (data.get("autor_nome") or "Morador").strip()[:80] or "Morador"
+        autor_token = (data.get("autor_token") or "").strip()[:120]
+        try:
+            lat = float(data.get("lat") or 0)
+            lng = float(data.get("lng") or 0)
+        except Exception:
+            lat, lng = 0.0, 0.0
+
+        texto_check = f"{titulo} {descricao} {rua} {bairro}"
+        if _COMUNIDADE_BLOQUEIO_RE.search(texto_check):
+            conn.close()
+            return jsonify({
+                "ok": False,
+                "error": "A aba Comunidade é exclusiva para utilidade pública e infraestrutura do bairro (luz, água, alagamento, iluminação, lixo/dengue). Acusações criminais ou exposição de pessoas não são permitidas."
+            }), 400
+
+        horas = int(meta["horas"])
+        expira_em = cur.execute(f"SELECT datetime('now', '+{horas} hours')").fetchone()[0]
+        cur.execute("""
+            INSERT INTO alertas_comunidade
+                (categoria, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_token, confirmacoes, resolvidos, expira_em, ativo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, 1)
+        """, (cat, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_token, expira_em))
+        novo_id = cur.lastrowid
+        conn.commit()
+        row = dict(cur.execute("SELECT * FROM alertas_comunidade WHERE id = ?", (novo_id,)).fetchone())
+        conn.close()
+        row["categoria_label"] = meta["label"]
+        row["cor"] = meta["cor"]
+        row["horas_prazo"] = horas
+        return jsonify({"ok": True, "alerta": row}), 201
+
+    # GET: retorna somente alertas ativos e ainda não expirados
+    f_cid = (request.args.get("cidade") or "").strip()
+    f_cat = (request.args.get("categoria") or "").strip().lower()
+    f_cid_norm = _norm_cidade_rede(f_cid) if f_cid else ""
+
+    rows = cur.execute("""
+        SELECT *,
+               CAST((julianday(expira_em) - julianday('now')) * 1440 AS INTEGER) AS minutos_restantes
+        FROM alertas_comunidade
+        WHERE ativo = 1 AND expira_em > datetime('now')
+        ORDER BY id DESC
+        LIMIT 200
+    """).fetchall()
+    conn.close()
+
+    out = []
+    for r in rows:
+        d = dict(r)
+        if f_cid_norm and f_cid_norm not in _norm_cidade_rede(d.get("cidade") or "Cascavel"):
+            continue
+        if f_cat and f_cat != "todos" and d.get("categoria") != f_cat:
+            continue
+        meta = COMUNIDADE_CATEGORIAS.get(d.get("categoria"), {"label": "Utilidade Pública", "horas": 12, "cor": "#7A6343"})
+        d["categoria_label"] = meta["label"]
+        d["cor"] = meta["cor"]
+        d["horas_prazo"] = meta["horas"]
+        mins = max(0, int(d.get("minutos_restantes") or 0))
+        if mins >= 1440:
+            d["tempo_restante_label"] = f"Ativo por +{mins // 1440}d {(mins % 1440) // 60}h"
+        elif mins >= 60:
+            d["tempo_restante_label"] = f"Ativo por +{mins // 60}h {mins % 60}m"
+        else:
+            d["tempo_restante_label"] = f"Ativo por +{mins} min"
+        out.append(d)
+
+    return jsonify({"ok": True, "alertas": out, "categorias": COMUNIDADE_CATEGORIAS})
+
+
+@app.route("/api/comunidade/alertas/<int:alerta_id>/confirmar", methods=["POST"])
+def api_comunidade_confirmar(alerta_id):
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or request.remote_addr or "anon").strip()[:120]
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_comunidade_tables(cur)
+    cur.execute("SELECT id, confirmacoes FROM alertas_comunidade WHERE id = ? AND ativo = 1", (alerta_id,))
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Aviso não encontrado ou já encerrado."}), 404
+    ja_votou = False
+    try:
+        cur.execute(
+            "INSERT INTO alertas_comunidade_votos (alerta_id, autor_token, acao) VALUES (?, ?, 'confirmar')",
+            (alerta_id, token),
+        )
+        cur.execute("UPDATE alertas_comunidade SET confirmacoes = confirmacoes + 1 WHERE id = ?", (alerta_id,))
+        conn.commit()
+    except sqlite3.IntegrityError:
+        ja_votou = True
+    total = cur.execute("SELECT confirmacoes FROM alertas_comunidade WHERE id = ?", (alerta_id,)).fetchone()[0]
+    conn.close()
+    return jsonify({"ok": True, "id": alerta_id, "confirmacoes": total, "ja_votou": ja_votou})
+
+
+@app.route("/api/comunidade/alertas/<int:alerta_id>/resolver", methods=["POST"])
+def api_comunidade_resolver(alerta_id):
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or request.remote_addr or "anon").strip()[:120]
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_comunidade_tables(cur)
+    cur.execute("SELECT id, autor_token, resolvidos FROM alertas_comunidade WHERE id = ? AND ativo = 1", (alerta_id,))
+    row = cur.fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Aviso já encerrado."}), 404
+
+    eh_autor = bool(row["autor_token"] and row["autor_token"] == token)
+    try:
+        cur.execute(
+            "INSERT INTO alertas_comunidade_votos (alerta_id, autor_token, acao) VALUES (?, ?, 'resolver')",
+            (alerta_id, token),
+        )
+        cur.execute("UPDATE alertas_comunidade SET resolvidos = resolvidos + 1 WHERE id = ?", (alerta_id,))
+    except sqlite3.IntegrityError:
+        pass
+
+    novos_res = cur.execute("SELECT resolvidos FROM alertas_comunidade WHERE id = ?", (alerta_id,)).fetchone()[0]
+    encerrado = bool(eh_autor or novos_res >= 2)
+    if encerrado:
+        cur.execute("UPDATE alertas_comunidade SET ativo = 0 WHERE id = ?", (alerta_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": alerta_id, "resolvidos": novos_res, "encerrado": encerrado})
+
+
 @app.route("/api/health", methods=["GET"])
 def api_health_check():
     """Health check ultraleve para Zero-Downtime Deploy do Render (evita Erro 520)."""
