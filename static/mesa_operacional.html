@@ -898,6 +898,9 @@
           <button type="button" class="mesa-dropdown-item" style="color:#92400E;" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('diretoria', 'projecao');">
             <span>Projeção 12M &amp; Escala</span>
           </button>
+          <button type="button" class="mesa-dropdown-item" style="color:#0F766E;" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('diretoria', 'urbano');">
+            <span>Alerta Urbano (Cascavel)</span>
+          </button>
           <button type="button" class="mesa-dropdown-item" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('diretoria', 'cofre');">
             <span>Cofre &amp; Contas (Privado)</span>
           </button>
@@ -2504,6 +2507,68 @@
       </div>
     </section>
 
+    <!-- VISAO EXTRA DIRETORIA: PAINEL ALERTA URBANO — CASCAVEL (CONSOLIDAÇÃO PARA LIDERANÇAS/PREFEITURA) -->
+    <section id="view-urbano" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:14px 24px; box-sizing:border-box; gap:12px;">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h2 style="font-size:15px; font-weight:900; color:var(--text-main); margin:0 0 2px 0;">Alerta Urbano — Central Cascavel/PR (Consolidação Comunitária)</h2>
+          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Relatos 100% por checklist fechado ordenados por confirmações dos moradores — pronto para repasse a Presidentes de Bairro, Prefeitura ou Imprensa (sem burocracia para o cidadão).</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-excel-tool primary" onclick="copiarBoletimAlertaUrbano()">Copiar Boletim Pronto</button>
+          <button type="button" class="btn-excel-tool" onclick="exportarAlertaUrbanoCSV()">Exportar (.CSV)</button>
+          <button type="button" class="btn-excel-tool" onclick="carregarAlertaUrbanoMesa()">Atualizar</button>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
+        <div class="kpi-office-card">
+          <span class="kpi-title">Relatos Ativos Agora</span>
+          <span class="kpi-num" id="urb-kpi-ativos">0</span>
+          <span class="kpi-sub">Dentro do prazo no mapa</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Confirmações ("Eu confirmo")</span>
+          <span class="kpi-num" id="urb-kpi-conf" style="color:#B45309;">0</span>
+          <span class="kpi-sub">Força comunitária ativa</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Encaminhados</span>
+          <span class="kpi-num" id="urb-kpi-enc" style="color:var(--brand-blue);">0</span>
+          <span class="kpi-sub">Enviados a lideranças/órgãos</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Resolvidos / Encerrados</span>
+          <span class="kpi-num" id="urb-kpi-res" style="color:var(--brand-green);">0</span>
+          <span class="kpi-sub">Normalizados no bairro</span>
+        </div>
+      </div>
+
+      <div id="urb-ranking-bairros" style="background:#FFFDF8; border:1px solid #D6C2A3; border-radius:4px; padding:8px 14px; font-size:11.5px; font-weight:700; color:#4A3B22;">
+        Bairros com mais relatos ativos: carregando...
+      </div>
+
+      <div class="excel-table-wrap">
+        <table class="excel-grid">
+          <thead>
+            <tr>
+              <th style="width:52px;">ID</th>
+              <th style="width:130px;">Categoria</th>
+              <th style="width:125px;">Bairro</th>
+              <th>Frase Padrão do Checklist</th>
+              <th style="width:95px;">Confirmações</th>
+              <th style="width:115px;">Morador</th>
+              <th style="width:110px;">Mapa</th>
+              <th style="width:165px;">Status / Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-urbano-mesa">
+            <tr><td colspan="8" style="text-align:center; padding:18px;">Carregando relatos do Alerta Urbano...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
 </main>
 
   <div class="toast-mesa" id="toast-mesa"></div>
@@ -2530,7 +2595,8 @@
           'expansao': 'view-expansao',
           'denuncias': 'view-denuncias',
           'projecao': 'view-projecao',
-          'cofre': 'view-cofre'
+          'cofre': 'view-cofre',
+          'urbano': 'view-urbano'
         };
 
         // 1. Oculta categoricamente todas as seções
@@ -2588,6 +2654,8 @@
           try { if (typeof carregarProjecaoEscalaMesa === 'function') carregarProjecaoEscalaMesa(); } catch (_) {}
         } else if (visao === 'cofre') {
           try { if (typeof carregarCofreDiretoriaMesa === 'function') carregarCofreDiretoriaMesa(); } catch (_) {}
+        } else if (visao === 'urbano') {
+          try { if (typeof carregarAlertaUrbanoMesa === 'function') carregarAlertaUrbanoMesa(); } catch (_) {}
         }
       } catch (err) {
         console.error('Falha crítica em trocarVisao:', err);
@@ -6006,7 +6074,8 @@
           'expansao': 'Expansão Nacional — Alerta Pet Brasil',
           'denuncias': 'Denúncias Sigilosas — Alerta Pet Brasil',
           'projecao': 'Projeção 12M & Escala — Alerta Pet Brasil',
-          'cofre': 'Cofre & Contas (Privado) — Alerta Pet Brasil'
+          'cofre': 'Cofre & Contas (Privado) — Alerta Pet Brasil',
+          'urbano': 'Alerta Urbano (Cascavel) — Alerta Pet Brasil'
         };
         const ondeEl = document.getElementById('mesa-onde-estou');
         if (ondeEl) ondeEl.textContent = TITULOS_ONDE_ESTOU[visao] || 'Mesa Operacional — Alerta Pet Brasil';
@@ -8430,6 +8499,104 @@
       if (!confirm('Remover este registro do Cofre Privado da Diretoria?')) return;
       await fetch('/api/mesa/diretoria/cofre/' + id, { method: 'DELETE', credentials: 'same-origin' });
       carregarCofreDiretoriaMesa();
+    };
+
+    /* =====================================================================
+       PAINEL ALERTA URBANO — CASCAVEL (CONSOLIDAÇÃO PARA LIDERANÇAS/PREFEITURA)
+       ===================================================================== */
+    window.__urbanoItensCache = [];
+
+    window.carregarAlertaUrbanoMesa = async function() {
+      const tbody = document.getElementById('tbody-urbano-mesa');
+      if (!tbody) return;
+      try {
+        const r = await fetch('/api/mesa/diretoria/urbano', { credentials: 'same-origin', cache: 'no-store' });
+        const d = await r.json();
+        if (!d || !d.ok) return;
+        const k = d.kpis || {};
+        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        setTxt('urb-kpi-ativos', k.ativos ?? 0);
+        setTxt('urb-kpi-conf', k.confirmacoes_ativas ?? 0);
+        setTxt('urb-kpi-enc', k.encaminhados ?? 0);
+        setTxt('urb-kpi-res', k.resolvidos ?? 0);
+
+        const rank = d.ranking_bairros || [];
+        const rkEl = document.getElementById('urb-ranking-bairros');
+        if (rkEl) {
+          rkEl.innerHTML = rank.length
+            ? '<strong>Bairros com mais confirmações ativas:</strong> ' + rank.slice(0, 8).map(b => `${_escMesa(b.bairro)} (<strong>${b.confirmacoes}</strong>)`).join(' • ')
+            : '<strong>Bairros com mais confirmações ativas:</strong> Nenhum relato ativo neste momento.';
+        }
+
+        const itens = d.itens || [];
+        window.__urbanoItensCache = itens;
+        if (!itens.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:#64748B;">Nenhum relato registrado no Alerta Urbano ainda.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = itens.map(it => {
+          const st = it.status_gestao || (it.ativo ? 'aberto' : 'resolvido');
+          const temCoord = Number(it.lat || 0) !== 0 && Number(it.lng || 0) !== 0;
+          return `
+            <tr style="${it.ativo ? '' : 'opacity:0.65;'}">
+              <td style="font-family:monospace; font-weight:800;">#${it.id}</td>
+              <td><strong style="color:${_escMesa(it.cor || '#2E2417')};">${_escMesa(it.categoria_label || it.categoria)}</strong></td>
+              <td><strong>${_escMesa(it.bairro || '—')}</strong></td>
+              <td style="font-size:11.5px;">${_escMesa(it.descricao || '—')}</td>
+              <td style="text-align:center; font-weight:900; font-size:13px; color:#B45309;">${it.confirmacoes || 1}</td>
+              <td style="font-size:11px;">${_escMesa(it.autor_nome || 'Morador')}</td>
+              <td style="text-align:center;">${temCoord ? `<a href="https://maps.google.com/?q=${it.lat},${it.lng}" target="_blank" style="font-size:11px; font-weight:800; color:#2563EB; text-decoration:underline;">Maps ↗</a>` : '—'}</td>
+              <td>
+                <select class="excel-select" style="width:100%; font-size:11px;" onchange="atualizarStatusUrbanoMesa(${it.id}, this.value)">
+                  <option value="aberto" ${st === 'aberto' ? 'selected' : ''}>Aberto (No Mapa)</option>
+                  <option value="encaminhado" ${st === 'encaminhado' ? 'selected' : ''}>Encaminhado Órgão/Bairro</option>
+                  <option value="resolvido" ${st === 'resolvido' ? 'selected' : ''}>Resolvido / Encerrar</option>
+                </select>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:#DC2626;">Erro ao carregar Alerta Urbano.</td></tr>';
+      }
+    };
+
+    window.atualizarStatusUrbanoMesa = async function(id, statusGestao) {
+      await fetch(`/api/mesa/diretoria/urbano/${id}/status`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status_gestao: statusGestao })
+      });
+      carregarAlertaUrbanoMesa();
+    };
+
+    window.copiarBoletimAlertaUrbano = function() {
+      const ativos = (window.__urbanoItensCache || []).filter(i => i.ativo);
+      if (!ativos.length) {
+        alert('Não há relatos ativos no Alerta Urbano para montar boletim.');
+        return;
+      }
+      const linhas = ['BOLETIM COMUNITÁRIO — ALERTA URBANO CASCAVEL', ''];
+      ativos.forEach((it, idx) => {
+        const maps = (Number(it.lat || 0) !== 0 && Number(it.lng || 0) !== 0) ? ` | Maps: https://maps.google.com/?q=${it.lat},${it.lng}` : '';
+        linhas.push(`${idx + 1}. [${it.categoria_label}] Bairro ${it.bairro || 'Cascavel'} — ${it.confirmacoes || 1} confirmação(ões): ${it.descricao}${maps}`);
+      });
+      navigator.clipboard.writeText(linhas.join('\n')).then(() => {
+        if (typeof mostrarToastMesa === 'function') mostrarToastMesa('Boletim comunitário copiado! Pronto para enviar.');
+      }).catch(() => alert(linhas.join('\n')));
+    };
+
+    window.exportarAlertaUrbanoCSV = function() {
+      baixarCSVExcel(
+        'AlertaUrbano_Cascavel_Boletim',
+        ['ID', 'Categoria', 'Bairro', 'Frase Padrao', 'Confirmacoes', 'Morador', 'Status', 'Google Maps'],
+        (window.__urbanoItensCache || []).map(it => [
+          it.id, it.categoria_label || it.categoria, it.bairro || '', it.descricao || '',
+          it.confirmacoes || 1, it.autor_nome || '', it.status_gestao || 'aberto',
+          (Number(it.lat || 0) !== 0 && Number(it.lng || 0) !== 0) ? `https://maps.google.com/?q=${it.lat},${it.lng}` : ''
+        ])
+      );
     };
   </script>
 </body>

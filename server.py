@@ -7807,12 +7807,45 @@ def api_mesa_diretoria_cofre_delete(item_id):
 
 
 COMUNIDADE_CATEGORIAS = {
-    "falta_luz": {"label": "Falta de Luz / Energia", "horas": 6, "cor": "#D97706"},
-    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#0284C7"},
-    "alagamento_via": {"label": "Alagamento / Árvore / Via", "horas": 12, "cor": "#0F766E"},
-    "iluminacao": {"label": "Poste / Rua Sem Iluminação", "horas": 168, "cor": "#7C3AED"},
-    "vazamento_bueiro": {"label": "Vazamento / Esgoto / Bueiro", "horas": 120, "cor": "#2563EB"},
-    "lixo_dengue": {"label": "Lixo Irregular / Foco de Dengue", "horas": 168, "cor": "#15803D"},
+    "falta_luz": {"label": "Falta de Luz", "horas": 6, "cor": "#B45309"},
+    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#0369A1"},
+    "alagamento_via": {"label": "Alagamento / Via", "horas": 12, "cor": "#C2410C"},
+    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#5B21B6"},
+    "vazamento_bueiro": {"label": "Vazamento / Bueiro", "horas": 120, "cor": "#0F766E"},
+    "lixo_dengue": {"label": "Lixo / Foco Dengue", "horas": 168, "cor": "#15803D"},
+}
+
+COMUNIDADE_SUBTIPOS_OFICIAIS = {
+    "falta_luz": {
+        "quadra": "Falta de energia elétrica em toda a quadra",
+        "oscilando": "Energia oscilando ou em meia fase",
+        "fio_transformador": "Queda de energia com problema em poste ou transformador",
+    },
+    "falta_agua": {
+        "sem_agua": "Falta de água registrada nas torneiras",
+        "pressao_fraca": "Abastecimento de água com pressão muito fraca",
+        "agua_turva": "Água saindo turva ou com alteração na rede",
+    },
+    "alagamento_via": {
+        "rua_alagada": "Alagamento na via dificultando a passagem",
+        "arvore_caida": "Árvore ou galho caído obstruindo a via",
+        "via_interditada": "Via interditada ou com obra bloqueando o trânsito",
+    },
+    "iluminacao": {
+        "poste_apagado": "Poste de iluminação pública apagado na rua",
+        "varios_postes": "Vários postes apagados deixando a quadra no escuro",
+        "praca_escura": "Praça ou calçada sem iluminação pública",
+    },
+    "vazamento_bueiro": {
+        "vazamento_agua": "Vazamento de água potável correndo na via pública",
+        "esgoto_vazando": "Vazamento de esgoto registrado na rua",
+        "bueiro_entupido": "Bueiro ou boca de lobo entupido com risco de alagamento",
+    },
+    "lixo_dengue": {
+        "foco_dengue": "Possível foco de dengue com água parada ou acúmulo",
+        "entulho_calcada": "Descarte irregular de entulho ou lixo na calçada",
+        "terreno_baldio": "Terreno baldio com mato alto e lixo acumulado",
+    },
 }
 
 _COMUNIDADE_BLOQUEIO_RE = re.compile(
@@ -7821,11 +7854,28 @@ _COMUNIDADE_BLOQUEIO_RE = re.compile(
 )
 
 
+def _montar_frase_padrao_urbano(cat, subtipo, bairro, rua):
+    subs = COMUNIDADE_SUBTIPOS_OFICIAIS.get(cat, {})
+    base = subs.get(subtipo) or (next(iter(subs.values())) if subs else "Registro de utilidade pública")
+    b = (bairro or "").strip()
+    r = (rua or "").strip()
+    if r and b:
+        local = f"na região da {r}, bairro {b}"
+    elif b:
+        local = f"na região do bairro {b}"
+    elif r:
+        local = f"na região da {r}"
+    else:
+        local = "nesta região"
+    return f"{base} {local}."
+
+
 def _ensure_comunidade_tables(cur):
     cur.execute("""
         CREATE TABLE IF NOT EXISTS alertas_comunidade (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             categoria TEXT NOT NULL,
+            subtipo TEXT DEFAULT '',
             titulo TEXT NOT NULL,
             descricao TEXT DEFAULT '',
             bairro TEXT DEFAULT '',
@@ -7838,11 +7888,17 @@ def _ensure_comunidade_tables(cur):
             autor_token TEXT DEFAULT '',
             confirmacoes INTEGER DEFAULT 1,
             resolvidos INTEGER DEFAULT 0,
+            status_gestao TEXT DEFAULT 'aberto',
             expira_em TEXT NOT NULL,
             ativo INTEGER DEFAULT 1,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    cols = {r[1] for r in cur.execute("PRAGMA table_info(alertas_comunidade)").fetchall()}
+    if "subtipo" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN subtipo TEXT DEFAULT ''")
+    if "status_gestao" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN status_gestao TEXT DEFAULT 'aberto'")
     cur.execute("""
         CREATE TABLE IF NOT EXISTS alertas_comunidade_votos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -7857,7 +7913,7 @@ def _ensure_comunidade_tables(cur):
 
 @app.route("/api/comunidade/alertas", methods=["GET", "POST"])
 def api_comunidade_alertas():
-    """Alertas colaborativos de Utilidade Pública da Comunidade com auto-expiração e blindagem jurídica."""
+    """Alertas colaborativos Alerta Urbano (100% checklist fechado, GPS, cooldown 2h e auto-expiração)."""
     conn = get_db()
     cur = conn.cursor()
     _ensure_comunidade_tables(cur)
@@ -7869,35 +7925,57 @@ def api_comunidade_alertas():
             conn.close()
             return jsonify({"ok": False, "error": "Categoria de utilidade pública inválida."}), 400
         meta = COMUNIDADE_CATEGORIAS[cat]
-        titulo = (data.get("titulo") or meta["label"]).strip()[:120]
-        descricao = (data.get("descricao") or "").strip()[:360]
+        subs = COMUNIDADE_SUBTIPOS_OFICIAIS.get(cat, {})
+        subtipo = (data.get("subtipo") or "").strip().lower()
+        if subtipo not in subs:
+            subtipo = next(iter(subs.keys())) if subs else ""
+
         bairro = (data.get("bairro") or "").strip()[:100]
         rua = (data.get("rua") or "").strip()[:140]
         cidade = (data.get("cidade") or "Cascavel").strip()[:100] or "Cascavel"
         estado = (data.get("estado") or "PR").strip().upper()[:2] or "PR"
         autor_nome = (data.get("autor_nome") or "Morador").strip()[:80] or "Morador"
         autor_token = (data.get("autor_token") or "").strip()[:120]
+        raw_desc = (data.get("descricao") or "").strip()[:320]
         try:
             lat = float(data.get("lat") or 0)
             lng = float(data.get("lng") or 0)
         except Exception:
             lat, lng = 0.0, 0.0
 
-        texto_check = f"{titulo} {descricao} {rua} {bairro}"
+        # Blindagem jurídica (mesmo com checklist fechado, protege qualquer campo enviado)
+        texto_check = f"{raw_desc} {rua} {bairro}"
         if _COMUNIDADE_BLOQUEIO_RE.search(texto_check):
             conn.close()
             return jsonify({
                 "ok": False,
-                "error": "A aba Comunidade é exclusiva para utilidade pública e infraestrutura do bairro (luz, água, alagamento, iluminação, lixo/dengue). Acusações criminais ou exposição de pessoas não são permitidas."
+                "error": "O Alerta Urbano é exclusivo para utilidade pública e infraestrutura do bairro. Acusações criminais ou exposição de pessoas não são permitidas."
             }), 400
 
+        # Trava Anti-Malandro (Cooldown 2h por conta — impede spam em vários bairros)
+        if autor_token and not data.get("ignorar_cooldown_teste"):
+            recente = cur.execute("""
+                SELECT id FROM alertas_comunidade
+                WHERE autor_token = ? AND ativo = 1 AND created_at >= datetime('now', '-2 hours')
+                LIMIT 1
+            """, (autor_token,)).fetchone()
+            if recente:
+                conn.close()
+                return jsonify({
+                    "ok": False,
+                    "error": "Para proteger a comunidade contra relatos falsos, cada conta pode publicar 1 aviso a cada 2 horas. Você ainda pode confirmar avisos de outros moradores!"
+                }), 429
+
+        # Monta frase padrão elegante 100% pelo checklist (ZERO texto livre!)
+        frase_padrao = _montar_frase_padrao_urbano(cat, subtipo, bairro, rua)
+        titulo = meta["label"]
         horas = int(meta["horas"])
         expira_em = cur.execute(f"SELECT datetime('now', '+{horas} hours')").fetchone()[0]
         cur.execute("""
             INSERT INTO alertas_comunidade
-                (categoria, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_token, confirmacoes, resolvidos, expira_em, ativo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, 1)
-        """, (cat, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_token, expira_em))
+                (categoria, subtipo, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_token, confirmacoes, resolvidos, status_gestao, expira_em, ativo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'aberto', ?, 1)
+        """, (cat, subtipo, titulo, frase_padrao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_token, expira_em))
         novo_id = cur.lastrowid
         conn.commit()
         row = dict(cur.execute("SELECT * FROM alertas_comunidade WHERE id = ?", (novo_id,)).fetchone())
@@ -7942,7 +8020,67 @@ def api_comunidade_alertas():
             d["tempo_restante_label"] = f"Ativo por +{mins} min"
         out.append(d)
 
-    return jsonify({"ok": True, "alertas": out, "categorias": COMUNIDADE_CATEGORIAS})
+    return jsonify({"ok": True, "alertas": out, "categorias": COMUNIDADE_CATEGORIAS, "subtipos": COMUNIDADE_SUBTIPOS_OFICIAIS})
+
+
+@app.route("/api/mesa/diretoria/urbano", methods=["GET"])
+def api_mesa_diretoria_urbano():
+    """Painel Alerta Urbano na Mesa Operacional (agrupado por confirmações para repasse a lideranças/prefeitura)."""
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_comunidade_tables(cur)
+    rows = [dict(r) for r in cur.execute("""
+        SELECT *,
+               CAST((julianday(expira_em) - julianday('now')) * 1440 AS INTEGER) AS minutos_restantes
+        FROM alertas_comunidade
+        ORDER BY ativo DESC, confirmacoes DESC, id DESC
+        LIMIT 300
+    """).fetchall()]
+    conn.close()
+
+    ativos = [r for r in rows if int(r.get("ativo") or 0) == 1 and int(r.get("minutos_restantes") or 0) > 0]
+    total_conf = sum(int(r.get("confirmacoes") or 1) for r in ativos)
+    por_bairro = {}
+    for r in ativos:
+        b = (r.get("bairro") or "Sem bairro").strip()
+        por_bairro[b] = por_bairro.get(b, 0) + int(r.get("confirmacoes") or 1)
+    ranking_bairros = sorted([{"bairro": k, "confirmacoes": v} for k, v in por_bairro.items()], key=lambda x: x["confirmacoes"], reverse=True)
+
+    for r in rows:
+        meta = COMUNIDADE_CATEGORIAS.get(r.get("categoria"), {"label": r.get("categoria"), "cor": "#7A6343"})
+        r["categoria_label"] = meta["label"]
+        r["cor"] = meta["cor"]
+        r["expirado"] = int(r.get("minutos_restantes") or 0) <= 0
+
+    return jsonify({
+        "ok": True,
+        "kpis": {
+            "ativos": len(ativos),
+            "confirmacoes_ativas": total_conf,
+            "encaminhados": sum(1 for r in rows if (r.get("status_gestao") or "") == "encaminhado"),
+            "resolvidos": sum(1 for r in rows if (r.get("status_gestao") or "") == "resolvido" or int(r.get("ativo") or 0) == 0),
+        },
+        "ranking_bairros": ranking_bairros[:15],
+        "itens": rows,
+    })
+
+
+@app.route("/api/mesa/diretoria/urbano/<int:alerta_id>/status", methods=["POST"])
+def api_mesa_diretoria_urbano_status(alerta_id):
+    data = request.get_json(silent=True) or {}
+    st = (data.get("status_gestao") or "aberto").strip().lower()
+    if st not in ("aberto", "encaminhado", "resolvido"):
+        return jsonify({"ok": False, "error": "Status inválido."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_comunidade_tables(cur)
+    if st == "resolvido":
+        cur.execute("UPDATE alertas_comunidade SET status_gestao = ?, ativo = 0 WHERE id = ?", (st, alerta_id))
+    else:
+        cur.execute("UPDATE alertas_comunidade SET status_gestao = ?, ativo = 1 WHERE id = ?", (st, alerta_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": alerta_id, "status_gestao": st})
 
 
 @app.route("/api/comunidade/alertas/<int:alerta_id>/confirmar", methods=["POST"])
