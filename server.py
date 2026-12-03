@@ -8,6 +8,7 @@ Segurança e Utilidade Pública são alimentadas exclusivamente pelo Robô Colet
 import os
 import re
 import json
+import gzip
 import shutil
 import sqlite3
 import time
@@ -740,6 +741,50 @@ def invalidar_cache_alertas():
     global _ALERTAS_CACHE_VER
     _ALERTAS_CACHE_VER += 1
     _ALERTAS_CACHE_MEM.clear()
+
+
+_GZIP_MIME_PREFIXES = (
+    "text/html",
+    "application/json",
+    "text/css",
+    "application/javascript",
+    "text/javascript",
+    "text/plain",
+    "image/svg+xml",
+)
+
+
+@app.after_request
+def _after_request_gzip_compress(resp):
+    """Compressão GZIP nativa (100% gratuita): reduz banda de HTML/JSON/JS/CSS em até 85%."""
+    try:
+        if resp.status_code != 200:
+            return resp
+        if "Content-Encoding" in resp.headers:
+            return resp
+        ae = (request.headers.get("Accept-Encoding") or "").lower()
+        if "gzip" not in ae:
+            return resp
+        ctype = (resp.content_type or "").split(";")[0].strip().lower()
+        if not any(ctype.startswith(p) for p in _GZIP_MIME_PREFIXES):
+            return resp
+        if resp.direct_passthrough:
+            resp.direct_passthrough = False
+        raw = resp.get_data()
+        if not raw or len(raw) < 1024:
+            return resp
+        gz = gzip.compress(raw, compresslevel=5)
+        if len(gz) >= len(raw):
+            return resp
+        resp.set_data(gz)
+        resp.headers["Content-Encoding"] = "gzip"
+        resp.headers["Content-Length"] = str(len(gz))
+        vary = resp.headers.get("Vary", "")
+        if "accept-encoding" not in vary.lower():
+            resp.headers["Vary"] = (vary + ", Accept-Encoding").strip(", ")
+    except Exception:
+        pass
+    return resp
 
 
 @app.after_request
@@ -7435,7 +7480,9 @@ def _consultar_espelho_render_api():
         "service_id": service_id,
         "plano_atual": "starter",
         "banda_mes_gb": None,
+        "banda_app_gb": None,
         "banda_projetada_mes_gb": None,
+        "servicos_detalhe": [],
         "cpu_atual": None,
         "ram_atual_mb": None,
         "erro": None,
@@ -7451,29 +7498,69 @@ def _consultar_espelho_render_api():
         res["erro"] = f"Falha ao ler serviço Render: {_e_svc}"
 
     try:
+        # Lista todos os serviços do Workspace para somar a banda real da fatura (que soma o workspace inteiro)
+        all_ids = [service_id]
+        nomes_map = {service_id: "alerta-urbano-cascavel"}
+        try:
+            svcs_list = _get_json("https://api.render.com/v1/services?limit=25")
+            if isinstance(svcs_list, list) and svcs_list:
+                all_ids = []
+                for item in svcs_list:
+                    s = item.get("service", item) if isinstance(item, dict) else {}
+                    if s.get("id"):
+                        all_ids.append(s["id"])
+                        nomes_map[s["id"]] = s.get("name") or s["id"]
+                if service_id not in all_ids:
+                    all_ids.append(service_id)
+        except Exception:
+            pass
+
         now_utc = datetime.utcnow()
         inicio_mes = now_utc.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         qs = urllib.parse.urlencode({
-            "resource": service_id,
+            "resource": ",".join(all_ids),
             "startTime": inicio_mes.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "endTime": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "resolutionSeconds": 3600,
         })
         bw = _get_json(f"https://api.render.com/v1/metrics/bandwidth?{qs}")
-        total_bytes = 0.0
+        total_gb = 0.0
+        app_gb = 0.0
+        detalhes = []
         series = bw if isinstance(bw, list) else (bw.get("data") or bw.get("values") or [])
         for item in series:
-            vals = item.get("values") if isinstance(item, dict) else None
-            if isinstance(vals, list):
-                for pt in vals:
-                    if isinstance(pt, dict) and pt.get("value") is not None:
-                        total_bytes += float(pt["value"])
-                    elif isinstance(pt, (list, tuple)) and len(pt) >= 2:
-                        total_bytes += float(pt[1])
-            elif isinstance(item, dict) and item.get("value") is not None:
-                total_bytes += float(item["value"])
-        gb_mes = round(total_bytes / (1024 ** 3), 3)
+            if not isinstance(item, dict):
+                continue
+            unit = (item.get("unit") or "mb").strip().lower()
+            vals = item.get("values") or []
+            soma = 0.0
+            for pt in vals:
+                if isinstance(pt, dict) and pt.get("value") is not None:
+                    soma += float(pt["value"])
+                elif isinstance(pt, (list, tuple)) and len(pt) >= 2:
+                    soma += float(pt[1])
+            if unit == "mb":
+                gb_item = soma / 1024.0
+            elif unit == "gb":
+                gb_item = soma
+            elif unit == "kb":
+                gb_item = soma / (1024.0 ** 2)
+            else:
+                gb_item = soma / (1024.0 ** 3)
+            rid = service_id
+            for lb in (item.get("labels") or []):
+                if isinstance(lb, dict) and lb.get("field") in ("resource", "service") and lb.get("value"):
+                    rid = lb["value"]
+                    break
+            total_gb += gb_item
+            if rid == service_id:
+                app_gb += gb_item
+            detalhes.append({"id": rid, "nome": nomes_map.get(rid, rid), "gb": round(gb_item, 3)})
+
+        gb_mes = round(total_gb, 3)
         res["banda_mes_gb"] = gb_mes
+        res["banda_app_gb"] = round(app_gb, 3)
+        res["servicos_detalhe"] = sorted(detalhes, key=lambda x: x["gb"], reverse=True)
         dias_decorridos = max(now_utc.day - 1 + (now_utc.hour / 24.0), 0.5)
         res["banda_projetada_mes_gb"] = round((gb_mes / dias_decorridos) * 30.0, 2)
     except Exception as _e_bw:
