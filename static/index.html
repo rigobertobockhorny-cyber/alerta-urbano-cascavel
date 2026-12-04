@@ -20792,6 +20792,12 @@
       atualizarStatusGps('ok', `Conectado (±${Math.round(acc || 15)}m)`);
       atualizarMarcadorUsuario();
       atualizarClimaPorGps(state.userLat, state.userLng);
+      const modalCom = document.getElementById('modal-comunidade');
+      if (modalCom && modalCom.style.display === 'flex' && typeof atualizarLocalGpsUrbano === 'function') {
+        const temB = Boolean((document.getElementById('com-input-bairro')?.value || '').trim());
+        const temR = Boolean((document.getElementById('com-input-rua')?.value || '').trim());
+        if (!temB || !temR) atualizarLocalGpsUrbano(false);
+      }
       // REGRA OFICIAL RIGO: Com app aberto, ZERO alertas invasivos de voz ou cards na tela!
     }
 
@@ -25274,6 +25280,39 @@
       `;
     };
 
+    /**
+     * Retorna o bairro mais proximo dentro de Cascavel a partir das coordenadas GPS.
+     * Fora da area de Cascavel, retorna '' para nao inventar bairro ou 'Centro'.
+     */
+    function resolverBairroProximoCascavel(lat, lng) {
+      if (typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng) || !lat || !lng) return '';
+      const distCentro = Math.hypot(lat - CASCAVEL_CENTER[0], lng - CASCAVEL_CENTER[1]);
+      if (distCentro > 0.25) return '';
+      return encontrarBairroMaisProximo(lat, lng);
+    }
+
+    /** Busca o bairro/vila mais proximo no Overpass quando o ponto atual nao tem bairro no Nominatim. */
+    async function buscarBairroProximoOverpass(lat, lng) {
+      try {
+        const q = `[out:json][timeout:4];(node["place"~"suburb|neighbourhood|quarter"](around:3500,${lat},${lng});way["place"~"suburb|neighbourhood|quarter"](around:3500,${lat},${lng}););out center 12;`;
+        const ov = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`, { cache: 'no-store' });
+        if (!ov.ok) return '';
+        const oj = await ov.json();
+        const cands = (oj.elements || [])
+          .filter(el => el.tags && el.tags.name && !/^regi[aã]o\b/i.test(String(el.tags.name).trim()))
+          .map(el => {
+            const eLat = el.lat || (el.center && el.center.lat) || 0;
+            const eLng = el.lon || (el.center && el.center.lon) || 0;
+            const d = (eLat && eLng) ? (Math.pow(eLat - lat, 2) + Math.pow(eLng - lng, 2)) : 99;
+            return { nome: String(el.tags.name).trim(), d };
+          })
+          .sort((a, b) => a.d - b.d);
+        return cands.length ? cands[0].nome : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
     window.atualizarLocalGpsUrbano = async function(forcar) {
       const bInp = document.getElementById('com-input-bairro');
       const rInp = document.getElementById('com-input-rua');
@@ -25281,9 +25320,9 @@
       if (forcar && typeof tentarReconectarGPS === 'function') {
         try { tentarReconectarGPS(true); } catch (_) {}
       }
-      const lat = state.userLat || parseFloat(localStorage.getItem('au_perfil_lat') || '0') || 0;
-      const lng = state.userLng || parseFloat(localStorage.getItem('au_perfil_lng') || '0') || 0;
-      let bairro = (localStorage.getItem('au_perfil_bairro') || '').trim();
+      const lat = state.userLat || parseFloat(localStorage.getItem('au_last_lat') || '0') || 0;
+      const lng = state.userLng || parseFloat(localStorage.getItem('au_last_lng') || '0') || 0;
+      let bairro = '';
       let rua = '';
       let numero = '';
       if (lat && lng) {
@@ -25306,7 +25345,11 @@
           if (nomResp && nomResp.ok) {
             const j = await nomResp.json();
             const addr = j.address || {};
-            bairro = addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || bairro || 'Centro';
+            const cidadeNom = String(addr.city || addr.town || addr.municipality || '').trim().toLowerCase();
+            const candBairro = [addr.suburb, addr.neighbourhood, addr.quarter, addr.city_district]
+              .map(v => String(v || '').trim())
+              .find(v => v && v.toLowerCase() !== cidadeNom && !/^regi[aã]o\b/i.test(v));
+            if (candBairro) bairro = candBairro;
             rua = addr.road || addr.pedestrian || '';
             numero = addr.house_number || '';
           }
@@ -25388,8 +25431,12 @@
             }
           } catch (_) {}
         }
+
+        // Se o ponto exato nao retornou bairro, busca o bairro vizinho mais proximo (nunca perfil antigo nem 'Centro')
+        if (!bairro) {
+          bairro = resolverBairroProximoCascavel(lat, lng) || await buscarBairroProximoOverpass(lat, lng);
+        }
       }
-      if (!bairro) bairro = 'Centro';
       if (bInp) bInp.value = bairro;
       if (rInp) rInp.value = rua;
       if (nInp) nInp.value = numero;
@@ -25637,7 +25684,10 @@
     window.enviarAlertaComunidade = async function() {
       const cat = (document.getElementById('com-input-categoria')?.value || 'falta_luz').trim();
       const subtipo = (document.getElementById('com-input-subtipo')?.value || '').trim();
-      const bairro = (document.getElementById('com-input-bairro')?.value || 'Centro').trim() || 'Centro';
+      const lat = state.userLat || parseFloat(localStorage.getItem('au_last_lat') || '0') || 0;
+      const lng = state.userLng || parseFloat(localStorage.getItem('au_last_lng') || '0') || 0;
+      let bairro = (document.getElementById('com-input-bairro')?.value || '').trim();
+      if (!bairro && lat && lng) bairro = resolverBairroProximoCascavel(lat, lng);
       const rua = (document.getElementById('com-input-rua')?.value || '').trim();
       const numero = (document.getElementById('com-input-numero')?.value || '').trim();
       const btn = document.getElementById('btn-enviar-comunidade');
@@ -25646,8 +25696,6 @@
         const autorToken = (typeof obterTokenAutor === 'function') ? obterTokenAutor() : (localStorage.getItem('au_autor_token') || '');
         const autorNome = ((state.perfil && state.perfil.nome) ? state.perfil.nome : (localStorage.getItem('au_perfil_nome') || 'Morador')).trim() || 'Morador';
         const autorFoto = ((state.perfil && state.perfil.foto_url) ? state.perfil.foto_url : (localStorage.getItem('au_perfil_foto_base64') || '')).trim();
-        const lat = state.userLat || parseFloat(localStorage.getItem('au_perfil_lat') || '0') || 0;
-        const lng = state.userLng || parseFloat(localStorage.getItem('au_perfil_lng') || '0') || 0;
 
         const resp = await fetch('/api/comunidade/alertas', {
           method: 'POST',
