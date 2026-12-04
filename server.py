@@ -1196,7 +1196,7 @@ def init_db():
         ),
         (
             "Associação Amigos de 4 Patas Cascavel", "98.765.432/0001-10", "Dra. Camila Nogueira",
-            "contato@amigos4patas.org", "45999887766", "São Cristóvão", "Cascavel", "PR",
+            "contato@amigos4patas.org", "", "São Cristóvão", "Cascavel", "PR",
             "Associação civil sem fins lucrativos dedicada ao resgate emergencial, tratamento veterinário, castração comunitária e feiras de adoção responsável de cães e gatos em Cascavel.",
             "@amigos4patas_cvel", "98765432000110",
             "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg",
@@ -1290,7 +1290,7 @@ def init_db():
                 "Cascavel",
                 -24.9540,
                 -53.4560,
-                "45999881122",
+                "",
                 "ouro",
                 1,
                 1,
@@ -1310,7 +1310,7 @@ def init_db():
                 "Cascavel",
                 -24.9440,
                 -53.4730,
-                "45999772233",
+                "",
                 "ouro",
                 1,
                 1,
@@ -1330,7 +1330,7 @@ def init_db():
                 "Cascavel",
                 -24.9570,
                 -53.4950,
-                "45999663344",
+                "",
                 "cidadao",
                 1,
                 1,
@@ -1350,7 +1350,7 @@ def init_db():
                 "Cascavel",
                 -24.9565,
                 -53.4510,
-                "45999554455",
+                "",
                 "cidadao",
                 1,
                 1,
@@ -1369,7 +1369,7 @@ def init_db():
                 "Cascavel",
                 -24.9410,
                 -53.4310,
-                "45999445566",
+                "",
                 "ouro",
                 1,
                 1,
@@ -1389,7 +1389,7 @@ def init_db():
                 "Cascavel",
                 -24.9640,
                 -53.4660,
-                "45999336677",
+                "",
                 "cidadao",
                 1,
                 1,
@@ -1565,7 +1565,7 @@ def init_db():
             (
                 "protetor_mariana_cascavel",
                 "Mariana Silva (Resgate Independente)",
-                "(45) 99933-2144",
+                "",
                 "Cascavel Velho",
                 "Cascavel",
                 "/static/darkplanner_pessoas/mulher_03_amanda.jpg",
@@ -1579,7 +1579,7 @@ def init_db():
             (
                 "protetor_patinhas_oeste",
                 "Coletivo Patinhas do Oeste",
-                "(45) 99822-7711",
+                "",
                 "Alto Alegre",
                 "Cascavel",
                 "/static/darkplanner_pessoas/mulher_02_camila.jpg",
@@ -1593,14 +1593,14 @@ def init_db():
             (
                 "protetor_carlos_saofrancisco",
                 "Carlos Eduardo (Lar São Francisco)",
-                "(45) 99955-8833",
+                "",
                 "São Cristóvão",
                 "Cascavel",
                 "/static/darkplanner_pessoas/homem_04_lucas.jpg",
                 "protetor",
                 "Dedico minha chácara urbana em Cascavel para reabilitação de cães idosos, especiais e de grande porte resgatados de situações críticas. Toda vida merece dignidade e amor.",
                 "@larsaofrancisco_cascavel",
-                "45999558833",
+                "@larsaofrancisco_cascavel",
                 19,
                 1
             ),
@@ -1628,6 +1628,49 @@ def init_db():
             for i in adocao_ids[:4]: cur.execute("UPDATE alertas SET autor_token = 'protetor_mariana_cascavel' WHERE id = ?", (i,))
             for i in adocao_ids[4:8]: cur.execute("UPDATE alertas SET autor_token = 'protetor_patinhas_oeste' WHERE id = ?", (i,))
             for i in adocao_ids[8:12]: cur.execute("UPDATE alertas SET autor_token = 'protetor_carlos_saofrancisco' WHERE id = ?", (i,))
+
+    # LGPD / SEGURANCA: higieniza imediatamente qualquer numero ficticio residual em DB persistente (local ou /var/data no Render)
+    try:
+        cur.execute("""
+            UPDATE parceiros
+            SET telefone_whatsapp = ''
+            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(telefone_whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') LIKE '45998%3456'
+               OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(telefone_whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') IN (
+                   '45999881122','45999772233','45999663344','45999554455','45999445566','45999336677',
+                   '45999990001','45999990002','4598013456'
+               )
+        """)
+        cur.execute("""
+            UPDATE usuarios
+            SET whatsapp = ''
+            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') IN (
+                '45999332144','45998227711','45999558833','45998011111','45998022222','45998033333','45998044444','5545999990000'
+            )
+               OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') LIKE '459990%000%'
+        """)
+        cur.execute("""
+            UPDATE usuarios
+            SET chave_pix = ''
+            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(chave_pix, ''), '(', ''), ')', ''), '-', ''), ' ', '') IN (
+                '45999558833','45998011111','45998022222','45998033333','45998044444'
+            )
+               OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(chave_pix, ''), '(', ''), ')', ''), '-', ''), ' ', '') LIKE '459990%000%'
+        """)
+        cur.execute("""
+            UPDATE ongs
+            SET whatsapp = ''
+            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') = '45999887766'
+        """)
+        cur.execute("""
+            UPDATE alertas
+            SET contato = ''
+            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(contato, ''), '(', ''), ')', ''), '-', ''), ' ', '') IN (
+                '45998011111','45998022222','45998033333','45998044444'
+            )
+               OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(contato, ''), '(', ''), ')', ''), '-', ''), ' ', '') LIKE '459990%000%'
+        """)
+    except Exception:
+        pass
 
     # REGRA OFICIAL RIGO: Perfil oficial do Alerta Pet Brasil + todo animal nasce com 2 Na Busca (Alerta Pet Brasil + Tutor)
     cur.execute("""
