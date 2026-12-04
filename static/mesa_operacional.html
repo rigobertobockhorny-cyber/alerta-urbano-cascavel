@@ -2693,12 +2693,14 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px;">
             <div>
               <label style="display:block; font-size:11px; font-weight:800; color:#0F172A; margin-bottom:4px;">1. Logo (Mini Card da Esteira)</label>
+              <div style="font-size:10px; color:#15803D; font-weight:700; margin-bottom:4px;">Ideal: 400×400 px, quadrada, PNG com fundo transparente. Ajusta sozinho.</div>
               <input type="file" id="pat-file-logo" accept="image/*" style="font-size:11px; width:100%;" onchange="lerImagemPatrocinadorMesa(this, 'logo')">
               <input type="hidden" id="pat-logo-data" value="">
               <button type="button" onclick="limparImagemPatrocinadorMesa('logo')" style="margin-top:4px; font-size:10.5px; color:#DC2626; background:none; border:none; cursor:pointer; font-weight:700; padding:0;">Remover Logo</button>
             </div>
             <div>
               <label style="display:block; font-size:11px; font-weight:800; color:#0F172A; margin-bottom:4px;">2. Banner (Card nas Ocorrências)</label>
+              <div style="font-size:10px; color:#15803D; font-weight:700; margin-bottom:4px;">Ideal: 1200×630 px (1,91:1), JPG ou PNG. Ajusta sozinho.</div>
               <input type="file" id="pat-file-banner" accept="image/*" style="font-size:11px; width:100%;" onchange="lerImagemPatrocinadorMesa(this, 'banner')">
               <input type="hidden" id="pat-banner-data" value="">
               <button type="button" onclick="limparImagemPatrocinadorMesa('banner')" style="margin-top:4px; font-size:10.5px; color:#DC2626; background:none; border:none; cursor:pointer; font-weight:700; padding:0;">Remover Banner</button>
@@ -8834,24 +8836,27 @@
       reader.onload = function(ev) {
         const img = new Image();
         img.onload = function() {
-          const maxW = (tipo === 'logo') ? 360 : 960;
-          const maxH = (tipo === 'logo') ? 360 : 540;
-          let w = img.width, h = img.height;
-          const ratio = Math.min(maxW / w, maxH / h, 1);
-          w = Math.max(1, Math.round(w * ratio));
-          h = Math.max(1, Math.round(h * ratio));
+          // Padrao oficial: logo 400x400 (quadrado, centralizado, fundo transparente);
+          // banner 1200x630 (proporcao 1.91:1, recorte centralizado sem distorcer).
+          const W = (tipo === 'logo') ? 400 : 1200;
+          const H = (tipo === 'logo') ? 400 : 630;
           const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
+          canvas.width = W;
+          canvas.height = H;
           const ctx = canvas.getContext('2d');
+          const escala = (tipo === 'logo')
+            ? Math.min(W / img.width, H / img.height)
+            : Math.max(W / img.width, H / img.height);
+          const dw = img.width * escala, dh = img.height * escala;
           if (tipo === 'banner') {
             ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, w, h);
+            ctx.fillRect(0, 0, W, H);
           }
-          ctx.drawImage(img, 0, 0, w, h);
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
           const dataUrl = (tipo === 'logo')
             ? canvas.toDataURL('image/png')
-            : canvas.toDataURL('image/jpeg', 0.84);
+            : canvas.toDataURL('image/jpeg', 0.86);
           const targetId = (tipo === 'logo') ? 'pat-logo-data' : 'pat-banner-data';
           const el = document.getElementById(targetId);
           if (el) el.value = dataUrl;
