@@ -25129,7 +25129,7 @@
       const numLow = num.toLowerCase();
       const linhaRua = (rua && num)
         ? ((numLow.startsWith('entre ') || numLow.startsWith('cruzamento ')) ? `${rua}, ${num}` : `${rua}, próx. ao nº ${num}`)
-        : (rua ? `Quadra de ${rua}` : 'Localização marcada pelo GPS');
+        : (rua ? rua : 'Localização marcada pelo GPS');
       const linhaBairro = bairro ? `Bairro ${bairro} • Cascavel` : 'Cascavel • PR';
       prev.style.background = meta.grad;
       prev.innerHTML = `
@@ -25153,19 +25153,43 @@
       let rua = '';
       let numero = '';
       if (lat && lng) {
+        const formatarEntreTransversais = (t1, t2) => {
+          if (t1 && t2) {
+            const a = String(t1).trim(), b = String(t2).trim();
+            if (a.toLowerCase().startsWith('rua ') && b.toLowerCase().startsWith('rua ')) {
+              return `entre as ruas ${a.slice(4).trim()} e ${b.slice(4).trim()}`;
+            }
+            return `entre ${a} e ${b}`;
+          }
+          return t1 ? `cruzamento com ${String(t1).trim()}` : '';
+        };
+
         try {
-          const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=pt-BR`, { cache: 'no-store' });
-          if (resp.ok) {
-            const j = await resp.json();
+          const [quadResp, nomResp] = await Promise.all([
+            fetch(`/api/geo/quadra-urbana?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`, { cache: 'no-store' }).catch(() => null),
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=pt-BR`, { cache: 'no-store' }).catch(() => null)
+          ]);
+          if (nomResp && nomResp.ok) {
+            const j = await nomResp.json();
             const addr = j.address || {};
             bairro = addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || bairro || 'Centro';
             rua = addr.road || addr.pedestrian || '';
             numero = addr.house_number || '';
           }
+          if (quadResp && quadResp.ok) {
+            const qd = await quadResp.json();
+            if (qd && qd.ok && qd.rua) {
+              rua = qd.rua;
+              if (qd.cruzamento) {
+                numero = qd.cruzamento;
+              }
+            }
+          }
         } catch (_) {}
+
         if (!numero) {
           try {
-            const q = `[out:json][timeout:5];(node["addr:housenumber"](around:75,${lat},${lng});way["addr:housenumber"](around:75,${lat},${lng});way["highway"]["name"](around:170,${lat},${lng}););out center 24;`;
+            const q = `[out:json][timeout:5];(node["addr:housenumber"](around:75,${lat},${lng});way["addr:housenumber"](around:75,${lat},${lng});way["highway"]["name"](around:220,${lat},${lng}););out center 24;`;
             const ov = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`, { cache: 'no-store' });
             if (ov.ok) {
               const oj = await ov.json();
@@ -25195,7 +25219,6 @@
                 numero = String(unicos[0]);
               }
 
-              // Fallback automatico de cruzamento pela quadra (sempre trava na quadra mesmo sem numero predial)
               const viasOrdenadas = els
                 .filter(el => el.tags && el.tags.highway && el.tags.name)
                 .map(el => {
@@ -25219,13 +25242,13 @@
               if (!rua && viasUnicas.length) {
                 rua = viasUnicas[0];
               }
-              if (!numero && rua) {
+              if (rua) {
                 const ruaKey = normVia(rua);
                 const transversais = viasUnicas.filter(n => normVia(n) !== ruaKey);
                 if (transversais.length >= 2) {
-                  numero = `cruzamento da quadra entre ${transversais[0]} e ${transversais[1]}`;
-                } else if (transversais.length === 1) {
-                  numero = `cruzamento com ${transversais[0]}`;
+                  numero = formatarEntreTransversais(transversais[0], transversais[1]);
+                } else if (transversais.length === 1 && !numero) {
+                  numero = formatarEntreTransversais(transversais[0], null);
                 }
               }
             }

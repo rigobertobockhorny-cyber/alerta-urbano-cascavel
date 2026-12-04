@@ -6898,6 +6898,190 @@ def validar_cidade_uf_ibge(cidade, uf):
     return True, oficial, uf_limpo, None
 
 
+_CASCAVEL_GRAFO_CACHE = None
+
+
+def _carregar_grafo_cascavel():
+    global _CASCAVEL_GRAFO_CACHE
+    if _CASCAVEL_GRAFO_CACHE is not None:
+        return _CASCAVEL_GRAFO_CACHE
+    import gzip
+    path_gz = os.path.join(BASE_DIR, "static", "cascavel_ruas.json.gz")
+    if not os.path.exists(path_gz):
+        _CASCAVEL_GRAFO_CACHE = {}
+        return _CASCAVEL_GRAFO_CACHE
+    with gzip.open(path_gz, "rb") as f:
+        raw = json.loads(f.read().decode("utf-8"))
+    nodes = {int(k): v for k, v in (raw.get("nodes") or {}).items()}
+    ways = raw.get("ways") or []
+    node_streets = {}
+    street_adj = {}
+    segments = []
+    for w in ways:
+        nome = (w.get("n") or "").strip()
+        sn = normalizar_chave_cidade(nome)
+        nd = w.get("nd") or []
+        for i, nid in enumerate(nd):
+            node_streets.setdefault(nid, {})[sn] = nome
+            if i > 0:
+                u, v = nd[i - 1], nid
+                street_adj.setdefault((sn, u), set()).add(v)
+                street_adj.setdefault((sn, v), set()).add(u)
+                if u in nodes and v in nodes:
+                    segments.append((u, v, nome, sn))
+    # Grade espacial simples (celulas ~300m) para busca O(1) instantânea por segmento mais próximo
+    grid = {}
+    for idx, (u, v, _, _) in enumerate(segments):
+        lat1, lng1 = nodes[u]
+        lat2, lng2 = nodes[v]
+        cy1, cy2 = int(round(min(lat1, lat2) / 0.003)), int(round(max(lat1, lat2) / 0.003))
+        cx1, cx2 = int(round(min(lng1, lng2) / 0.003)), int(round(max(lng1, lng2) / 0.003))
+        for cy in range(cy1, cy2 + 1):
+            for cx in range(cx1, cx2 + 1):
+                grid.setdefault((cy, cx), []).append(idx)
+    _CASCAVEL_GRAFO_CACHE = {
+        "nodes": nodes,
+        "node_streets": node_streets,
+        "street_adj": street_adj,
+        "segments": segments,
+        "grid": grid,
+    }
+    return _CASCAVEL_GRAFO_CACHE
+
+
+def _formatar_texto_cruzamento_ruas(c1, c2=None):
+    if c1 and c2:
+        c1s, c2s = c1.strip(), c2.strip()
+        if c1s.lower().startswith("rua ") and c2s.lower().startswith("rua "):
+            return f"entre as ruas {c1s[4:].strip()} e {c2s[4:].strip()}"
+        return f"entre {c1s} e {c2s}"
+    if c1:
+        return f"cruzamento com {c1.strip()}"
+    return ""
+
+
+def resolver_quadra_cascavel(lat, lng):
+    """Dado (lat, lng) em Cascavel-PR, identifica exatamente a rua e os 2 cruzamentos laterais da quadra."""
+    import math
+    from collections import deque
+    grafo = _carregar_grafo_cascavel()
+    if not grafo or not grafo.get("segments"):
+        return None
+    nodes = grafo["nodes"]
+    node_streets = grafo["node_streets"]
+    street_adj = grafo["street_adj"]
+    segments = grafo["segments"]
+    grid = grafo["grid"]
+
+    coslat = math.cos(math.radians(lat))
+    def _dist_m(lat1, lng1, lat2, lng2):
+        return math.hypot((lat2 - lat1) * 111320.0, (lng2 - lng1) * 111320.0 * coslat)
+
+    def _seg_dist(u, v):
+        lat1, lng1 = nodes[u]
+        lat2, lng2 = nodes[v]
+        px = (lng - lng1) * 111320.0 * coslat
+        py = (lat - lat1) * 111320.0
+        ax = (lng2 - lng1) * 111320.0 * coslat
+        ay = (lat2 - lat1) * 111320.0
+        l2 = ax * ax + ay * ay
+        t = 0.0 if l2 == 0 else max(0.0, min(1.0, (px * ax + py * ay) / l2))
+        return math.hypot(t * ax - px, t * ay - py), ax, ay
+
+    cy0 = int(round(lat / 0.003))
+    cx0 = int(round(lng / 0.003))
+    cand_idxs = set()
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            cand_idxs.update(grid.get((cy0 + dy, cx0 + dx), ()))
+    if not cand_idxs:
+        return None
+
+    best = None
+    for idx in cand_idxs:
+        u, v, nome, sn = segments[idx]
+        d, ax, ay = _seg_dist(u, v)
+        if best is None or d < best[0]:
+            best = (d, nome, sn, u, v, ax, ay)
+    if not best or best[0] > 180.0:
+        return None
+
+    _, rua, rua_norm, u, v, ax, ay = best
+
+    def _buscar_lado(start_nid, blocked_nid):
+        q = deque([(start_nid, 0.0)])
+        vis = {blocked_nid, start_nid}
+        while q:
+            cur, acc = q.popleft()
+            st_map = node_streets.get(cur, {})
+            outras = [nm for s_key, nm in st_map.items() if s_key != rua_norm]
+            if outras:
+                return outras[0], acc
+            if acc > 550.0:
+                continue
+            for nxt in street_adj.get((rua_norm, cur), ()):
+                if nxt not in vis and nxt in nodes:
+                    vis.add(nxt)
+                    step = _dist_m(nodes[cur][0], nodes[cur][1], nodes[nxt][0], nodes[nxt][1])
+                    q.append((nxt, acc + step))
+        return None, 9999.0
+
+    c1, _ = _buscar_lado(u, v)
+    c2, _ = _buscar_lado(v, u)
+
+    # Fallback complementar para avenidas de pista dupla se um lado terminou em retorno sem no compartilhado
+    if (not c1 or not c2) and (ax or ay):
+        mag = math.hypot(ax, ay) or 1.0
+        tx, ty = ax / mag, ay / mag
+        pos_list, neg_list = [], []
+        for idx in cand_idxs:
+            su, sv, snome, ssn = segments[idx]
+            if ssn == rua_norm:
+                continue
+            for nid in (su, sv):
+                nlat, nlng = nodes[nid]
+                vx = (nlng - lng) * 111320.0 * coslat
+                vy = (nlat - lat) * 111320.0
+                proj = vx * tx + vy * ty
+                perp = abs(-vx * ty + vy * tx)
+                dist = math.hypot(vx, vy)
+                if perp <= 35.0 and dist <= 450.0:
+                    if proj < -5.0:
+                        neg_list.append((dist, snome))
+                    elif proj > 5.0:
+                        pos_list.append((dist, snome))
+        if not c1 and neg_list:
+            neg_list.sort(key=lambda x: x[0])
+            c1 = neg_list[0][1]
+        if not c2 and pos_list:
+            pos_list.sort(key=lambda x: x[0])
+            for _, cand_n in pos_list:
+                if not c1 or normalizar_chave_cidade(cand_n) != normalizar_chave_cidade(c1):
+                    c2 = cand_n
+                    break
+
+    if c1 and c2 and normalizar_chave_cidade(c1) == normalizar_chave_cidade(c2):
+        c2 = None
+    cruzamento = _formatar_texto_cruzamento_ruas(c1, c2)
+    return {"rua": rua, "cruzamento": cruzamento, "cruzamento_1": c1 or "", "cruzamento_2": c2 or ""}
+
+
+@app.route("/api/geo/quadra-urbana", methods=["GET"])
+def api_geo_quadra_urbana():
+    """Retorna rua e cruzamento entre transversais exatos da quadra em Cascavel-PR via grafo local OSM."""
+    try:
+        lat = float(request.args.get("lat") or 0)
+        lng = float(request.args.get("lng") or 0)
+    except Exception:
+        return jsonify({"ok": False, "error": "Coordenadas inválidas."}), 400
+    if not lat or not lng:
+        return jsonify({"ok": False, "error": "GPS não informado."}), 400
+    res = resolver_quadra_cascavel(lat, lng)
+    if not res:
+        return jsonify({"ok": False}), 200
+    return jsonify({"ok": True, **res})
+
+
 def geocodificar_cidade_nominatim(cidade, uf=""):
     import urllib.request, urllib.parse
     try:
@@ -8200,7 +8384,7 @@ def _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero=""):
         else:
             linha_local = f"{r}, próx. ao nº {num}"
     elif r:
-        linha_local = f"Quadra de {r}"
+        linha_local = r
     else:
         linha_local = "Localização marcada pelo GPS"
     linha_bairro = f"Bairro {b} • Cascavel" if b else "Cascavel • PR"
