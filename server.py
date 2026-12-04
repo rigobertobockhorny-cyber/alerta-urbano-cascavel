@@ -8076,10 +8076,10 @@ def api_mesa_diretoria_cofre_delete(item_id):
 COMUNIDADE_CATEGORIAS = {
     "falta_luz": {"label": "Falta de Energia", "horas": 6, "cor": "#334155", "raio_audio_m": 2000},
     "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#1E3A8A", "raio_audio_m": 2000},
-    "alagamento_via": {"label": "Alagamento / Via", "horas": 12, "cor": "#A21CAF", "raio_audio_m": 700},
+    "alagamento_via": {"label": "Problemas na Via", "horas": 12, "cor": "#A21CAF", "raio_audio_m": 700},
     "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#6D28D9", "raio_audio_m": 1500},
-    "vazamento_bueiro": {"label": "Bueiro / Vazamento", "horas": 120, "cor": "#0D9488", "raio_audio_m": 700},
-    "lixo_dengue": {"label": "Lixo / Foco Dengue", "horas": 168, "cor": "#9A3412", "raio_audio_m": 1000},
+    "lixo_dengue": {"label": "Acúmulo de Lixo", "horas": 168, "cor": "#9A3412", "raio_audio_m": 1000},
+    "vazamento_bueiro": {"label": "Problemas na Via", "horas": 12, "cor": "#A21CAF", "raio_audio_m": 700},
 }
 
 COMUNIDADE_SUBTIPOS_OFICIAIS = {
@@ -8097,9 +8097,10 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
     },
     "alagamento_via": {
         "rua_alagada": "Via alagada com acúmulo de água",
-        "arvore_caida": "Árvore ou galho caído na pista",
+        "deslizamento_buraco": "Asfalto danificado ou cratera na via",
+        "bueiro_entupido": "Bueiro entupido ou vazamento na via",
+        "arvore_caida": "Árvore caída ou trecho interditado",
         "via_interditada": "Trecho interditado ou bloqueado",
-        "deslizamento_buraco": "Asfalto danificado / cratera na via",
     },
     "iluminacao": {
         "poste_apagado": "Poste de iluminação apagado",
@@ -8108,14 +8109,14 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
         "praca_escura": "Praça ou calçada sem iluminação",
     },
     "vazamento_bueiro": {
-        "bueiro_entupido": "Bueiro entupido com acúmulo de água",
+        "bueiro_entupido": "Bueiro entupido ou vazamento na via",
         "vazamento_agua": "Vazamento de água na via pública",
         "esgoto_vazando": "Vazamento de esgoto a céu aberto",
         "boca_lobo_quebrada": "Boca de lobo danificada ou sem tampa",
     },
     "lixo_dengue": {
         "entulho_calcada": "Descarte irregular de lixo ou entulho",
-        "foco_dengue": "Água parada / possível foco de dengue",
+        "foco_dengue": "Água parada ou possível foco de dengue por conta do lixo",
         "terreno_baldio": "Terreno com mato alto e acúmulo de lixo",
         "lixo_acumulado": "Acúmulo de resíduos em via pública",
     },
@@ -8201,6 +8202,8 @@ def api_comunidade_alertas():
     if request.method == "POST":
         data = request.get_json(silent=True) or {}
         cat = (data.get("categoria") or "").strip().lower()
+        if cat == "vazamento_bueiro":
+            cat = "alagamento_via"
         if cat not in COMUNIDADE_CATEGORIAS:
             conn.close()
             return jsonify({"ok": False, "error": "Categoria de utilidade pública inválida."}), 400
@@ -8430,10 +8433,10 @@ def api_comunidade_resolver(alerta_id):
 _FRASES_AUDIO_URBANO = {
     "falta_luz": "Atenção, Alerta Urbano informa: usuários relataram falta de energia nesta região.",
     "falta_agua": "Atenção, Alerta Urbano informa: usuários relataram falta de água nesta região.",
-    "alagamento_via": "Atenção, Alerta Urbano informa: usuários relataram alagamento ou via bloqueada nesta região.",
+    "alagamento_via": "Atenção, Alerta Urbano informa: usuários relataram problemas na via nesta região.",
     "iluminacao": "Atenção, Alerta Urbano informa: usuários relataram falta de iluminação pública nesta região.",
-    "vazamento_bueiro": "Atenção, Alerta Urbano informa: usuários relataram bueiro entupido ou vazamento nesta região.",
-    "lixo_dengue": "Atenção, Alerta Urbano informa: usuários relataram descarte de lixo ou foco de dengue nesta região.",
+    "vazamento_bueiro": "Atenção, Alerta Urbano informa: usuários relataram problemas na via nesta região.",
+    "lixo_dengue": "Atenção, Alerta Urbano informa: usuários relataram acúmulo de lixo nesta região.",
 }
 
 
