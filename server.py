@@ -2876,6 +2876,11 @@ def api_perfil():
     bairro = (data.get("bairro") or "Centro").strip()[:80]
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or data.get("uf") or "PR").strip()[:10]
+    ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, estado)
+    if not ok_ibge:
+        return jsonify({"error": err_ibge}), 400
+    cidade = cid_ibge
+    estado = uf_ibge
     endereco = (data.get("endereco") or "").strip()[:150]
     foto_url = (data.get("foto_url") or "").strip()[:300]
     tipo_perfil = (data.get("tipo_perfil") or "tutor").strip()[:30]
@@ -4236,6 +4241,12 @@ def criar_alerta():
     bairro = (data.get("bairro") or "Cascavel").strip()[:80]
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or data.get("uf") or "PR").strip()[:10]
+    if not eh_robo_autorizado:
+        ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, estado)
+        if not ok_ibge:
+            return jsonify({"error": err_ibge}), 400
+        cidade = cid_ibge
+        estado = uf_ibge
     foto_url = (data.get("foto_url") or "").strip()
     recompensa = ""  # Diretriz Antifraude Rigo: campo Recompensa excluído (ZERO valores/dinheiro na plataforma)
     autor_token = (data.get("autor_token") or "").strip()[:100]
@@ -5520,6 +5531,11 @@ def api_solicitar_ong():
     bairro = (data.get("bairro") or "Centro").strip()[:80]
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or "PR").strip()[:10]
+    ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, estado)
+    if not ok_ibge:
+        return jsonify({"error": err_ibge}), 400
+    cidade = cid_ibge
+    estado = uf_ibge
     bio = (data.get("bio") or "").strip()[:600]
     instagram = (data.get("instagram") or "").strip()[:80]
     foto_url = (data.get("foto_url") or "").strip()
@@ -6841,7 +6857,45 @@ init_db()
 def normalizar_chave_cidade(texto):
     import unicodedata
     s = unicodedata.normalize("NFD", str(texto or "").strip().lower())
-    return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return " ".join(s.split())
+
+
+_IBGE_POR_UF_CACHE = None
+
+
+def _carregar_base_ibge():
+    global _IBGE_POR_UF_CACHE
+    if _IBGE_POR_UF_CACHE is not None:
+        return _IBGE_POR_UF_CACHE
+    ibge_path = os.path.join(BASE_DIR, "static", "municipios_ibge.json")
+    mapa = {}
+    try:
+        with open(ibge_path, "r", encoding="utf-8") as f:
+            bruto = json.load(f)
+        for uf, lista in (bruto or {}).items():
+            uf_up = str(uf or "").strip().upper()
+            mapa[uf_up] = {normalizar_chave_cidade(c): str(c).strip() for c in (lista or []) if str(c).strip()}
+    except Exception:
+        mapa = {}
+    _IBGE_POR_UF_CACHE = mapa
+    return _IBGE_POR_UF_CACHE
+
+
+def validar_cidade_uf_ibge(cidade, uf):
+    """Valida se cidade e UF correspondem exatamente a um município oficial brasileiro segundo o IBGE."""
+    base = _carregar_base_ibge()
+    uf_limpo = str(uf or "").strip().upper()
+    cid_raw = " ".join(str(cidade or "").strip().split())
+    if not uf_limpo or uf_limpo not in base:
+        return False, None, None, "Estado (UF) inválido. Selecione uma das 27 unidades federativas oficiais do Brasil."
+    if not cid_raw:
+        return False, None, None, "Informe o nome da cidade."
+    cid_norm = normalizar_chave_cidade(cid_raw)
+    oficial = base[uf_limpo].get(cid_norm)
+    if not oficial:
+        return False, None, None, f'A cidade "{cid_raw}" não existe no estado {uf_limpo} segundo o cadastro oficial do IBGE. Escolha uma cidade válida deste estado.'
+    return True, oficial, uf_limpo, None
 
 
 def geocodificar_cidade_nominatim(cidade, uf=""):
@@ -7070,6 +7124,11 @@ def api_registrar_lead_cidade():
 
     if not cidade or not nome or not whatsapp:
         return jsonify({"error": "Informe cidade, seu nome e WhatsApp para entrarmos em contato."}), 400
+    ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, uf)
+    if not ok_ibge:
+        return jsonify({"error": err_ibge}), 400
+    cidade = cid_ibge
+    uf = uf_ibge
 
     conn = get_db()
     cur = conn.cursor()
