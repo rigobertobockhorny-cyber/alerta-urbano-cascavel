@@ -7895,6 +7895,7 @@ def _ensure_comunidade_tables(cur):
             lat REAL DEFAULT 0,
             lng REAL DEFAULT 0,
             autor_nome TEXT DEFAULT 'Morador',
+            autor_foto TEXT DEFAULT '',
             autor_token TEXT DEFAULT '',
             confirmacoes INTEGER DEFAULT 1,
             resolvidos INTEGER DEFAULT 0,
@@ -7909,6 +7910,8 @@ def _ensure_comunidade_tables(cur):
         cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN subtipo TEXT DEFAULT ''")
     if "status_gestao" not in cols:
         cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN status_gestao TEXT DEFAULT 'aberto'")
+    if "autor_foto" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN autor_foto TEXT DEFAULT ''")
     cur.execute("""
         CREATE TABLE IF NOT EXISTS alertas_comunidade_votos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -7945,6 +7948,9 @@ def api_comunidade_alertas():
         cidade = (data.get("cidade") or "Cascavel").strip()[:100] or "Cascavel"
         estado = (data.get("estado") or "PR").strip().upper()[:2] or "PR"
         autor_nome = (data.get("autor_nome") or "Morador").strip()[:80] or "Morador"
+        autor_foto = (data.get("autor_foto") or "").strip()[:120000]
+        if autor_foto and not (autor_foto.startswith("data:image/") or autor_foto.startswith("/static/") or autor_foto.startswith("http")):
+            autor_foto = ""
         autor_token = (data.get("autor_token") or "").strip()[:120]
         raw_desc = (data.get("descricao") or "").strip()[:320]
         try:
@@ -7985,9 +7991,9 @@ def api_comunidade_alertas():
         expira_em = cur.execute(f"SELECT datetime('now', '+{horas} hours')").fetchone()[0]
         cur.execute("""
             INSERT INTO alertas_comunidade
-                (categoria, subtipo, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_token, confirmacoes, resolvidos, status_gestao, expira_em, ativo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'aberto', ?, 1)
-        """, (cat, subtipo, titulo, frase_padrao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_token, expira_em))
+                (categoria, subtipo, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_foto, autor_token, confirmacoes, resolvidos, status_gestao, expira_em, ativo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'aberto', ?, 1)
+        """, (cat, subtipo, titulo, frase_padrao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_foto, autor_token, expira_em))
         novo_id = cur.lastrowid
         conn.commit()
         row = dict(cur.execute("SELECT * FROM alertas_comunidade WHERE id = ?", (novo_id,)).fetchone())
