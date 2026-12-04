@@ -8312,8 +8312,8 @@ def api_comunidade_alertas():
                     "error": f"Você já registrou {meta['label']} nas últimas 2 horas. Você pode registrar outra categoria ou confirmar avisos de outros moradores!"
                 }), 429
 
-        # Monta texto estruturado em 4 linhas limpas 100% pelo checklist + GPS (com número aproximado!)
-        numero = (data.get("numero") or "").strip()[:24]
+        # Monta texto estruturado em 4 linhas limpas 100% pelo checklist + GPS (com número aproximado ou cruzamento da quadra!)
+        numero = (data.get("numero") or "").strip()[:140]
         frase_padrao = _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero)
         titulo = meta["label"]
         horas = int(meta["horas"])
