@@ -8074,12 +8074,12 @@ def api_mesa_diretoria_cofre_delete(item_id):
 
 
 COMUNIDADE_CATEGORIAS = {
-    "falta_luz": {"label": "Falta de Energia", "horas": 6, "cor": "#334155"},
-    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#2563EB"},
-    "alagamento_via": {"label": "Alagamento / Via", "horas": 12, "cor": "#DC2626"},
-    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#7C3AED"},
-    "vazamento_bueiro": {"label": "Vazamento / Bueiro", "horas": 120, "cor": "#0D9488"},
-    "lixo_dengue": {"label": "Lixo / Foco Dengue", "horas": 168, "cor": "#16A34A"},
+    "falta_luz": {"label": "Falta de Energia", "horas": 6, "cor": "#334155", "raio_audio_m": 2000},
+    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#1E3A8A", "raio_audio_m": 2000},
+    "alagamento_via": {"label": "Alagamento / Via", "horas": 12, "cor": "#A21CAF", "raio_audio_m": 700},
+    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#6D28D9", "raio_audio_m": 1500},
+    "vazamento_bueiro": {"label": "Bueiro / Vazamento", "horas": 120, "cor": "#0D9488", "raio_audio_m": 700},
+    "lixo_dengue": {"label": "Lixo / Foco Dengue", "horas": 168, "cor": "#9A3412", "raio_audio_m": 1000},
 }
 
 COMUNIDADE_SUBTIPOS_OFICIAIS = {
@@ -8108,14 +8108,14 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
         "praca_escura": "Praça ou calçada às escuras",
     },
     "vazamento_bueiro": {
+        "bueiro_entupido": "Bueiro entupido / água parada",
         "vazamento_agua": "Vazamento de água na rua",
         "esgoto_vazando": "Esgoto vazando a céu aberto",
-        "bueiro_entupido": "Bueiro entupido / água parada",
         "boca_lobo_quebrada": "Boca de lobo quebrada / sem tampa",
     },
     "lixo_dengue": {
+        "entulho_calcada": "Lixo ou entulho descartado irregularmente",
         "foco_dengue": "Possível foco de dengue / água parada",
-        "entulho_calcada": "Entulho ou lixo na calçada",
         "terreno_baldio": "Terreno baldio com mato alto",
         "lixo_acumulado": "Lixo acumulado em via pública",
     },
@@ -8425,6 +8425,95 @@ def api_comunidade_resolver(alerta_id):
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "id": alerta_id, "resolvidos": novos_res, "encerrado": encerrado})
+
+
+_FRASES_AUDIO_URBANO = {
+    "falta_luz": "Atenção, Alerta Urbano informa: usuários relataram falta de energia nesta região.",
+    "falta_agua": "Atenção, Alerta Urbano informa: usuários relataram falta de água nesta região.",
+    "alagamento_via": "Atenção, Alerta Urbano informa: usuários relataram alagamento ou via bloqueada nesta região.",
+    "iluminacao": "Atenção, Alerta Urbano informa: usuários relataram falta de iluminação pública nesta região.",
+    "vazamento_bueiro": "Atenção, Alerta Urbano informa: usuários relataram bueiro entupido ou vazamento nesta região.",
+    "lixo_dengue": "Atenção, Alerta Urbano informa: usuários relataram descarte de lixo ou foco de dengue nesta região.",
+}
+
+
+@app.route("/api/copiloto/urbano-audio", methods=["GET"])
+def api_copiloto_urbano_audio():
+    """Retorna alertas urbanos agrupados por proximidade que atingiram quorum dinamico para voz na Patinha."""
+    import math
+    cidade_param = (request.args.get("cidade") or "Cascavel").strip()
+    cidade_norm = _norm_cidade_rede(cidade_param)
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_comunidade_tables(cur)
+    escassez = _calcular_escassez_mercado(cur)
+    base_usuarios = int(escassez.get("base_usuarios") or 0)
+    if base_usuarios < 2000:
+        quorum_min = 3
+    elif base_usuarios < 10000:
+        quorum_min = 6
+    else:
+        quorum_min = 10
+
+    rows = [dict(r) for r in cur.execute("""
+        SELECT id, categoria, subtipo, bairro, cidade, lat, lng, confirmacoes, created_at
+        FROM alertas_comunidade
+        WHERE ativo = 1 AND expira_em > datetime('now')
+        ORDER BY confirmacoes DESC, id DESC
+        LIMIT 200
+    """).fetchall()]
+    conn.close()
+
+    def _dist_m(lat1, lng1, lat2, lng2):
+        r = 6371000.0
+        p1, p2 = math.radians(lat1), math.radians(lat2)
+        dp = math.radians(lat2 - lat1)
+        dl = math.radians(lng2 - lng1)
+        a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+        return 2 * r * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
+
+    clusters = []
+    for row in rows:
+        if cidade_norm and cidade_norm not in _norm_cidade_rede(row.get("cidade") or "Cascavel"):
+            continue
+        rlat = float(row.get("lat") or 0)
+        rlng = float(row.get("lng") or 0)
+        if not rlat or not rlng:
+            continue
+        cat = row.get("categoria") or ""
+        if cat not in COMUNIDADE_CATEGORIAS:
+            continue
+        conf = max(1, int(row.get("confirmacoes") or 1))
+        pareado = None
+        for cl in clusters:
+            if cl["categoria"] == cat and _dist_m(cl["lat"], cl["lng"], rlat, rlng) <= 750.0:
+                pareado = cl
+                break
+        if pareado:
+            pareado["confirmacoes_total"] += conf
+            pareado["relatos"] += 1
+        else:
+            meta = COMUNIDADE_CATEGORIAS[cat]
+            clusters.append({
+                "id": int(row["id"]),
+                "categoria": cat,
+                "categoria_label": meta["label"],
+                "bairro": row.get("bairro") or "Cascavel",
+                "lat": rlat,
+                "lng": rlng,
+                "raio_m": int(meta.get("raio_audio_m") or 2000),
+                "confirmacoes_total": conf,
+                "relatos": 1,
+                "frase_audio": _FRASES_AUDIO_URBANO.get(cat, "Atenção, Alerta Urbano informa ocorrência na sua região."),
+            })
+
+    validados = [c for c in clusters if c["confirmacoes_total"] >= quorum_min]
+    return jsonify({
+        "ok": True,
+        "quorum_minimo": quorum_min,
+        "base_usuarios": base_usuarios,
+        "alertas": validados,
+    })
 
 
 @app.route("/api/health", methods=["GET"])
