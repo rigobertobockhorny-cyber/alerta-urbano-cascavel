@@ -25138,9 +25138,10 @@
       const bairro = (document.getElementById('com-input-bairro')?.value || '').trim();
       const rua = (document.getElementById('com-input-rua')?.value || '').trim();
       const num = (document.getElementById('com-input-numero')?.value || '').trim();
+      const numLow = num.toLowerCase();
       const linhaRua = (rua && num)
-        ? (num.toLowerCase().startsWith('entre ') ? `${rua}, ${num}` : `${rua}, próx. ao nº ${num}`)
-        : (rua ? `Próximo à ${rua}` : 'Localização marcada pelo GPS');
+        ? ((numLow.startsWith('entre ') || numLow.startsWith('cruzamento ')) ? `${rua}, ${num}` : `${rua}, próx. ao nº ${num}`)
+        : (rua ? `Quadra de ${rua}` : 'Localização marcada pelo GPS');
       const linhaBairro = bairro ? `Bairro ${bairro} • Cascavel` : 'Cascavel • PR';
       prev.style.background = meta.grad;
       prev.innerHTML = `
@@ -25176,13 +25177,17 @@
         } catch (_) {}
         if (!numero) {
           try {
-            const q = `[out:json][timeout:4];(node["addr:housenumber"](around:75,${lat},${lng});way["addr:housenumber"](around:75,${lat},${lng}););out center 8;`;
+            const q = `[out:json][timeout:5];(node["addr:housenumber"](around:75,${lat},${lng});way["addr:housenumber"](around:75,${lat},${lng});way["highway"]["name"](around:170,${lat},${lng}););out center 24;`;
             const ov = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`, { cache: 'no-store' });
             if (ov.ok) {
               const oj = await ov.json();
-              const nums = (oj.elements || [])
+              const els = oj.elements || [];
+              const normVia = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
+              const nums = els
+                .filter(el => el.tags && el.tags['addr:housenumber'])
                 .map(el => {
-                  const hn = parseInt(String(el.tags && el.tags['addr:housenumber'] || '').replace(/\D/g, ''), 10);
+                  const hn = parseInt(String(el.tags['addr:housenumber'] || '').replace(/\D/g, ''), 10);
                   const eLat = el.lat || (el.center && el.center.lat) || 0;
                   const eLng = el.lon || (el.center && el.center.lon) || 0;
                   const d = (eLat && eLng) ? (Math.pow(eLat - lat, 2) + Math.pow(eLng - lng, 2)) : 99;
@@ -25190,6 +25195,7 @@
                 })
                 .filter(x => x.hn > 0 && x.hn < 50000)
                 .sort((a, b) => a.d - b.d);
+
               const unicos = [];
               nums.forEach(x => { if (!unicos.includes(x.hn)) unicos.push(x.hn); });
               if (unicos.length >= 2) {
@@ -25199,6 +25205,40 @@
                 else numero = String(a);
               } else if (unicos.length === 1) {
                 numero = String(unicos[0]);
+              }
+
+              // Fallback automatico de cruzamento pela quadra (sempre trava na quadra mesmo sem numero predial)
+              const viasOrdenadas = els
+                .filter(el => el.tags && el.tags.highway && el.tags.name)
+                .map(el => {
+                  const eLat = el.lat || (el.center && el.center.lat) || 0;
+                  const eLng = el.lon || (el.center && el.center.lon) || 0;
+                  const d = (eLat && eLng) ? (Math.pow(eLat - lat, 2) + Math.pow(eLng - lng, 2)) : 99;
+                  return { nome: String(el.tags.name).trim(), d };
+                })
+                .sort((a, b) => a.d - b.d);
+
+              const viasUnicas = [];
+              const vistosVia = new Set();
+              viasOrdenadas.forEach(v => {
+                const k = normVia(v.nome);
+                if (k && !vistosVia.has(k)) {
+                  vistosVia.add(k);
+                  viasUnicas.push(v.nome);
+                }
+              });
+
+              if (!rua && viasUnicas.length) {
+                rua = viasUnicas[0];
+              }
+              if (!numero && rua) {
+                const ruaKey = normVia(rua);
+                const transversais = viasUnicas.filter(n => normVia(n) !== ruaKey);
+                if (transversais.length >= 2) {
+                  numero = `cruzamento da quadra entre ${transversais[0]} e ${transversais[1]}`;
+                } else if (transversais.length === 1) {
+                  numero = `cruzamento com ${transversais[0]}`;
+                }
               }
             }
           } catch (_) {}

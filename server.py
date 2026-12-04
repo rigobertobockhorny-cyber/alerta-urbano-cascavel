@@ -8195,12 +8195,12 @@ def _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero=""):
     r = (rua or "").strip()
     num = (numero or "").strip()
     if r and num:
-        if num.lower().startswith("entre "):
+        if num.lower().startswith(("entre ", "cruzamento ")):
             linha_local = f"{r}, {num}"
         else:
             linha_local = f"{r}, próx. ao nº {num}"
     elif r:
-        linha_local = f"Próximo à {r}"
+        linha_local = f"Quadra de {r}"
     else:
         linha_local = "Localização marcada pelo GPS"
     linha_bairro = f"Bairro {b} • Cascavel" if b else "Cascavel • PR"
