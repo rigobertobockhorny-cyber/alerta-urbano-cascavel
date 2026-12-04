@@ -13208,14 +13208,13 @@
               patMiniIdx++;
               itemsBelt.push(`
                 <div class="stories-reel-card" onclick="abrirDetalhePatrocinador(${pat.id})" style="background:#FFFFFF; border:1.5px solid #CBD5E1; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:10px 8px; box-sizing:border-box;">
-                  <div style="font-size:8.5px; font-weight:900; color:#15803D; background:#F0FDF4; border:1px solid #BBF7D0; padding:2px 6px; border-radius:999px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml((pat.tag_selo || 'PATROCÍNIO').slice(0, 14))}</div>
                   <div style="flex:1; display:flex; align-items:center; justify-content:center; width:100%; overflow:hidden; padding:4px 2px;">
                     ${pat.logo_data
-                      ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="max-width:86px; max-height:86px; object-fit:contain; border-radius:8px;">`
+                      ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="max-width:86px; max-height:92px; object-fit:contain; border-radius:8px;">`
                       : `<div style="width:74px; height:74px; border-radius:16px; background:#F0FDF4; border:1px dashed #16A34A; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:#15803D; text-align:center; padding:4px;">${escapeHtml((pat.nome || '').slice(0, 14))}</div>`
                     }
                   </div>
-                  <div style="font-size:9px; font-weight:800; color:#64748B;">Patrocinador</div>
+                  <div style="font-size:9.5px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;">${escapeHtml(pat.nome || '')}</div>
                 </div>
               `);
             }
@@ -25609,50 +25608,71 @@
       }).catch(() => {});
     };
 
+    function _formatarZapPatrocinador(raw) {
+      const d0 = String(raw || '').replace(/\D/g, '');
+      const d = (d0.length >= 12 && d0.startsWith('55')) ? d0.slice(2) : d0;
+      if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+      if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+      return String(raw || '').trim();
+    }
+
+    function _montarEnderecoPatrocinador(pat) {
+      const end = String(pat.endereco || '').trim();
+      const bai = String(pat.bairro || '').trim();
+      const cid = String(pat.cidade || '').trim();
+      const uf = String(pat.estado || '').trim();
+      const cidUf = cid && uf ? `${cid}/${uf}` : (cid || uf);
+      const partes = [];
+      if (end) partes.push(end);
+      if (bai && !end.toLowerCase().includes(bai.toLowerCase())) partes.push(bai);
+      if (cidUf && !end.toLowerCase().includes(cid.toLowerCase())) partes.push(cidUf);
+      return partes.join(' • ');
+    }
+
     window.gerarHtmlCardPatrocinadorOcorrencia = function(pat) {
       if (!pat) return '';
       setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view'), 200);
-      const localStr = [pat.bairro, pat.cidade || 'Cascavel', pat.estado || 'PR'].filter(Boolean).join(' • ');
       const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
       const temZap = zapDigits.length >= 10;
-      const waHref = temZap ? `https://wa.me/${zapDigits.startsWith('55') ? zapDigits : '55' + zapDigits}?text=${encodeURIComponent('Olá! Vi sua campanha (' + (pat.nome || '') + ') no Alerta Pet Brasil.')}` : '';
+      const zapFormatado = temZap ? _formatarZapPatrocinador(zapDigits) : '';
+      const waHref = temZap ? `https://wa.me/${zapDigits.startsWith('55') ? zapDigits : '55' + zapDigits}?text=${encodeURIComponent('Olá! Vi sua empresa (' + (pat.nome || '') + ') no Alerta Pet Brasil.')}` : '';
       const siteHref = (pat.site_url || '').trim();
       const temCoords = Number(pat.lat || 0) !== 0 && Number(pat.lng || 0) !== 0;
+      const endCompleto = _montarEnderecoPatrocinador(pat);
+      const nomeLow = String(pat.nome || '').trim().toLowerCase();
+      const titCamp = String(pat.titulo_campanha || '').trim();
+      const fraseCamp = (titCamp && titCamp.toLowerCase() !== nomeLow) ? titCamp : '';
+      const descCamp = String(pat.descricao || '').trim();
 
       return `
         <article class="facebook-pet-post card-patrocinador-ocorrencia" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; overflow:hidden; margin-bottom:14px; box-shadow:0 4px 14px rgba(15,23,42,0.06); font-family:'Plus Jakarta Sans',sans-serif;">
-          <div style="display:flex; align-items:center; justify-content:space-between; padding:11px 14px; gap:10px;">
-            <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" onclick="abrirDetalhePatrocinador(${pat.id})">
-              <div style="width:40px; height:40px; border-radius:50%; background:#F8FAFC; border:1px solid #E2E8F0; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                ${pat.logo_data ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="width:100%; height:100%; object-fit:contain;">` : `<strong style="color:#15803D; font-size:15px;">${escapeHtml((pat.nome || 'P').charAt(0).toUpperCase())}</strong>`}
-              </div>
-              <div style="min-width:0;">
-                <div style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pat.nome)}</div>
-                <div style="font-size:11px; font-weight:700; color:#64748B;">${escapeHtml(localStr)} • Patrocinado</div>
-              </div>
+          <div style="display:flex; align-items:center; padding:11px 14px; gap:10px; cursor:pointer;" onclick="abrirDetalhePatrocinador(${pat.id})">
+            <div style="width:40px; height:40px; border-radius:50%; background:#F8FAFC; border:1px solid #E2E8F0; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              ${pat.logo_data ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="width:100%; height:100%; object-fit:contain;">` : `<strong style="color:#15803D; font-size:15px;">${escapeHtml((pat.nome || 'P').charAt(0).toUpperCase())}</strong>`}
             </div>
-            <span style="background:#F0FDF4; color:#15803D; border:1px solid #BBF7D0; font-size:10px; font-weight:900; padding:4px 8px; border-radius:999px; white-space:nowrap;">${escapeHtml(pat.tag_selo || 'PATROCINADOR')}</span>
+            <div style="font-size:15px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex:1;">${escapeHtml(pat.nome)}</div>
           </div>
 
           <div onclick="abrirDetalhePatrocinador(${pat.id})" style="cursor:pointer;">
             ${pat.banner_data
               ? `<img src="${escapeAttr(pat.banner_data)}" alt="${escapeAttr(pat.nome)}" style="width:100%; max-height:240px; object-fit:cover; display:block; background:#F8FAFC;">`
               : `<div style="padding:26px 18px; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); color:#FFFFFF; text-align:center;">
-                   <div style="font-size:19px; font-weight:900; line-height:1.22;">${escapeHtml(pat.titulo_campanha || pat.nome)}</div>
+                   <div style="font-size:19px; font-weight:900; line-height:1.22;">${escapeHtml(titCamp || pat.nome)}</div>
                  </div>`
             }
           </div>
 
-          ${(pat.titulo_campanha || pat.descricao) ? `
-            <div style="padding:11px 14px 8px;" onclick="abrirDetalhePatrocinador(${pat.id})">
-              ${pat.titulo_campanha ? `<div style="font-size:15px; font-weight:900; color:#0F172A; line-height:1.25;">${escapeHtml(pat.titulo_campanha)}</div>` : ''}
-              ${pat.descricao ? `<div style="font-size:12.5px; color:#475569; line-height:1.42; margin-top:3px;">${escapeHtml(pat.descricao)}</div>` : ''}
-            </div>
-          ` : ''}
+          <div style="padding:11px 14px 9px; cursor:pointer;" onclick="abrirDetalhePatrocinador(${pat.id})">
+            <div style="font-size:15.5px; font-weight:900; color:#0F172A; line-height:1.25;">${escapeHtml(pat.nome)}</div>
+            ${fraseCamp ? `<div style="font-size:13.5px; font-weight:800; color:#1E293B; line-height:1.3; margin-top:3px;">${escapeHtml(fraseCamp)}</div>` : ''}
+            ${descCamp ? `<div style="font-size:13px; color:#334155; line-height:1.4; margin-top:2px;">${escapeHtml(descCamp)}</div>` : ''}
+            ${endCompleto ? `<div style="font-size:12px; color:#475569; font-weight:700; line-height:1.35; margin-top:6px;">${escapeHtml(endCompleto)}</div>` : ''}
+            ${zapFormatado ? `<div style="font-size:12.5px; color:#15803D; font-weight:800; margin-top:2px;">WhatsApp: ${escapeHtml(zapFormatado)}</div>` : ''}
+          </div>
 
           <div style="display:flex; gap:8px; padding:8px 12px 12px; border-top:1px solid #F1F5F9; background:#FFFFFF;">
             ${temZap ? `
-              <a href="${waHref}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click')" style="flex:1.3; height:38px; border-radius:10px; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); color:#FFFFFF; text-decoration:none; font-size:12.5px; font-weight:900; display:flex; align-items:center; justify-content:center;">WhatsApp</a>
+              <a href="${waHref}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click')" style="flex:1.4; height:38px; border-radius:10px; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); color:#FFFFFF; text-decoration:none; font-size:12.5px; font-weight:900; display:flex; align-items:center; justify-content:center;">Falar no WhatsApp</a>
             ` : ''}
             ${siteHref ? `
               <a href="${escapeAttr(siteHref)}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; text-decoration:none; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;">Saiba mais</a>
@@ -25660,7 +25680,7 @@
             ${temCoords ? `
               <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click'); focarPontoNoMapa(${Number(pat.lat)}, ${Number(pat.lng)}, 'parceiros')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:12px; font-weight:800; cursor:pointer;">Ver Mapa</button>
             ` : ''}
-            <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click'); compartilharAppGeral('${escapeAttr(pat.nome)}', '${escapeAttr(pat.titulo_campanha || 'Patrocinador')}', '${escapeAttr(pat.bairro || '')}')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">Compartilhar</button>
+            <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click'); compartilharAppGeral('${escapeAttr(pat.nome)}', '${escapeAttr(fraseCamp || descCamp || pat.nome)}', '${escapeAttr(endCompleto)}')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">Compartilhar</button>
           </div>
         </article>
       `;
@@ -25672,28 +25692,35 @@
       const box = document.getElementById('modal-pat-conteudo');
       if (!pat || !modal || !box) return;
       registrarMetricaPatrocinador(pat.id, 'click');
-      const localStr = [pat.bairro, pat.cidade || 'Cascavel', pat.estado || 'PR'].filter(Boolean).join(' • ');
+      const endCompleto = _montarEnderecoPatrocinador(pat);
       const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
       const temZap = zapDigits.length >= 10;
+      const zapFormatado = temZap ? _formatarZapPatrocinador(zapDigits) : '';
       const waHref = temZap ? `https://wa.me/${zapDigits.startsWith('55') ? zapDigits : '55' + zapDigits}?text=${encodeURIComponent('Olá! Vi sua empresa (' + (pat.nome || '') + ') no Alerta Pet Brasil.')}` : '';
       const siteHref = (pat.site_url || '').trim();
+      const nomeLow = String(pat.nome || '').trim().toLowerCase();
+      const titCamp = String(pat.titulo_campanha || '').trim();
+      const fraseCamp = (titCamp && titCamp.toLowerCase() !== nomeLow) ? titCamp : '';
       box.innerHTML = `
         <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid #E2E8F0;">
           <div style="display:flex; align-items:center; gap:9px; min-width:0;">
             ${pat.logo_data ? `<img src="${escapeAttr(pat.logo_data)}" style="width:36px; height:36px; border-radius:50%; object-fit:contain; border:1px solid #E2E8F0;">` : ''}
-            <div style="min-width:0;">
-              <div style="font-size:14.5px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pat.nome)}</div>
-              <div style="font-size:11px; color:#64748B; font-weight:700;">${escapeHtml(localStr)}</div>
-            </div>
+            <div style="font-size:15px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pat.nome)}</div>
           </div>
           <button type="button" onclick="fecharDetalhePatrocinador()" style="background:#F1F5F9; border:none; border-radius:999px; width:30px; height:30px; font-size:16px; font-weight:900; color:#0F172A; cursor:pointer;">&times;</button>
         </div>
         ${pat.banner_data ? `<img src="${escapeAttr(pat.banner_data)}" style="width:100%; max-height:220px; object-fit:cover; display:block;">` : ''}
         <div style="padding:14px;">
-          <span style="display:inline-block; background:#F0FDF4; color:#15803D; border:1px solid #BBF7D0; font-size:10px; font-weight:900; padding:3px 8px; border-radius:999px; margin-bottom:8px;">${escapeHtml(pat.tag_selo || 'PATROCINADOR')}</span>
-          ${pat.titulo_campanha ? `<div style="font-size:16px; font-weight:900; color:#0F172A; margin-bottom:4px;">${escapeHtml(pat.titulo_campanha)}</div>` : ''}
-          ${pat.descricao ? `<div style="font-size:13px; color:#475569; line-height:1.45;">${escapeHtml(pat.descricao)}</div>` : ''}
-          <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+          <div style="font-size:16.5px; font-weight:900; color:#0F172A; margin-bottom:4px;">${escapeHtml(pat.nome)}</div>
+          ${fraseCamp ? `<div style="font-size:14px; font-weight:800; color:#1E293B; margin-bottom:4px;">${escapeHtml(fraseCamp)}</div>` : ''}
+          ${pat.descricao ? `<div style="font-size:13px; color:#475569; line-height:1.45; margin-bottom:10px;">${escapeHtml(pat.descricao)}</div>` : ''}
+          ${(endCompleto || zapFormatado) ? `
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:10px 12px; display:flex; flex-direction:column; gap:4px; margin-bottom:12px;">
+              ${endCompleto ? `<div style="font-size:12.5px; font-weight:700; color:#334155;">${escapeHtml(endCompleto)}</div>` : ''}
+              ${zapFormatado ? `<div style="font-size:13px; font-weight:800; color:#15803D;">WhatsApp: ${escapeHtml(zapFormatado)}</div>` : ''}
+            </div>
+          ` : ''}
+          <div style="display:flex; flex-direction:column; gap:8px;">
             ${temZap ? `<a href="${waHref}" target="_blank" style="display:flex; align-items:center; justify-content:center; height:42px; border-radius:11px; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); color:#FFFFFF; text-decoration:none; font-size:13px; font-weight:900;">Falar no WhatsApp</a>` : ''}
             ${siteHref ? `<a href="${escapeAttr(siteHref)}" target="_blank" style="display:flex; align-items:center; justify-content:center; height:40px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; text-decoration:none; font-size:12.5px; font-weight:800;">Acessar Página Oficial</a>` : ''}
           </div>

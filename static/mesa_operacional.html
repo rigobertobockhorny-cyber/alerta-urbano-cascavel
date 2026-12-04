@@ -2657,6 +2657,11 @@
             </div>
           </div>
 
+          <div class="form-group">
+            <label>Endereço Completo (Rua, Nº, Complemento)</label>
+            <input type="text" id="pat-endereco" class="form-input" placeholder="Ex.: Rua Paraná, 2450 - Sala 02" oninput="atualizarPreviewPatrocinadorMesa()">
+          </div>
+
           <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:10px;">
             <div class="form-group">
               <label>Título da Propaganda / Oferta</label>
@@ -2676,7 +2681,7 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             <div class="form-group">
               <label>WhatsApp Oficial Real (opcional)</label>
-              <input type="text" id="pat-whatsapp" class="form-input" placeholder="Somente se empresa autorizada">
+              <input type="text" id="pat-whatsapp" class="form-input" placeholder="(45) 99999-9999" oninput="atualizarPreviewPatrocinadorMesa()">
             </div>
             <div class="form-group">
               <label>Link / Site / Instagram (opcional)</label>
@@ -8866,54 +8871,51 @@
     };
 
     window.atualizarPreviewPatrocinadorMesa = function() {
-      const nome = (document.getElementById('pat-nome')?.value || 'Patrocinador Exemplo').trim();
+      const nome = (document.getElementById('pat-nome')?.value || 'Empresa Parceira').trim();
       const cidade = (document.getElementById('pat-cidade')?.value || 'Cascavel').trim();
       const uf = (document.getElementById('pat-uf')?.value || 'PR').trim().toUpperCase();
-      const bairro = (document.getElementById('pat-bairro')?.value || 'Centro').trim();
-      const titulo = (document.getElementById('pat-titulo')?.value || 'Oferta / Apoio Oficial').trim();
-      const desc = (document.getElementById('pat-desc')?.value || 'Apoiando a proteção animal e a comunidade local.').trim();
-      const tag = (document.getElementById('pat-tag')?.value || 'PATROCINADOR').trim();
+      const bairro = (document.getElementById('pat-bairro')?.value || '').trim();
+      const endereco = (document.getElementById('pat-endereco')?.value || '').trim();
+      const whatsappRaw = (document.getElementById('pat-whatsapp')?.value || '').trim();
+      const titulo = (document.getElementById('pat-titulo')?.value || '').trim();
+      const desc = (document.getElementById('pat-desc')?.value || '').trim();
       const logo = (document.getElementById('pat-logo-data')?.value || '').trim();
       const banner = (document.getElementById('pat-banner-data')?.value || '').trim();
 
       const miniEl = document.getElementById('pat-preview-minicard');
       if (miniEl) {
         miniEl.innerHTML = `
-          <div style="font-size:8.5px; font-weight:900; color:#15803D; background:#F0FDF4; border:1px solid #BBF7D0; padding:2px 6px; border-radius:999px; letter-spacing:0.4px;">${_escMesa(tag.slice(0, 14))}</div>
           <div style="flex:1; display:flex; align-items:center; justify-content:center; width:100%; padding:6px 2px; overflow:hidden;">
             ${logo
-              ? `<img src="${logo}" alt="${_escMesa(nome)}" style="max-width:86px; max-height:86px; object-fit:contain; border-radius:8px;">`
+              ? `<img src="${logo}" alt="${_escMesa(nome)}" style="max-width:86px; max-height:92px; object-fit:contain; border-radius:8px;">`
               : `<div style="width:74px; height:74px; border-radius:16px; background:#F0FDF4; border:1px dashed #16A34A; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:#15803D; text-align:center; padding:4px;">${_escMesa(nome.slice(0, 14))}</div>`
             }
           </div>
-          <div style="font-size:9px; font-weight:800; color:#64748B;">Patrocinador</div>
+          <div style="font-size:10px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;">${_escMesa(nome)}</div>
         `;
       }
 
       const ocEl = document.getElementById('pat-preview-ocorrencia');
       if (ocEl) {
-        const localStr = [bairro, cidade, uf].filter(Boolean).join(' • ');
+        const endLinha = [endereco, bairro, cidade && uf ? `${cidade}/${uf}` : (cidade || uf)].filter(Boolean).join(' • ');
+        const fraseMostrar = (titulo && titulo.toLowerCase() !== nome.toLowerCase()) ? titulo : desc;
         ocEl.innerHTML = `
           <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(15,23,42,0.08); max-width:340px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; gap:8px;">
-              <div style="display:flex; align-items:center; gap:9px; min-width:0;">
-                <div style="width:36px; height:36px; border-radius:50%; background:#F8FAFC; border:1px solid #E2E8F0; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                  ${logo ? `<img src="${logo}" style="width:100%; height:100%; object-fit:contain;">` : `<strong style="color:#15803D;">${_escMesa(nome.charAt(0).toUpperCase())}</strong>`}
-                </div>
-                <div style="min-width:0;">
-                  <div style="font-size:13px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${_escMesa(nome)}</div>
-                  <div style="font-size:10.5px; font-weight:700; color:#64748B;">${_escMesa(localStr)} • Patrocinado</div>
-                </div>
+            <div style="display:flex; align-items:center; padding:10px 12px; gap:9px;">
+              <div style="width:36px; height:36px; border-radius:50%; background:#F8FAFC; border:1px solid #E2E8F0; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                ${logo ? `<img src="${logo}" style="width:100%; height:100%; object-fit:contain;">` : `<strong style="color:#15803D;">${_escMesa(nome.charAt(0).toUpperCase())}</strong>`}
               </div>
-              <span style="background:#F0FDF4; color:#15803D; border:1px solid #BBF7D0; font-size:9.5px; font-weight:900; padding:3px 7px; border-radius:999px; white-space:nowrap;">${_escMesa(tag)}</span>
+              <div style="font-size:13.5px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${_escMesa(nome)}</div>
             </div>
             ${banner
               ? `<img src="${banner}" style="width:100%; max-height:175px; object-fit:cover; display:block; background:#F8FAFC;">`
               : `<div style="height:120px; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:15px; font-weight:900; padding:12px; text-align:center;">${_escMesa(titulo || nome)}</div>`
             }
             <div style="padding:10px 12px;">
-              <div style="font-size:14px; font-weight:900; color:#0F172A;">${_escMesa(titulo)}</div>
-              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">${_escMesa(desc)}</div>
+              <div style="font-size:14.5px; font-weight:900; color:#0F172A;">${_escMesa(nome)}</div>
+              ${fraseMostrar ? `<div style="font-size:12px; color:#334155; margin-top:2px; line-height:1.35;">${_escMesa(fraseMostrar)}</div>` : ''}
+              ${endLinha ? `<div style="font-size:11.5px; color:#475569; margin-top:5px; font-weight:600;">${_escMesa(endLinha)}</div>` : ''}
+              ${whatsappRaw ? `<div style="font-size:11.5px; color:#15803D; margin-top:2px; font-weight:800;">WhatsApp: ${_escMesa(whatsappRaw)}</div>` : ''}
             </div>
           </div>
         `;
@@ -8921,7 +8923,7 @@
     };
 
     window.limparFormPatrocinadorMesa = function() {
-      ['pat-edit-id', 'pat-nome', 'pat-bairro', 'pat-titulo', 'pat-desc', 'pat-whatsapp', 'pat-site', 'pat-logo-data', 'pat-banner-data'].forEach(id => {
+      ['pat-edit-id', 'pat-nome', 'pat-bairro', 'pat-endereco', 'pat-titulo', 'pat-desc', 'pat-whatsapp', 'pat-site', 'pat-logo-data', 'pat-banner-data'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -9041,6 +9043,7 @@
         cidade: document.getElementById('pat-cidade')?.value || 'Cascavel',
         estado: document.getElementById('pat-uf')?.value || 'PR',
         bairro: document.getElementById('pat-bairro')?.value || '',
+        endereco: document.getElementById('pat-endereco')?.value || '',
         titulo_campanha: document.getElementById('pat-titulo')?.value || '',
         descricao: document.getElementById('pat-desc')?.value || '',
         tag_selo: document.getElementById('pat-tag')?.value || 'PATROCINADOR',
@@ -9079,6 +9082,7 @@
       document.getElementById('pat-cidade').value = p.cidade || 'Cascavel';
       document.getElementById('pat-uf').value = p.estado || 'PR';
       document.getElementById('pat-bairro').value = p.bairro || '';
+      if (document.getElementById('pat-endereco')) document.getElementById('pat-endereco').value = p.endereco || '';
       document.getElementById('pat-titulo').value = p.titulo_campanha || '';
       document.getElementById('pat-desc').value = p.descricao || '';
       document.getElementById('pat-tag').value = p.tag_selo || 'PATROCINADOR';

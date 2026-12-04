@@ -1715,6 +1715,7 @@ def _ensure_patrocinadores_table(cur):
             cidade TEXT DEFAULT 'Cascavel',
             estado TEXT DEFAULT 'PR',
             bairro TEXT DEFAULT '',
+            endereco TEXT DEFAULT '',
             whatsapp TEXT DEFAULT '',
             site_url TEXT DEFAULT '',
             titulo_campanha TEXT DEFAULT '',
@@ -1736,6 +1737,9 @@ def _ensure_patrocinadores_table(cur):
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    cols_pat = {r[1] for r in cur.execute("PRAGMA table_info(patrocinadores_campanhas)").fetchall()}
+    if "endereco" not in cols_pat:
+        cur.execute("ALTER TABLE patrocinadores_campanhas ADD COLUMN endereco TEXT DEFAULT ''")
 
 
 @app.after_request
@@ -3401,7 +3405,7 @@ def api_patrocinadores_ativos():
     cur = conn.cursor()
     _ensure_patrocinadores_table(cur)
     rows = cur.execute("""
-        SELECT id, nome, segmento, cidade, estado, bairro, whatsapp, site_url,
+        SELECT id, nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                intervalo_minicards, ordem, visualizacoes, cliques, lat, lng
@@ -3451,6 +3455,7 @@ def api_mesa_patrocinadores():
         cidade = (data.get("cidade") or "Cascavel").strip()[:80] or "Cascavel"
         estado = (data.get("estado") or "PR").strip().upper()[:2] or "PR"
         bairro = (data.get("bairro") or "").strip()[:80]
+        endereco = (data.get("endereco") or "").strip()[:220]
         whatsapp = re.sub(r"\D", "", (data.get("whatsapp") or "").strip())[:15]
         site_url = (data.get("site_url") or "").strip()[:300]
         titulo_campanha = (data.get("titulo_campanha") or "").strip()[:140]
@@ -3474,14 +3479,14 @@ def api_mesa_patrocinadores():
         if pat_id and str(pat_id).isdigit():
             cur.execute("""
                 UPDATE patrocinadores_campanhas
-                SET nome=?, segmento=?, cidade=?, estado=?, bairro=?, whatsapp=?, site_url=?,
+                SET nome=?, segmento=?, cidade=?, estado=?, bairro=?, endereco=?, whatsapp=?, site_url=?,
                     titulo_campanha=?, descricao=?, tag_selo=?, logo_data=?, banner_data=?,
                     mostrar_minicards=?, mostrar_ocorrencias=?, intervalo_ocorrencias=?,
                     intervalo_minicards=?, ativo=?, ordem=?, lat=?, lng=?,
                     updated_at=CURRENT_TIMESTAMP
                 WHERE id=?
             """, (
-                nome, segmento, cidade, estado, bairro, whatsapp, site_url,
+                nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                 intervalo_minicards, ativo, ordem, lat, lng, int(pat_id)
@@ -3490,13 +3495,13 @@ def api_mesa_patrocinadores():
         else:
             cur.execute("""
                 INSERT INTO patrocinadores_campanhas (
-                    nome, segmento, cidade, estado, bairro, whatsapp, site_url,
+                    nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                     titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                     mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                     intervalo_minicards, ativo, ordem, lat, lng
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                nome, segmento, cidade, estado, bairro, whatsapp, site_url,
+                nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                 intervalo_minicards, ativo, ordem, lat, lng
