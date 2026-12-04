@@ -7859,44 +7859,50 @@ def api_mesa_diretoria_cofre_delete(item_id):
 
 
 COMUNIDADE_CATEGORIAS = {
-    "falta_luz": {"label": "Falta de Luz", "horas": 6, "cor": "#EA580C"},
-    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#0066FF"},
-    "alagamento_via": {"label": "Alagamento / Via", "horas": 12, "cor": "#E11D48"},
-    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#6D28D9"},
-    "vazamento_bueiro": {"label": "Vazamento / Bueiro", "horas": 120, "cor": "#DB2777"},
+    "falta_luz": {"label": "Falta de Energia", "horas": 6, "cor": "#334155"},
+    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#2563EB"},
+    "alagamento_via": {"label": "Alagamento / Via", "horas": 12, "cor": "#DC2626"},
+    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#7C3AED"},
+    "vazamento_bueiro": {"label": "Vazamento / Bueiro", "horas": 120, "cor": "#0D9488"},
     "lixo_dengue": {"label": "Lixo / Foco Dengue", "horas": 168, "cor": "#16A34A"},
 }
 
 COMUNIDADE_SUBTIPOS_OFICIAIS = {
     "falta_luz": {
-        "sem_energia_local": "Falta de energia elétrica neste local",
-        "oscilando": "Energia oscilando ou em meia fase",
-        "fio_transformador": "Problema em poste ou transformador",
+        "sem_energia_local": "Sem energia elétrica aqui",
+        "oscilando": "Luz oscilando / meia fase",
+        "acidente_poste": "Acidente envolvendo poste",
+        "fio_transformador": "Transformador estourado ou fios caídos",
     },
     "falta_agua": {
-        "sem_agua": "Falta de água nas torneiras neste local",
-        "pressao_fraca": "Água com pressão muito fraca",
-        "agua_turva": "Água saindo turva ou suja na rede",
+        "sem_agua": "Torneira sem água na rede",
+        "pressao_fraca": "Pressão muito fraca na rua",
+        "agua_turva": "Água saindo turva ou suja",
+        "manutencao_corte": "Corte ou manutenção no abastecimento",
     },
     "alagamento_via": {
-        "rua_alagada": "Rua alagada dificultando a passagem",
+        "rua_alagada": "Rua alagada / enxurrada",
         "arvore_caida": "Árvore ou galho caído na via",
-        "via_interditada": "Via interditada ou obra no trecho",
+        "via_interditada": "Via interditada / bloqueada",
+        "deslizamento_buraco": "Cratera ou risco no asfalto",
     },
     "iluminacao": {
-        "poste_apagado": "Poste sem iluminação pública neste ponto",
+        "poste_apagado": "Poste apagado neste ponto",
         "varios_postes": "Vários postes apagados na rua",
-        "praca_escura": "Praça ou calçada sem iluminação",
+        "luz_piscando": "Luminária piscando sem parar",
+        "praca_escura": "Praça ou calçada às escuras",
     },
     "vazamento_bueiro": {
-        "vazamento_agua": "Vazamento de água correndo na rua",
-        "esgoto_vazando": "Vazamento de esgoto a céu aberto",
-        "bueiro_entupido": "Bueiro entupido com risco de alagamento",
+        "vazamento_agua": "Vazamento de água na rua",
+        "esgoto_vazando": "Esgoto vazando a céu aberto",
+        "bueiro_entupido": "Bueiro entupido / água parada",
+        "boca_lobo_quebrada": "Boca de lobo quebrada / sem tampa",
     },
     "lixo_dengue": {
         "foco_dengue": "Possível foco de dengue / água parada",
-        "entulho_calcada": "Entulho ou lixo descartado na calçada",
-        "terreno_baldio": "Terreno baldio com mato alto e lixo",
+        "entulho_calcada": "Entulho ou lixo na calçada",
+        "terreno_baldio": "Terreno baldio com mato alto",
+        "lixo_acumulado": "Lixo acumulado em via pública",
     },
 }
 
@@ -7914,7 +7920,10 @@ def _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero=""):
     r = (rua or "").strip()
     num = (numero or "").strip()
     if r and num:
-        linha_local = f"{r}, próx. ao nº {num}"
+        if num.lower().startswith("entre "):
+            linha_local = f"{r}, {num}"
+        else:
+            linha_local = f"{r}, próx. ao nº {num}"
     elif r:
         linha_local = f"Próximo à {r}"
     else:
