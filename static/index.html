@@ -11601,7 +11601,7 @@
           <div id="com-cidade-sub" style="font-size:11px; font-weight:800; color:#15803D;">Cascavel - PR</div>
         </div>
       </div>
-      <button type="button" id="btn-voltar-modal-urbano" onclick="alternarUniversoApp('pet')" style="height:36px; padding:0 16px; border-radius:999px; border:1px solid #166534; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(21, 128, 61,0.25);">← Voltar</button>
+      <button type="button" id="btn-voltar-modal-urbano" onclick="voltarNavegacao()" style="height:36px; padding:0 16px; border-radius:999px; border:1px solid #166534; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 2px 6px rgba(21, 128, 61,0.25);">← Voltar</button>
     </div>
 
     <!-- Alternador compacto: Registrar Ocorrência vs Serviços de Cascavel -->
@@ -11640,16 +11640,11 @@
 
         <!-- ETAPA 2: CHECKLIST NA COR VIBRANTE DO CARD + PRÉVIA COM TÍTULO GRANDÃO (ZERO SCROLL!) -->
         <div id="com-etapa-2" style="display:none; flex-direction:column; flex:1; gap:7px; justify-content:space-between;">
-          <!-- Barra destacada de retorno para Etapa 1 -->
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; padding:6px 10px;">
-            <button type="button" onclick="voltarEtapa1Urbano()" style="padding:6px 12px; border-radius:999px; border:1px solid #16A34A; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; flex-shrink:0;">← Voltar às Categorias</button>
-            <button type="button" onclick="atualizarLocalGpsUrbano(true)" style="padding:6px 10px; border-radius:999px; border:1px solid #BBF7D0; background:#FFFFFF; color:#15803D; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0;">Atualizar GPS</button>
-          </div>
           <!-- Bloco Checklist na cor exata do card -->
           <div id="com-bloco-checklist" style="border-radius:16px; padding:10px 11px; background:linear-gradient(135deg,#334155 0%,#0F172A 100%); color:#FFFFFF; display:flex; flex-direction:column; gap:6px; box-shadow:0 6px 18px rgba(0,0,0,0.16);">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
               <span id="com-subtipo-label" style="font-size:13px; font-weight:900; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.4px;">FALTA DE ENERGIA</span>
-              <span style="font-size:11px; font-weight:700; opacity:0.9;">Selecione a opção:</span>
+              <button type="button" onclick="atualizarLocalGpsUrbano(true)" style="padding:4px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.45); background:rgba(255,255,255,0.16); color:#FFFFFF; font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0;">Atualizar GPS</button>
             </div>
             <div id="com-subtipo-grid" style="display:flex; flex-direction:column; gap:5px;"></div>
           </div>
@@ -12001,8 +11996,9 @@
       // 0. Passo a passo no Alerta Urbano: Etapa 2 -> Etapa 1 -> Alerta Pet
       const modalCom = document.getElementById('modal-comunidade');
       if (modalCom && (modalCom.style.display === 'flex' || modalCom.style.display === 'block' || modalCom.classList.contains('open'))) {
+        const painelAvisar = document.getElementById('com-painel-avisar');
         const etapa2 = document.getElementById('com-etapa-2');
-        if (etapa2 && etapa2.style.display !== 'none') {
+        if (painelAvisar && painelAvisar.style.display !== 'none' && etapa2 && etapa2.style.display !== 'none') {
           if (typeof voltarEtapa1Urbano === 'function') voltarEtapa1Urbano();
           return;
         }
@@ -23838,8 +23834,9 @@
       // -2. ALERTA URBANO PASSO A PASSO: Etapa 2 -> Etapa 1 -> Alerta Pet
       const modalComPop = document.getElementById('modal-comunidade');
       if (modalComPop && (modalComPop.style.display === 'flex' || modalComPop.style.display === 'block' || modalComPop.classList.contains('open'))) {
+        const painelAvisarPop = document.getElementById('com-painel-avisar');
         const etapa2Pop = document.getElementById('com-etapa-2');
-        if (etapa2Pop && etapa2Pop.style.display !== 'none') {
+        if (painelAvisarPop && painelAvisarPop.style.display !== 'none' && etapa2Pop && etapa2Pop.style.display !== 'none') {
           if (typeof voltarEtapa1Urbano === 'function') voltarEtapa1Urbano();
           return;
         }
@@ -25006,6 +25003,11 @@
       if (e2) e2.style.display = 'flex';
       renderizarSubtiposUrbano(cat);
       atualizarLocalGpsUrbano(false);
+      try {
+        if (!history.state || history.state.modal !== 'urbano_etapa2') {
+          history.pushState({ modal: 'urbano_etapa2' }, '');
+        }
+      } catch (_) {}
     };
 
     window.voltarEtapa1Urbano = function() {
@@ -25140,6 +25142,11 @@
       atualizarLocalGpsUrbano(false);
       alternarAbaComunidade(aba || 'avisar');
       modal.style.display = 'flex';
+      try {
+        if (!history.state || history.state.modal !== 'urbano_etapa1') {
+          history.pushState({ modal: 'urbano_etapa1' }, '');
+        }
+      } catch (_) {}
     };
 
     window.fecharModalComunidade = function() {
