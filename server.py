@@ -863,6 +863,10 @@ def init_db():
         ("vacinado", "INTEGER DEFAULT 0"),
         ("autor_nome", "TEXT DEFAULT ''"),
         ("faixa_etaria", "TEXT DEFAULT 'adulto'"),
+        ("quantidade_adocao", "INTEGER DEFAULT 1"),
+        ("origem_reencontro", "TEXT DEFAULT ''"),
+        ("feedback_reencontro", "TEXT DEFAULT ''"),
+        ("data_reencontro", "TEXT DEFAULT ''"),
         ("sexo", "TEXT DEFAULT 'indefinido'"),
         ("sigiloso", "INTEGER DEFAULT 0"),
         ("orgao_destino", "TEXT DEFAULT ''"),
@@ -4364,6 +4368,12 @@ def criar_alerta():
         infrator_nome, agora,
     ))
     novo_id = cur.lastrowid
+    if tipo == "pet_adocao":
+        try:
+            qtd_adocao = max(1, min(50, int(data.get("quantidade_adocao") or 1)))
+        except (TypeError, ValueError):
+            qtd_adocao = 1
+        cur.execute("UPDATE alertas SET quantidade_adocao = ? WHERE id = ?", (qtd_adocao, novo_id))
 
     # REGRA OFICIAL RIGO: Ao cadastrar qualquer animal, ja entram 2 Na Busca:
     # 1) Alerta Pet Brasil (perfil oficial) + 2) O proprio Tutor/Criador
@@ -5223,6 +5233,54 @@ def renovar_alerta(alerta_id):
 
 @app.route("/api/alertas/<int:alerta_id>/encontrado", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/confirmar-reencontro", methods=["POST"])
+def _autor_pode_encerrar_alerta(cur, alerta, token):
+    """Informa se o token pode encerrar o registro: autor, admin ou admin da ONG vinculada ao autor."""
+    db_autor_token = alerta["autor_token"]
+    if not db_autor_token or token == db_autor_token or token == ADMIN_TOKEN:
+        return True
+    if token:
+        row_u = cur.execute("SELECT ong_id FROM usuarios WHERE autor_token = ?", (db_autor_token,)).fetchone()
+        if row_u and row_u["ong_id"]:
+            row_o = cur.execute("SELECT admin_token FROM ongs WHERE id = ?", (row_u["ong_id"],)).fetchone()
+            if row_o and row_o["admin_token"] == token:
+                return True
+    return False
+
+
+@app.route("/api/alertas/<int:alerta_id>/baixa-adocao", methods=["POST"])
+def baixa_adocao_ninhada(alerta_id):
+    """
+    Botao "-1 adotado" de ninhadas: reduz quantidade_adocao em 1.
+    Ao chegar a zero, encerra o registro como Adotado (Final Feliz) reutilizando desativar_alerta.
+    """
+    data = request.json or {}
+    token = data.get("autor_token") or request.args.get("autor_token", "")
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute(
+        "SELECT id, autor_token, tipo, status_pet, quantidade_adocao FROM alertas WHERE id = ?", (alerta_id,)
+    ).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Registro não encontrado."}), 404
+    if not _autor_pode_encerrar_alerta(cur, row, token):
+        conn.close()
+        return jsonify({"error": "Apenas o autor ou a ONG vinculada pode atualizar este registro."}), 403
+    if row["tipo"] != "pet_adocao" or row["status_pet"] == "adotado":
+        conn.close()
+        return jsonify({"error": "Este registro não está disponível para adoção."}), 400
+    restantes = max(0, int(row["quantidade_adocao"] or 1) - 1)
+    cur.execute("UPDATE alertas SET quantidade_adocao = ? WHERE id = ?", (restantes, alerta_id))
+    conn.commit()
+    conn.close()
+    if restantes > 0:
+        return jsonify({"status": "ok", "restantes": restantes, "finalizado": False})
+    resp = desativar_alerta(alerta_id)
+    if isinstance(resp, tuple) and resp[1] != 200:
+        return resp
+    return jsonify({"status": "ok", "restantes": 0, "finalizado": True})
+
+
 @app.route("/api/alertas/<int:alerta_id>/reencontrado", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/adotado", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/desativar", methods=["POST"])
@@ -5245,22 +5303,13 @@ def desativar_alerta(alerta_id):
         conn.close()
         return jsonify({"error": "Registro não encontrado."}), 404
 
-    db_autor_token = alerta["autor_token"]
-    eh_ong_do_autor = False
-    if db_autor_token and token and token != db_autor_token:
-        row_u = cur.execute("SELECT ong_id FROM usuarios WHERE autor_token = ?", (db_autor_token,)).fetchone()
-        if row_u and row_u["ong_id"]:
-            row_o = cur.execute("SELECT admin_token FROM ongs WHERE id = ?", (row_u["ong_id"],)).fetchone()
-            if row_o and row_o["admin_token"] == token:
-                eh_ong_do_autor = True
-
-    if db_autor_token and token != db_autor_token and token != ADMIN_TOKEN and not eh_ong_do_autor:
+    if not _autor_pode_encerrar_alerta(cur, alerta, token):
         conn.close()
         return jsonify({
             "error": "Acesso negado. Apenas o autor ou a ONG vinculada tem permissão para encerrar este registro."
         }), 403
 
-    eh_encontrado = request.path.endswith("/encontrado") or request.path.endswith("/reencontrado") or request.path.endswith("/confirmar-reencontro") or request.path.endswith("/adotado")
+    eh_encontrado = request.path.endswith("/encontrado") or request.path.endswith("/reencontrado") or request.path.endswith("/confirmar-reencontro") or request.path.endswith("/adotado") or request.path.endswith("/baixa-adocao")
     eh_exclusao_definitiva = (request.method == "DELETE") or bool(data.get("permanente"))
     origem = data.get("origem_reencontro") or "app_alerta_pet"
     feedback = (data.get("feedback_reencontro") or "").strip()

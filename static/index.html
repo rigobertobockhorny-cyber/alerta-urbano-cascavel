@@ -9263,7 +9263,7 @@
             </select>
           </div>
 
-          <div class="form-group" style="margin-bottom:14px;">
+          <div class="form-group" id="wrap-pet-foto" style="margin-bottom:14px;">
             <label class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Foto do Animal</label>
             <div class="photo-upload-box" onclick="document.getElementById('pet-foto-file').click()" style="border:2px dashed #BBF7D0; border-radius:14px; padding:18px 14px; text-align:center; cursor:pointer; background:#DCFCE7; transition:all 0.2s ease;">
               <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
@@ -9279,7 +9279,7 @@
           </div>
 
           <div class="form-group" id="wrap-pet-nome" style="margin-bottom:14px;">
-            <label class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Nome do Animal *</label>
+            <label class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;" id="lbl-pet-nome">Nome do Animal *</label>
             <input type="text" class="form-input" id="pet-titulo" name="animal_apelido_pet" autocomplete="off" autocapitalize="words" placeholder="Nome do pet (ex.: Mary, Thor, Gatinha branca)" required style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #BBF7D0; background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
           </div>
 
@@ -9325,12 +9325,20 @@
             </div>
             <div class="form-group">
               <label class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Porte</label>
-              <select class="form-select" id="pet-porte" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid #BBF7D0; background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
+              <select class="form-select" id="pet-porte" onchange="aoMudarPorteAdocao()" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid #BBF7D0; background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
                 <option value="Pequeno">Pequeno</option>
                 <option value="Médio" selected>Médio</option>
                 <option value="Grande">Grande</option>
+                <option value="Ninhada" id="opt-porte-ninhada" hidden disabled>Ninhada / Vários Filhotes</option>
               </select>
             </div>
+          </div>
+
+          <!-- Quantidade da ninhada (somente Para Adoção + Porte Ninhada) -->
+          <div id="wrap-ninhada-qtd" style="display:none; margin-bottom:12px;">
+            <label class="form-label" for="pet-qtd-ninhada" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Quantidade disponível *</label>
+            <input type="number" class="form-input" id="pet-qtd-ninhada" min="2" max="50" value="2" inputmode="numeric" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #BBF7D0; background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
+            <div style="font-size:11px; color:#15803D; margin-top:4px; font-weight:600;">Descreva as cores e características dos filhotes no campo de história abaixo.</div>
           </div>
 
           <!-- Campo condicional: Qual a espécie? (quando selecionar "Outro" • Diretriz Rigo) -->
@@ -15847,7 +15855,7 @@
         <div class="pet-card-chips">
           <span class="pet-card-chip">${escapeHtml(especieStr)}</span>
           ${racaStr ? `<span class="pet-card-chip">Raça: ${escapeHtml(racaStr)}</span>` : ''}
-          <span class="pet-card-chip">Porte: ${escapeHtml(porteStr)}</span>
+          ${(ehAdocao && Number(p.quantidade_adocao) > 1) ? `<span class="pet-card-chip" style="background:#15803D; color:#FFFFFF; font-weight:900;">${Number(p.quantidade_adocao)} filhotes disponíveis</span>` : `<span class="pet-card-chip">Porte: ${escapeHtml(porteStr)}</span>`}
           ${sexoStr ? `<span class="pet-card-chip">Sexo: ${escapeHtml(sexoStr)}</span>` : ''}
           ${p.castrado ? '<span class="pet-card-chip">Castrado</span>' : ''}
           ${p.vacinado ? '<span class="pet-card-chip">Vacinado</span>' : ''}
@@ -15955,7 +15963,7 @@
       // Ações do Dono DENTRO DO CARD (se for o dono)
       let acoesDonoHtml = '';
       if (ehDono && !ehEncontrado && !ehAdotado) {
-        const rotuloDesfecho = ehAdocao ? 'Marcar como Adotado' : 'Marcar como Encontrado';
+        const rotuloDesfecho = rotuloDesfechoPet(p, ehAdocao);
         acoesDonoHtml = `
           <div style="margin:0 14px 10px; display:flex; flex-direction:column; gap:6px; position:relative; z-index:2;">
             <button type="button" class="btn-full" style="background:#16A34A; color:#FFFFFF; font-weight:800; border:none; height:42px; border-radius:12px; font-size:13px; box-shadow:0 3px 10px rgba(16,185,129,0.3); cursor:pointer;" onclick="encerrarMeuPet(${p.id})">
@@ -16753,7 +16761,7 @@
       `;
 
       if (ehDono) {
-        const rotuloResolvido = ehAdocao ? 'Marcar como Adotado' : 'Marcar como Encontrado';
+        const rotuloResolvido = rotuloDesfechoPet(pet, ehAdocao);
         html += `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); marcarPetResolvido(${petId})">
             <div class="menu-icon-wrap">
@@ -18060,7 +18068,7 @@
           const ehAdocaoPet = (a.tipo === 'pet_adocao') || (a.status_pet === 'adocao');
           const ehJaResolvido = (a.status_pet === 'encontrado') || (a.status_pet === 'reencontrado') || (a.status_pet === 'adotado') || (a.tipo === 'pet_reencontro');
           if (!ehJaResolvido) {
-            const rotuloDesfecho = ehAdocaoPet ? 'Marcar como Adotado' : 'Marcar como Encontrado';
+            const rotuloDesfecho = rotuloDesfechoPet(a, ehAdocaoPet);
             acoesExtrasHtml += `
               <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
                 <button type="button" class="btn-full" style="background:#16A34A; color:#FFFFFF; font-weight:800; border:none; height:44px; border-radius:12px; font-size:13px; box-shadow:0 3px 10px rgba(16,185,129,0.3); cursor:pointer;" onclick="encerrarMeuPet(${a.id})">${rotuloDesfecho}</button>
@@ -18724,9 +18732,11 @@
         }
       }
 
+      organizarFluxoAdocaoPet(isAdocao);
+
       if (isAdocao) {
         if (modalTitle) modalTitle.textContent = 'Registrar Ocorrência • Adoção';
-        if (titInp) titInp.placeholder = 'Nome do pet para adoção';
+        if (titInp) titInp.placeholder = 'Nome do pet (opcional)';
         if (descInp) descInp.placeholder = 'Conte a história do pet, temperamento, se convive com outros animais e crianças...';
         if (btn) btn.textContent = 'Registrar Pet para Adoção Responsável';
       } else if (isMaustratos) {
@@ -18755,6 +18765,51 @@
         if (descInp) descInp.placeholder = 'Características físicas, coleira, comportamento...';
         if (btn) btn.textContent = 'Registrar Pet Perdido';
       }
+    }
+
+    /**
+     * Ordem do formulario Para Adocao: Foto > Especie > Porte (com Ninhada) > Nome opcional.
+     * Nos demais modos mantem Foto > Nome (obrigatorio) e esconde a opcao Ninhada.
+     */
+    function organizarFluxoAdocaoPet(isAdocao) {
+      const wrapNome = document.getElementById('wrap-pet-nome');
+      const wrapFoto = document.getElementById('wrap-pet-foto');
+      const ancoraAdocao = document.getElementById('wrap-pet-especie-outro');
+      const titInp = document.getElementById('pet-titulo');
+      const lblNome = document.getElementById('lbl-pet-nome');
+      const optNinhada = document.getElementById('opt-porte-ninhada');
+      const selPorte = document.getElementById('pet-porte');
+      if (wrapNome && wrapFoto && ancoraAdocao) {
+        if (isAdocao) ancoraAdocao.after(wrapNome);
+        else wrapFoto.after(wrapNome);
+      }
+      if (titInp) titInp.required = !isAdocao;
+      if (lblNome) lblNome.textContent = isAdocao ? 'Nome do Animal (opcional)' : 'Nome do Animal *';
+      if (optNinhada) {
+        optNinhada.hidden = !isAdocao;
+        optNinhada.disabled = !isAdocao;
+      }
+      if (!isAdocao && selPorte && selPorte.value === 'Ninhada') selPorte.value = 'Médio';
+      aoMudarPorteAdocao();
+    }
+
+    /** Mostra a quantidade da ninhada e ajusta o placeholder do nome quando o porte e Ninhada. */
+    function aoMudarPorteAdocao() {
+      const ehNinhada = (document.getElementById('pet-porte')?.value === 'Ninhada');
+      const wrapQtd = document.getElementById('wrap-ninhada-qtd');
+      if (wrapQtd) wrapQtd.style.display = ehNinhada ? 'block' : 'none';
+      const titInp = document.getElementById('pet-titulo');
+      if (titInp && document.getElementById('pet-tipo-input')?.value === 'pet_adocao') {
+        titInp.placeholder = ehNinhada ? 'Nome da ninhada (opcional)' : 'Nome do pet (opcional)';
+      }
+      const faixa = document.getElementById('pet-faixa-etaria');
+      if (faixa && ehNinhada) faixa.value = 'Filhote';
+    }
+
+    /** Monta o titulo automatico quando o nome do pet para adocao ficou em branco. */
+    function tituloAutomaticoAdocao(especie, ehNinhada, qtd) {
+      const esp = String(especie || 'Animal').replace(/^cachorro$/i, 'Cachorro');
+      return ehNinhada ? `Ninhada de ${esp} (${qtd})` : `${esp} para adoção`;
     }
 
     function selecionarSubModoSOS(submodo) {
@@ -18876,7 +18931,7 @@
       e.preventDefault();
       const tipo = document.getElementById('pet-tipo-input').value;
       const petPaiId = document.getElementById('pet-pai-select').value;
-      const titulo = document.getElementById('pet-titulo').value.trim();
+      let titulo = document.getElementById('pet-titulo').value.trim();
       const nomeTutorAtual = String((state.perfil && state.perfil.nome) || '').trim();
       if (titulo && nomeTutorAtual && titulo.toLowerCase() === nomeTutorAtual.toLowerCase() && tipo !== 'pet_denuncia_maustratos') {
         mostrarToast('O campo "Nome do Animal" ficou preenchido com o seu nome. Digite o nome do pet (ex.: Mary, Thor) antes de publicar.');
@@ -18902,6 +18957,13 @@
         return;
       }
       const porte = document.getElementById('pet-porte').value;
+      const ehNinhada = (tipo === 'pet_adocao' && porte === 'Ninhada');
+      const qtdNinhada = ehNinhada ? Math.max(2, Math.min(50, parseInt(document.getElementById('pet-qtd-ninhada')?.value, 10) || 0)) : 1;
+      if (ehNinhada && !(parseInt(document.getElementById('pet-qtd-ninhada')?.value, 10) >= 2)) {
+        mostrarToast('Informe a quantidade de filhotes disponíveis (mínimo 2).');
+        return;
+      }
+      if (tipo === 'pet_adocao' && !titulo) titulo = tituloAutomaticoAdocao(especie, ehNinhada, qtdNinhada);
       let cidade = (document.getElementById('pet-cidade')?.value || state.perfil?.cidade || 'Cascavel').trim();
       let estado = (document.getElementById('pet-estado')?.value || state.perfil?.estado || state.perfil?.uf || 'PR').trim();
       if (typeof validarCidadeUfIbgeFront === 'function') {
@@ -18981,6 +19043,7 @@
               titulo: tituloFinal,
               especie,
               porte,
+              quantidade_adocao: qtdNinhada,
               raca,
               cor,
               bairro,
@@ -20094,6 +20157,17 @@
       const subEl = document.getElementById('modal-reencontro-sub');
       const btnEl = document.getElementById('btn-confirmar-desfecho-pet');
 
+      if (ehNinhadaDisponivel(pet)) {
+        const qtdAtual = Number(pet.quantidade_adocao);
+        if (titEl) titEl.textContent = 'Um filhote foi adotado?';
+        if (subEl) subEl.textContent = qtdAtual > 1
+          ? `Restam ${qtdAtual} filhotes. Ao confirmar, ficam ${qtdAtual - 1} disponíveis. Quando todos forem adotados, o registro vira Final Feliz.`
+          : 'Este é o último filhote. Ao confirmar, o registro vira Final Feliz.';
+        if (btnEl) btnEl.textContent = 'Sim, -1 filhote adotado';
+        const modalN = document.getElementById('modal-feedback-reencontro');
+        if (modalN) { modalN.style.display = 'flex'; modalN.classList.add('open'); }
+        return;
+      }
       if (titEl) titEl.textContent = ehAdocao ? 'Animal Adotado?' : 'Animal Encontrado?';
       if (subEl) subEl.textContent = ehAdocao 
         ? `Confirmar que ${nomePet} foi adotado com sucesso? O registro será atualizado com o status ADOTADO na Aba Início.`
@@ -20123,6 +20197,32 @@
       const pet = (state.alertas || []).find(a => a.id === id);
       const ehAdocao = pet && (pet.tipo === 'pet_adocao' || pet.status_pet === 'adocao');
       const nomePet = pet ? (pet.titulo || 'Animal').split('•')[0].trim() : 'Animal';
+
+      if (ehNinhadaDisponivel(pet)) {
+        try {
+          const respN = await fetch(`/api/alertas/${id}/baixa-adocao`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ autor_token: state.autorToken })
+          });
+          const outN = await respN.json().catch(() => ({}));
+          if (respN.ok) {
+            fecharModalFeedbackReencontro();
+            fecharModal('modal-detalhe');
+            fecharMenuPetCard();
+            mostrarToast(outN.finalizado
+              ? 'Todos os filhotes foram adotados. Final Feliz!'
+              : `Restam ${outN.restantes} filhotes disponíveis.`);
+            await carregarDados();
+            if (outN.finalizado) trocarAba('inicio');
+          } else {
+            mostrarToast(outN.error || 'Não foi possível atualizar a ninhada.');
+          }
+        } catch (_) {
+          mostrarToast('Erro ao atualizar a ninhada.');
+        }
+        return;
+      }
 
       try {
         const resp = await fetch(`/api/alertas/${id}/confirmar-reencontro`, {
@@ -20157,6 +20257,17 @@
 
     function encerrarMeuPet(id) {
       abrirModalFeedbackReencontro(id);
+    }
+
+    /** True quando o registro e uma ninhada para adocao com mais de um filhote disponivel. */
+    function ehNinhadaDisponivel(p) {
+      return Boolean(p) && (p.tipo === 'pet_adocao' || p.status_pet === 'adocao') && Number(p.quantidade_adocao) > 1;
+    }
+
+    /** Rotulo do botao de desfecho: "-1 filhote adotado" para ninhadas, senao Adotado/Encontrado. */
+    function rotuloDesfechoPet(p, ehAdocao) {
+      if (ehNinhadaDisponivel(p)) return '-1 filhote adotado';
+      return ehAdocao ? 'Marcar como Adotado' : 'Marcar como Encontrado';
     }
 
     /* ==================== COPILOTO, BOLINHA & VOZ EXCLUSIVA ==================== */
