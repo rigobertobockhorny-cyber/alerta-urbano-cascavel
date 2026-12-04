@@ -13048,6 +13048,9 @@
     }
 
     function renderizarDashboard() {
+      if (window.__renderizandoDashboard) return;
+      window.__renderizandoDashboard = true;
+      try {
       iniciarRotacaoCampanhas();
       // 1. Clima Meteorológico Adaptativo (Dia / Noite - Diretriz Rigo)
       const c = state.clima;
@@ -13096,9 +13099,6 @@
 
       // Atualiza o novo Bloco Retangular de Alerta da Cidade (Borda reta • Sem Esteira • Pulsante)
       atualizarBlocoAlertaCidade();
-      if (typeof renderizarCardClimaInicio === 'function') {
-        renderizarCardClimaInicio(c);
-      }
 
       // REGRA OFICIAL RIGO: Todos os animais de Cascavel (Perdidos, Adoção, Resgatados e Reencontros)
       const todosPets = (state.alertas || []).filter(a => {
@@ -13250,6 +13250,9 @@
 
       // Ativa o recolhimento dinâmico do cabeçalho no scroll
       setupFacebookHeaderScroll();
+      } finally {
+        window.__renderizandoDashboard = false;
+      }
     }
 
     // =========================================================================
@@ -14174,7 +14177,7 @@
     }
 
     function renderizarCardClimaInicio(c) {
-      if (typeof renderizarDashboard === 'function' && (state.alertas || []).length) {
+      if (!window.__renderizandoDashboard && typeof renderizarDashboard === 'function' && (state.alertas || []).length) {
         renderizarDashboard();
         return;
       }
@@ -25115,7 +25118,7 @@
     };
 
     window.renderizarFeedComunidadeInicio = function() {
-      if (typeof renderizarDashboard === 'function' && (state.alertas || []).length) {
+      if (!window.__renderizandoDashboard && typeof renderizarDashboard === 'function' && (state.alertas || []).length) {
         renderizarDashboard();
         return;
       }
