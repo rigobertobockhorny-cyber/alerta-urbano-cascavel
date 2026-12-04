@@ -1725,6 +1725,14 @@ def rota_central_ajuda():
     return resp
 
 
+@app.route("/studio-rigo")
+def rota_studio_rigo():
+    """Estúdio interativo de paletas Verde (base Copiloto), padrão Hello e árvore de botões para aprovação do Rigo."""
+    resp = make_response(send_from_directory("static", "studio_rigo.html"))
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return resp
+
+
 @app.route("/robots.txt")
 def rota_robots_txt():
     """Diretrizes para mecanismos de busca e robôs de IA (libera páginas públicas e protege Mesa/Admin)."""
@@ -1738,6 +1746,7 @@ def rota_robots_txt():
         "Allow: /privacidade",
         "Disallow: /mesa",
         "Disallow: /mesa-operacional",
+        "Disallow: /studio-rigo",
         "Disallow: /admin/",
         "Disallow: /api/admin/",
         "Disallow: /api/mesa/",

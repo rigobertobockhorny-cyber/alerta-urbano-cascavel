@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Estúdio Visual Rigo — 5 Verdes, Padrão Hello &amp; Árvore de Botões</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: #F1F5F9;
+      color: #0F172A;
+      padding: 14px 12px 60px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .studio-top {
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.06);
+    }
+    .studio-top h1 { font-size: 16px; font-weight: 900; color: #0F172A; }
+    .studio-top p { font-size: 12px; color: #475569; margin-top: 4px; line-height: 1.45; }
+
+    .tabs-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+      position: sticky;
+      top: 6px;
+      z-index: 40;
+      background: rgba(241,245,249,0.92);
+      backdrop-filter: blur(8px);
+      padding: 4px;
+      border-radius: 14px;
+    }
+    .tab-btn {
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      border-radius: 11px;
+      padding: 9px 6px;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #1B5E3F;
+      border-color: #14472F;
+      color: #FFFFFF;
+    }
+
+    .sec { display: none; }
+    .sec.active { display: block; }
+
+    .var-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .var-btn {
+      border: 2px solid #CBD5E1;
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 8px 6px;
+      cursor: pointer;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .var-btn.active {
+      border-color: #0F172A;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.16);
+      transform: translateY(-1px);
+    }
+    .var-swatch {
+      width: 100%;
+      height: 18px;
+      border-radius: 7px;
+      display: flex;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+    .var-btn span { font-size: 11px; font-weight: 900; color: #0F172A; }
+    .var-btn small { font-size: 9.5px; font-weight: 700; color: #64748B; }
+
+    .paleta-meta {
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+    .paleta-chips {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .hex-chip {
+      border-radius: 9px;
+      padding: 7px 4px;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 900;
+      border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    .mock-label {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #475569;
+      margin: 14px 0 6px 2px;
+    }
+
+    /* MINI TELEFONE COPILOTO (CLONE EXATO DA TELA DO APP) */
+    .phone-frame {
+      border-radius: 22px;
+      padding: 12px;
+      border: 2px solid rgba(0,0,0,0.12);
+      box-shadow: 0 10px 26px rgba(15,23,42,0.12);
+      transition: background 0.25s ease;
+    }
+    .cop-card {
+      border-radius: 15px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: all 0.2s ease;
+    }
+    .cop-pill-box {
+      display: grid;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+    }
+    .cop-pill-btn {
+      border: none;
+      border-radius: 7px;
+      padding: 6px 4px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .switch-demo {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      position: relative;
+      display: inline-block;
+    }
+    .switch-demo::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      top: 3px;
+      right: 3px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+
+    /* SPLASH PREVIEW */
+    .splash-preview {
+      border-radius: 22px;
+      padding: 28px 18px;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(15,23,42,0.15);
+      border: 2px solid rgba(0,0,0,0.12);
+    }
+
+    /* DASHBOARD URBANO PREVIEW */
+    .urbano-grid-preview {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .urbano-tile {
+      border-radius: 14px;
+      padding: 14px 10px;
+      color: #FFFFFF;
+      text-align: center;
+      font-weight: 900;
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+    .urbano-tile small { display: block; font-size: 10px; font-weight: 700; opacity: 0.9; margin-top: 3px; }
+
+    /* CARDS HELLO FEED */
+    .feed-card-demo {
+      background: #FFFFFF;
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1.5px solid rgba(15,23,42,0.1);
+      box-shadow: 0 8px 20px rgba(15,23,42,0.1);
+    }
+    .tree-box {
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .tree-node {
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="studio-top">
+    <h1>Estúdio Visual — Escolha do Rigo</h1>
+    <p>Toque nas abas abaixo para comparar ao vivo no seu celular: <strong>5 Paletas Verdes</strong> (Copiloto + Abertura + Alerta Urbano), <strong>Cores estilo Hello no Feed</strong> e <strong>Árvore de Botões</strong>.</p>
+  </div>
+
+  <div class="tabs-nav">
+    <button type="button" class="tab-btn active" onclick="trocarSec('verdes', this)">5 Paletas Verdes</button>
+    <button type="button" class="tab-btn" onclick="trocarSec('hello', this)">Cards &amp; Hello</button>
+    <button type="button" class="tab-btn" onclick="trocarSec('arvore', this)">Árvore Botões</button>
+  </div>
+
+  <!-- ==================== SEÇÃO 1: 5 VARIAÇÕES DE VERDE ==================== -->
+  <section id="sec-verdes" class="sec active">
+    <div class="var-grid" id="var-grid"></div>
+
+    <div class="paleta-meta" id="paleta-meta"></div>
+
+    <div class="mock-label">1. Tela Copiloto (Base de Referência com a Paleta Completa)</div>
+    <div class="phone-frame" id="mock-copiloto">
+      <!-- Botão Guia Topo -->
+      <div style="display:flex; justify-content:center; margin-bottom:8px;">
+        <div id="cop-btn-guia" style="padding:8px 14px; border-radius:999px; font-size:10.5px; font-weight:900; letter-spacing:0.2px; text-align:center;">
+          GUIA, MISSÕES DO TESTADOR &amp; SUPORTE
+        </div>
+      </div>
+
+      <!-- Card 1 Hero Copiloto -->
+      <div class="cop-card" id="cop-card-1" style="text-align:center;">
+        <div class="cop-titulo" style="font-size:14.5px; font-weight:900;">Copiloto Alerta Pet</div>
+        <div class="cop-sub" style="font-size:10.5px; margin:3px auto 8px; line-height:1.35;">A patinha flutuante acompanha você na rua avisando por voz ao passar perto de um pet perdido.</div>
+        <div style="display:flex; align-items:center; justify-content:center; gap:12px;">
+          <svg width="36" height="36" viewBox="0 0 512 512" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.22));">
+            <path d="M115.2 359.3 L109.4 379.5 L110.4 409.3 L117.1 425.6 L124.8 436.2 L137.3 447.7 L144.0 450.6 L198.8 450.6 L217.1 444.9 L244.9 439.1 L270.9 440.1 L309.3 450.6 L365.1 450.6 L378.5 442.9 L389.1 432.4 L397.8 417.9 L401.6 402.6 L401.6 382.4 L399.7 371.8 L393.0 353.6 L386.2 342.0 L371.8 323.8 L348.7 301.7 L341.1 292.0 L305.5 238.2 L288.2 223.8 L274.7 218.0 L264.2 216.1 L244.0 216.1 L235.3 218.0 L223.8 223.8 L214.2 231.5 L199.8 247.8 L162.3 300.7 L138.3 323.8 L129.6 334.3 Z" fill="#FED700" stroke="#1E293B" stroke-width="8"/>
+            <path d="M78.7 170.0 L64.3 178.6 L53.7 195.0 L49.8 211.3 L49.8 224.8 L54.6 244.9 L66.2 266.1 L78.7 278.6 L95.0 287.2 L101.7 289.2 L113.3 289.2 L129.6 281.5 L136.3 274.7 L142.1 264.2 L146.9 244.0 L146.9 235.3 L143.1 216.1 L135.4 198.8 L119.0 179.6 L103.7 170.9 L96.9 169.0 Z" fill="#FED700" stroke="#1E293B" stroke-width="8"/>
+            <path d="M177.7 62.3 L167.1 65.2 L153.6 75.8 L146.9 85.4 L142.1 96.0 L138.3 117.1 L140.2 144.0 L143.1 155.6 L148.8 168.1 L165.2 189.2 L182.5 198.8 L200.7 199.8 L208.4 197.9 L216.1 193.0 L228.6 179.6 L236.3 161.3 L239.2 146.9 L239.2 130.6 L233.4 105.6 L227.6 93.1 L219.0 80.6 L207.5 70.0 L196.9 64.3 Z" fill="#FED700" stroke="#1E293B" stroke-width="8"/>
+            <path d="M338.2 60.4 L327.6 60.4 L318.0 63.3 L307.4 69.1 L294.9 80.6 L288.2 89.2 L279.5 106.5 L273.8 128.7 L273.8 154.6 L279.5 174.8 L284.4 183.4 L294.0 194.0 L303.6 199.8 L314.1 202.7 L322.8 202.7 L333.4 199.8 L347.8 191.1 L359.3 179.6 L370.9 159.4 L376.6 141.1 L377.6 108.5 L371.8 88.3 L358.4 70.0 L349.7 64.3 Z" fill="#FED700" stroke="#1E293B" stroke-width="8"/>
+            <path d="M439.1 170.0 L417.9 170.0 L398.7 179.6 L382.4 196.9 L371.8 218.0 L368.9 231.5 L368.9 251.7 L370.9 261.3 L376.6 272.8 L382.4 279.5 L393.0 286.3 L401.6 289.2 L414.1 289.2 L426.6 285.3 L435.2 280.5 L451.6 265.1 L464.1 243.0 L468.9 222.8 L468.9 209.4 L464.1 192.1 L453.5 177.7 Z" fill="#FED700" stroke="#1E293B" stroke-width="8"/>
+          </svg>
+          <div id="cop-btn-ativar" style="flex:1; max-width:190px; height:36px; border-radius:11px; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;">
+            ATIVAR PATINHA
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 Voz -->
+      <div class="cop-card" id="cop-card-2">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span class="cop-titulo" style="font-size:12.5px; font-weight:900;">Voz Oficial da Patinha</span>
+          <span class="cop-sub" style="font-size:9.5px; font-weight:700;">Toque para escolher</span>
+        </div>
+        <div class="cop-pill-box cop-tray" style="grid-template-columns:1fr 1fr;">
+          <div class="cop-pill-btn cop-pill-on">Feminina Oficial</div>
+          <div class="cop-pill-btn cop-pill-off">Masculino Oficial</div>
+        </div>
+      </div>
+
+      <!-- Card 3 Raio -->
+      <div class="cop-card" id="cop-card-3">
+        <div class="cop-titulo" style="font-size:12.5px; font-weight:900; margin-bottom:6px;">O que avisar por voz na rua</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0;">
+          <span class="cop-titulo" style="font-size:11px; font-weight:800;">Alertas Climáticos • Defesa Civil</span>
+          <span class="switch-demo cop-switch"></span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0 6px; border-top:1px solid rgba(0,0,0,0.06);">
+          <span class="cop-titulo" style="font-size:11px; font-weight:800;">Pets Perdidos • Raio 1.000m</span>
+          <span class="switch-demo cop-switch"></span>
+        </div>
+        <div class="cop-pill-box cop-tray" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="cop-pill-btn cop-pill-off">500m<br><small style="font-weight:700;">Perto</small></div>
+          <div class="cop-pill-btn cop-pill-on">1.000m<br><small class="cop-badge-rec" style="padding:1px 4px; border-radius:4px; font-size:7.5px;">Recomendado</small></div>
+          <div class="cop-pill-btn cop-pill-off">2.000m<br><small style="font-weight:700;">Amplo</small></div>
+        </div>
+      </div>
+
+      <!-- Card 4 Ritmo -->
+      <div class="cop-card" id="cop-card-4" style="margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span class="cop-titulo" style="font-size:12.5px; font-weight:900;">Ritmo de Busca na Cidade</span>
+          <span class="cop-sub" style="font-size:9.5px; font-weight:700;">Repetição de avisos</span>
+        </div>
+        <div class="cop-pill-box cop-tray" style="grid-template-columns:1fr 1fr 1fr;">
+          <div class="cop-pill-btn cop-pill-off">Padrão<br><small>24 em 24h</small></div>
+          <div class="cop-pill-btn cop-pill-on">Busca Ativa<br><small class="cop-badge-rec" style="padding:1px 4px; border-radius:4px; font-size:7.5px;">Recomendado</small></div>
+          <div class="cop-pill-btn cop-pill-off">Intensiva<br><small>4 em 4h</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-label">2. Capa de Abertura (Splash) no Mesmo Verde Oficial</div>
+    <div class="splash-preview" id="mock-splash">
+      <svg width="68" height="68" viewBox="0 0 512 512" style="margin-bottom:10px; filter:drop-shadow(0 4px 10px rgba(0,0,0,0.22));">
+        <path d="M115.2 359.3 L109.4 379.5 L110.4 409.3 L117.1 425.6 L124.8 436.2 L137.3 447.7 L144.0 450.6 L198.8 450.6 L217.1 444.9 L244.9 439.1 L270.9 440.1 L309.3 450.6 L365.1 450.6 L378.5 442.9 L389.1 432.4 L397.8 417.9 L401.6 402.6 L401.6 382.4 L399.7 371.8 L393.0 353.6 L386.2 342.0 L371.8 323.8 L348.7 301.7 L341.1 292.0 L305.5 238.2 L288.2 223.8 L274.7 218.0 L264.2 216.1 L244.0 216.1 L235.3 218.0 L223.8 223.8 L214.2 231.5 L199.8 247.8 L162.3 300.7 L138.3 323.8 L129.6 334.3 Z" fill="#FED700"/>
+        <path d="M78.7 170.0 L64.3 178.6 L53.7 195.0 L49.8 211.3 L49.8 224.8 L54.6 244.9 L66.2 266.1 L78.7 278.6 L95.0 287.2 L101.7 289.2 L113.3 289.2 L129.6 281.5 L136.3 274.7 L142.1 264.2 L146.9 244.0 L146.9 235.3 L143.1 216.1 L135.4 198.8 L119.0 179.6 L103.7 170.9 L96.9 169.0 Z" fill="#FED700"/>
+        <path d="M177.7 62.3 L167.1 65.2 L153.6 75.8 L146.9 85.4 L142.1 96.0 L138.3 117.1 L140.2 144.0 L143.1 155.6 L148.8 168.1 L165.2 189.2 L182.5 198.8 L200.7 199.8 L208.4 197.9 L216.1 193.0 L228.6 179.6 L236.3 161.3 L239.2 146.9 L239.2 130.6 L233.4 105.6 L227.6 93.1 L219.0 80.6 L207.5 70.0 L196.9 64.3 Z" fill="#FED700"/>
+        <path d="M338.2 60.4 L327.6 60.4 L318.0 63.3 L307.4 69.1 L294.9 80.6 L288.2 89.2 L279.5 106.5 L273.8 128.7 L273.8 154.6 L279.5 174.8 L284.4 183.4 L294.0 194.0 L303.6 199.8 L314.1 202.7 L322.8 202.7 L333.4 199.8 L347.8 191.1 L359.3 179.6 L370.9 159.4 L376.6 141.1 L377.6 108.5 L371.8 88.3 L358.4 70.0 L349.7 64.3 Z" fill="#FED700"/>
+        <path d="M439.1 170.0 L417.9 170.0 L398.7 179.6 L382.4 196.9 L371.8 218.0 L368.9 231.5 L368.9 251.7 L370.9 261.3 L376.6 272.8 L382.4 279.5 L393.0 286.3 L401.6 289.2 L414.1 289.2 L426.6 285.3 L435.2 280.5 L451.6 265.1 L464.1 243.0 L468.9 222.8 L468.9 209.4 L464.1 192.1 L453.5 177.7 Z" fill="#FED700"/>
+      </svg>
+      <div id="splash-nome" style="font-size:21px; font-weight:900;">Alerta Pet Brasil</div>
+      <div id="splash-frase" style="font-size:14px; font-weight:800; margin-top:10px; opacity:0.95;">A maior rede de proteção e reencontro animal.</div>
+    </div>
+
+    <div class="mock-label">3. Fundo da Tela Inicial do Alerta Urbano com o Mesmo Verde</div>
+    <div class="phone-frame" id="mock-urbano-bg">
+      <div style="font-size:11.5px; font-weight:900; text-align:center; margin-bottom:9px;" id="urbano-bg-titulo">Toque no que está acontecendo perto de você:</div>
+      <div class="urbano-grid-preview">
+        <div class="urbano-tile" style="background:linear-gradient(135deg,#FF7A00,#D9480F);">Falta de Luz<small>Energia • 6 horas</small></div>
+        <div class="urbano-tile" style="background:linear-gradient(135deg,#0077FF,#0044CC);">Falta de Água<small>Abastecimento • 12h</small></div>
+        <div class="urbano-tile" style="background:linear-gradient(135deg,#EF233C,#B91C1C);">Alagamento / Via<small>Árvore / Obra • 12h</small></div>
+        <div class="urbano-tile" style="background:linear-gradient(135deg,#6D28D9,#4C1D95);">Sem Iluminação<small>Poste apagado • 7d</small></div>
+        <div class="urbano-tile" style="background:linear-gradient(135deg,#DB2777,#9D174D);">Vazamento / Bueiro<small>Água / Esgoto • 5d</small></div>
+        <div class="urbano-tile" style="background:linear-gradient(135deg,#16A34A,#166534);">Lixo / Foco Dengue<small>Entulho / Mato • 7d</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SEÇÃO 2: PESQUISA HELLO & CORES NO FEED ==================== -->
+  <section id="sec-hello" class="sec">
+    <div class="tree-box">
+      <div style="font-size:13.5px; font-weight:900; color:#0F172A;">O que a pesquisa do app <em>Hello</em> (Orkut) mostrou:</div>
+      <p style="font-size:12px; color:#334155; line-height:1.5; margin-top:6px;">
+        O <strong>Hello</strong> (rede criada pelo Orkut Büyükkökten) organizava o feed em blocos modulares coloridos chamados <em>jots</em>, ligados a categorias visuais (<em>personas</em>). Cada tema tinha <strong>uma assinatura de cor própria</strong> (coral, turquesa, laranja, roxo, amarelo) — assim o olho batia e já sabia do que se tratava sem precisar ler.
+      </p>
+      <p style="font-size:12px; color:#0F172A; font-weight:800; margin-top:8px;">
+        Problema de manter Pets por Sexo (Azul Macho / Rosa Fêmea / Roxo): hoje Azul e Roxo colidem com <em>Falta de Água</em> e <em>Sem Iluminação</em>!
+      </p>
+    </div>
+
+    <div class="mock-label">Sugestão Padrão Hello no Feed Início (1 Cor = 1 Assunto)</div>
+
+    <!-- CARD PET COR ÚNICA -->
+    <div class="feed-card-demo">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; background:#FFFBEB; border-bottom:2px solid #FDE68A;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="background:#D97706; color:#FFFFFF; font-size:10px; font-weight:900; padding:3px 8px; border-radius:7px;">PET PERDIDO</span>
+          <span style="font-size:12.5px; font-weight:900; color:#78350F;">Thor • Labrador</span>
+        </div>
+        <span style="font-size:10px; font-weight:800; background:#FEF3C7; color:#92400E; padding:3px 7px; border-radius:6px;">Macho</span>
+      </div>
+      <div style="padding:12px; font-size:12px; color:#334155;">
+        Todos os cards de <strong>Animais</strong> usam a assinatura <strong>Âmbar / Dourado Pet</strong> (com <em>Macho/Fêmea</em> na pílula pequena). Bateu o olho = é Animal!
+      </div>
+    </div>
+
+    <!-- CARD INMET TEMPESTADE -->
+    <div class="feed-card-demo">
+      <div style="background:linear-gradient(135deg,#EF233C 0%,#B91C1C 100%); padding:16px; text-align:center; color:#FFFFFF;">
+        <div style="font-size:10.5px; font-weight:900; letter-spacing:1.1px; opacity:0.9;">ALERTA INMET • GRANDE PERIGO</div>
+        <div style="font-size:17.5px; font-weight:900; margin:4px 0;">Tempestade Severa na Região</div>
+        <div style="font-size:12.5px; font-weight:700;">Agora 24°C • Máx 27° / Mín 18° • Chuva 85%</div>
+        <div style="font-size:11px; font-weight:800; opacity:0.9; margin-top:3px;">Cascavel - PR • Ventos 55 km/h</div>
+      </div>
+      <div style="padding:9px 11px;">
+        <div style="height:34px; border-radius:9px; background:#EF233C; color:#FFFFFF; font-size:11.5px; font-weight:900; display:flex; align-items:center; justify-content:center;">Ver Alerta Oficial INMET</div>
+      </div>
+    </div>
+
+    <!-- CARD FALTA DE LUZ -->
+    <div class="feed-card-demo">
+      <div style="background:linear-gradient(135deg,#FF7A00 0%,#D9480F 100%); padding:16px; text-align:center; color:#FFFFFF;">
+        <div style="font-size:10.5px; font-weight:900; letter-spacing:1.1px; opacity:0.9;">FALTA DE LUZ</div>
+        <div style="font-size:17.5px; font-weight:900; margin:4px 0;">Falta de energia elétrica neste local</div>
+        <div style="font-size:12.5px; font-weight:700;">Av. Brasil, próx. ao nº 1420</div>
+        <div style="font-size:11px; font-weight:800; opacity:0.9; margin-top:3px;">Bairro Centro • Cascavel</div>
+      </div>
+      <div style="padding:9px 11px;">
+        <div style="height:34px; border-radius:9px; background:#FF7A00; color:#FFFFFF; font-size:11.5px; font-weight:900; display:flex; align-items:center; justify-content:center;">Eu confirmo (4)</div>
+      </div>
+    </div>
+
+    <!-- CARD FALTA DE AGUA -->
+    <div class="feed-card-demo">
+      <div style="background:linear-gradient(135deg,#0077FF 0%,#0044CC 100%); padding:16px; text-align:center; color:#FFFFFF;">
+        <div style="font-size:10.5px; font-weight:900; letter-spacing:1.1px; opacity:0.9;">FALTA DE ÁGUA / TUBULAÇÃO</div>
+        <div style="font-size:17.5px; font-weight:900; margin:4px 0;">Sem água na torneira / Pressão baixa</div>
+        <div style="font-size:12.5px; font-weight:700;">Rua Paraná, próx. ao nº 850</div>
+        <div style="font-size:11px; font-weight:800; opacity:0.9; margin-top:3px;">Bairro Centro • Cascavel</div>
+      </div>
+      <div style="padding:9px 11px;">
+        <div style="height:34px; border-radius:9px; background:#0077FF; color:#FFFFFF; font-size:11.5px; font-weight:900; display:flex; align-items:center; justify-content:center;">Eu confirmo (3)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SEÇÃO 3: ÁRVORE DE BOTÕES ==================== -->
+  <section id="sec-arvore" class="sec">
+    <div class="tree-box">
+      <div style="font-size:13.5px; font-weight:900; color:#0F172A;">Nova Árvore Lógica de Botões (Já aplicada no código!)</div>
+      <div class="tree-node" style="background:#EFF6FF; border:1.5px solid #BFDBFE; color:#1E3A8A;">
+        <strong>1. Aba INÍCIO (Feed Geral Estilo Facebook)</strong><br>
+        Sem submenu de inclusão de Pet travando o topo! Só mostra direto:<br>
+        • Card de Clima &amp; Tempestade INMET<br>
+        • Esteira Reels de Pets<br>
+        • Cards coloridos do Alerta Urbano (em Cascavel)<br>
+        • Feed completo dos Pets
+      </div>
+      <div class="tree-node" style="background:#ECFDF5; border:1.5px solid #A7F3D0; color:#065F46;">
+        <strong>2. Aba PETS (Casa Completa dos Animais)</strong><br>
+        • Topo fixo enxuto: <strong>Todos | Perdidos | Adoção | Resgates | Filtro</strong><br>
+        • Dentro da aba (acima dos cards): barra limpa <strong>INCLUIR OCORRÊNCIA PET</strong> (Perdidos, Resgate, Adoção, Denúncia)<br>
+        • Modal <strong>Filtro</strong>: vai direto para <strong>Final Feliz</strong> + Espécie, Porte, Sexo, Cor e Raça (sem repetir Perdidos/Adoção/Resgates!)
+      </div>
+      <div class="tree-node" style="background:#FEFCE8; border:1.5px solid #FDE047; color:#713F12;">
+        <strong>3. Topo Exclusivo Cascavel-PR</strong><br>
+        • <strong>Alerta Pet</strong> em destaque maior à esquerda<br>
+        • <strong>Seta vermelha grande + Logo oficial amarela com pino + Seta vermelha</strong> indicando o <strong>Alerta Urbano</strong>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const VARIACOES_VERDE = [
+      {
+        id: 'v1',
+        nome: 'Verde 1 — Sálvia Nobre',
+        tag: 'Suave & Sofisticado',
+        desc: 'Verde botânico calmo (zero cansaço visual). Faz os cards coloridos (Laranja, Azul, Vermelho, Roxo) saltarem forte.',
+        fundo: '#D5E3DA',
+        card: '#FFFFFF',
+        borda: '#AEC4B6',
+        bandeja: '#E4EDE7',
+        btn: '#1B5E3F',
+        btnText: '#FFFFFF',
+        texto: '#102A1E',
+        sub: '#486557',
+        splashBg: '#1B5E3F',
+        splashText: '#FFFFFF',
+        guiaBg: '#15803D',
+        recBg: '#15803D'
+      },
+      {
+        id: 'v2',
+        nome: 'Verde 2 — Menta Fresco',
+        tag: 'Leve & Tecnológico',
+        desc: 'Claro, jovem e limpo como apps de entrega/mobilidade modernos. Ótima leitura de dia no sol dentro do carro.',
+        fundo: '#CDEEE0',
+        card: '#F7FCFA',
+        borda: '#95D5B9',
+        bandeja: '#DCF4EA',
+        btn: '#047857',
+        btnText: '#FFFFFF',
+        texto: '#063B2C',
+        sub: '#2D6A56',
+        splashBg: '#047857',
+        splashText: '#FFFFFF',
+        guiaBg: '#059669',
+        recBg: '#059669'
+      },
+      {
+        id: 'v3',
+        nome: 'Verde 3 — Esmeralda Brasil',
+        tag: 'Identidade Nacional',
+        desc: 'Mantém a alma verde-amarela do Brasil com fundo bem mais suave que o antigo verde bandeira forte.',
+        fundo: '#D8EBE0',
+        card: '#FFFFFF',
+        borda: '#A9CEB8',
+        bandeja: '#E6F3EB',
+        btn: '#007A37',
+        btnText: '#FFFFFF',
+        texto: '#0B2E1B',
+        sub: '#3C624D',
+        splashBg: '#007A37',
+        splashText: '#FFFFFF',
+        guiaBg: '#009B3A',
+        recBg: '#00873E'
+      },
+      {
+        id: 'v4',
+        nome: 'Verde 4 — Floresta Profundo',
+        tag: 'Alto Contraste Executivo',
+        desc: 'O mesmo verde rico na Abertura e no fundo do app. Os blocos brancos e cards vibrantes brilham como joias.',
+        fundo: '#134E3A',
+        card: '#FFFFFF',
+        borda: '#0F3F2F',
+        bandeja: '#E2F2EB',
+        btn: '#059669',
+        btnText: '#FFFFFF',
+        texto: '#0C2D21',
+        sub: '#476B5E',
+        splashBg: '#134E3A',
+        splashText: '#FFFFFF',
+        guiaBg: '#FED700',
+        guiaText: '#0C2D21',
+        tituloFora: '#FFFFFF',
+        recBg: '#059669'
+      },
+      {
+        id: 'v5',
+        nome: 'Verde 5 — Folha Quente (Oliva)',
+        tag: 'Substituto Natural do Areia',
+        desc: 'Conforto orgânico parecido com o antigo Areia, só que 100% na família Verde Folha — zero ofuscamento à noite.',
+        fundo: '#D4E0C8',
+        card: '#F9FCF5',
+        borda: '#B1C49F',
+        bandeja: '#E4EDD9',
+        btn: '#3F6212',
+        btnText: '#FFFFFF',
+        texto: '#1E2D0F',
+        sub: '#4D6138',
+        splashBg: '#365314',
+        splashText: '#FFFFFF',
+        guiaBg: '#4D7C0F',
+        recBg: '#4D7C0F'
+      },
+      {
+        id: 'atual',
+        nome: 'Areia Atual (Comparar)',
+        tag: 'Referência Atual',
+        desc: 'Paleta Areia atual para você comparar lado a lado com as 5 opções de Verde acima.',
+        fundo: '#DFCEB7',
+        card: '#E4D5BC',
+        borda: '#CEBDA5',
+        bandeja: '#EDE8DF',
+        btn: '#9E8560',
+        btnText: '#FFFFFF',
+        texto: '#2E2417',
+        sub: '#5A4730',
+        splashBg: '#009B3A',
+        splashText: '#FFFFFF',
+        guiaBg: '#009B3A',
+        recBg: '#009B3A'
+      }
+    ];
+
+    let varSelecionada = 'v1';
+
+    function renderVarGrid() {
+      const grid = document.getElementById('var-grid');
+      grid.innerHTML = VARIACOES_VERDE.map(v => `
+        <button type="button" class="var-btn ${v.id === varSelecionada ? 'active' : ''}" onclick="aplicarVariacao('${v.id}')">
+          <div class="var-swatch">
+            <div style="flex:1; background:${v.fundo};"></div>
+            <div style="flex:1; background:${v.card};"></div>
+            <div style="flex:1; background:${v.btn};"></div>
+          </div>
+          <span>${v.nome.split(' — ')[0]}</span>
+          <small>${v.tag}</small>
+        </button>
+      `).join('');
+    }
+
+    function aplicarVariacao(id) {
+      varSelecionada = id;
+      const v = VARIACOES_VERDE.find(x => x.id === id) || VARIACOES_VERDE[0];
+      renderVarGrid();
+
+      document.getElementById('paleta-meta').innerHTML = `
+        <div style="font-size:14px; font-weight:900; color:#0F172A;">${v.nome}</div>
+        <div style="font-size:11.5px; color:#475569; margin-top:3px; line-height:1.4;">${v.desc}</div>
+        <div class="paleta-chips">
+          <div class="hex-chip" style="background:${v.fundo}; color:${v.tituloFora || v.texto};">Fundo<br>${v.fundo}</div>
+          <div class="hex-chip" style="background:${v.card}; color:${v.texto};">Blocos<br>${v.card}</div>
+          <div class="hex-chip" style="background:${v.btn}; color:${v.btnText};">Botões<br>${v.btn}</div>
+          <div class="hex-chip" style="background:${v.splashBg}; color:${v.splashText};">Abertura<br>${v.splashBg}</div>
+        </div>
+      `;
+
+      // Copiloto frame
+      const copFrame = document.getElementById('mock-copiloto');
+      copFrame.style.background = v.fundo;
+      copFrame.querySelectorAll('.cop-card').forEach(c => {
+        c.style.background = v.card;
+        c.style.border = `1.5px solid ${v.borda}`;
+      });
+      copFrame.querySelectorAll('.cop-titulo').forEach(el => el.style.color = v.texto);
+      copFrame.querySelectorAll('.cop-sub').forEach(el => el.style.color = v.sub);
+      copFrame.querySelectorAll('.cop-tray').forEach(el => el.style.background = v.bandeja);
+      copFrame.querySelectorAll('.cop-pill-on').forEach(el => {
+        el.style.background = v.btn;
+        el.style.color = v.btnText;
+      });
+      copFrame.querySelectorAll('.cop-pill-off').forEach(el => {
+        el.style.background = '#FFFFFF';
+        el.style.color = v.texto;
+        el.style.border = `1px solid ${v.borda}`;
+      });
+      copFrame.querySelectorAll('.cop-switch').forEach(el => el.style.background = v.btn);
+      copFrame.querySelectorAll('.cop-badge-rec').forEach(el => {
+        el.style.background = v.recBg;
+        el.style.color = '#FFFFFF';
+      });
+      const btnAtv = document.getElementById('cop-btn-ativar');
+      btnAtv.style.background = v.btn;
+      btnAtv.style.color = v.btnText;
+      const btnGuia = document.getElementById('cop-btn-guia');
+      btnGuia.style.background = v.guiaBg;
+      btnGuia.style.color = v.guiaText || '#FFFFFF';
+
+      // Splash
+      const sp = document.getElementById('mock-splash');
+      sp.style.background = v.splashBg;
+      document.getElementById('splash-nome').style.color = v.splashText;
+      document.getElementById('splash-frase').style.color = v.splashText;
+
+      // Urbano bg
+      const uBg = document.getElementById('mock-urbano-bg');
+      uBg.style.background = v.fundo;
+      document.getElementById('urbano-bg-titulo').style.color = v.tituloFora || v.texto;
+    }
+
+    function trocarSec(nome, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const sec = document.getElementById('sec-' + nome);
+      if (sec) sec.classList.add('active');
+    }
+
+    aplicarVariacao('v1');
+  </script>
+</body>
+</html>
