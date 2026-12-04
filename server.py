@@ -445,6 +445,8 @@ def _setores_permitidos_para_rota(path):
         return {"diretoria", "operacao"}
     if path.startswith("/api/cockpit/"):
         return {"diretoria", "operacao"}
+    if path.startswith("/api/mesa/patrocinadores"):
+        return {"diretoria", "operacao"}
     return {"diretoria"}
 
 
@@ -1699,8 +1701,41 @@ def init_db():
             WHERE id = ?
         """, (al_id, al_id))
 
+    _ensure_patrocinadores_table(cur)
     conn.commit()
     conn.close()
+
+
+def _ensure_patrocinadores_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS patrocinadores_campanhas (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            segmento TEXT DEFAULT 'pet_shop',
+            cidade TEXT DEFAULT 'Cascavel',
+            estado TEXT DEFAULT 'PR',
+            bairro TEXT DEFAULT '',
+            whatsapp TEXT DEFAULT '',
+            site_url TEXT DEFAULT '',
+            titulo_campanha TEXT DEFAULT '',
+            descricao TEXT DEFAULT '',
+            tag_selo TEXT DEFAULT 'PATROCINADOR',
+            logo_data TEXT DEFAULT '',
+            banner_data TEXT DEFAULT '',
+            mostrar_minicards INTEGER DEFAULT 1,
+            mostrar_ocorrencias INTEGER DEFAULT 1,
+            intervalo_ocorrencias INTEGER DEFAULT 5,
+            intervalo_minicards INTEGER DEFAULT 4,
+            ativo INTEGER DEFAULT 1,
+            ordem INTEGER DEFAULT 0,
+            visualizacoes INTEGER DEFAULT 0,
+            cliques INTEGER DEFAULT 0,
+            lat REAL DEFAULT 0,
+            lng REAL DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
 
 
 @app.after_request
@@ -3319,6 +3354,186 @@ def excluir_parceiro(parceiro_id):
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "mensagem": "Parceiro excluído com sucesso."})
+
+
+def _calcular_escassez_mercado(cur):
+    """Calcula teto recomendado de patrocinadores por faixa de usuarios/downloads reais para manter escassez."""
+    total_usuarios = cur.execute(
+        "SELECT COUNT(*) FROM usuarios WHERE autor_token != 'alerta_pet_brasil_oficial'"
+    ).fetchone()[0]
+    total_pings = 0
+    try:
+        tem_pings = cur.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispositivos_pings'"
+        ).fetchone()
+        if tem_pings:
+            total_pings = cur.execute("SELECT COUNT(*) FROM dispositivos_pings").fetchone()[0]
+    except Exception:
+        pass
+    base_real = max(int(total_usuarios or 0), int(total_pings or 0))
+    if base_real < 500:
+        teto_cidade, teto_segmento, faixa = 2, 1, "Até 500 usuários (Escassez Máxima: 1 por nicho)"
+    elif base_real < 2000:
+        teto_cidade, teto_segmento, faixa = 4, 1, "500 a 2.000 usuários (Fase Inicial: até 4 exclusivos)"
+    elif base_real < 10000:
+        teto_cidade, teto_segmento, faixa = 8, 2, "2.000 a 10.000 usuários (Expansão: até 8 patrocinadores)"
+    else:
+        teto_cidade, teto_segmento, faixa = 15, 3, "10.000+ usuários (Escala Nacional: até 15 na cidade)"
+    return {
+        "base_usuarios": base_real,
+        "teto_cidade_recomendado": teto_cidade,
+        "teto_por_segmento": teto_segmento,
+        "faixa_escassez": faixa,
+    }
+
+
+@app.route("/api/patrocinadores/ativos", methods=["GET"])
+def api_patrocinadores_ativos():
+    """Retorna campanhas ativas para esteira de mini cards e fluxo de ocorrencias do celular."""
+    cidade_param = (request.args.get("cidade") or "").strip()
+    cidade_norm = _norm_cidade_rede(cidade_param) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_patrocinadores_table(cur)
+    rows = cur.execute("""
+        SELECT id, nome, segmento, cidade, estado, bairro, whatsapp, site_url,
+               titulo_campanha, descricao, tag_selo, logo_data, banner_data,
+               mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
+               intervalo_minicards, ordem, visualizacoes, cliques, lat, lng
+        FROM patrocinadores_campanhas
+        WHERE ativo = 1
+        ORDER BY ordem ASC, id DESC
+    """).fetchall()
+    conn.close()
+    itens = []
+    for r in rows:
+        d = dict(r)
+        cid_item = _norm_cidade_rede(d.get("cidade") or "Cascavel")
+        if cidade_norm and cid_item not in ("todas", "") and cid_item != cidade_norm:
+            continue
+        itens.append(d)
+    return jsonify({"ok": True, "patrocinadores": itens})
+
+
+@app.route("/api/patrocinadores/<int:pat_id>/metrica", methods=["POST"])
+def api_patrocinador_metrica(pat_id):
+    data = request.get_json(silent=True) or {}
+    tipo = (data.get("tipo") or "view").strip().lower()
+    col = "cliques" if tipo == "click" else "visualizacoes"
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_patrocinadores_table(cur)
+    cur.execute(f"UPDATE patrocinadores_campanhas SET {col} = COALESCE({col}, 0) + 1 WHERE id = ?", (pat_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/mesa/patrocinadores", methods=["GET", "POST"])
+def api_mesa_patrocinadores():
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_patrocinadores_table(cur)
+
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        nome = (data.get("nome") or "").strip()[:120]
+        if not nome:
+            conn.close()
+            return jsonify({"ok": False, "error": "Informe o nome do patrocinador."}), 400
+        pat_id = data.get("id")
+        segmento = (data.get("segmento") or "pet_shop").strip()[:60]
+        cidade = (data.get("cidade") or "Cascavel").strip()[:80] or "Cascavel"
+        estado = (data.get("estado") or "PR").strip().upper()[:2] or "PR"
+        bairro = (data.get("bairro") or "").strip()[:80]
+        whatsapp = re.sub(r"\D", "", (data.get("whatsapp") or "").strip())[:15]
+        site_url = (data.get("site_url") or "").strip()[:300]
+        titulo_campanha = (data.get("titulo_campanha") or "").strip()[:140]
+        descricao = (data.get("descricao") or "").strip()[:320]
+        tag_selo = (data.get("tag_selo") or "PATROCINADOR").strip()[:40] or "PATROCINADOR"
+        logo_data = (data.get("logo_data") or "").strip()[:800000]
+        banner_data = (data.get("banner_data") or "").strip()[:1200000]
+        for img_v in (logo_data, banner_data):
+            if img_v and not (img_v.startswith("data:image/") or img_v.startswith("/") or img_v.startswith("http")):
+                conn.close()
+                return jsonify({"ok": False, "error": "Formato de imagem inválido."}), 400
+        mostrar_minicards = 1 if data.get("mostrar_minicards", True) else 0
+        mostrar_ocorrencias = 1 if data.get("mostrar_ocorrencias", True) else 0
+        intervalo_ocorrencias = max(2, min(30, int(data.get("intervalo_ocorrencias") or 5)))
+        intervalo_minicards = max(2, min(20, int(data.get("intervalo_minicards") or 4)))
+        ativo = 1 if data.get("ativo", True) else 0
+        ordem = int(data.get("ordem") or 0)
+        lat = float(data.get("lat") or 0)
+        lng = float(data.get("lng") or 0)
+
+        if pat_id and str(pat_id).isdigit():
+            cur.execute("""
+                UPDATE patrocinadores_campanhas
+                SET nome=?, segmento=?, cidade=?, estado=?, bairro=?, whatsapp=?, site_url=?,
+                    titulo_campanha=?, descricao=?, tag_selo=?, logo_data=?, banner_data=?,
+                    mostrar_minicards=?, mostrar_ocorrencias=?, intervalo_ocorrencias=?,
+                    intervalo_minicards=?, ativo=?, ordem=?, lat=?, lng=?,
+                    updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+            """, (
+                nome, segmento, cidade, estado, bairro, whatsapp, site_url,
+                titulo_campanha, descricao, tag_selo, logo_data, banner_data,
+                mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
+                intervalo_minicards, ativo, ordem, lat, lng, int(pat_id)
+            ))
+            novo_id = int(pat_id)
+        else:
+            cur.execute("""
+                INSERT INTO patrocinadores_campanhas (
+                    nome, segmento, cidade, estado, bairro, whatsapp, site_url,
+                    titulo_campanha, descricao, tag_selo, logo_data, banner_data,
+                    mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
+                    intervalo_minicards, ativo, ordem, lat, lng
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                nome, segmento, cidade, estado, bairro, whatsapp, site_url,
+                titulo_campanha, descricao, tag_selo, logo_data, banner_data,
+                mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
+                intervalo_minicards, ativo, ordem, lat, lng
+            ))
+            novo_id = cur.lastrowid
+        conn.commit()
+        row = dict(cur.execute("SELECT * FROM patrocinadores_campanhas WHERE id=?", (novo_id,)).fetchone())
+        escassez = _calcular_escassez_mercado(cur)
+        conn.close()
+        return jsonify({"ok": True, "patrocinador": row, "escassez": escassez}), 201
+
+    rows = [dict(r) for r in cur.execute("SELECT * FROM patrocinadores_campanhas ORDER BY ativo DESC, ordem ASC, id DESC").fetchall()]
+    escassez = _calcular_escassez_mercado(cur)
+    conn.close()
+    return jsonify({"ok": True, "patrocinadores": rows, "escassez": escassez})
+
+
+@app.route("/api/mesa/patrocinadores/<int:pat_id>/toggle", methods=["POST"])
+def api_mesa_patrocinador_toggle(pat_id):
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_patrocinadores_table(cur)
+    row = cur.execute("SELECT ativo FROM patrocinadores_campanhas WHERE id=?", (pat_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Patrocinador não encontrado."}), 404
+    novo = 0 if int(row["ativo"] or 0) == 1 else 1
+    cur.execute("UPDATE patrocinadores_campanhas SET ativo=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", (novo, pat_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": pat_id, "ativo": novo})
+
+
+@app.route("/api/mesa/patrocinadores/<int:pat_id>", methods=["DELETE"])
+def api_mesa_patrocinador_delete(pat_id):
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_patrocinadores_table(cur)
+    cur.execute("DELETE FROM patrocinadores_campanhas WHERE id=?", (pat_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": pat_id})
 
 
 # =====================================================================

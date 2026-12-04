@@ -9162,13 +9162,13 @@
         <!-- Grade de Atalhos Principais (Estilo Facebook) -->
         <div style="font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-top:4px;">Atalhos Comunitários</div>
         <div class="drawer-grid-atalhos">
-          <!-- Feed Principal -->
+          <!-- Ocorrências Início -->
           <div class="drawer-item-box" onclick="fecharMenuLateral(); trocarAba('inicio')">
             <div class="drawer-item-icon">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m2 13a2 2 0 0 1-2-2V7m2 13a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
             </div>
-            <div class="drawer-item-title">Feed Principal</div>
-            <div class="drawer-item-sub">Linha do tempo de pets</div>
+            <div class="drawer-item-title">Ocorrências (Início)</div>
+            <div class="drawer-item-sub">Ocorrências de animais e avisos</div>
           </div>
 
           <!-- Mapa Interativo -->
@@ -11774,6 +11774,13 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== MODAL: DETALHE DE PATROCINADOR (CLIQUE NO MINI CARD DA ESTEIRA OU CARD) ==================== -->
+  <div id="modal-patrocinador-detalhe" class="modal-backdrop" style="display:none; position:fixed; inset:0; z-index:9940; background:rgba(15,23,42,0.58); align-items:center; justify-content:center; padding:16px;" onclick="fecharDetalhePatrocinador()">
+    <div onclick="event.stopPropagation()" style="width:100%; max-width:390px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:20px; overflow:hidden; box-shadow:0 20px 44px rgba(15,23,42,0.28); font-family:'Plus Jakarta Sans',sans-serif;">
+      <div id="modal-pat-conteudo"></div>
+    </div>
+  </div>
 <script src="/static/vendor/leaflet.js"></script>
   <script src="/static/vendor/leaflet.markercluster.js"></script>
   <script src="/static/vendor/leaflet-heat.js"></script>
@@ -12842,6 +12849,14 @@
       } catch (_) {}
 
       try {
+        const rPat = await fetch(`/api/patrocinadores/ativos?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+        if (rPat && rPat.ok) {
+          const patData = await rPat.json();
+          state.patrocinadores = Array.isArray(patData.patrocinadores) ? patData.patrocinadores : [];
+        }
+      } catch (_) {}
+
+      try {
         const rProtetores = await fetch(`/api/protetores?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         if (rProtetores && rProtetores.ok) {
           const pData = await rProtetores.json();
@@ -13137,16 +13152,44 @@
         const diff = obterTimestampAtividadePet(b) - obterTimestampAtividadePet(a);
         return diff !== 0 ? diff : (Number(b.id || 0) - Number(a.id || 0));
       });
-      const pets = petsCronologicos.slice(0, 36);
+
+      // REJUVENESCIMENTO DIARIO CONTINUO (mesmo com ocorrencias novas, revive ocorrencias antigas em aberto!)
+      const agoraMsRejuv = Date.now();
+      const basePool = petsCronologicos.slice(0, 40);
+      const candidatosAntigos = basePool.filter((p, idx) => {
+        const horasIdade = (agoraMsRejuv - obterTimestampAtividadePet(p)) / 3600000;
+        const ehResolvidoP = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || p.status_pet === 'adotado';
+        return !ehResolvidoP && (horasIdade >= 48 || idx >= 5);
+      });
+      const slotHora = Math.floor(agoraMsRejuv / 3600000);
+      const rejuvSelecionados = [];
+      if (candidatosAntigos.length > 0) {
+        rejuvSelecionados.push(candidatosAntigos[slotHora % candidatosAntigos.length]);
+      }
+      if (candidatosAntigos.length > 2) {
+        const seg = candidatosAntigos[(slotHora + Math.floor(candidatosAntigos.length / 2)) % candidatosAntigos.length];
+        if (!rejuvSelecionados.some(r => String(r.id) === String(seg.id))) {
+          rejuvSelecionados.push(seg);
+        }
+      }
+      const rejuvIdsSet = new Set(rejuvSelecionados.map(r => String(r.id)));
+      const petsSemDuplicataRejuv = petsCronologicos.filter(p => !rejuvIdsSet.has(String(p.id)));
+      const pets = petsSemDuplicataRejuv.slice(0, 34);
+
+      const patsAtivos = Array.isArray(state.patrocinadores) ? state.patrocinadores : [];
+      const patsMini = patsAtivos.filter(p => Number(p.mostrar_minicards) !== 0 && (p.logo_data || p.nome));
+      const patsOcc = patsAtivos.filter(p => Number(p.mostrar_ocorrencias) !== 0);
 
       // =========================================================================
-      // 1. ESTEIRA DE MINI CARDS VERTICAIS (REELS / STORIES DO FACEBOOK • RIGO)
+      // 1. ESTEIRA UNICA DE MINI CARDS (PETS + APENAS LOGOS DE PATROCINADORES INTERCALADAS)
       // =========================================================================
       const beltPets = document.getElementById('belt-pets-track');
       if (beltPets) {
         if (pets.length) {
-          const cardsHtml = pets.map(p => {
-            let badgeText = 'PERDIDO';
+          const stepMini = patsMini.length ? Math.max(2, Number(patsMini[0].intervalo_minicards || 4)) : 0;
+          let patMiniIdx = 0;
+          const itemsBelt = [];
+          pets.forEach((p, idxP) => {
             let statusText = 'Perdido';
             let statusClass = 'status-txt-perdido';
             const ehEnc = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || 
@@ -13171,7 +13214,7 @@
             let nomeAnimal = rawTitulo.split('•')[0].trim();
             let subTexto = p.bairro || p.raca || 'Cascavel';
 
-            return `
+            itemsBelt.push(`
               <div class="stories-reel-card" onclick="abrirDetalheById(${p.id})">
                 <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
                 <div class="stories-reel-grad">
@@ -13180,15 +13223,32 @@
                   <div class="stories-reel-status ${statusClass}">${statusText}</div>
                 </div>
               </div>
-            `;
-          }).join('');
+            `);
+
+            if (stepMini > 0 && ((idxP + 1) % stepMini === 0)) {
+              const pat = patsMini[patMiniIdx % patsMini.length];
+              patMiniIdx++;
+              itemsBelt.push(`
+                <div class="stories-reel-card" onclick="abrirDetalhePatrocinador(${pat.id})" style="background:#FFFFFF; border:1.5px solid #CBD5E1; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:10px 8px; box-sizing:border-box;">
+                  <div style="font-size:8.5px; font-weight:900; color:#15803D; background:#F0FDF4; border:1px solid #BBF7D0; padding:2px 6px; border-radius:999px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml((pat.tag_selo || 'PATROCÍNIO').slice(0, 14))}</div>
+                  <div style="flex:1; display:flex; align-items:center; justify-content:center; width:100%; overflow:hidden; padding:4px 2px;">
+                    ${pat.logo_data
+                      ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="max-width:86px; max-height:86px; object-fit:contain; border-radius:8px;">`
+                      : `<div style="width:74px; height:74px; border-radius:16px; background:#F0FDF4; border:1px dashed #16A34A; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:#15803D; text-align:center; padding:4px;">${escapeHtml((pat.nome || '').slice(0, 14))}</div>`
+                    }
+                  </div>
+                  <div style="font-size:9px; font-weight:800; color:#64748B;">Patrocinador</div>
+                </div>
+              `);
+            }
+          });
           beltPets.className = 'stories-reel-track';
-          beltPets.innerHTML = cardsHtml;
+          beltPets.innerHTML = itemsBelt.join('');
         }
       }
 
       // =========================================================================
-      // 2. FEED DE BLOCOS DE ANIMAIS (ESTILO FACEBOOK • SOMENTE ANIMAIS PERDIDOS E ADOÇÃO)
+      // 2. FLUXO PRINCIPAL DE OCORRÊNCIAS (PETS + REJUVENESCIMENTO + CLIMA + URBANO + PATROCINADORES)
       // =========================================================================
       const feedContainer = document.getElementById('home-facebook-feed');
       if (feedContainer) {
@@ -13198,6 +13258,7 @@
         try { autoresBloqueados = JSON.parse(localStorage.getItem('alerta_autores_bloqueados') || '[]'); } catch(e){}
 
         const petsVisiveis = pets.filter(p => !postsOcultos.includes(p.id) && !autoresBloqueados.includes(p.autor_nome || p.autor));
+        const rejuvVisiveis = rejuvSelecionados.filter(p => !postsOcultos.includes(p.id) && !autoresBloqueados.includes(p.autor_nome || p.autor));
         const climaHtml = (typeof gerarHtmlCardClimaFeed === 'function' && state.clima) ? gerarHtmlCardClimaFeed(state.clima) : '';
         const nivelClima = String((state.clima && state.clima.nivel_alerta) || 'normal').toLowerCase();
         const ehAlertaClimaGrave = ['amarelo', 'laranja', 'vermelho'].includes(nivelClima) || Boolean(state.clima && state.clima.tempestade_proxima_3h);
@@ -13206,38 +13267,83 @@
           : [];
 
         const storiesSec = document.querySelector('.stories-reel-section');
-        if (storiesSec) storiesSec.style.display = petsVisiveis.length ? '' : 'none';
+        if (storiesSec) storiesSec.style.display = (petsVisiveis.length || patsMini.length) ? '' : 'none';
 
         const boxClimaFixo = document.getElementById('home-clima-card-feed');
         const boxComFixo = document.getElementById('home-comunidade-feed');
 
-        if (!petsVisiveis.length) {
+        if (!petsVisiveis.length && !rejuvVisiveis.length) {
           const trackBelt = document.getElementById('belt-pets-track');
           if (trackBelt) trackBelt.innerHTML = '';
           if (boxClimaFixo) { boxClimaFixo.style.display = climaHtml ? 'block' : 'none'; boxClimaFixo.innerHTML = climaHtml; }
           if (boxComFixo) { boxComFixo.style.display = comCards.length ? 'block' : 'none'; boxComFixo.innerHTML = comCards.join(''); }
           feedContainer.innerHTML = gerarHtmlCardModoPioneiroVazio('inicio');
         } else {
-          // Clima e Alertas Urbanos entram intercalados dentro do próprio fluxo do feed Início!
           if (boxClimaFixo) { boxClimaFixo.style.display = 'none'; boxClimaFixo.innerHTML = ''; }
           if (boxComFixo) { boxComFixo.style.display = 'none'; boxComFixo.innerHTML = ''; }
 
           const stream = [];
+          let contadorOcorrencias = 0;
+          const stepOcc = patsOcc.length ? Math.max(2, Number(patsOcc[0].intervalo_ocorrencias || 5)) : 0;
+          let patOccIdx = 0;
+          const tentarInserirPatrocinador = () => {
+            if (stepOcc > 0 && contadorOcorrencias > 0 && (contadorOcorrencias % stepOcc === 0)) {
+              const pat = patsOcc[patOccIdx % patsOcc.length];
+              patOccIdx++;
+              if (typeof gerarHtmlCardPatrocinadorOcorrencia === 'function') {
+                stream.push(gerarHtmlCardPatrocinadorOcorrencia(pat));
+              }
+            }
+          };
+
           if (climaHtml && ehAlertaClimaGrave) {
             stream.push(climaHtml);
           }
+
           let comIdx = 0;
           let climaInserido = ehAlertaClimaGrave;
+          let rejuvIdx = 0;
+          const renderRejuvWrapper = (rp, posIdx) => {
+            const labelRejuv = (rp.tipo === 'pet_adocao' || rp.status_pet === 'adocao')
+              ? 'Ainda aguardando adoção responsável'
+              : 'Relembrando ocorrência • Ajude a encontrar';
+            return `
+              <div style="margin-bottom:2px;">
+                <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-bottom:none; border-radius:14px 14px 0 0; padding:6px 12px; font-size:11px; font-weight:800; color:#15803D; display:flex; align-items:center; justify-content:space-between;">
+                  <span>${labelRejuv}</span>
+                  <span>Rejuvenescimento diário</span>
+                </div>
+                ${gerarHtmlCardPet(rp, posIdx, false)}
+              </div>
+            `;
+          };
+
           petsVisiveis.forEach((p, idx) => {
             stream.push(gerarHtmlCardPet(p, idx, false));
+            contadorOcorrencias++;
+            tentarInserirPatrocinador();
+
+            if (rejuvIdx < rejuvVisiveis.length && (idx === 2 || idx === 6)) {
+              stream.push(renderRejuvWrapper(rejuvVisiveis[rejuvIdx++], 900 + idx));
+              contadorOcorrencias++;
+              tentarInserirPatrocinador();
+            }
+
             if (comIdx < comCards.length && (idx === 0 || idx % 2 === 0)) {
               stream.push(comCards[comIdx++]);
+              contadorOcorrencias++;
+              tentarInserirPatrocinador();
             }
             if (!climaInserido && climaHtml && idx === 1) {
               stream.push(climaHtml);
               climaInserido = true;
             }
           });
+          while (rejuvIdx < rejuvVisiveis.length) {
+            stream.push(renderRejuvWrapper(rejuvVisiveis[rejuvIdx++], 950 + rejuvIdx));
+            contadorOcorrencias++;
+            tentarInserirPatrocinador();
+          }
           if (!climaInserido && climaHtml) {
             stream.push(climaHtml);
           }
@@ -16715,8 +16821,8 @@
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
             </div>
             <div style="flex:1;">
-              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Excluir Publicação</div>
-              <div style="font-size:11px; color:#15803D;">Remover permanentemente do mapa e do feed</div>
+              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Excluir Ocorrência</div>
+              <div style="font-size:11px; color:#15803D;">Remover permanentemente do mapa e das ocorrências</div>
             </div>
           </button>
         `;
@@ -17000,7 +17106,7 @@
         card.style.transform = 'scale(0.92)';
         setTimeout(() => { card.remove(); }, 350);
       }
-      mostrarToast('Publicação ocultada do seu feed.');
+      mostrarToast('Ocultado das suas ocorrências.');
     }
 
     function salvarPublicacaoPet(petId) {
@@ -19738,7 +19844,7 @@
             </div>
             <div style="background:#FFFFFF; border:1px solid rgba(21, 128, 61,0.28); border-radius:14px; padding:13px 14px; margin-top:14px; display:flex; flex-direction:column; gap:8px;">
               <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px;">Como funciona em 3 passos</div>
-              <div style="font-size:12.5px; color:#15803D; line-height:1.5; font-weight:600;"><strong>1. Feed e Mapa:</strong> acompanhe pets perdidos, resgatados e para adoção na sua região.</div>
+              <div style="font-size:12.5px; color:#15803D; line-height:1.5; font-weight:600;"><strong>1. Ocorrências e Mapa:</strong> acompanhe pets perdidos, resgatados e para adoção na sua região.</div>
               <div style="font-size:12.5px; color:#15803D; line-height:1.5; font-weight:600;"><strong>2. Patinha (Copiloto):</strong> ative o alerta de proximidade para ser avisado se passar perto de um pet desaparecido.</div>
               <div style="font-size:12.5px; color:#15803D; line-height:1.5; font-weight:600;"><strong>3. Minhas Notificações:</strong> fotos, pistas de avistamento, contatos e avisos oficiais chegam sempre aqui.</div>
             </div>
@@ -24642,10 +24748,10 @@
           <div style="background:#DCFCE7; border:1.5px solid #BBF7D0; border-radius:16px; padding:26px 18px; text-align:center;">
             <div style="font-size:15px; font-weight:900; color:#15803D; margin-bottom:6px;">Nenhum animal na sua busca</div>
             <div style="font-size:12px; font-weight:600; color:#15803D; line-height:1.45; margin-bottom:16px;">
-              Toque na patinha <strong>Na Busca</strong> em qualquer animal perdido ou de adoção no feed para acompanhar de perto.
+              Toque na patinha <strong>Na Busca</strong> em qualquer animal perdido ou de adoção para acompanhar de perto.
             </div>
             <button type="button" onclick="fecharTelaAnimaisNaBusca(); if(typeof fecharModalPerfil==='function') fecharModalPerfil(); trocarAba('inicio');" style="height:40px; padding:0 18px; border-radius:11px; border:1.5px solid #166534; background:#15803D; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">
-              Ver animais no Feed
+              Ver Ocorrências no Início
             </button>
           </div>
         `;
@@ -25276,7 +25382,7 @@
       const descEl = document.getElementById('norm-confirm-desc');
       if (descEl) {
         descEl.textContent = ehAutor
-          ? 'Como você publicou este aviso, confirmar irá encerrá-lo e removê-lo do feed agora.'
+          ? 'Como você publicou este aviso, confirmar irá encerrá-lo e removê-lo das ocorrências agora.'
           : 'Seu voto será somado. Com 2 confirmações de vizinhos, este aviso é encerrado automaticamente.';
       }
       const m = document.getElementById('modal-confirmar-normalizou');
@@ -25312,6 +25418,127 @@
           }
         }
       } catch (_) {}
+    };
+
+    /* =====================================================================
+       MOTOR HÍBRIDO DE PATROCINADORES (MINI CARD LOGO + CARD NAS OCORRÊNCIAS)
+       ===================================================================== */
+    window.__patViewsPinged = window.__patViewsPinged || new Set();
+
+    window.registrarMetricaPatrocinador = function(patId, tipo) {
+      if (!patId) return;
+      if (tipo === 'view') {
+        const key = String(patId);
+        if (window.__patViewsPinged.has(key)) return;
+        window.__patViewsPinged.add(key);
+      }
+      fetch(`/api/patrocinadores/${patId}/metrica`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo: tipo || 'view' })
+      }).catch(() => {});
+    };
+
+    window.gerarHtmlCardPatrocinadorOcorrencia = function(pat) {
+      if (!pat) return '';
+      setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view'), 200);
+      const localStr = [pat.bairro, pat.cidade || 'Cascavel', pat.estado || 'PR'].filter(Boolean).join(' • ');
+      const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
+      const temZap = zapDigits.length >= 10;
+      const waHref = temZap ? `https://wa.me/${zapDigits.startsWith('55') ? zapDigits : '55' + zapDigits}?text=${encodeURIComponent('Olá! Vi sua campanha (' + (pat.nome || '') + ') no Alerta Pet Brasil.')}` : '';
+      const siteHref = (pat.site_url || '').trim();
+      const temCoords = Number(pat.lat || 0) !== 0 && Number(pat.lng || 0) !== 0;
+
+      return `
+        <article class="facebook-pet-post card-patrocinador-ocorrencia" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; overflow:hidden; margin-bottom:14px; box-shadow:0 4px 14px rgba(15,23,42,0.06); font-family:'Plus Jakarta Sans',sans-serif;">
+          <div style="display:flex; align-items:center; justify-content:space-between; padding:11px 14px; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" onclick="abrirDetalhePatrocinador(${pat.id})">
+              <div style="width:40px; height:40px; border-radius:50%; background:#F8FAFC; border:1px solid #E2E8F0; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                ${pat.logo_data ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="width:100%; height:100%; object-fit:contain;">` : `<strong style="color:#15803D; font-size:15px;">${escapeHtml((pat.nome || 'P').charAt(0).toUpperCase())}</strong>`}
+              </div>
+              <div style="min-width:0;">
+                <div style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pat.nome)}</div>
+                <div style="font-size:11px; font-weight:700; color:#64748B;">${escapeHtml(localStr)} • Patrocinado</div>
+              </div>
+            </div>
+            <span style="background:#F0FDF4; color:#15803D; border:1px solid #BBF7D0; font-size:10px; font-weight:900; padding:4px 8px; border-radius:999px; white-space:nowrap;">${escapeHtml(pat.tag_selo || 'PATROCINADOR')}</span>
+          </div>
+
+          <div onclick="abrirDetalhePatrocinador(${pat.id})" style="cursor:pointer;">
+            ${pat.banner_data
+              ? `<img src="${escapeAttr(pat.banner_data)}" alt="${escapeAttr(pat.nome)}" style="width:100%; max-height:240px; object-fit:cover; display:block; background:#F8FAFC;">`
+              : `<div style="padding:26px 18px; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); color:#FFFFFF; text-align:center;">
+                   <div style="font-size:19px; font-weight:900; line-height:1.22;">${escapeHtml(pat.titulo_campanha || pat.nome)}</div>
+                 </div>`
+            }
+          </div>
+
+          ${(pat.titulo_campanha || pat.descricao) ? `
+            <div style="padding:11px 14px 8px;" onclick="abrirDetalhePatrocinador(${pat.id})">
+              ${pat.titulo_campanha ? `<div style="font-size:15px; font-weight:900; color:#0F172A; line-height:1.25;">${escapeHtml(pat.titulo_campanha)}</div>` : ''}
+              ${pat.descricao ? `<div style="font-size:12.5px; color:#475569; line-height:1.42; margin-top:3px;">${escapeHtml(pat.descricao)}</div>` : ''}
+            </div>
+          ` : ''}
+
+          <div style="display:flex; gap:8px; padding:8px 12px 12px; border-top:1px solid #F1F5F9; background:#FFFFFF;">
+            ${temZap ? `
+              <a href="${waHref}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click')" style="flex:1.3; height:38px; border-radius:10px; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); color:#FFFFFF; text-decoration:none; font-size:12.5px; font-weight:900; display:flex; align-items:center; justify-content:center;">WhatsApp</a>
+            ` : ''}
+            ${siteHref ? `
+              <a href="${escapeAttr(siteHref)}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; text-decoration:none; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;">Saiba mais</a>
+            ` : ''}
+            ${temCoords ? `
+              <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click'); focarPontoNoMapa(${Number(pat.lat)}, ${Number(pat.lng)}, 'parceiros')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:12px; font-weight:800; cursor:pointer;">Ver Mapa</button>
+            ` : ''}
+            <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click'); compartilharAppGeral('${escapeAttr(pat.nome)}', '${escapeAttr(pat.titulo_campanha || 'Patrocinador')}', '${escapeAttr(pat.bairro || '')}')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">Compartilhar</button>
+          </div>
+        </article>
+      `;
+    };
+
+    window.abrirDetalhePatrocinador = function(id) {
+      const pat = (state.patrocinadores || []).find(x => Number(x.id) === Number(id));
+      const modal = document.getElementById('modal-patrocinador-detalhe');
+      const box = document.getElementById('modal-pat-conteudo');
+      if (!pat || !modal || !box) return;
+      registrarMetricaPatrocinador(pat.id, 'click');
+      const localStr = [pat.bairro, pat.cidade || 'Cascavel', pat.estado || 'PR'].filter(Boolean).join(' • ');
+      const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
+      const temZap = zapDigits.length >= 10;
+      const waHref = temZap ? `https://wa.me/${zapDigits.startsWith('55') ? zapDigits : '55' + zapDigits}?text=${encodeURIComponent('Olá! Vi sua empresa (' + (pat.nome || '') + ') no Alerta Pet Brasil.')}` : '';
+      const siteHref = (pat.site_url || '').trim();
+      box.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid #E2E8F0;">
+          <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+            ${pat.logo_data ? `<img src="${escapeAttr(pat.logo_data)}" style="width:36px; height:36px; border-radius:50%; object-fit:contain; border:1px solid #E2E8F0;">` : ''}
+            <div style="min-width:0;">
+              <div style="font-size:14.5px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pat.nome)}</div>
+              <div style="font-size:11px; color:#64748B; font-weight:700;">${escapeHtml(localStr)}</div>
+            </div>
+          </div>
+          <button type="button" onclick="fecharDetalhePatrocinador()" style="background:#F1F5F9; border:none; border-radius:999px; width:30px; height:30px; font-size:16px; font-weight:900; color:#0F172A; cursor:pointer;">&times;</button>
+        </div>
+        ${pat.banner_data ? `<img src="${escapeAttr(pat.banner_data)}" style="width:100%; max-height:220px; object-fit:cover; display:block;">` : ''}
+        <div style="padding:14px;">
+          <span style="display:inline-block; background:#F0FDF4; color:#15803D; border:1px solid #BBF7D0; font-size:10px; font-weight:900; padding:3px 8px; border-radius:999px; margin-bottom:8px;">${escapeHtml(pat.tag_selo || 'PATROCINADOR')}</span>
+          ${pat.titulo_campanha ? `<div style="font-size:16px; font-weight:900; color:#0F172A; margin-bottom:4px;">${escapeHtml(pat.titulo_campanha)}</div>` : ''}
+          ${pat.descricao ? `<div style="font-size:13px; color:#475569; line-height:1.45;">${escapeHtml(pat.descricao)}</div>` : ''}
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+            ${temZap ? `<a href="${waHref}" target="_blank" style="display:flex; align-items:center; justify-content:center; height:42px; border-radius:11px; background:linear-gradient(135deg,#22C55E 0%,#16A34A 100%); color:#FFFFFF; text-decoration:none; font-size:13px; font-weight:900;">Falar no WhatsApp</a>` : ''}
+            ${siteHref ? `<a href="${escapeAttr(siteHref)}" target="_blank" style="display:flex; align-items:center; justify-content:center; height:40px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; text-decoration:none; font-size:12.5px; font-weight:800;">Acessar Página Oficial</a>` : ''}
+          </div>
+        </div>
+      `;
+      modal.style.display = 'flex';
+      modal.classList.add('open');
+    };
+
+    window.fecharDetalhePatrocinador = function() {
+      const modal = document.getElementById('modal-patrocinador-detalhe');
+      if (modal) {
+        modal.classList.remove('open');
+        modal.style.display = 'none';
+      }
     };
   </script>
 
