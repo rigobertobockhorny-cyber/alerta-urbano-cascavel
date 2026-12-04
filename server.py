@@ -8441,8 +8441,11 @@ def _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero=""):
         linha_local = r
     else:
         linha_local = "Localização marcada pelo GPS"
-    linha_bairro = f"Bairro {b} • Cascavel" if b else "Cascavel • PR"
-    return f"{meta['label'].upper()}\n{detalhe}\n{linha_local}\n{linha_bairro}"
+    linhas = [meta["label"].upper(), detalhe]
+    if b:
+        linhas.append(b if b.lower().startswith("bairro") else f"Bairro {b}")
+    linhas.append(linha_local)
+    return "\n".join(linhas)
 
 
 def _ensure_comunidade_tables(cur):

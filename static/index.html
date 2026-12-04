@@ -25250,13 +25250,13 @@
       const linhaRua = (rua && num)
         ? ((numLow.startsWith('entre ') || numLow.startsWith('cruzamento ')) ? `${rua}, ${num}` : `${rua}, próx. ao nº ${num}`)
         : (rua ? rua : 'Localização marcada pelo GPS');
-      const linhaBairro = bairro ? `Bairro ${bairro} • Cascavel` : 'Cascavel • PR';
+      const linhaBairro = bairro ? (/^bairro\b/i.test(bairro) ? bairro : `Bairro ${bairro}`) : '';
       prev.style.background = meta.grad;
       prev.innerHTML = `
         <div style="font-size:23px; font-weight:900; line-height:1.12; text-transform:uppercase; letter-spacing:0.3px;">${escapeHtml(meta.label)}</div>
         <div style="font-size:15px; font-weight:800; line-height:1.25; opacity:0.95;">${escapeHtml(subObj ? subObj.frase : '')}</div>
+        ${linhaBairro ? `<div style="font-size:14px; font-weight:800; opacity:0.95;">${escapeHtml(linhaBairro)}</div>` : ''}
         <div style="font-size:13.5px; font-weight:700; opacity:0.90;">${escapeHtml(linhaRua)}</div>
-        <div style="font-size:12px; font-weight:700; opacity:0.82;">${escapeHtml(linhaBairro)}</div>
       `;
     };
 
@@ -25447,6 +25447,22 @@
       } catch (_) {}
     };
 
+    /** True quando a linha de local e o bairro ("Bairro X"). */
+    function ehLinhaBairroUrbano(ln) {
+      return /^bairro\s/i.test(String(ln || ''));
+    }
+
+    /**
+     * Garante a ordem Bairro > Rua/entre ruas. Registros antigos guardavam
+     * "Rua..." e depois "Bairro X • Cascavel": move o bairro para cima e tira o sufixo.
+     */
+    function ordenarLinhasLocalUrbano(linhas) {
+      const lista = (linhas || []).map(l => String(l).replace(/\s*•\s*Cascavel(\s*•\s*PR)?\s*$/i, '').trim()).filter(Boolean);
+      const idx = lista.findIndex(ehLinhaBairroUrbano);
+      if (idx > 0) lista.unshift(lista.splice(idx, 1)[0]);
+      return lista;
+    }
+
     window.gerarHtmlCardsComunidade = function() {
       if (!ehCidadeAlertaUrbanoAtivo()) return [];
       const lista = state.comunidadeAlertas || [];
@@ -25465,11 +25481,12 @@
         const subLocal = [a.bairro, 'Cascavel', distTxt].filter(Boolean).join(' • ');
         const rawLinhas = String(a.descricao || '').split('\n').map(s => s.trim()).filter(Boolean);
         let corpoHtml = '';
+        const linhasLocalUrbano = ordenarLinhasLocalUrbano(rawLinhas.slice(2));
         if (rawLinhas.length >= 2) {
           corpoHtml = `
             <div style="font-size:24px; font-weight:900; line-height:1.14; text-transform:uppercase; letter-spacing:0.2px;">${escapeHtml(meta.label)}</div>
             <div style="font-size:15px; font-weight:800; line-height:1.25; margin:6px 0 8px 0; opacity:0.95;">${escapeHtml(rawLinhas[1])}</div>
-            ${rawLinhas[2] ? `<div style="font-size:13.5px; font-weight:700; opacity:0.90;">${escapeHtml(rawLinhas[2])}</div>` : ''}
+            ${linhasLocalUrbano.map((ln, i) => `<div style="font-size:${i === 0 && ehLinhaBairroUrbano(ln) ? '14' : '13.5'}px; font-weight:${i === 0 && ehLinhaBairroUrbano(ln) ? '800' : '700'}; opacity:0.92;">${escapeHtml(ln)}</div>`).join('')}
           `;
         } else {
           corpoHtml = `
