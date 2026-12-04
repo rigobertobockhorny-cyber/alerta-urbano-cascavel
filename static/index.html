@@ -9338,7 +9338,7 @@
           <div id="wrap-ninhada-qtd" style="display:none; margin-bottom:12px;">
             <label class="form-label" for="pet-qtd-ninhada" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Quantidade disponível *</label>
             <input type="number" class="form-input" id="pet-qtd-ninhada" min="2" max="50" value="2" inputmode="numeric" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #BBF7D0; background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
-            <div style="font-size:11px; color:#15803D; margin-top:4px; font-weight:600;">Descreva as cores e características dos filhotes no campo de história abaixo.</div>
+            <div style="font-size:11px; color:#15803D; margin-top:4px; font-weight:600;">Depois, em Meu Perfil > Meus Registros > Editar, você atualiza a quantidade conforme forem adotados.</div>
           </div>
 
           <!-- Campo condicional: Qual a espécie? (quando selecionar "Outro" • Diretriz Rigo) -->
@@ -9523,12 +9523,20 @@
         </div>
         <div>
           <label class="form-label" for="edit-pet-porte" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Porte</label>
-          <select class="form-select" id="edit-pet-porte" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:13.5px; font-weight:700; color:#15803D; box-sizing:border-box;">
+          <select class="form-select" id="edit-pet-porte" onchange="atualizarCampoQtdEdicao()" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:13.5px; font-weight:700; color:#15803D; box-sizing:border-box;">
             <option value="Pequeno">Pequeno</option>
             <option value="Médio">Médio</option>
             <option value="Grande">Grande</option>
+            <option value="Ninhada">Ninhada / Vários Filhotes</option>
           </select>
         </div>
+      </div>
+
+      <!-- Quantidade de filhotes disponíveis (ninhada em adoção) -->
+      <div id="wrap-edit-ninhada-qtd" style="display:none; margin-bottom:12px;">
+        <label class="form-label" for="edit-pet-qtd" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Filhotes disponíveis agora</label>
+        <input type="number" class="form-input" id="edit-pet-qtd" min="0" max="50" inputmode="numeric" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
+        <div style="font-size:11px; color:#15803D; margin-top:4px; font-weight:600;">Conforme os filhotes forem adotados, diminua o número. Ao chegar em 0, o registro vira Final Feliz.</div>
       </div>
 
       <!-- Campo Qual é a espécie (quando Outro) -->
@@ -15855,7 +15863,7 @@
         <div class="pet-card-chips">
           <span class="pet-card-chip">${escapeHtml(especieStr)}</span>
           ${racaStr ? `<span class="pet-card-chip">Raça: ${escapeHtml(racaStr)}</span>` : ''}
-          ${(ehAdocao && Number(p.quantidade_adocao) > 1) ? `<span class="pet-card-chip" style="background:#15803D; color:#FFFFFF; font-weight:900;">${Number(p.quantidade_adocao)} filhotes disponíveis</span>` : `<span class="pet-card-chip">Porte: ${escapeHtml(porteStr)}</span>`}
+          ${(ehAdocao && (Number(p.quantidade_adocao) > 1 || p.porte === 'Ninhada')) ? `<span class="pet-card-chip" style="background:#15803D; color:#FFFFFF; font-weight:900;">${Number(p.quantidade_adocao) === 1 ? '1 filhote disponível' : Number(p.quantidade_adocao) + ' filhotes disponíveis'}</span>` : `<span class="pet-card-chip">Porte: ${escapeHtml(porteStr)}</span>`}
           ${sexoStr ? `<span class="pet-card-chip">Sexo: ${escapeHtml(sexoStr)}</span>` : ''}
           ${p.castrado ? '<span class="pet-card-chip">Castrado</span>' : ''}
           ${p.vacinado ? '<span class="pet-card-chip">Vacinado</span>' : ''}
@@ -16519,6 +16527,17 @@
       }
     }
 
+    let petEdicaoEhAdocao = false;
+
+    /** Mostra "Filhotes disponíveis agora" na edição apenas para ninhadas em adoção; a opção Ninhada só existe em adoção. */
+    function atualizarCampoQtdEdicao() {
+      const sel = document.getElementById('edit-pet-porte');
+      const opt = sel ? sel.querySelector('option[value="Ninhada"]') : null;
+      if (opt) { opt.hidden = !petEdicaoEhAdocao; opt.disabled = !petEdicaoEhAdocao; }
+      const wrap = document.getElementById('wrap-edit-ninhada-qtd');
+      if (wrap) wrap.style.display = (petEdicaoEhAdocao && sel && sel.value === 'Ninhada') ? 'block' : 'none';
+    }
+
     function abrirEditarPet(petId) {
       const p = (state.alertas || []).find(a => Number(a.id) === Number(petId));
       if (!p) {
@@ -16581,6 +16600,10 @@
       document.getElementById('edit-pet-castrado').checked = Boolean(p.castrado);
       document.getElementById('edit-pet-vacinado').checked = Boolean(p.vacinado);
       document.getElementById('edit-pet-descricao').value = p.descricao || '';
+      const qtdEdit = document.getElementById('edit-pet-qtd');
+      if (qtdEdit) qtdEdit.value = Number(p.quantidade_adocao) >= 0 && p.quantidade_adocao !== null && p.quantidade_adocao !== undefined ? Number(p.quantidade_adocao) : 1;
+      petEdicaoEhAdocao = (p.tipo === 'pet_adocao' || p.status_pet === 'adocao');
+      atualizarCampoQtdEdicao();
 
       const m = document.getElementById('modal-editar-pet');
       if (m) {
@@ -16634,6 +16657,13 @@
       const vacinado = document.getElementById('edit-pet-vacinado')?.checked ? 1 : 0;
       const descricao = (document.getElementById('edit-pet-descricao')?.value || '').trim();
       const foto_url = (document.getElementById('edit-pet-foto-url')?.value || '').trim();
+      const ehNinhadaEdit = petEdicaoEhAdocao && porte === 'Ninhada';
+      const qtdBruta = parseInt(document.getElementById('edit-pet-qtd')?.value, 10);
+      if (ehNinhadaEdit && !(qtdBruta >= 0)) {
+        mostrarToast('Informe quantos filhotes ainda estão disponíveis (0 se todos foram adotados).');
+        return;
+      }
+      const quantidade_adocao = ehNinhadaEdit ? Math.min(50, qtdBruta) : 1;
 
       if (!petId || !titulo) {
         mostrarToast('Informe o nome do animal.');
@@ -16647,18 +16677,30 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             autor_token: state.autorToken || '',
-            titulo, especie, raca, porte, sexo, bairro, rua, castrado, vacinado, descricao, foto_url
+            titulo: ehNinhadaEdit ? titulo.replace(/\(\d+\)\s*$/, `(${Math.max(quantidade_adocao, 1)})`) : titulo,
+            especie, raca, porte, sexo, bairro, rua, castrado, vacinado, descricao, foto_url,
+            ...(petEdicaoEhAdocao ? { quantidade_adocao } : {})
           })
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
+          if (ehNinhadaEdit && quantidade_adocao === 0) {
+            await fetch(`/api/alertas/${petId}/adotado`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ autor_token: state.autorToken || '' })
+            }).catch(() => null);
+          }
           fecharModalEditarPet();
           if (typeof carregarDados === 'function') await carregarDados();
           const modalDet = document.getElementById('modal-detalhe');
           if (modalDet && modalDet.classList.contains('open') && typeof abrirDetalheById === 'function') {
             abrirDetalheById(petId);
           }
-          mostrarToast('Informações do animal atualizadas com sucesso!');
+          mostrarToast(ehNinhadaEdit && quantidade_adocao === 0
+            ? 'Todos os filhotes foram adotados. Final Feliz!'
+            : 'Informações do animal atualizadas com sucesso!');
+          if (typeof renderizarMeusPetsPerfil === 'function') renderizarMeusPetsPerfil();
         } else {
           mostrarToast(data.error || 'Não foi possível salvar as alterações.');
         }
@@ -22650,9 +22692,11 @@
                 ${p.foto_url ? `<img src="${escapeAttr(p.foto_url)}" alt="Foto" style="width:48px; height:48px; border-radius:8px; object-fit:cover; border:1px solid #BBF7D0; flex-shrink:0;">` : ''}
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
-                <button type="button" class="btn-slim" onclick="editarMeuPetRapido(${p.id})" style="background:#DCFCE7; color:#15803D; border:1px solid #15803D; font-weight:800;">Editar</button>
+                <button type="button" class="btn-slim" onclick="abrirEditarPet(${p.id})" style="background:#DCFCE7; color:#15803D; border:1px solid #15803D; font-weight:800;">Editar</button>
                 ${ehAtivo && !ehAdocao ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'encontrado')" style="background:#15803D; color:#FFFFFF; border:1px solid #166534; font-weight:900;">Encontrei meu Pet</button>` : ''}
-                ${ehAtivo && ehAdocao ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adotado')" style="background:#15803D; color:#FFFFFF; border:1px solid #166534; font-weight:900;">Foi Adotado</button>` : ''}
+                ${ehAtivo && ehAdocao ? (Number(p.quantidade_adocao) > 1
+                  ? `<button type="button" class="btn-slim" onclick="encerrarMeuPet(${p.id})" style="background:#15803D; color:#FFFFFF; border:1px solid #166534; font-weight:900;">-1 adotado</button>`
+                  : `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adotado')" style="background:#15803D; color:#FFFFFF; border:1px solid #166534; font-weight:900;">Foi Adotado</button>`) : ''}
                 <button type="button" class="btn-slim" onclick="excluirMeuPetDefinitivo(${p.id})" style="background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-weight:800; margin-left:auto;">Excluir</button>
               </div>
             </div>
@@ -22679,36 +22723,6 @@
         renderizarMeusPetsPerfil();
       } catch(_) {
         mostrarToast('Erro de conexão ao atualizar status.');
-      }
-    }
-
-    async function editarMeuPetRapido(id) {
-      const pet = (state.alertas || []).find(a => a.id === id);
-      if (!pet) return;
-      const novoTitulo = prompt('Editar nome / título do pet:', pet.titulo || '');
-      if (novoTitulo === null) return;
-      const novoBairro = prompt('Editar bairro:', pet.bairro || 'Cascavel');
-      if (novoBairro === null) return;
-      const novaDesc = prompt('Editar descrição:', pet.descricao || '');
-      if (novaDesc === null) return;
-      try {
-        const r = await fetch(`/api/alertas/${id}/editar`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            autor_token: state.autorToken,
-            titulo: novoTitulo.trim(),
-            bairro: novoBairro.trim(),
-            descricao: novaDesc.trim()
-          })
-        });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) { mostrarToast(j.error || 'Erro ao editar registro.'); return; }
-        mostrarToast('Registro atualizado!');
-        await carregarDados();
-        renderizarMeusPetsPerfil();
-      } catch (_) {
-        mostrarToast('Falha de conexão ao editar.');
       }
     }
 

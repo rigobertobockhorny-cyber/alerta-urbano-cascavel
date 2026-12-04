@@ -5404,6 +5404,12 @@ def editar_alerta_usuario(alerta_id):
     if "vacinado" in data:
         updates.append("vacinado = ?")
         params.append(1 if data.get("vacinado") else 0)
+    if "quantidade_adocao" in data:
+        try:
+            updates.append("quantidade_adocao = ?")
+            params.append(max(0, min(50, int(data.get("quantidade_adocao")))))
+        except (TypeError, ValueError):
+            updates.pop()
     if updates:
         params.append(alerta_id)
         cur.execute(f"UPDATE alertas SET {', '.join(updates)} WHERE id = ?", params)
@@ -6067,7 +6073,7 @@ def api_minhas_postagens():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato
+        SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato, quantidade_adocao
         FROM alertas
         WHERE autor_token = ?
           AND pet_pai_id IS NULL
