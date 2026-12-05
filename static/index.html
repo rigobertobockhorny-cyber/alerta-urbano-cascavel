@@ -8663,6 +8663,15 @@
             </svg>
             <span>Alerta Urbano</span>
           </button>
+
+          <!-- 5. Meio Ambiente (Coleta Seletiva, Coleta Comum, Ecopontos & Provopar • Cascavel-PR) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-mapa-sub-meio_ambiente" onclick="filtrarMapa('meio_ambiente', this)" title="Coleta Seletiva, Comum, Ecopontos e Doações (Cascavel)" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+              <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+            </svg>
+            <span>Meio Ambiente</span>
+          </button>
         </div>
 
         <!-- 3ª Linha Integrada no Mesmo Bloco: Filtros do Urbano no Mapa (6 Categorias + Subfiltro de 4 Ocorrências) -->
@@ -8677,6 +8686,19 @@
             <button type="button" class="com-map-chip" data-cat="lixo_dengue" onclick="filtrarMapaComunidade('lixo_dengue', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Acúmulo de Lixo</button>
           </div>
           <div id="mapa-comunidade-subtipo-bar" style="display:none; align-items:center; gap:5px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:4px 2px 2px; margin-top:3px; border-top:1px dashed #DCFCE7;"></div>
+        </div>
+
+        <!-- Filtros do Mapa de Meio Ambiente (Coleta Seletiva, Coleta Comum, Ecopontos/Aterro, Provopar + GPS + Descarte) -->
+        <div id="mapa-meio-ambiente-bar" style="display:none; padding:6px 4px 4px; margin-top:4px; border-top:1px solid rgba(17,24,39,0.14); background:#FFFFFF;">
+          <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:2px 2px;">
+            <button type="button" class="ma-map-chip active" data-camada="seletiva" onclick="selecionarCamadaMapaMeioAmbiente('seletiva', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:11px; font-weight:900; cursor:pointer;">Coleta Seletiva (47)</button>
+            <button type="button" class="ma-map-chip" data-camada="comum" onclick="selecionarCamadaMapaMeioAmbiente('comum', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Coleta Comum (64)</button>
+            <button type="button" class="ma-map-chip" data-camada="ecopontos" onclick="selecionarCamadaMapaMeioAmbiente('ecopontos', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Ecopontos &amp; Aterro</button>
+            <button type="button" class="ma-map-chip" data-camada="doacao" onclick="selecionarCamadaMapaMeioAmbiente('doacao', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Doação Roupas (Provopar)</button>
+            <button type="button" onclick="consultarColetaMeuGpsMapa()" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1.5px solid #2563EB; background:#EFF6FF; color:#1D4ED8; font-size:11px; font-weight:900; cursor:pointer;">Minha Rua (GPS)</button>
+            <button type="button" onclick="abrirModalMeioAmbiente('descarte')" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1.5px solid #15803D; background:#15803D; color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer;">Descarte &amp; Roupas</button>
+          </div>
+          <div style="font-size:10.5px; font-weight:700; color:#475569; padding:3px 4px 0;">Toque em qualquer rua/região no mapa para ver os horários exatos de Coleta Seletiva e Comum naquele ponto.</div>
         </div>
       </div>
 
@@ -8851,6 +8873,19 @@
         <div class="map-deals-floating-strip" id="map-deals-strip" style="display:none;">
           <div class="deal-belt-viewport">
             <div class="deal-belt-track" id="esteira-produtos-track-mapa"></div>
+          </div>
+        </div>
+
+        <!-- Painel Flutuante de Consulta Instantânea de Coleta (Meio Ambiente) -->
+        <div id="mapa-meio-ambiente-card" style="display:none; position:absolute; left:10px; right:10px; bottom:calc(env(safe-area-inset-bottom, 0px) + 12px); z-index:960; background:#FFFFFF; border:1.5px solid #15803D; border-radius:16px; padding:12px 14px; box-shadow:0 10px 28px rgba(15,23,42,0.22); max-width:520px; margin:0 auto;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <div id="ma-mapa-card-titulo" style="font-size:12.5px; font-weight:900; color:#15803D;">Coleta neste ponto em Cascavel</div>
+            <button type="button" onclick="document.getElementById('mapa-meio-ambiente-card').style.display='none'" style="border:none; background:#F1F5F9; color:#334155; font-size:12px; font-weight:900; border-radius:8px; padding:3px 8px; cursor:pointer;">Fechar</button>
+          </div>
+          <div id="ma-mapa-card-body" style="font-size:12px; color:#0F172A; line-height:1.45;"></div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:8px;">
+            <button type="button" onclick="abrirModalMeioAmbiente('descarte')" style="height:34px; border-radius:9px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:11px; font-weight:900; cursor:pointer;">Agendar Móvel / Colchão</button>
+            <button type="button" onclick="abrirModalMeioAmbiente('guia')" style="height:34px; border-radius:9px; border:1.5px solid #15803D; background:#FFFFFF; color:#15803D; font-size:11px; font-weight:900; cursor:pointer;">Roupas &amp; Ecopontos</button>
           </div>
         </div>
       </section>
@@ -11726,6 +11761,10 @@
               <div style="font-size:19px; font-weight:900; line-height:1.18;">Acúmulo de Lixo</div>
             </button>
           </div>
+          <button type="button" onclick="abrirModalMeioAmbiente('consulta')" style="height:46px; border-radius:14px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:13px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; flex-shrink:0;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
+            <span>Meio Ambiente • Coleta, Móveis &amp; Roupas</span>
+          </button>
         </div>
 
         <!-- ETAPA 2: CHECKLIST NA COR VIBRANTE DO CARD + PRÉVIA COM TÍTULO GRANDÃO (ZERO SCROLL!) -->
@@ -11765,17 +11804,18 @@
       <div id="com-painel-utilidades" style="display:none; flex-direction:column; gap:10px; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1; padding-bottom:16px;">
 
         <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
-          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">MEIO AMBIENTE • PREFEITURA DE CASCAVEL</div>
-          <div style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Coleta de Lixo, Seletiva &amp; Ecopontos</div>
+          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">MEIO AMBIENTE • PREFEITURA DE CASCAVEL &amp; PROVOPAR</div>
+          <div style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Coleta, Móveis, Colchões, Roupas &amp; Ecopontos</div>
           <p style="font-size:12px; color:#334155; line-height:1.48; margin:0 0 8px 0;">
-            <strong>• Coleta Seletiva (Recicláveis):</strong> Seg a Sex, das <strong>7h às 16h20</strong>.<br>
-            <strong>• Coleta Comum (Orgânico):</strong> Diurno <strong>6h às 14h20</strong> ou Noturno a partir das <strong>20h</strong>.<br>
-            <strong>• Ecopontos (UVRs):</strong> Santa Cruz, Cascavel Velho, Brasília, Melissa, Quebec e Rua Manaus.<br>
-            <strong>• Coleta Grátis de Móveis Velhos:</strong> (45) 3902-1383 / (45) 99146-1501.
+            <strong>• Coleta Seletiva (Recicláveis):</strong> Seg a Sex, das <strong>7h às 16h20</strong> (por setor).<br>
+            <strong>• Coleta Comum (Orgânico/Rejeito):</strong> Diurno <strong>6h às 14h20</strong> ou Noturno a partir das <strong>20h</strong>.<br>
+            <strong>• Móveis, Sofás &amp; Colchões (Grátis SEMA):</strong> (45) 3902-1383 / (45) 99146-1501 (com agendamento).<br>
+            <strong>• Roupas Boas vs Rasgadas:</strong> Boas vão ao <strong>Provopar</strong> ((45) 99809-0163); rasgadas/imprestáveis vão ensacadas no <strong>Lixo Comum</strong> (não vão ao Ecoponto).
           </p>
-          <a href="https://www.google.com/maps/d/viewer?mid=1gKIl414tV1tJQMug1rjgXHEHFP-E7O8" target="_blank" style="display:block; text-align:center; padding:10px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">
-            Ver Mapa Oficial da Coleta por Rua / Bairro
-          </a>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+            <button type="button" onclick="abrirMapaMeioAmbienteDireto()" style="padding:10px 8px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">Mapa da Coleta no App</button>
+            <button type="button" onclick="abrirModalMeioAmbiente('descarte')" style="padding:10px 8px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">Agendar Móveis / Guia</button>
+          </div>
         </div>
 
         <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
@@ -11844,6 +11884,214 @@
   <div id="modal-patrocinador-detalhe" class="modal-backdrop" style="display:none; position:fixed; inset:0; z-index:9940; background:rgba(15,23,42,0.58); align-items:center; justify-content:center; padding:16px;" onclick="fecharDetalhePatrocinador()">
     <div onclick="event.stopPropagation()" style="width:100%; max-width:390px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:20px; overflow:hidden; box-shadow:0 20px 44px rgba(15,23,42,0.28); font-family:'Plus Jakarta Sans',sans-serif;">
       <div id="modal-pat-conteudo"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TELA CHEIA: MEIO AMBIENTE CASCAVEL (COLETA SELETIVA/COMUM, MÓVEIS, COLCHÕES, ROUPAS/PROVOPAR & ECOPONTOS) ==================== -->
+  <div class="full-screen-view" id="modal-meio-ambiente" style="display:none; z-index:9930; background:#FFFFFF; flex-direction:column; top:0; left:0; right:0; bottom:0; overflow:hidden; font-family:'Plus Jakarta Sans',sans-serif;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModalMeioAmbiente()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div style="flex:1; min-width:0; text-align:center; padding:0 6px;">
+        <div style="font-size:15px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Meio Ambiente • Cascavel</div>
+        <div style="font-size:11px; font-weight:800; color:#15803D;">Coleta, Móveis, Colchões, Roupas &amp; Ecopontos</div>
+      </div>
+      <div style="width:42px; flex-shrink:0;"></div>
+    </div>
+
+    <!-- Navegação em 3 abas enxutas -->
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; padding:8px 14px; background:#FFFFFF; border-bottom:1px solid #E2E8F0; flex-shrink:0;">
+      <button type="button" id="btn-ma-tab-consulta" onclick="alternarAbaMeioAmbiente('consulta')" style="height:36px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">Minha Rua</button>
+      <button type="button" id="btn-ma-tab-descarte" onclick="alternarAbaMeioAmbiente('descarte')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:11.5px; font-weight:800; cursor:pointer;">Descarte &amp; Roupas</button>
+      <button type="button" id="btn-ma-tab-guia" onclick="alternarAbaMeioAmbiente('guia')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:11.5px; font-weight:800; cursor:pointer;">Guia &amp; Ecopontos</button>
+    </div>
+
+    <div style="flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 14px calc(env(safe-area-inset-bottom, 0px) + 28px); max-width:540px; width:100%; margin:0 auto; box-sizing:border-box;">
+
+      <!-- SUBABA 1: MINHA RUA (POLÍGONOS OFICIAIS DA PREFEITURA POR GPS OU RUA DIGITADA) -->
+      <div id="ma-painel-consulta" style="display:flex; flex-direction:column; gap:12px;">
+        <div style="background:#F0FDF4; border:1.5px solid rgba(21,128,61,0.28); border-radius:16px; padding:14px;">
+          <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px;">CONSULTA EXATA POR TRECHO DE RUA</div>
+          <div style="font-size:12.5px; color:#334155; line-height:1.45; margin-bottom:10px;">
+            Ruas grandes em Cascavel cruzam setores diferentes. Use seu GPS ou digite a rua e número para identificar os dias exatos da <strong>Coleta Comum</strong> e da <strong>Coleta Seletiva</strong> naquele ponto.
+          </div>
+          <button type="button" onclick="consultarMinhaRuaPorGpsModal()" style="width:100%; height:42px; border-radius:11px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer; margin-bottom:10px;">
+            Consultar Pelo Meu GPS Atual
+          </button>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="ma-input-rua-busca" placeholder="Ex.: Av. Brasil, 2500 ou Rua Paraná, Centro" onkeydown="if(event.key==='Enter'){event.preventDefault(); buscarRuaMeioAmbiente();}" style="flex:1; height:42px; border-radius:10px; border:1.5px solid rgba(21,128,61,0.35); background:#FFFFFF; padding:0 12px; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+            <button type="button" onclick="buscarRuaMeioAmbiente()" style="height:42px; padding:0 14px; border-radius:10px; border:1.5px solid #15803D; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer; flex-shrink:0;">Buscar</button>
+          </div>
+        </div>
+
+        <div id="ma-resultado-consulta" style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:16px; padding:14px; font-size:12.5px; color:#334155; line-height:1.5;">
+          Toque em <strong>Consultar Pelo Meu GPS Atual</strong> ou pesquise uma rua acima para ver os setores oficiais da Prefeitura de Cascavel.
+        </div>
+
+        <button type="button" onclick="abrirMapaMeioAmbienteDireto()" style="width:100%; height:44px; border-radius:12px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">
+          Abrir Mapa Interativo (Coleta Seletiva, Comum &amp; Ecopontos)
+        </button>
+      </div>
+
+      <!-- SUBABA 2: DESCARTE DE MÓVEIS, COLCHÕES, ROUPAS (PROVOPAR & LIXO COMUM), ELETRÔNICOS & ENTULHO -->
+      <div id="ma-painel-descarte" style="display:none; flex-direction:column; gap:12px;">
+        <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:16px; padding:14px;">
+          <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px;">O que você precisa descartar ou doar?</div>
+          <div style="display:grid; grid-template-columns:1fr; gap:6px;" id="ma-descarte-opcoes">
+            <button type="button" class="ma-tipo-btn active" data-tipo="volumoso" onclick="selecionarTipoDescarteMA('volumoso', this)" style="text-align:left; padding:10px 12px; border-radius:11px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">
+              Móveis, Sofás, Colchões &amp; Eletros Grandes (Coleta Grátis SEMA)
+            </button>
+            <button type="button" class="ma-tipo-btn" data-tipo="roupa_boa" onclick="selecionarTipoDescarteMA('roupa_boa', this)" style="text-align:left; padding:10px 12px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12.5px; font-weight:800; cursor:pointer;">
+              Roupas, Calçados &amp; Cobertores em Bom Estado (Doação Provopar)
+            </button>
+            <button type="button" class="ma-tipo-btn" data-tipo="roupa_rasgada" onclick="selecionarTipoDescarteMA('roupa_rasgada', this)" style="text-align:left; padding:10px 12px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12.5px; font-weight:800; cursor:pointer;">
+              Roupas Velhas / Rasgadas / Sem Uso (Onde Jogar?)
+            </button>
+            <button type="button" class="ma-tipo-btn" data-tipo="eletronico" onclick="selecionarTipoDescarteMA('eletronico', this)" style="text-align:left; padding:10px 12px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12.5px; font-weight:800; cursor:pointer;">
+              Eletrônicos, Pilhas, Baterias &amp; Lâmpadas
+            </button>
+            <button type="button" class="ma-tipo-btn" data-tipo="entulho" onclick="selecionarTipoDescarteMA('entulho', this)" style="text-align:left; padding:10px 12px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12.5px; font-weight:800; cursor:pointer;">
+              Entulho de Obra, Tijolos &amp; Restos de Construção
+            </button>
+          </div>
+        </div>
+
+        <!-- PAINEL A: FORMULÁRIO OFICIAL DE COLETA DE VOLUMOSOS (SEMA - INCLUI MÓVEIS & COLCHÕES) -->
+        <div id="ma-descarte-volumoso" style="background:#FFFFFF; border:1.5px solid rgba(21,128,61,0.28); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:10px;">
+          <div style="background:#FEF2F2; border:1.5px solid #FCA5A5; border-radius:12px; padding:10px 12px; font-size:11.5px; font-weight:700; color:#991B1B; line-height:1.4;">
+            <strong>ATENÇÃO (Multa e Dengue):</strong> Não coloque sofás, armários ou colchões na calçada antes de a SEMA confirmar o dia da coleta.
+          </div>
+
+          <div style="font-size:11.5px; color:#334155; line-height:1.4;">
+            <strong>Aceita grátis (Pessoa Física):</strong> sofás, poltronas, camas, <strong>colchões</strong>, bases box, guarda-roupas, cômodas, estantes, geladeiras e freezers inservíveis.
+          </div>
+
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#15803D; display:block; margin-bottom:4px;">O QUE SERÁ RECOLHIDO *</label>
+            <input type="text" id="ma-vol-item" placeholder="Ex.: 1 sofá 3 lugares e 1 colchão de casal" style="width:100%; height:42px; border-radius:10px; border:1.5px solid rgba(21,128,61,0.35); background:#FFFFFF; padding:0 12px; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#15803D; display:block; margin-bottom:4px;">SEU NOME *</label>
+              <input type="text" id="ma-vol-nome" placeholder="Nome completo" style="width:100%; height:42px; border-radius:10px; border:1.5px solid rgba(21,128,61,0.35); background:#FFFFFF; padding:0 10px; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+            </div>
+            <div>
+              <label style="font-size:11px; font-weight:800; color:#15803D; display:block; margin-bottom:4px;">CPF *</label>
+              <input type="text" id="ma-vol-cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" style="width:100%; height:42px; border-radius:10px; border:1.5px solid rgba(21,128,61,0.35); background:#FFFFFF; padding:0 10px; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+              <label style="font-size:11px; font-weight:800; color:#15803D;">ENDEREÇO COMPLETO EM CASCAVEL *</label>
+              <button type="button" onclick="preencherEnderecoVolumosoGps()" style="border:1px solid #15803D; background:#DCFCE7; color:#15803D; font-size:10.5px; font-weight:900; border-radius:8px; padding:3px 8px; cursor:pointer;">Usar GPS</button>
+            </div>
+            <input type="text" id="ma-vol-endereco" placeholder="Rua, número e bairro" style="width:100%; height:42px; border-radius:10px; border:1.5px solid rgba(21,128,61,0.35); background:#FFFFFF; padding:0 12px; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+          </div>
+
+          <div>
+            <label style="font-size:11px; font-weight:800; color:#15803D; display:block; margin-bottom:4px;">FOTO DO MÓVEL / COLCHÃO (OBRIGATÓRIA PELA SEMA)</label>
+            <div onclick="document.getElementById('ma-vol-foto').click()" style="border:2px dashed rgba(21,128,61,0.45); border-radius:12px; padding:12px; text-align:center; cursor:pointer; background:#F0FDF4;">
+              <div id="ma-vol-foto-hint" style="font-size:12px; font-weight:800; color:#15803D;">Toque para tirar ou escolher foto do item</div>
+              <img id="ma-vol-foto-preview" alt="Foto do móvel" style="display:none; max-height:150px; width:auto; margin:8px auto 0; border-radius:10px; object-fit:contain;">
+            </div>
+            <input type="file" id="ma-vol-foto" accept="image/*" style="display:none;" onchange="previewFotoVolumosoMA(this)">
+            <div style="font-size:10.5px; color:#475569; margin-top:4px; line-height:1.35;">
+              Por limitação do link do WhatsApp, ao abrir o aplicativo da SEMA anexe a foto pelo clipe — ou use <strong>Compartilhar Foto + Texto</strong> abaixo.
+            </div>
+          </div>
+
+          <button type="button" onclick="enviarPedidoVolumosoWhatsApp()" style="width:100%; height:44px; border-radius:11px; border:1.5px solid #15803D; background:#15803D; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">
+            Abrir WhatsApp SEMA (45) 99146-1501 com Dados Prontos
+          </button>
+          <button type="button" onclick="compartilharPedidoVolumosoComFoto()" style="width:100%; height:42px; border-radius:11px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">
+            Compartilhar Foto + Copiar Texto Automaticamente
+          </button>
+          <div style="font-size:11px; text-align:center; color:#475569;">
+            Telefones SEMA: <a href="tel:4539021383" style="color:#15803D; font-weight:800;">(45) 3902-1383</a> • <a href="tel:4539021392" style="color:#15803D; font-weight:800;">(45) 3902-1392</a>
+          </div>
+        </div>
+
+        <!-- PAINEL B: ROUPAS EM BOM ESTADO -> PROVOPAR CASCAVEL -->
+        <div id="ma-descarte-roupa_boa" style="display:none; background:#FFFFFF; border:1.5px solid #93C5FD; border-radius:16px; padding:14px; flex-direction:column; gap:10px;">
+          <div style="font-size:14px; font-weight:900; color:#1E3A8A;">Provopar Cascavel — Doação &amp; Brechó Social</div>
+          <div style="font-size:12.5px; color:#334155; line-height:1.5;">
+            O <strong>Provopar Cascavel</strong> recebe doações de roupas (adulto e infantil), calçados, cobertores e itens de cama, mesa e banho <strong>em bom estado (sem rasgos ou manchas)</strong>. As peças passam por triagem e seguem para famílias vulneráveis e para o Brechó Social / bazar beneficente.<br><br>
+            <strong>• Endereço:</strong> Rua Martin Afonso de Souza, nº 550 / 638 — Bairro Pacaembu (próximo à Cozinha Social)<br>
+            <strong>• Atendimento:</strong> Segunda a sexta, em horário comercial (confirme pelo WhatsApp antes de ir)<br>
+            <strong>• WhatsApp Provopar:</strong> (45) 99809-0163
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <a href="https://wa.me/5545998090163?text=Ol%C3%A1!%20Gostaria%20de%20informacoes%20para%20doar%20roupas%20no%20Provopar%20Cascavel." target="_blank" style="display:flex; align-items:center; justify-content:center; height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">WhatsApp Provopar</a>
+            <button type="button" onclick="focarPontoFixoNoMapa('doacao')" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#FFFFFF; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Ver Provopar no Mapa</button>
+          </div>
+        </div>
+
+        <!-- PAINEL C: ROUPAS VELHAS / RASGADAS / INSERVÍVEIS -->
+        <div id="ma-descarte-roupa_rasgada" style="display:none; background:#FFFFFF; border:1.5px solid #FDBA74; border-radius:16px; padding:14px; flex-direction:column; gap:10px;">
+          <div style="font-size:14px; font-weight:900; color:#9A3412;">Roupas Velhas, Rasgadas ou Sem Condição de Uso</div>
+          <div style="font-size:12.5px; color:#334155; line-height:1.5;">
+            <strong>• NÃO coloque na Coleta Seletiva nem nos Ecopontos (UVRs):</strong> os Ecopontos municipais trabalham com papel, plástico, metal e vidro. Tecidos rasgados, sujos ou mofados não passam na triagem das cooperativas e viram rejeito.<br><br>
+            <strong>• Onde descartar corretamente:</strong> se a peça não serve mais para doação nem para reaproveitamento (ex.: pano de limpeza), coloque <strong>bem ensacada no Lixo Comum (rejeito)</strong> para o caminhão da <strong>Coleta Comum</strong> do seu bairro.<br><br>
+            <strong>• Dica:</strong> se a peça ainda estiver inteira e limpa, prefira doar ao <strong>Provopar Cascavel</strong> ou bazar solidário.
+          </div>
+          <button type="button" onclick="alternarAbaMeioAmbiente('consulta')" style="width:100%; height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Ver Dia da Coleta Comum na Minha Rua</button>
+        </div>
+
+        <!-- PAINEL D: ELETRÔNICOS, PILHAS E LÂMPADAS -->
+        <div id="ma-descarte-eletronico" style="display:none; background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:16px; padding:14px; flex-direction:column; gap:10px;">
+          <div style="font-size:14px; font-weight:900; color:#0F172A;">Eletrônicos, Pilhas, Baterias &amp; Lâmpadas</div>
+          <div style="font-size:12.5px; color:#334155; line-height:1.5;">
+            <strong>• Eletroeletrônicos (TVs, computadores, micro-ondas, celulares):</strong> entregue gratuitamente no <strong>Ecoponto / PEV da Rua Manaus, nº 1524</strong> (Bairro Country, próximo à Rua Di Cavalcanti, 141 — ao lado do Parque Vitória).<br><br>
+            <strong>• Pilhas, baterias e lâmpadas fluorescentes:</strong> devem ir para pontos de logística reversa (supermercados, lojas de material elétrico/varejo que vendem o item ou unidades licenciadas). Nunca misture com lixo comum nem na seletiva.
+          </div>
+          <button type="button" onclick="focarPontoFixoNoMapa('manaus')" style="width:100%; height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Ver Ecoponto Rua Manaus no Mapa</button>
+        </div>
+
+        <!-- PAINEL E: ENTULHO DE OBRA -->
+        <div id="ma-descarte-entulho" style="display:none; background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:16px; padding:14px; flex-direction:column; gap:10px;">
+          <div style="font-size:14px; font-weight:900; color:#0F172A;">Entulhos de Construção Civil &amp; Restos de Obra</div>
+          <div style="font-size:12.5px; color:#334155; line-height:1.5;">
+            <strong>• Atenção:</strong> a Coleta de Volumosos da SEMA e os caminhões de lixo <strong>não recolhem entulho, tijolos, concreto ou madeira de demolição</strong>.<br><br>
+            <strong>• Pequenas reformas (até 1 m³ a cada 6 meses):</strong> a Prefeitura mantém parceria para entrega gratuita em empresa credenciada mediante transporte próprio do cidadão (informações na SEMA: <strong>(45) 3902-1383</strong>).<br><br>
+            <strong>• Reformas maiores:</strong> é obrigatório contratar caçamba particular regularizada.
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBABA 3: GUIA EM 3 BLOCOS + 6 ECOPONTOS + ATERRO SANITÁRIO + PROVOPAR -->
+      <div id="ma-painel-guia" style="display:none; flex-direction:column; gap:10px;">
+        <div style="background:#DCFCE7; border:1.5px solid #15803D; border-radius:14px; padding:12px 14px;">
+          <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase;">BLOCO 1 • COLETA SELETIVA (07H ÀS 16H20)</div>
+          <div style="font-size:12px; color:#0F172A; line-height:1.45; margin-top:3px;">
+            <strong>Vai para o caminhão da Seletiva / Ecopontos:</strong> papel, papelão, garrafas PET, plásticos limpos, latinhas, metais e vidro bem embalado.<br>
+            <strong>Não misturar:</strong> resto de comida, fraldas, papel higiênico ou roupas rasgadas.
+          </div>
+        </div>
+
+        <div style="background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:14px; padding:12px 14px;">
+          <div style="font-size:11px; font-weight:900; color:#334155; text-transform:uppercase;">BLOCO 2 • COLETA COMUM (DIURNA 6H–14H20 / NOTURNA 20H)</div>
+          <div style="font-size:12px; color:#0F172A; line-height:1.45; margin-top:3px;">
+            <strong>Vai para o Lixo Comum (destino Aterro Sanitário - Espigão Azul):</strong> restos de alimentos, lixo de banheiro, guardanapos sujos e <strong>roupas/tecidos totalmente rasgados e inutilizáveis</strong> bem ensacados.
+          </div>
+        </div>
+
+        <div style="background:#EFF6FF; border:1.5px solid #93C5FD; border-radius:14px; padding:12px 14px;">
+          <div style="font-size:11px; font-weight:900; color:#1D4ED8; text-transform:uppercase;">BLOCO 3 • MÓVEIS, COLCHÕES, ELETRÔNICOS &amp; ROUPAS BOAS</div>
+          <div style="font-size:12px; color:#0F172A; line-height:1.45; margin-top:3px;">
+            • <strong>Móveis, sofás, camas, colchões e geladeiras:</strong> agendar grátis na SEMA ((45) 99146-1501).<br>
+            • <strong>Roupas/calçados/cobertores bons:</strong> doar no <strong>Provopar Cascavel</strong> ((45) 99809-0163).<br>
+            • <strong>Eletrônicos:</strong> Ecoponto da Rua Manaus, 1524 (Country).
+          </div>
+        </div>
+
+        <div style="font-size:12px; font-weight:900; color:#0F172A; margin-top:4px;">Ecopontos (UVRs), Aterro Sanitário &amp; Provopar em Cascavel</div>
+        <div id="ma-lista-ecopontos" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
     </div>
   </div>
 <script src="/static/vendor/leaflet.js"></script>
@@ -11947,6 +12195,7 @@
     let labelsTileLayer = null;
     let markersLayer = null;
     let trailLayer = null;
+let meioAmbienteLayer = null;
     let heatLayer = null;
     let userMarker = null;
     let avFotoUploadUrl = '';
@@ -12096,6 +12345,13 @@
     }
 
     function voltarNavegacao() {
+      // -1. Tela cheia Meio Ambiente (pode ter sido aberta sobre o Alerta Urbano ou sobre o Mapa)
+      const modalMA = document.getElementById('modal-meio-ambiente');
+      if (modalMA && (modalMA.style.display === 'flex' || modalMA.style.display === 'block' || modalMA.classList.contains('open'))) {
+        if (typeof fecharModalMeioAmbiente === 'function') fecharModalMeioAmbiente();
+        return;
+      }
+
       // 0. Passo a passo no Alerta Urbano: Etapa 2 -> Etapa 1 -> Alerta Pet
       const modalCom = document.getElementById('modal-comunidade');
       if (modalCom && (modalCom.style.display === 'flex' || modalCom.style.display === 'block' || modalCom.classList.contains('open'))) {
@@ -12217,6 +12473,12 @@
         markersLayer = L.layerGroup().addTo(map);
       }
       trailLayer = L.layerGroup().addTo(map);
+      meioAmbienteLayer = L.layerGroup().addTo(map);
+      map.on('click', function(ev) {
+        if (state.mapaFilter === 'meio_ambiente' && ev && ev.latlng && typeof aoTocarMapaMeioAmbiente === 'function') {
+          aoTocarMapaMeioAmbiente(ev.latlng.lat, ev.latlng.lng);
+        }
+      });
       atualizarCamadaBaseMapa();
       renderizarMapa();
       if (state.userLat && state.userLng) atualizarMarcadorUsuario();
@@ -12308,14 +12570,30 @@
       // DIRETRIZ SUPREMA DO RASTRO (RIGO): Quando em modo rastro, ZERO outros animais no mapa!
       if (state.modoRastro) return;
       if (markersLayer) markersLayer.clearLayers();
+      if (meioAmbienteLayer) meioAmbienteLayer.clearLayers();
       if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
 
       const comBar = document.getElementById('mapa-comunidade-bar');
       if (comBar) {
         comBar.style.display = (state.mapaFilter === 'comunidade') ? 'block' : 'none';
       }
+      const maBar = document.getElementById('mapa-meio-ambiente-bar');
+      if (maBar) {
+        maBar.style.display = (state.mapaFilter === 'meio_ambiente') ? 'block' : 'none';
+      }
+      const maCard = document.getElementById('mapa-meio-ambiente-card');
+      if (maCard && state.mapaFilter !== 'meio_ambiente') {
+        maCard.style.display = 'none';
+      }
       if (typeof sincronizarAlturaHeader === 'function') {
         sincronizarAlturaHeader();
+      }
+
+      if (state.mapaFilter === 'meio_ambiente') {
+        const elAvMA = document.getElementById('mapa-aviso-pioneiro-parceiros');
+        if (elAvMA) elAvMA.style.display = 'none';
+        if (typeof renderizarMapaMeioAmbiente === 'function') renderizarMapaMeioAmbiente();
+        return;
       }
 
       if (state.mapaFilter === 'comunidade') {
@@ -24371,6 +24649,13 @@
 
     // ==================== BOTÃO VOLTAR DO CELULAR (POPSTATE NATIVO EM CAMADAS) ====================
     window.addEventListener('popstate', function(e) {
+      // -2.5. MEIO AMBIENTE SOBREPOSTO
+      const modalMAPop = document.getElementById('modal-meio-ambiente');
+      if (modalMAPop && (modalMAPop.style.display === 'flex' || modalMAPop.style.display === 'block' || modalMAPop.classList.contains('open'))) {
+        if (typeof fecharModalMeioAmbiente === 'function') fecharModalMeioAmbiente();
+        return;
+      }
+
       // -2. ALERTA URBANO PASSO A PASSO: Etapa 2 -> Etapa 1 -> Alerta Pet
       const modalComPop = document.getElementById('modal-comunidade');
       if (modalComPop && (modalComPop.style.display === 'flex' || modalComPop.style.display === 'block' || modalComPop.classList.contains('open'))) {
@@ -25545,9 +25830,11 @@
       const alt = document.getElementById('topbar-alternador-universo');
       if (alt) alt.style.display = ativo ? 'inline-flex' : 'none';
       const btnMapaUrb = document.getElementById('btn-mapa-sub-comunidade');
+      const btnMapaMA = document.getElementById('btn-mapa-sub-meio_ambiente');
       const gridMapa = document.getElementById('mapa-submenu-grid');
       if (btnMapaUrb) btnMapaUrb.style.display = ativo ? '' : 'none';
-      if (gridMapa) gridMapa.style.gridTemplateColumns = ativo ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)';
+      if (btnMapaMA) btnMapaMA.style.display = ativo ? '' : 'none';
+      if (gridMapa) gridMapa.style.gridTemplateColumns = ativo ? 'repeat(5, 1fr)' : 'repeat(3, 1fr)';
       if (!ativo) {
         const box = document.getElementById('home-comunidade-feed');
         if (box) { box.style.display = 'none'; box.innerHTML = ''; }
@@ -26530,6 +26817,438 @@
     } else {
       inicializarTravaCidadeUfIbge();
     }
+
+    /* =========================================================================
+       MOTOR MEIO AMBIENTE CASCAVEL (COLETA SELETIVA/COMUM, ECOPONTOS,
+       PROVOPAR & DESCARTE DE MÓVEIS / COLCHÕES / ROUPAS)
+       ========================================================================= */
+    window.__maGeoData = null;
+    window.__maGeoPromise = null;
+    window.__meioAmbienteCamada = 'seletiva';
+    window.__maVolumosoFile = null;
+    window.__maPontoMarcador = null;
+
+    async function carregarDadosMeioAmbiente() {
+      if (window.__maGeoData) return window.__maGeoData;
+      if (!window.__maGeoPromise) {
+        window.__maGeoPromise = fetch('/static/cascavel_coleta_meio_ambiente.json', { cache: 'force-cache' })
+          .then(r => { if (!r.ok) throw new Error('Falha ao carregar setores'); return r.json(); })
+          .then(data => { window.__maGeoData = data; return data; })
+          .catch(err => { window.__maGeoPromise = null; throw err; });
+      }
+      return window.__maGeoPromise;
+    }
+
+    function _pontoNoAnel(lat, lng, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const yi = ring[i][0], xi = ring[i][1];
+        const yj = ring[j][0], xj = ring[j][1];
+        const intersect = ((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function _encontrarSetorEmLista(lat, lng, lista) {
+      if (!Array.isArray(lista)) return null;
+      for (const item of lista) {
+        const polys = item && item.polys;
+        if (!Array.isArray(polys)) continue;
+        for (const ring of polys) {
+          if (_pontoNoAnel(lat, lng, ring)) return item;
+        }
+      }
+      return null;
+    }
+
+    async function consultarSetoresPorPonto(lat, lng) {
+      const dados = await carregarDadosMeioAmbiente();
+      return {
+        seletiva: _encontrarSetorEmLista(lat, lng, dados.seletiva),
+        comum: _encontrarSetorEmLista(lat, lng, dados.comum),
+        pontos_fixos: dados.pontos_fixos || []
+      };
+    }
+
+    function _formatarHtmlResultadoColeta(res, labelLocal) {
+      const sel = res.seletiva;
+      const com = res.comum;
+      const selTxt = sel
+        ? `<strong>Nº ${escapeHtml((sel.props && sel.props.numero) || '')} — ${escapeHtml((sel.props && sel.props.dia_coleta) || sel.name)}</strong> (07h às 16h20)${sel.props && sel.props.bairros ? `<div style="font-size:11px; color:#475569; margin-top:2px;">Bairros no setor: ${escapeHtml(sel.props.bairros)}</div>` : ''}`
+        : '<span style="color:#64748B;">Área sem setor poligonal de seletiva mapeado neste ponto.</span>';
+      const comTxt = com
+        ? `<strong>Setor ${escapeHtml((com.props && com.props.setor) || '')} — ${escapeHtml((com.props && com.props.tipo_coleta) || com.name)}</strong><div style="font-size:11px; color:#475569; margin-top:2px;">Diurno: 6h às 14h20 • Noturno: a partir das 20h</div>`
+        : '<span style="color:#64748B;">Área fora do polígono urbano principal (área rural/distrito).</span>';
+      return `
+        ${labelLocal ? `<div style="font-size:11.5px; font-weight:800; color:#15803D; margin-bottom:8px;">Local consultado: ${escapeHtml(labelLocal)}</div>` : ''}
+        <div style="background:#F0FDF4; border:1px solid rgba(21,128,61,0.28); border-radius:11px; padding:9px 11px; margin-bottom:7px;">
+          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase;">Coleta Seletiva (Recicláveis)</div>
+          <div style="font-size:12px; color:#0F172A; margin-top:2px;">${selTxt}</div>
+        </div>
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:11px; padding:9px 11px;">
+          <div style="font-size:10px; font-weight:900; color:#334155; text-transform:uppercase;">Coleta Comum (Orgânico &amp; Rejeito)</div>
+          <div style="font-size:12px; color:#0F172A; margin-top:2px;">${comTxt}</div>
+        </div>
+      `;
+    }
+
+    window.aoTocarMapaMeioAmbiente = async function(lat, lng, labelLocal) {
+      if (!map || state.mapaFilter !== 'meio_ambiente') return;
+      try {
+        const res = await consultarSetoresPorPonto(lat, lng);
+        if (meioAmbienteLayer) {
+          if (window.__maPontoMarcador && meioAmbienteLayer.hasLayer(window.__maPontoMarcador)) {
+            meioAmbienteLayer.removeLayer(window.__maPontoMarcador);
+          }
+          window.__maPontoMarcador = L.circleMarker([lat, lng], {
+            radius: 7, color: '#FFFFFF', weight: 2.5, fillColor: '#15803D', fillOpacity: 1
+          }).addTo(meioAmbienteLayer);
+        }
+        const card = document.getElementById('mapa-meio-ambiente-card');
+        const body = document.getElementById('ma-mapa-card-body');
+        if (body) body.innerHTML = _formatarHtmlResultadoColeta(res, labelLocal || `Lat ${lat.toFixed(4)}, Lng ${lng.toFixed(4)}`);
+        if (card) card.style.display = 'block';
+      } catch (_) {}
+    };
+
+    window.selecionarCamadaMapaMeioAmbiente = function(camada, el) {
+      window.__meioAmbienteCamada = camada || 'seletiva';
+      document.querySelectorAll('#mapa-meio-ambiente-bar .ma-map-chip').forEach(btn => {
+        const ativo = (btn === el) || (btn.getAttribute('data-camada') === window.__meioAmbienteCamada);
+        btn.classList.toggle('active', ativo);
+        btn.style.background = ativo ? '#DCFCE7' : '#FFFFFF';
+        btn.style.color = ativo ? '#15803D' : '#111827';
+        btn.style.border = ativo ? '1.5px solid #15803D' : '1px solid rgba(17,24,39,0.22)';
+        btn.style.fontWeight = ativo ? '900' : '800';
+      });
+      if (state.mapaFilter === 'meio_ambiente') renderizarMapaMeioAmbiente();
+    };
+
+    window.renderizarMapaMeioAmbiente = async function() {
+      if (!map || !meioAmbienteLayer) return;
+      meioAmbienteLayer.clearLayers();
+      window.__maPontoMarcador = null;
+      try {
+        const dados = await carregarDadosMeioAmbiente();
+        if (state.mapaFilter !== 'meio_ambiente') return;
+        const camada = window.__meioAmbienteCamada || 'seletiva';
+
+        if (camada === 'seletiva' || camada === 'comum') {
+          const lista = (camada === 'seletiva') ? dados.seletiva : dados.comum;
+          const corPadrao = (camada === 'seletiva') ? '#16A34A' : '#2563EB';
+          (lista || []).forEach(item => {
+            const hex = (item.props && item.props.cor_hex) ? item.props.cor_hex : corPadrao;
+            (item.polys || []).forEach(ring => {
+              const poly = L.polygon(ring, {
+                color: '#1E293B',
+                weight: 1.4,
+                opacity: 0.72,
+                fillColor: hex,
+                fillOpacity: 0.34
+              }).addTo(meioAmbienteLayer);
+              poly.on('click', function(ev) {
+                if (ev && ev.originalEvent) L.DomEvent.stopPropagation(ev.originalEvent);
+                const pt = ev && ev.latlng ? ev.latlng : poly.getBounds().getCenter();
+                aoTocarMapaMeioAmbiente(pt.lat, pt.lng, item.name);
+              });
+            });
+          });
+        } else {
+          const pts = (dados.pontos_fixos || []).filter(p => {
+            if (camada === 'doacao') return p.tipo === 'doacao';
+            return p.tipo === 'ecoponto' || p.tipo === 'aterro';
+          });
+          pts.forEach(p => {
+            const corPin = p.tipo === 'doacao' ? '#2563EB' : (p.tipo === 'aterro' ? '#475569' : '#15803D');
+            const sigla = p.tipo === 'doacao' ? 'PR' : (p.tipo === 'aterro' ? 'AT' : 'EC');
+            const icon = L.divIcon({
+              className: '',
+              html: `<div style="width:34px; height:34px; border-radius:50%; background:${corPin}; color:#FFFFFF; border:2.5px solid #FFFFFF; box-shadow:0 3px 10px rgba(0,0,0,0.32); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900;">${sigla}</div>`,
+              iconSize: [34, 34],
+              iconAnchor: [17, 17]
+            });
+            const m = L.marker([p.lat, p.lng], { icon }).addTo(meioAmbienteLayer);
+            const zapBtn = p.telefone
+              ? `<a href="https://wa.me/55${String(p.telefone).replace(/\D/g, '')}" target="_blank" style="display:inline-block; margin-top:6px; padding:5px 10px; border-radius:8px; background:#DCFCE7; border:1px solid #15803D; color:#15803D; font-size:11px; font-weight:900; text-decoration:none;">WhatsApp ${escapeHtml(p.telefone)}</a>`
+              : '';
+            m.bindPopup(`
+              <div style="font-family:'Plus Jakarta Sans',sans-serif; max-width:240px;">
+                <div style="font-size:13px; font-weight:900; color:#0F172A; margin-bottom:3px;">${escapeHtml(p.nome)}</div>
+                <div style="font-size:11.5px; font-weight:700; color:#15803D; margin-bottom:4px;">${escapeHtml(p.endereco)}</div>
+                <div style="font-size:11.5px; color:#334155; line-height:1.4;">${escapeHtml(p.aceita)}</div>
+                ${zapBtn}
+              </div>
+            `);
+          });
+        }
+      } catch (err) {
+        mostrarToast('Não foi possível carregar os setores de coleta agora.');
+      }
+    };
+
+    window.consultarColetaMeuGpsMapa = function() {
+      if (state.userLat && state.userLng) {
+        if (map) map.flyTo([state.userLat, state.userLng], 15, { duration: 0.6 });
+        aoTocarMapaMeioAmbiente(state.userLat, state.userLng, 'Seu GPS atual');
+        return;
+      }
+      if (typeof tentarReconectarGPS === 'function') tentarReconectarGPS(true);
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            state.userLat = pos.coords.latitude;
+            state.userLng = pos.coords.longitude;
+            if (map) map.flyTo([state.userLat, state.userLng], 15, { duration: 0.6 });
+            aoTocarMapaMeioAmbiente(state.userLat, state.userLng, 'Seu GPS atual');
+          },
+          () => mostrarToast('Ative o GPS ou toque diretamente em sua rua no mapa.'),
+          { enableHighAccuracy: true, timeout: 7000 }
+        );
+      }
+    };
+
+    window.abrirMapaMeioAmbienteDireto = function() {
+      const m = document.getElementById('modal-meio-ambiente');
+      if (m) m.style.display = 'none';
+      const mc = document.getElementById('modal-comunidade');
+      if (mc) mc.style.display = 'none';
+      state.universoAtual = 'pet';
+      if (typeof trocarAba === 'function') trocarAba('mapa');
+      setTimeout(() => {
+        if (typeof filtrarMapa === 'function') {
+          filtrarMapa('meio_ambiente', document.getElementById('btn-mapa-sub-meio_ambiente'));
+        }
+      }, 120);
+    };
+
+    window.focarPontoFixoNoMapa = async function(alvo) {
+      abrirMapaMeioAmbienteDireto();
+      const camadaAlvo = (alvo === 'doacao') ? 'doacao' : 'ecopontos';
+      selecionarCamadaMapaMeioAmbiente(camadaAlvo, document.querySelector(`#mapa-meio-ambiente-bar .ma-map-chip[data-camada="${camadaAlvo}"]`));
+      try {
+        const dados = await carregarDadosMeioAmbiente();
+        const pt = (dados.pontos_fixos || []).find(p => {
+          if (alvo === 'doacao') return p.tipo === 'doacao';
+          if (alvo === 'manaus') return (p.nome || '').toLowerCase().includes('manaus');
+          return (p.nome || '') === alvo;
+        }) || (dados.pontos_fixos || [])[0];
+        if (pt && map) {
+          setTimeout(() => map.flyTo([pt.lat, pt.lng], 15, { duration: 0.6 }), 220);
+        }
+      } catch (_) {}
+    };
+
+    window.abrirModalMeioAmbiente = function(abaInicial) {
+      const m = document.getElementById('modal-meio-ambiente');
+      if (!m) return;
+      const nomePerfil = (state.perfil && (state.perfil.nome || state.perfil.nome_completo)) || '';
+      const inpNome = document.getElementById('ma-vol-nome');
+      if (inpNome && !inpNome.value && nomePerfil && nomePerfil.toLowerCase() !== 'visitante') {
+        inpNome.value = nomePerfil;
+      }
+      alternarAbaMeioAmbiente(abaInicial || 'consulta');
+      m.style.display = 'flex';
+      renderizarListaEcopontosMA();
+      try { history.pushState({ modal: 'meio_ambiente' }, ''); } catch (_) {}
+    };
+
+    window.fecharModalMeioAmbiente = function() {
+      const m = document.getElementById('modal-meio-ambiente');
+      if (m) m.style.display = 'none';
+    };
+
+    window.alternarAbaMeioAmbiente = function(aba) {
+      const abas = ['consulta', 'descarte', 'guia'];
+      abas.forEach(nome => {
+        const painel = document.getElementById(`ma-painel-${nome}`);
+        const btn = document.getElementById(`btn-ma-tab-${nome}`);
+        const ativo = (nome === aba);
+        if (painel) painel.style.display = ativo ? 'flex' : 'none';
+        if (btn) {
+          btn.style.background = ativo ? '#DCFCE7' : '#FFFFFF';
+          btn.style.color = ativo ? '#15803D' : '#334155';
+          btn.style.border = ativo ? '1.5px solid #15803D' : '1px solid #CBD5E1';
+          btn.style.fontWeight = ativo ? '900' : '800';
+        }
+      });
+    };
+
+    window.consultarMinhaRuaPorGpsModal = function() {
+      const resEl = document.getElementById('ma-resultado-consulta');
+      if (resEl) resEl.innerHTML = '<div style="font-weight:700; color:#15803D;">Identificando setor pelo seu GPS...</div>';
+      const resolver = async (lat, lng) => {
+        try {
+          const res = await consultarSetoresPorPonto(lat, lng);
+          let nomeRuaGps = 'Seu GPS atual em Cascavel';
+          try {
+            const rq = await fetch(`/api/geo/quadra-urbana?lat=${lat}&lng=${lng}`);
+            if (rq.ok) {
+              const dq = await rq.json();
+              if (dq && dq.ok && dq.rua) nomeRuaGps = dq.rua + (dq.bairro ? ` — ${dq.bairro}` : '');
+            }
+          } catch (_) {}
+          if (resEl) resEl.innerHTML = _formatarHtmlResultadoColeta(res, nomeRuaGps);
+        } catch (_) {
+          if (resEl) resEl.innerHTML = 'Não foi possível consultar os setores agora.';
+        }
+      };
+      if (state.userLat && state.userLng) {
+        resolver(state.userLat, state.userLng);
+        return;
+      }
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            state.userLat = pos.coords.latitude;
+            state.userLng = pos.coords.longitude;
+            resolver(state.userLat, state.userLng);
+          },
+          () => { if (resEl) resEl.innerHTML = 'Ative o GPS ou digite o nome da sua rua acima.'; },
+          { enableHighAccuracy: true, timeout: 7000 }
+        );
+      } else if (resEl) {
+        resEl.innerHTML = 'Digite o nome da sua rua acima para consultar.';
+      }
+    };
+
+    window.buscarRuaMeioAmbiente = async function() {
+      const inp = document.getElementById('ma-input-rua-busca');
+      const resEl = document.getElementById('ma-resultado-consulta');
+      const termo = (inp && inp.value || '').trim();
+      if (termo.length < 3) {
+        mostrarToast('Digite o nome da rua em Cascavel.');
+        return;
+      }
+      if (resEl) resEl.innerHTML = '<div style="font-weight:700; color:#15803D;">Localizando trecho exato da rua em Cascavel...</div>';
+      try {
+        const q = encodeURIComponent(`${termo}, Cascavel, PR, Brasil`);
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&bounded=1&viewbox=-53.65,-24.80,-53.30,-25.10&q=${q}`;
+        const resp = await fetch(url);
+        const arr = await resp.json();
+        if (!Array.isArray(arr) || !arr.length) {
+          if (resEl) resEl.innerHTML = 'Rua não encontrada em Cascavel. Tente incluir o bairro (ex.: "Av. Brasil, Centro").';
+          return;
+        }
+        const lat = parseFloat(arr[0].lat);
+        const lng = parseFloat(arr[0].lon);
+        const res = await consultarSetoresPorPonto(lat, lng);
+        if (resEl) resEl.innerHTML = _formatarHtmlResultadoColeta(res, termo);
+      } catch (_) {
+        if (resEl) resEl.innerHTML = 'Erro ao buscar o endereço agora. Tente usar o GPS ou tocar no mapa.';
+      }
+    };
+
+    window.selecionarTipoDescarteMA = function(tipo, el) {
+      document.querySelectorAll('#ma-descarte-opcoes .ma-tipo-btn').forEach(btn => {
+        const ativo = (btn === el) || (btn.getAttribute('data-tipo') === tipo);
+        btn.style.background = ativo ? '#DCFCE7' : '#F8FAFC';
+        btn.style.color = ativo ? '#15803D' : '#0F172A';
+        btn.style.border = ativo ? '1.5px solid #15803D' : '1px solid #CBD5E1';
+        btn.style.fontWeight = ativo ? '900' : '800';
+      });
+      ['volumoso', 'roupa_boa', 'roupa_rasgada', 'eletronico', 'entulho'].forEach(k => {
+        const p = document.getElementById(`ma-descarte-${k}`);
+        if (p) p.style.display = (k === tipo) ? 'flex' : 'none';
+      });
+    };
+
+    window.previewFotoVolumosoMA = function(input) {
+      const f = input && input.files && input.files[0];
+      const img = document.getElementById('ma-vol-foto-preview');
+      const hint = document.getElementById('ma-vol-foto-hint');
+      if (!f) return;
+      window.__maVolumosoFile = f;
+      const reader = new FileReader();
+      reader.onload = e => {
+        if (img) { img.src = e.target.result; img.style.display = 'block'; }
+        if (hint) hint.textContent = 'Foto selecionada (toque para trocar)';
+      };
+      reader.readAsDataURL(f);
+    };
+
+    window.preencherEnderecoVolumosoGps = function() {
+      const inp = document.getElementById('ma-vol-endereco');
+      const resolver = async (lat, lng) => {
+        try {
+          const r = await fetch(`/api/geo/quadra-urbana?lat=${lat}&lng=${lng}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.ok && d.rua && inp) {
+              inp.value = `${d.rua}${d.bairro ? ' — Bairro ' + d.bairro : ''} (Cascavel - PR)`;
+              return;
+            }
+          }
+        } catch (_) {}
+        mostrarToast('GPS localizado. Complete com o número da residência.');
+      };
+      if (state.userLat && state.userLng) { resolver(state.userLat, state.userLng); return; }
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => { state.userLat = pos.coords.latitude; state.userLng = pos.coords.longitude; resolver(state.userLat, state.userLng); },
+          () => mostrarToast('Digite seu endereço completo com número e bairro.'),
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      }
+    };
+
+    function _montarTextoVolumosoSema() {
+      const item = (document.getElementById('ma-vol-item')?.value || '').trim();
+      const nome = (document.getElementById('ma-vol-nome')?.value || '').trim();
+      const cpf = (document.getElementById('ma-vol-cpf')?.value || '').trim();
+      const end = (document.getElementById('ma-vol-endereco')?.value || '').trim();
+      if (!item || !nome || !cpf || !end) {
+        mostrarToast('Preencha item, nome, CPF e endereço completo.');
+        return null;
+      }
+      return `Olá, SEMA Cascavel! Gostaria de agendar a coleta gratuita de volumosos:\n` +
+        `• Item(ns): ${item}\n` +
+        `• Nome: ${nome}\n` +
+        `• CPF: ${cpf}\n` +
+        `• Endereço: ${end}\n` +
+        `Estou ciente de aguardar a confirmação da data antes de colocar na calçada.`;
+    }
+
+    window.enviarPedidoVolumosoWhatsApp = function() {
+      const txt = _montarTextoVolumosoSema();
+      if (!txt) return;
+      window.open(`https://wa.me/5545991461501?text=${encodeURIComponent(txt)}`, '_blank');
+    };
+
+    window.compartilharPedidoVolumosoComFoto = async function() {
+      const txt = _montarTextoVolumosoSema();
+      if (!txt) return;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt); } catch (_) {}
+      const f = window.__maVolumosoFile;
+      if (f && navigator.share && (!navigator.canShare || navigator.canShare({ files: [f] }))) {
+        try {
+          await navigator.share({ title: 'Agendamento SEMA - Coleta de Volumosos', text: txt, files: [f] });
+          return;
+        } catch (_) {}
+      }
+      mostrarToast('Texto copiado! Abra o WhatsApp da SEMA ((45) 99146-1501) e anexe a foto.');
+    };
+
+    window.renderizarListaEcopontosMA = async function() {
+      const box = document.getElementById('ma-lista-ecopontos');
+      if (!box) return;
+      try {
+        const dados = await carregarDadosMeioAmbiente();
+        const pts = dados.pontos_fixos || [];
+        box.innerHTML = pts.map(p => {
+          const badge = p.tipo === 'doacao' ? 'DOAÇÃO / PROVOPAR' : (p.tipo === 'aterro' ? 'ATERRO SANITÁRIO' : 'ECOPONTO / UVR');
+          return `
+            <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:11px 12px;">
+              <div style="font-size:10px; font-weight:900; color:#15803D;">${badge}</div>
+              <div style="font-size:13px; font-weight:900; color:#0F172A; margin:2px 0;">${escapeHtml(p.nome)}</div>
+              <div style="font-size:11.5px; font-weight:700; color:#334155;">${escapeHtml(p.endereco)}</div>
+              <div style="font-size:11.5px; color:#475569; margin:4px 0 8px;">${escapeHtml(p.aceita)}</div>
+              <button type="button" onclick="focarPontoFixoNoMapa('${escapeAttr(p.tipo === 'doacao' ? 'doacao' : p.nome)}')" style="height:34px; padding:0 12px; border-radius:9px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:11px; font-weight:900; cursor:pointer;">Ver no Mapa</button>
+            </div>
+          `;
+        }).join('');
+      } catch (_) {}
+    };
   </script>
 
   <!-- ==================== TELA CHEIA: GAVETA DE FILTROS DEDICADA DA ABA PETS (OPÇÃO 1 • DIRETRIZ RIGO) ==================== -->
