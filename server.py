@@ -8382,6 +8382,7 @@ COMUNIDADE_CATEGORIAS = {
     "alagamento_via": {"label": "Problemas na Via", "horas": 12, "cor": "#A21CAF", "raio_audio_m": 700},
     "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#6D28D9", "raio_audio_m": 1500},
     "lixo_dengue": {"label": "Acúmulo de Lixo", "horas": 168, "cor": "#9A3412", "raio_audio_m": 1000},
+    "transito": {"label": "Trânsito", "horas": 6, "cor": "#0F766E", "raio_audio_m": 800},
     "vazamento_bueiro": {"label": "Problemas na Via", "horas": 12, "cor": "#A21CAF", "raio_audio_m": 700},
 }
 
@@ -8422,6 +8423,12 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
         "foco_dengue": "Água parada ou possível foco de dengue por conta do lixo",
         "terreno_baldio": "Terreno com mato alto e acúmulo de lixo",
         "lixo_acumulado": "Acúmulo de resíduos em via pública",
+    },
+    "transito": {
+        "veiculo_calcada": "Veículo estacionado sobre a calçada",
+        "via_bloqueada_garagem": "Veículo bloqueando passagem ou garagem",
+        "semaforo_defeito": "Semáforo apagado ou com defeito",
+        "transito_congestionado": "Acidente ou lentidão intensa na via",
     },
 }
 
@@ -8743,6 +8750,7 @@ _FRASES_AUDIO_URBANO = {
     "iluminacao": "Atenção, Alerta Urbano informa: usuários relataram falta de iluminação pública nesta região.",
     "vazamento_bueiro": "Atenção, Alerta Urbano informa: usuários relataram problemas na via nesta região.",
     "lixo_dengue": "Atenção, Alerta Urbano informa: usuários relataram acúmulo de lixo nesta região.",
+    "transito": "Atenção, Alerta Urbano informa: usuários relataram ocorrência de trânsito nesta região.",
 }
 
 
