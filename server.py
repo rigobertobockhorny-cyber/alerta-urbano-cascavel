@@ -2428,12 +2428,25 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
         desc_evento = (av.get("descricao") or "Alerta Meteorológico").strip()
         riscos = av.get("riscos") or []
         riscos_txt = " ".join(riscos[:2]) if isinstance(riscos, list) else str(riscos)
+        muns_raw = [m.strip() for m in str(av.get("municipios") or "").split(",") if m.strip()]
+        ests_raw = [e.strip() for e in str(av.get("estados") or "").split(",") if e.strip()]
+        eh_regional = len(muns_raw) >= 4 or len(ests_raw) >= 1
+        est_local = next((e for e in ests_raw if estado_norm and estado_norm in _norm_txt_clima(e)), None)
+        est_ref = est_local or (ests_raw[0] if ests_raw else "")
+        if est_ref:
+            regiao_aviso = f"{est_ref} e Região" if (len(ests_raw) > 1 or len(muns_raw) >= 4) else est_ref
+        else:
+            regiao_aviso = f"{cidade} e Região"
         encontrados.append({
             "id": f"inmet_{av.get('id', 0)}",
             "titulo": desc_evento,
             "descricao": f"{av.get('severidade') or ''} — {desc_evento}. {riscos_txt}".strip(),
             "severidade": sev,
             "fonte_nome": "INMET",
+            "regiao_aviso": regiao_aviso,
+            "eh_regional": eh_regional,
+            "estados": ", ".join(ests_raw),
+            "qtd_municipios": len(muns_raw),
             "inicio": av.get("inicio") or "",
             "fim": av.get("fim") or "",
             "created_at": av.get("inicio") or "",
@@ -2463,7 +2476,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
             "nivel": nivel,
             "cor": cor,
             "icone": "",
-            "texto": limitar_palavras_frase(texto, 13),
+            "texto": limitar_palavras_frase(texto, 18),
             "prioridade": prioridade,
         })
 
@@ -2474,13 +2487,15 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
             tit_norm = _norm_txt_clima(tit)
             eh_frio_inmet = any(k in tit_norm for k in ("geada", "frio", "declinio de temperatura", "neve"))
             acao_pet = "aqueça seus animais!" if eh_frio_inmet else ("proteja seus animais agora!" if sev == "critico" else ("mantenha seus pets abrigados!" if sev == "alerta" else "atenção com seus pets!"))
+            reg_al = (al.get("regiao_aviso") or "").strip()
+            escopo_txt = f"para {reg_al}" if (al.get("eh_regional") and reg_al) else f"para a região de {cidade_nome}"
 
             if sev == "critico":
                 _add_alerta(
                     "alerta_vermelho",
                     "vermelho",
                     "#DC2626",
-                    f"Alerta Vermelho em {cidade_nome}: {tit}, {acao_pet}",
+                    f"Alerta Vermelho {escopo_txt}: {tit}, {acao_pet}",
                     1,
                 )
             elif sev == "alerta":
@@ -2488,15 +2503,15 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
                     "alerta_laranja",
                     "laranja",
                     "#EA580C",
-                    f"Alerta Laranja em {cidade_nome}: {tit}, {acao_pet}",
+                    f"Alerta Laranja {escopo_txt}: {tit}, {acao_pet}",
                     2,
                 )
             else:
                 _add_alerta(
                     "alerta_amarelo",
                     "amarelo",
-                    "#FACC15",
-                    f"Alerta Amarelo em {cidade_nome}: {tit}, {acao_pet}",
+                    "#EAB308",
+                    f"Alerta Amarelo {escopo_txt}: {tit}, {acao_pet}",
                     3,
                 )
 
@@ -2651,7 +2666,7 @@ def api_clima():
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_gusts_10m,precipitation"
                 "&hourly=weather_code,wind_gusts_10m,precipitation_probability"
                 "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-                "&timezone=auto&forecast_days=5&forecast_hours=3"
+                "&timezone=auto&forecast_days=7&forecast_hours=3"
             )
             import ssl
             ssl_ctx = ssl.create_default_context()
@@ -2680,28 +2695,29 @@ def api_clima():
                 if "sol" in cond_txt.lower():
                     cond_txt = "Noite de céu limpo"
 
-            # Previsão 5 dias no formato oficial do Rigo (Dia da Semana, Ícone, Máx/Mín)
+            # Previsão semanal (7 dias) com Dia da Semana, Ícone e Máx/Mín
             dias_abrev = ["SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB.", "DOM."]
             times = day_w.get("time", [])
             codes = day_w.get("weather_code", [])
             maxs = day_w.get("temperature_2m_max", [])
             mins = day_w.get("temperature_2m_min", [])
 
-            p5d = []
-            for i in range(min(5, len(times))):
+            p7d = []
+            for i in range(min(7, len(times))):
                 try:
                     dt = datetime.strptime(times[i], "%Y-%m-%d")
                     dia_str = dias_abrev[dt.weekday()]
                 except Exception:
                     dia_str = f"D+{i}"
                 wc = int(codes[i]) if i < len(codes) else 0
-                _, ico = WMO_DESC_DAY.get(wc, ("Tempo instável", "⛅"))
+                cond_dia, ico = WMO_DESC_DAY.get(wc, ("Tempo instável", "⛅"))
                 tmax = round(float(maxs[i])) if i < len(maxs) else 25
                 tmin = round(float(mins[i])) if i < len(mins) else 18
-                p5d.append({
+                p7d.append({
                     "dia": dia_str,
                     "data": times[i],
                     "icone": ico,
+                    "condicao": cond_dia,
                     "max": tmax,
                     "min": tmin
                 })
@@ -2730,7 +2746,8 @@ def api_clima():
                 "max": round(float((day_w.get("temperature_2m_max") or [27])[0])),
                 "min": round(float((day_w.get("temperature_2m_min") or [18])[0])),
                 "chance_chuva": int((day_w.get("precipitation_probability_max") or [0])[0]),
-                "previsao_5_dias": p5d,
+                "previsao_7_dias": p7d,
+                "previsao_5_dias": p7d,
             }
             _CLIMA_CACHE[chave_cache] = {
                 "data": data_clima,
@@ -2741,12 +2758,13 @@ def api_clima():
             if not cache_item:
                 dias_abrev = ["SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB.", "DOM."]
                 hj_idx = datetime.now().weekday()
-                fallback_5d = []
-                for i in range(5):
-                    fallback_5d.append({
+                fallback_7d = []
+                for i in range(7):
+                    fallback_7d.append({
                         "dia": dias_abrev[(hj_idx + i) % 7],
                         "data": "",
                         "icone": "⛅",
+                        "condicao": "Parcialmente nublado",
                         "max": 25,
                         "min": 18
                     })
@@ -2761,7 +2779,8 @@ def api_clima():
                         "temp": 22, "sensacao": 22, "umidade": 65,
                         "vento": 10, "condicao": cond_fallback, "icone": ico_fallback,
                         "max": 25, "min": 17, "chance_chuva": 10,
-                        "previsao_5_dias": fallback_5d
+                        "previsao_7_dias": fallback_7d,
+                        "previsao_5_dias": fallback_7d
                     },
                     "ts": agora_ts
                 }
@@ -2823,38 +2842,16 @@ def montar_notificacao_boas_vindas(nome, tipo_perfil):
 
     if papel in ("ong", "presidente", "presidente_ong"):
         titulo = f"Bem-vindo(a) à Rede de Proteção{saudacao_nome}!"
-        mensagem = (
-            "É uma honra caminhar ao lado da sua instituição na proteção animal. "
-            "No Alerta Pet Brasil você cadastra animais resgatados e para adoção, acompanha alertas em tempo real "
-            "e homologa sua ONG em Rede de Proteção & ONGs para gerar o código oficial da sua equipe. "
-            "Ative a Patinha do Copiloto ao circular pela cidade — e acompanhe sempre por aqui em Minhas Notificações "
-            "os avisos de avistamentos, possíveis tutores e comunicados oficiais. Vamos juntos salvar vidas!"
-        )
+        mensagem = "É uma honra caminhar ao lado da sua instituição na proteção animal. No Alerta Pet Brasil você cadastra animais resgatados e para adoção, acompanha alertas em tempo real e homologa sua ONG em Rede de Proteção & ONGs para gerar o código oficial da sua equipe. Ative a Patinha do Copiloto ao circular pela cidade — e acompanhe sempre por aqui em Minhas Notificações os avisos de avistamentos, possíveis tutores e comunicados oficiais. Vamos juntos salvar vidas!"
     elif papel == "protetor":
         titulo = f"Bem-vindo(a) à Rede de Proteção{saudacao_nome}!"
-        mensagem = (
-            "Você é peça fundamental nessa corrente pela vida animal. "
-            "Por aqui você publica animais resgatados e para adoção, ativa a Patinha do Copiloto para ser avisado "
-            "quando passar perto de um pet desaparecido e pode se vincular a uma ONG oficial ou cadastrar sua própria "
-            "instituição em Rede de Proteção & ONGs. Todos os avisos importantes chegam aqui em Minhas Notificações. "
-            "Vamos trabalhar juntos por essa causa!"
-        )
+        mensagem = "Você é peça fundamental nessa corrente pela vida animal. Por aqui você publica animais resgatados e para adoção, ativa a Patinha do Copiloto para ser avisado quando passar perto de um pet desaparecido e pode se vincular a uma ONG oficial ou cadastrar sua própria instituição em Rede de Proteção & ONGs. Todos os avisos importantes chegam aqui em Minhas Notificações. Vamos trabalhar juntos por essa causa!"
     elif papel == "voluntario":
         titulo = f"Bem-vindo(a) à corrente do bem{saudacao_nome}!"
-        mensagem = (
-            "Sua disposição como Voluntário faz toda a diferença para transformar buscas em reencontros. "
-            "No Alerta Pet Brasil você acompanha os pets perdidos e resgatados da sua cidade, liga a Patinha do Copiloto "
-            "para receber alertas enquanto anda pelos bairros e registra avistamentos direto no mapa. "
-            "Sempre que houver um retorno ou aviso para você, ele aparecerá aqui em Minhas Notificações. Conte conosco!"
-        )
+        mensagem = "Sua disposição como Voluntário faz toda a diferença para transformar buscas em reencontros. No Alerta Pet Brasil você acompanha os pets perdidos e resgatados da sua cidade, liga a Patinha do Copiloto para receber alertas enquanto anda pelos bairros e registra avistamentos direto no mapa. Sempre que houver um retorno ou aviso para você, ele aparecerá aqui em Minhas Notificações. Conte conosco!"
     else:
         titulo = f"Bem-vindo(a) ao Alerta Pet Brasil{saudacao_nome}!"
-        mensagem = (
-            "Você agora faz parte de uma rede solidária feita para proteger quem não pode pedir ajuda sozinho. "
-            "Por aqui você acompanha alertas de pets perdidos, resgatados e para adoção na sua região, "
-            "ativa a Patinha do Copiloto para ser avisado quando passar perto de um animal desaparecido e recebe "
-            "aqui em Minhas Notificações qualquer pista, foto ou contato importante. Obrigado por fazer parte dessa causa!"
-        )
+        mensagem = "Você agora faz parte de uma rede solidária feita para proteger quem não pode pedir ajuda sozinho. Por aqui você acompanha alertas de pets perdidos, resgatados e para adoção na sua região, ativa a Patinha do Copiloto para ser avisado quando passar perto de um animal desaparecido e recebe aqui em Minhas Notificações qualquer pista, foto ou contato importante. Obrigado por fazer parte dessa causa!"
     return titulo, mensagem
 
 
@@ -8377,59 +8374,81 @@ def api_mesa_diretoria_cofre_delete(item_id):
 
 
 COMUNIDADE_CATEGORIAS = {
-    "falta_luz": {"label": "Falta de Energia", "horas": 6, "cor": "#334155", "raio_audio_m": 2000},
-    "falta_agua": {"label": "Falta de Água", "horas": 12, "cor": "#1E3A8A", "raio_audio_m": 2000},
-    "alagamento_via": {"label": "Problemas na Via", "horas": 12, "cor": "#A21CAF", "raio_audio_m": 700},
-    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "cor": "#6D28D9", "raio_audio_m": 1500},
-    "lixo_dengue": {"label": "Acúmulo de Lixo", "horas": 168, "cor": "#9A3412", "raio_audio_m": 1000},
-    "transito": {"label": "Trânsito", "horas": 6, "cor": "#0F766E", "raio_audio_m": 800},
-    "vazamento_bueiro": {"label": "Problemas na Via", "horas": 12, "cor": "#A21CAF", "raio_audio_m": 700},
+    "falta_luz": {"label": "Falta de Energia", "horas": 6, "minutos": 360, "cor": "#1E3A8A", "raio_audio_m": 2000},
+    "falta_agua": {"label": "Falta de Água", "horas": 12, "minutos": 720, "cor": "#2563EB", "raio_audio_m": 2000},
+    "transito": {"label": "Trânsito", "horas": 1, "minutos": 35, "cor": "#7C3AED", "raio_audio_m": 800},
+    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "minutos": 10080, "cor": "#5B21B6", "raio_audio_m": 1500},
+    "alagamento_via": {"label": "Problemas na Via", "horas": 12, "minutos": 720, "cor": "#A21CAF", "raio_audio_m": 700},
+    "lixo_dengue": {"label": "Acúmulo de Lixo", "horas": 168, "minutos": 10080, "cor": "#C026D3", "raio_audio_m": 1000},
+    "vazamento_bueiro": {"label": "Problemas na Via", "horas": 12, "minutos": 720, "cor": "#A21CAF", "raio_audio_m": 700},
 }
 
 COMUNIDADE_SUBTIPOS_OFICIAIS = {
     "falta_luz": {
-        "sem_energia_local": "Sem fornecimento de energia elétrica",
-        "oscilando": "Oscilação de energia / meia-fase",
+        "oscilacao_meia_fase": "Oscilação de energia / meia-fase",
+        "transformador_defeito": "Transformador com defeito ou estalo",
+        "rompimento_rede": "Rompimento na rede ou fio caído",
         "acidente_poste": "Acidente com dano em poste",
-        "fio_transformador": "Transformador com defeito ou fio caído",
     },
     "falta_agua": {
-        "sem_agua": "Rede sem abastecimento de água",
-        "pressao_fraca": "Pressão muito baixa na rede",
+        "sem_abastecimento": "Rede sem abastecimento de água",
+        "pressao_baixa": "Pressão muito baixa na rede",
         "agua_turva": "Água saindo turva ou suja",
-        "manutencao_corte": "Abastecimento interrompido / manutenção",
+        "abastecimento_interrompido": "Abastecimento interrompido / manutenção",
     },
-    "alagamento_via": {
-        "rua_alagada": "Via alagada com acúmulo de água",
-        "deslizamento_buraco": "Asfalto danificado ou cratera na via",
-        "bueiro_entupido": "Bueiro entupido ou vazamento na via",
-        "arvore_caida": "Árvore caída ou trecho interditado",
-        "via_interditada": "Trecho interditado ou bloqueado",
+    "transito": {
+        "acidente_colisao": "Acidente ou colisão na via",
+        "congestionamento_bloqueio": "Congestionamento ou via bloqueada",
+        "semaforo_defeito": "Semáforo apagado ou com defeito",
+        "bloqueio_acesso": "Veículo bloqueando passagem ou garagem",
     },
     "iluminacao": {
-        "poste_apagado": "Poste de iluminação apagado",
-        "varios_postes": "Trecho com vários postes apagados",
-        "luz_piscando": "Luminária pública piscando / intermitente",
-        "praca_escura": "Praça ou calçada sem iluminação",
+        "poste_apagado": "Poste com lâmpada apagada",
+        "rua_trecho_escuro": "Rua ou trecho inteiro no escuro",
+        "ponto_onibus_escuro": "Ponto de ônibus sem iluminação",
+        "praca_faixa_escura": "Praça ou faixa de pedestres no escuro",
+    },
+    "alagamento_via": {
+        "via_alagada": "Via alagada com acúmulo de água",
+        "asfalto_cratera": "Asfalto danificado ou cratera na via",
+        "bueiro_vazamento": "Bueiro entupido ou vazamento na via",
+        "arvore_caida": "Árvore caída ou trecho interditado",
     },
     "vazamento_bueiro": {
-        "bueiro_entupido": "Bueiro entupido ou vazamento na via",
+        "bueiro_vazamento": "Bueiro entupido ou vazamento na via",
         "vazamento_agua": "Vazamento de água na via pública",
         "esgoto_vazando": "Vazamento de esgoto a céu aberto",
         "boca_lobo_quebrada": "Boca de lobo danificada ou sem tampa",
     },
     "lixo_dengue": {
-        "entulho_calcada": "Descarte irregular de lixo ou entulho",
-        "foco_dengue": "Água parada ou possível foco de dengue por conta do lixo",
-        "terreno_baldio": "Terreno com mato alto e acúmulo de lixo",
-        "lixo_acumulado": "Acúmulo de resíduos em via pública",
+        "descarte_irregular": "Descarte ilegal e irregular de lixo",
+        "agua_parada_dengue": "Água parada / possível foco de dengue no lixo",
+        "terreno_mato_lixo": "Terreno com mato alto e lixo",
+        "lixeira_transbordando": "Lixeira ou contêiner transbordando",
     },
-    "transito": {
-        "veiculo_calcada": "Veículo estacionado sobre a calçada",
-        "via_bloqueada_garagem": "Veículo bloqueando passagem ou garagem",
-        "semaforo_defeito": "Semáforo apagado ou com defeito",
-        "transito_congestionado": "Acidente ou lentidão intensa na via",
-    },
+}
+
+_SUBTIPO_URBANO_LEGADO = {
+    "sem_energia_local": "rompimento_rede",
+    "oscilando": "oscilacao_meia_fase",
+    "fio_transformador": "transformador_defeito",
+    "sem_agua": "sem_abastecimento",
+    "pressao_fraca": "pressao_baixa",
+    "manutencao_corte": "abastecimento_interrompido",
+    "rua_alagada": "via_alagada",
+    "deslizamento_buraco": "asfalto_cratera",
+    "bueiro_entupido": "bueiro_vazamento",
+    "via_interditada": "arvore_caida",
+    "varios_postes": "rua_trecho_escuro",
+    "luz_piscando": "poste_apagado",
+    "praca_escura": "praca_faixa_escura",
+    "entulho_calcada": "descarte_irregular",
+    "foco_dengue": "agua_parada_dengue",
+    "terreno_baldio": "terreno_mato_lixo",
+    "lixo_acumulado": "lixeira_transbordando",
+    "veiculo_calcada": "bloqueio_acesso",
+    "via_bloqueada_garagem": "bloqueio_acesso",
+    "transito_congestionado": "congestionamento_bloqueio",
 }
 
 _COMUNIDADE_BLOQUEIO_RE = re.compile(
@@ -8524,6 +8543,8 @@ def api_comunidade_alertas():
         subs = COMUNIDADE_SUBTIPOS_OFICIAIS.get(cat, {})
         subtipo = (data.get("subtipo") or "").strip().lower()
         if subtipo not in subs:
+            subtipo = _SUBTIPO_URBANO_LEGADO.get(subtipo, subtipo)
+        if subtipo not in subs:
             subtipo = next(iter(subs.keys())) if subs else ""
 
         bairro = (data.get("bairro") or "").strip()[:100]
@@ -8571,7 +8592,8 @@ def api_comunidade_alertas():
         frase_padrao = _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero)
         titulo = meta["label"]
         horas = int(meta["horas"])
-        expira_em = cur.execute(f"SELECT datetime('now', '+{horas} hours')").fetchone()[0]
+        minutos = int(meta.get("minutos") or (horas * 60))
+        expira_em = cur.execute(f"SELECT datetime('now', '+{minutos} minutes')").fetchone()[0]
         cur.execute("""
             INSERT INTO alertas_comunidade
                 (categoria, subtipo, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_foto, autor_token, confirmacoes, resolvidos, status_gestao, expira_em, ativo)
@@ -8743,20 +8765,17 @@ def api_comunidade_resolver(alerta_id):
     return jsonify({"ok": True, "id": alerta_id, "resolvidos": novos_res, "encerrado": encerrado})
 
 
-_FRASES_AUDIO_URBANO = {
-    "falta_luz": "Atenção, Alerta Urbano informa: usuários relataram falta de energia nesta região.",
-    "falta_agua": "Atenção, Alerta Urbano informa: usuários relataram falta de água nesta região.",
-    "alagamento_via": "Atenção, Alerta Urbano informa: usuários relataram problemas na via nesta região.",
-    "iluminacao": "Atenção, Alerta Urbano informa: usuários relataram falta de iluminação pública nesta região.",
-    "vazamento_bueiro": "Atenção, Alerta Urbano informa: usuários relataram problemas na via nesta região.",
-    "lixo_dengue": "Atenção, Alerta Urbano informa: usuários relataram acúmulo de lixo nesta região.",
-    "transito": "Atenção, Alerta Urbano informa: usuários relataram ocorrência de trânsito nesta região.",
+_FRASES_AUDIO_TRANSITO = {
+    "acidente_colisao": "Acidente ou colisão à frente",
+    "congestionamento_bloqueio": "Lentidão ou via bloqueada à frente",
+    "semaforo_defeito": "Semáforo com defeito ou apagado à frente",
+    "bloqueio_acesso": "Obstrução na via à frente",
 }
 
 
 @app.route("/api/copiloto/urbano-audio", methods=["GET"])
 def api_copiloto_urbano_audio():
-    """Retorna alertas urbanos agrupados por proximidade que atingiram quorum dinamico para voz na Patinha."""
+    """Retorna somente alertas de TRÂNSITO agrupados por proximidade estilo Waze (direto na ocorrência, sem citar Alerta Urbano)."""
     import math
     cidade_param = (request.args.get("cidade") or "Cascavel").strip()
     cidade_norm = _norm_cidade_rede(cidade_param)
@@ -8773,9 +8792,9 @@ def api_copiloto_urbano_audio():
         quorum_min = 10
 
     rows = [dict(r) for r in cur.execute("""
-        SELECT id, categoria, subtipo, bairro, cidade, lat, lng, confirmacoes, created_at
+        SELECT id, categoria, subtipo, bairro, rua, cidade, lat, lng, confirmacoes, created_at
         FROM alertas_comunidade
-        WHERE ativo = 1 AND expira_em > datetime('now')
+        WHERE ativo = 1 AND categoria = 'transito' AND expira_em > datetime('now')
         ORDER BY confirmacoes DESC, id DESC
         LIMIT 200
     """).fetchall()]
@@ -8798,12 +8817,12 @@ def api_copiloto_urbano_audio():
         if not rlat or not rlng:
             continue
         cat = row.get("categoria") or ""
-        if cat not in COMUNIDADE_CATEGORIAS:
+        if cat != "transito":
             continue
         conf = max(1, int(row.get("confirmacoes") or 1))
         pareado = None
         for cl in clusters:
-            if cl["categoria"] == cat and _dist_m(cl["lat"], cl["lng"], rlat, rlng) <= 750.0:
+            if _dist_m(cl["lat"], cl["lng"], rlat, rlng) <= 750.0:
                 pareado = cl
                 break
         if pareado:
@@ -8811,17 +8830,22 @@ def api_copiloto_urbano_audio():
             pareado["relatos"] += 1
         else:
             meta = COMUNIDADE_CATEGORIAS[cat]
+            sub_key = _SUBTIPO_URBANO_LEGADO.get(row.get("subtipo") or "", row.get("subtipo") or "")
+            base_waze = _FRASES_AUDIO_TRANSITO.get(sub_key, "Ocorrência de trânsito à frente")
+            rua_txt = (row.get("rua") or "").strip()
+            bairro_txt = (row.get("bairro") or "").strip()
+            onde = f" na {rua_txt}" if rua_txt else (f" no bairro {bairro_txt}" if bairro_txt else " na sua região")
             clusters.append({
                 "id": int(row["id"]),
                 "categoria": cat,
                 "categoria_label": meta["label"],
-                "bairro": row.get("bairro") or "Cascavel",
+                "bairro": bairro_txt or "Cascavel",
                 "lat": rlat,
                 "lng": rlng,
-                "raio_m": int(meta.get("raio_audio_m") or 2000),
+                "raio_m": int(meta.get("raio_audio_m") or 800),
                 "confirmacoes_total": conf,
                 "relatos": 1,
-                "frase_audio": _FRASES_AUDIO_URBANO.get(cat, "Atenção, Alerta Urbano informa ocorrência na sua região."),
+                "frase_audio": f"{base_waze}{onde}. Reduza a velocidade.",
             })
 
     validados = [c for c in clusters if c["confirmacoes_total"] >= quorum_min]
