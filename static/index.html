@@ -8703,7 +8703,7 @@
           <div id="mapa-comunidade-subtipo-bar" style="display:none; align-items:center; gap:5px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:4px 2px 2px; margin-top:3px; border-top:1px dashed #DCFCE7;"></div>
         </div>
 
-        <!-- Filtros do Mapa de Meio Ambiente (Coleta Seletiva, Coleta Comum, Ecopontos/Aterro, Provopar + GPS + Descarte) -->
+        <!-- Filtros do Mapa de Meio Ambiente (Coleta Seletiva, Coleta Comum, Ecopontos/Aterro, Provopar + GPS) -->
         <div id="mapa-meio-ambiente-bar" style="display:none; padding:6px 4px 4px; margin-top:4px; border-top:1px solid rgba(17,24,39,0.14); background:#FFFFFF;">
           <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:2px 2px;">
             <button type="button" class="ma-map-chip active" data-camada="seletiva" onclick="selecionarCamadaMapaMeioAmbiente('seletiva', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:11px; font-weight:900; cursor:pointer;">Coleta Seletiva (47)</button>
@@ -8711,7 +8711,6 @@
             <button type="button" class="ma-map-chip" data-camada="ecopontos" onclick="selecionarCamadaMapaMeioAmbiente('ecopontos', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Ecopontos &amp; Aterro</button>
             <button type="button" class="ma-map-chip" data-camada="doacao" onclick="selecionarCamadaMapaMeioAmbiente('doacao', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Doação Roupas (Provopar)</button>
             <button type="button" onclick="consultarColetaMeuGpsMapa()" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1.5px solid #2563EB; background:#EFF6FF; color:#1D4ED8; font-size:11px; font-weight:900; cursor:pointer;">Minha Rua (GPS)</button>
-            <button type="button" onclick="abrirModalMeioAmbiente('descarte')" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:none; background:linear-gradient(135deg,#065F46 0%,#064E3B 100%); color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer;">Descarte</button>
           </div>
           <div style="font-size:10.5px; font-weight:700; color:#475569; padding:3px 4px 0;">Toque em qualquer rua/região no mapa para ver os horários exatos de Coleta Seletiva e Comum naquele ponto.</div>
         </div>
@@ -12370,9 +12369,12 @@ let meioAmbienteLayer = null;
 
       if (aba !== 'mapa') {
         window.__origemRetornoAba = null;
+        if (typeof resetarMapaParaPets === 'function') resetarMapaParaPets();
       }
 
       if (aba === 'mapa') {
+        // DIRETRIZ SUPREMA RIGO: Toda vez que entrar na aba Mapa, sempre abre no mapa Pets.
+        if (typeof resetarMapaParaPets === 'function') resetarMapaParaPets();
         initMapIfNeeded();
         setTimeout(() => {
           if (map) {
@@ -12401,9 +12403,22 @@ let meioAmbienteLayer = null;
       }
     }
 
+    function resetarMapaParaPets() {
+      state.mapaFilter = 'pet';
+      document.querySelectorAll('#mapa-submenu .btn-sub-inclusao, .map-pill').forEach(p => p.classList.remove('active'));
+      const btnPet = document.getElementById('btn-mapa-sub-pet');
+      if (btnPet) btnPet.classList.add('active');
+      const comBar = document.getElementById('mapa-comunidade-bar');
+      if (comBar) comBar.style.display = 'none';
+      const maBar = document.getElementById('mapa-meio-ambiente-bar');
+      if (maBar) maBar.style.display = 'none';
+      const maCard = document.getElementById('mapa-meio-ambiente-card');
+      if (maCard) maCard.style.display = 'none';
+    }
+
     function irParaMapaComFiltro(pilar) {
       trocarAba('mapa');
-      const btn = document.querySelector(`.map-pill[data-pilar="${pilar}"]`);
+      const btn = document.getElementById(`btn-mapa-sub-${pilar}`) || document.querySelector(`.map-pill[data-pilar="${pilar}"]`);
       if (btn) filtrarMapa(pilar, btn);
     }
 
