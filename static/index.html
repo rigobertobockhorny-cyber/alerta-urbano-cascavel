@@ -8741,38 +8741,20 @@
         </div>
       </div>
 
-      <!-- ==================== SUBMENU DA ABA REDE (LIMPO • CARREGA TUDO AO ENTRAR • 4 FILTROS) ==================== -->
+      <!-- ==================== SUBMENU DA ABA REDE (PADRONIZADO • 2 BOTÕES IGUAL PETS: INCLUIR E FILTRO) ==================== -->
       <div class="home-submenu-inclusao-section rede-submenu-section" id="rede-submenu">
-        <div class="home-submenu-grid" style="grid-template-columns: repeat(4, 1fr);">
-          <!-- 1. ONGs -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-ongs" onclick="filtrarRede('ongs', this)" title="ONGs Oficiais">
+        <div class="home-submenu-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <!-- 1. Incluir na Rede (ONGs e Empresas) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-incluir" onclick="abrirSeletorIncluirRede()" title="Incluir ONG ou Empresa Parceira">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 21h18"></path>
-              <path d="M5 21V9l7-5 7 5v12"></path>
-              <path d="M9 21v-6h6v6"></path>
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
             </svg>
-            <span>ONGs</span>
+            <span>Incluir</span>
           </button>
 
-          <!-- 2. Protetores -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-protetores" onclick="filtrarRede('protetores', this)" title="Protetores Independentes e de ONGs">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span>Protetores</span>
-          </button>
-
-          <!-- 3. Empresas -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-parceiros" onclick="filtrarRede('parceiros', this)" title="Empresas e Clínicas Parceiras">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-            </svg>
-            <span>Empresas</span>
-          </button>
-
-          <!-- 4. Filtro (Tela Cheia Busca por Filtro da Rede • Diretriz Suprema Rigo) -->
+          <!-- 2. Filtro (Tela Cheia Busca por Filtro da Rede • ONGs, Protetores e Empresas) -->
           <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-filtro" onclick="abrirTelaFiltroRede()" title="Abrir Busca por Filtro da Rede">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
@@ -8928,6 +8910,10 @@
 
   <!-- CONTAINER DE ROLAGEM PRINCIPAL DA ABA REDE (SCROLL LIVRE PADRÃO FEED COM CARDS • DIRETRIZ SUPREMA RIGO) -->
   <div class="rede-scroll-viewport" style="padding-top:calc(var(--header-real-height, 125px) + 14px) !important; max-width:560px; margin:0 auto;">
+    <div id="rede-filtro-ativo-aviso" style="display:none; align-items:center; justify-content:space-between; gap:8px; background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:12px; padding:9px 12px; margin-bottom:10px; box-shadow:0 2px 6px rgba(15,23,42,0.04);">
+      <span id="rede-filtro-ativo-txt" style="font-size:12px; font-weight:800; color:#15803D; flex:1; min-width:0; line-height:1.3;">Exibindo filtro da Rede</span>
+      <button type="button" id="btn-rede-filtro-limpar-bar" onclick="limparFiltrosRedeTelaCheia()" style="background:#DCFCE7; color:#15803D; border:1px solid #DCFCE7; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0;">Limpar</button>
+    </div>
     
     <!-- FEED PRINCIPAL COM OS CARDS DE ONGs, PROTETORES E EMPRESAS -->
     <div id="rede-feed-posts" style="display:flex; flex-direction:column; gap:12px;">
@@ -10938,7 +10924,7 @@
   </div>
 
   <!-- TELA CHEIA OFICIAL: CADASTRAR NOVA ONG (HOMOLOGAÇÃO OFICIAL) -->
-  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-cadastro-ong" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #DCFCE7); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-cadastro-ong" style="display:none; z-index:2800; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
     <div class="subtela-header-areia">
       <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-cadastro-ong')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -10949,89 +10935,205 @@
     </div>
 
     <div class="fs-content" style="flex:1; overflow-y:auto; padding:18px 16px 36px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
-      <div style="background:#DCFCE7; border:1px solid #DCFCE7; border-radius:14px; padding:12px 14px; margin-bottom:14px;">
+      <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:14px; padding:12px 14px; margin-bottom:14px;">
         <div style="font-size:13px; font-weight:900; color:#15803D; display:flex; align-items:center; gap:6px;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
           <span>Homologação Oficial de Instituição</span>
         </div>
-        <div style="font-size:11.5px; color:#5A4A33; margin-top:3px; line-height:1.4;">Preencha os dados oficiais da sua entidade. Após o envio, a administração avaliará as informações para homologação e liberação do código da sua equipe.</div>
+        <div style="font-size:11.5px; color:#475569; margin-top:3px; line-height:1.45;">Preencha os dados oficiais da sua entidade. Após o envio, a administração avaliará as informações para homologação e liberação do código da sua equipe.</div>
       </div>
 
-      <!-- FOTO DE CAPA E LOGO DA ONG -->
-      <div style="margin-bottom:12px;">
-        <label class="form-label" style="margin-bottom:6px;">Foto de Capa / Banner da ONG</label>
-        <div id="ong-preview-capa-box" onclick="document.getElementById('ong-cad-capa-file').click()" style="width:100%; height:110px; border-radius:14px; border:2px dashed #FFFFFF; background:#DCFCE7; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; position:relative;">
-          <img id="ong-preview-capa-img" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
-          <div id="ong-preview-capa-placeholder" style="text-align:center; color:#15803D;">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            <div style="font-size:11.5px; font-weight:800; margin-top:4px;">Toque para escolher Foto de Capa</div>
+      <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:16px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+        <!-- FOTO DE CAPA E LOGO DA ONG -->
+        <div style="margin-bottom:12px;">
+          <label class="form-label" style="margin-bottom:6px; color:#0F172A;">Foto de Capa / Banner da ONG</label>
+          <div id="ong-preview-capa-box" onclick="document.getElementById('ong-cad-capa-file').click()" style="width:100%; height:110px; border-radius:14px; border:2px dashed rgba(21, 128, 61, 0.45); background:#F8FAFC; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; position:relative;">
+            <img id="ong-preview-capa-img" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
+            <div id="ong-preview-capa-placeholder" style="text-align:center; color:#15803D;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <div style="font-size:11.5px; font-weight:800; margin-top:4px;">Toque para escolher Foto de Capa</div>
+            </div>
+          </div>
+          <input type="file" id="ong-cad-capa-file" accept="image/*" style="display:none;" onchange="previewUploadCapaOng(this)">
+        </div>
+
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+          <div id="ong-preview-logo-box" onclick="document.getElementById('ong-cad-logo-file').click()" style="width:64px; height:64px; border-radius:16px; border:2px dashed rgba(21, 128, 61, 0.45); background:#F8FAFC; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; flex-shrink:0;">
+            <img id="ong-preview-logo-img" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
+            <div id="ong-preview-logo-placeholder" style="color:#15803D; display:flex; align-items:center; justify-content:center;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
+            </div>
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:13px; font-weight:900; color:#0F172A;">Logotipo Oficial da ONG</div>
+            <div style="font-size:11px; color:#475569; margin-top:2px; margin-bottom:6px;">Foto ou brasão da instituição.</div>
+            <button type="button" onclick="document.getElementById('ong-cad-logo-file').click()" style="border:1.5px solid rgba(21,128,61,0.35); background:#F0FDF4; color:#15803D; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:800; cursor:pointer;">Selecionar Logotipo</button>
+          </div>
+          <input type="file" id="ong-cad-logo-file" accept="image/*" style="display:none;" onchange="previewUploadLogoOng(this)">
+        </div>
+
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label">Nome Oficial da ONG *</label>
+          <input type="text" class="form-input" id="ong-cad-nome" placeholder="Ex: Associação Protetora de Cascavel" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+          <div class="form-group">
+            <label class="form-label">CNPJ ou CPF (Opcional)</label>
+            <input type="text" class="form-input" id="ong-cad-cnpj" placeholder="00.000.000/0001-00" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">WhatsApp Oficial *</label>
+            <input type="tel" class="form-input" id="ong-cad-whatsapp" placeholder="(45) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
           </div>
         </div>
-        <input type="file" id="ong-cad-capa-file" accept="image/*" style="display:none;" onchange="previewUploadCapaOng(this)">
-      </div>
 
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-        <div id="ong-preview-logo-box" onclick="document.getElementById('ong-cad-logo-file').click()" style="width:64px; height:64px; border-radius:16px; border:2px dashed #FFFFFF; background:#DCFCE7; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden; flex-shrink:0;">
-          <img id="ong-preview-logo-img" src="" style="width:100%; height:100%; object-fit:cover; display:none;">
-          <div id="ong-preview-logo-placeholder" style="color:#15803D; display:flex; align-items:center; justify-content:center;">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label">Presidente / Responsável *</label>
+          <input type="text" class="form-input" id="ong-cad-responsavel" placeholder="Seu nome completo" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+          <div class="form-group">
+            <label class="form-label">E-mail da ONG</label>
+            <input type="email" class="form-input" id="ong-cad-email" placeholder="contato@ong.org" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Instagram Oficial</label>
+            <input type="text" class="form-input" id="ong-cad-instagram" placeholder="@suaong" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
           </div>
         </div>
-        <div style="flex:1;">
-          <div style="font-size:13px; font-weight:900; color:#15803D;">Logotipo Oficial da ONG</div>
-          <div style="font-size:11px; color:#15803D; margin-top:2px; margin-bottom:6px;">Foto ou brasão da instituição.</div>
-          <button type="button" onclick="document.getElementById('ong-cad-logo-file').click()" style="border:1px solid #DCFCE7; background:#FFFFFF; color:#15803D; border-radius:8px; padding:4px 10px; font-size:11px; font-weight:800; cursor:pointer;">Selecionar Logotipo</button>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 70px; gap:8px; margin-bottom:10px;">
+          <div class="form-group"><label class="form-label">Bairro</label><input type="text" class="form-input" id="ong-cad-bairro" placeholder="Centro" style="background:#FFFFFF; border:1.5px solid #CBD5E1;"></div>
+          <div class="form-group"><label class="form-label">Cidade</label><input type="text" class="form-input" id="ong-cad-cidade" value="Cascavel" autocomplete="off" style="background:#FFFFFF; border:1.5px solid #CBD5E1;"></div>
+          <div class="form-group"><label class="form-label">UF</label><select class="form-select" id="ong-cad-estado" style="width:100%; height:40px; padding:6px 4px; font-size:12.5px; border-radius:8px; box-sizing:border-box; background:#FFFFFF; border:1.5px solid #CBD5E1;"><option value="PR" selected>PR</option><option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option></select></div>
         </div>
-        <input type="file" id="ong-cad-logo-file" accept="image/*" style="display:none;" onchange="previewUploadLogoOng(this)">
-      </div>
 
-      <div class="form-group" style="margin-bottom:10px;">
-        <label class="form-label">Nome Oficial da ONG *</label>
-        <input type="text" class="form-input" id="ong-cad-nome" placeholder="Ex: Associação Protetora de Cascavel">
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-        <div class="form-group">
-          <label class="form-label">CNPJ ou CPF (Opcional)</label>
-          <input type="text" class="form-input" id="ong-cad-cnpj" placeholder="00.000.000/0001-00">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Sobre a ONG e atuação na cidade</label>
+          <textarea class="form-input" id="ong-cad-bio" rows="3" placeholder="Conte o trabalho da ONG, resgates e ações comunitárias..." style="background:#FFFFFF; border:1.5px solid #CBD5E1;"></textarea>
         </div>
-        <div class="form-group">
-          <label class="form-label">WhatsApp Oficial *</label>
-          <input type="tel" class="form-input" id="ong-cad-whatsapp" placeholder="(45) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)">
-        </div>
-      </div>
 
-      <div class="form-group" style="margin-bottom:10px;">
-        <label class="form-label">Presidente / Responsável *</label>
-        <input type="text" class="form-input" id="ong-cad-responsavel" placeholder="Seu nome completo">
+        <button type="button" onclick="enviarSolicitacaoOng()" style="width:100%; height:48px; border-radius:12px; background:#16A34A; color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(22,163,74,0.25);">
+          <span>✓</span>
+          <span>Enviar Solicitação para Homologação</span>
+        </button>
       </div>
+    </div>
+  </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-        <div class="form-group">
-          <label class="form-label">E-mail da ONG</label>
-          <input type="email" class="form-input" id="ong-cad-email" placeholder="contato@ong.org">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Instagram Oficial</label>
-          <input type="text" class="form-input" id="ong-cad-instagram" placeholder="@suaong">
-        </div>
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr 70px; gap:8px; margin-bottom:10px;">
-        <div class="form-group"><label class="form-label">Bairro</label><input type="text" class="form-input" id="ong-cad-bairro" placeholder="Centro"></div>
-        <div class="form-group"><label class="form-label">Cidade</label><input type="text" class="form-input" id="ong-cad-cidade" value="Cascavel" autocomplete="off"></div>
-        <div class="form-group"><label class="form-label">UF</label><select class="form-select" id="ong-cad-estado" style="width:100%; height:40px; padding:6px 4px; font-size:12.5px; border-radius:8px; box-sizing:border-box;"><option value="PR" selected>PR</option><option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option></select></div>
-      </div>
-
-      <div class="form-group" style="margin-bottom:14px;">
-        <label class="form-label">Sobre a ONG e atuação na cidade</label>
-        <textarea class="form-input" id="ong-cad-bio" rows="3" placeholder="Conte o trabalho da ONG, resgates e ações comunitárias..."></textarea>
-      </div>
-
-      <button type="button" onclick="enviarSolicitacaoOng()" style="width:100%; height:48px; border-radius:12px; background:#16A34A; color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(0,155,58,0.25);">
-        <span>✓</span>
-        <span>Enviar Solicitação para Homologação</span>
+  <!-- ==================== TELA CHEIA: SELETOR DE INCLUSÃO DA REDE (ONGs E EMPRESAS) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-incluir-rede" style="display:none; z-index:2790; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-incluir-rede')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
       </button>
+      <div class="subtela-titulo-areia">Incluir na Rede</div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:18px 16px 32px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:18px 16px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+        <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-bottom:4px; text-align:center;">Quem você deseja incluir na Rede?</div>
+        <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:16px; text-align:center; line-height:1.4;">Escolha abaixo para solicitar o credenciamento oficial na sua cidade</div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <!-- Opção 1: ONGs -->
+          <div id="btn-incluir-rede-ong" onclick="fecharModal('modal-incluir-rede'); abrirCadastroOngModal();" style="display:flex; align-items:center; gap:12px; background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:14px; padding:14px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,0.04);">
+            <div style="width:44px; height:44px; border-radius:12px; background:#FFFFFF; border:1px solid #BBF7D0; color:#15803D; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"></path><path d="M5 21V9l7-5 7 5v12"></path><path d="M9 21v-6h6v6"></path></svg>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:14.5px; font-weight:900; color:#15803D;">ONG / Associação</div>
+              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Solicite homologação oficial, divulgue resgates e conecte protetores</div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+
+          <!-- Opção 2: Empresas -->
+          <div id="btn-incluir-rede-empresa" onclick="fecharModal('modal-incluir-rede'); abrirCadastroEmpresaRedeModal();" style="display:flex; align-items:center; gap:12px; background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:14px; padding:14px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,0.04);">
+            <div style="width:44px; height:44px; border-radius:12px; background:#F0FDF4; border:1px solid #DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:14.5px; font-weight:900; color:#0F172A;">Empresa Parceira</div>
+              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Cadastre Pet Shop, Clínica Veterinária, Banho &amp; Tosa ou Serviço Pet</div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TELA CHEIA: CADASTRAR EMPRESA PARCEIRA NA REDE ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-cadastro-empresa-rede" style="display:none; z-index:2800; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-cadastro-empresa-rede')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia">Cadastrar Empresa Parceira</div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:18px 16px 36px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:14px; padding:12px 14px; margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:900; color:#15803D; display:flex; align-items:center; gap:6px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+          <span>Rede de Empresas Parceiras</span>
+        </div>
+        <div style="font-size:11.5px; color:#475569; margin-top:3px; line-height:1.45;">Informe os dados da sua empresa para integrar a vitrine de parceiros da cidade. Nossa equipe validará o contato antes da publicação oficial.</div>
+      </div>
+
+      <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:16px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label">Nome da Empresa / Pet Shop / Clínica *</label>
+          <input type="text" class="form-input" id="emp-cad-nome" placeholder="Ex: Clínica Veterinária São Francisco" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label">Segmento de Atuação *</label>
+          <select class="form-select" id="emp-cad-segmento" style="width:100%; height:42px; padding:6px 10px; font-size:13px; border-radius:10px; background:#FFFFFF; border:1.5px solid #CBD5E1; color:#0F172A; font-weight:700; box-sizing:border-box;">
+            <option value="Clínica Veterinária">Clínica Veterinária</option>
+            <option value="Hospital Veterinário 24h">Hospital Veterinário 24h</option>
+            <option value="Pet Shop">Pet Shop</option>
+            <option value="Banho e Tosa">Banho &amp; Tosa</option>
+            <option value="Agropecuária e Ração">Ração / Agropecuária</option>
+            <option value="Hotel e Creche Pet">Hotel / Creche Pet</option>
+            <option value="Serviços Pet">Serviços Pet / Adestramento / Outros</option>
+          </select>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+          <div class="form-group">
+            <label class="form-label">Responsável</label>
+            <input type="text" class="form-input" id="emp-cad-responsavel" placeholder="Seu nome" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">WhatsApp Comercial *</label>
+            <input type="tel" class="form-input" id="emp-cad-whatsapp" placeholder="(45) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr 70px; gap:8px; margin-bottom:10px;">
+          <div class="form-group"><label class="form-label">Bairro</label><input type="text" class="form-input" id="emp-cad-bairro" placeholder="Centro" style="background:#FFFFFF; border:1.5px solid #CBD5E1;"></div>
+          <div class="form-group"><label class="form-label">Cidade *</label><input type="text" class="form-input" id="emp-cad-cidade" value="Cascavel" autocomplete="off" style="background:#FFFFFF; border:1.5px solid #CBD5E1;"></div>
+          <div class="form-group"><label class="form-label">UF *</label><select class="form-select" id="emp-cad-estado" style="width:100%; height:40px; padding:6px 4px; font-size:12.5px; border-radius:8px; box-sizing:border-box; background:#FFFFFF; border:1.5px solid #CBD5E1;"><option value="PR" selected>PR</option><option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option><option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option><option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option><option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option><option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option><option value="PE">PE</option><option value="PI">PI</option><option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option><option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option><option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option></select></div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Serviços, endereço ou diferenciais</label>
+          <textarea class="form-input" id="emp-cad-mensagem" rows="3" placeholder="Ex: Atendimento 24h, desconto para animais resgatados, endereço completo..." style="background:#FFFFFF; border:1.5px solid #CBD5E1;"></textarea>
+        </div>
+
+        <button type="button" onclick="enviarSolicitacaoEmpresaRede()" style="width:100%; height:48px; border-radius:12px; background:#16A34A; color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(22,163,74,0.25);">
+          <span>✓</span>
+          <span>Enviar Cadastro de Empresa</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -12241,6 +12343,11 @@ let meioAmbienteLayer = null;
         }
       }
 
+      if (aba !== 'rede' && typeof resetarEstadoFiltrosRede === 'function') {
+        // DIRETRIZ SUPREMA RIGO: Ao sair da Aba Rede, limpa o filtro ativo para sempre voltar em 'Todos'.
+        resetarEstadoFiltrosRede();
+      }
+
       // Garante que o cabeçalho superior volte suavemente ao topo (0px) ao trocar de aba e sincronize o scroll 1:1
       if (typeof resetarHeaderFacebook === 'function') {
         resetarHeaderFacebook(aba);
@@ -12281,19 +12388,14 @@ let meioAmbienteLayer = null;
       } else if (aba === 'pets') {
         renderizarPetsAba();
       } else if (aba === 'rede') {
-        const subPreservar = window.__redePreserveSubFiltro || '';
         window.__redePreserveSubFiltro = '';
-        if (!subPreservar) {
+        if (typeof resetarEstadoFiltrosRede === 'function') {
+          resetarEstadoFiltrosRede();
+        } else {
           window.__filtrosRede = { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
           __redeBuscaTexto = '';
         }
-        const mapBtnSub = {
-          ongs: 'btn-rede-sub-ongs',
-          protetores: 'btn-rede-sub-protetores',
-          parceiros: 'btn-rede-sub-parceiros'
-        };
-        const subAlvo = mapBtnSub[subPreservar] ? subPreservar : 'tudo';
-        filtrarRede(subAlvo, mapBtnSub[subAlvo] ? document.getElementById(mapBtnSub[subAlvo]) : null);
+        filtrarRede('tudo', null);
       } else if (aba === 'inicio') {
         renderizarDashboard();
       }
@@ -23364,24 +23466,63 @@ let meioAmbienteLayer = null;
       bairro: ''
     };
 
+    function atualizarResumoBarraFiltroRede() {
+      const f = window.__filtrosRede || { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
+      const filtroTipo = __redeFiltroAtual || f.tipo || 'tudo';
+      const partes = [];
+      if (filtroTipo === 'ongs') partes.push('ONGs Oficiais');
+      else if (filtroTipo === 'protetores') partes.push('Protetores');
+      else if (filtroTipo === 'parceiros') partes.push('Empresas');
+      else if (filtroTipo === 'final_feliz') partes.push('Final Feliz');
+      if (f.vinculo === 'independente') partes.push('Independente');
+      else if (f.vinculo === 'ong') partes.push('De ONG');
+      if (f.ongNome) partes.push('ONG: ' + f.ongNome);
+      if (f.segmento) partes.push('Segmento: ' + f.segmento);
+      const bairroLimpo = (f.bairro || __redeBuscaTexto || '').trim();
+      if (bairroLimpo) partes.push('Busca: ' + bairroLimpo);
+
+      const temFiltroAtivo = partes.length > 0;
+      const btnFiltro = document.getElementById('btn-rede-sub-filtro');
+      if (btnFiltro) btnFiltro.classList.toggle('active', temFiltroAtivo);
+
+      const avisoEl = document.getElementById('rede-filtro-ativo-aviso');
+      const txtEl = document.getElementById('rede-filtro-ativo-txt');
+      const bloqueadoPioneiro = (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_rede) ||
+        (typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso() && !window.__espiandoPiloto);
+      if (avisoEl) {
+        if (temFiltroAtivo && !bloqueadoPioneiro) {
+          if (txtEl) txtEl.textContent = 'Filtro ativo: ' + partes.join(' • ');
+          avisoEl.style.display = 'flex';
+        } else {
+          avisoEl.style.display = 'none';
+        }
+      }
+    }
+
+    function resetarEstadoFiltrosRede() {
+      __redeFiltroAtual = 'tudo';
+      window.__filtrosRede = { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
+      __redeBuscaTexto = '';
+      const inputBuscaTopo = document.getElementById('filtro-rede-busca');
+      if (inputBuscaTopo) inputBuscaTopo.value = '';
+      const inpBairro = document.getElementById('filtro-rede-fs-bairro');
+      if (inpBairro) inpBairro.value = '';
+      const selOng = document.getElementById('filtro-rede-fs-ong-select');
+      if (selOng) selOng.value = '';
+      document.querySelectorAll('#rede-submenu .btn-sub-inclusao, #rede-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
+      const avisoEl = document.getElementById('rede-filtro-ativo-aviso');
+      if (avisoEl) avisoEl.style.display = 'none';
+    }
+
     function filtrarRede(filtro, el) {
       if (el && filtro && filtro !== 'tudo' && el.classList.contains('active') && __redeFiltroAtual === filtro) {
         filtro = 'tudo';
         el = null;
       }
       __redeFiltroAtual = filtro || 'tudo';
+      if (!window.__filtrosRede) window.__filtrosRede = { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
       window.__filtrosRede.tipo = __redeFiltroAtual;
-      document.querySelectorAll('#rede-submenu .btn-sub-inclusao, #rede-main-pills .pillar-tab').forEach(b => {
-        b.classList.remove('active');
-      });
-      if (__redeFiltroAtual !== 'tudo') {
-        if (el) {
-          el.classList.add('active');
-        } else {
-          const targetBtn = document.getElementById(`btn-rede-sub-${__redeFiltroAtual}`) || document.getElementById(`btn-rede-${__redeFiltroAtual}`) || document.getElementById('btn-rede-sub-filtro');
-          if (targetBtn) targetBtn.classList.add('active');
-        }
-      }
+      atualizarResumoBarraFiltroRede();
       renderizarAbaRede();
     }
 
@@ -23426,6 +23567,7 @@ let meioAmbienteLayer = null;
       atualizarVisibilidadeCardsFiltroRede();
       m.style.display = 'flex';
       m.classList.add('open');
+      try { history.pushState({ modal: 'filtro_rede_fullscreen' }, ''); } catch (_) {}
     }
 
     function fecharTelaFiltroRede() {
@@ -23439,13 +23581,13 @@ let meioAmbienteLayer = null;
     function selecionarFiltroRedeFs(campo, valor, btnEl) {
       if (!window.__filtrosRede) window.__filtrosRede = { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
       if (campo === 'tipo') {
-        if (window.__filtrosRede.tipo === valor) {
-          window.__filtrosRede.tipo = 'tudo';
-          document.querySelectorAll('#grid-filtro-rede-tipo .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
-        } else {
-          window.__filtrosRede.tipo = valor;
-          document.querySelectorAll('#grid-filtro-rede-tipo .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
-          if (btnEl) btnEl.classList.add('active');
+        const gridTipo = document.getElementById('grid-filtro-rede-tipo');
+        const novoTipo = (valor && valor !== 'tudo' && window.__filtrosRede.tipo === valor) ? 'tudo' : (valor || 'tudo');
+        window.__filtrosRede.tipo = novoTipo;
+        if (gridTipo) {
+          gridTipo.querySelectorAll('.btn-filtro-fs-chip').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-val') === novoTipo);
+          });
         }
         atualizarVisibilidadeCardsFiltroRede();
         return;
@@ -23460,9 +23602,7 @@ let meioAmbienteLayer = null;
     function abrirFinalFelizDiretoDoFiltroRede() {
       fecharTelaFiltroRede();
       __redeFiltroAtual = 'final_feliz';
-      document.querySelectorAll('#rede-submenu .btn-sub-inclusao').forEach(b => b.classList.remove('active'));
-      const btnFilt = document.getElementById('btn-rede-sub-filtro');
-      if (btnFilt) btnFilt.classList.add('active');
+      atualizarResumoBarraFiltroRede();
       renderizarAbaRede();
       const vp = document.querySelector('#tab-rede .rede-scroll-viewport');
       if (vp) vp.scrollTop = 0;
@@ -23481,27 +23621,15 @@ let meioAmbienteLayer = null;
       const inputBuscaTopo = document.getElementById('filtro-rede-busca');
       if (inputBuscaTopo) inputBuscaTopo.value = f.bairro;
 
-      const temFiltroAvancado = Boolean(f.segmento || f.vinculo || f.ongNome || f.bairro);
-      document.querySelectorAll('#rede-submenu .btn-sub-inclusao').forEach(b => b.classList.remove('active'));
-      const btnAtivo = temFiltroAvancado
-        ? document.getElementById('btn-rede-sub-filtro')
-        : (__redeFiltroAtual !== 'tudo' ? document.getElementById(`btn-rede-sub-${__redeFiltroAtual}`) : null);
-      if (btnAtivo) btnAtivo.classList.add('active');
-
+      atualizarResumoBarraFiltroRede();
       fecharTelaFiltroRede();
       renderizarAbaRede();
+      const vp = document.querySelector('#tab-rede .rede-scroll-viewport');
+      if (vp) vp.scrollTop = 0;
     }
 
     function limparFiltrosRedeTelaCheia() {
-      window.__filtrosRede = { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
-      __redeFiltroAtual = 'tudo';
-      __redeBuscaTexto = '';
-      const inputBuscaTopo = document.getElementById('filtro-rede-busca');
-      if (inputBuscaTopo) inputBuscaTopo.value = '';
-      const inpBairro = document.getElementById('filtro-rede-fs-bairro');
-      if (inpBairro) inpBairro.value = '';
-      const selOng = document.getElementById('filtro-rede-fs-ong-select');
-      if (selOng) selOng.value = '';
+      resetarEstadoFiltrosRede();
 
       document.querySelectorAll('#grid-filtro-rede-tipo .btn-filtro-fs-chip').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-val') === 'tudo');
@@ -23510,7 +23638,8 @@ let meioAmbienteLayer = null;
         b.classList.toggle('active', b.getAttribute('data-val') === '');
       });
       atualizarVisibilidadeCardsFiltroRede();
-      filtrarRede('tudo', null);
+      atualizarResumoBarraFiltroRede();
+      renderizarAbaRede();
     }
 
     function aplicarFiltroCirurgicoRede() {
@@ -23874,10 +24003,99 @@ let meioAmbienteLayer = null;
       if (ufOng) ufOng.value = 'PR';
       ongFotoCapaBase64 = '';
       ongLogoBase64 = '';
-      const imgCapa = document.getElementById('ong-cad-capa-preview');
-      const imgLogo = document.getElementById('ong-cad-logo-preview');
+      const imgCapa = document.getElementById('ong-preview-capa-img');
+      const phCapa = document.getElementById('ong-preview-capa-placeholder');
+      const imgLogo = document.getElementById('ong-preview-logo-img');
+      const phLogo = document.getElementById('ong-preview-logo-placeholder');
       if (imgCapa) { imgCapa.src = ''; imgCapa.style.display = 'none'; }
+      if (phCapa) phCapa.style.display = '';
       if (imgLogo) { imgLogo.src = ''; imgLogo.style.display = 'none'; }
+      if (phLogo) phLogo.style.display = 'flex';
+    }
+
+    function abrirSeletorIncluirRede() {
+      const m = document.getElementById('modal-incluir-rede');
+      if (!m) return;
+      m.style.display = 'flex';
+      m.classList.add('open');
+      try { history.pushState({ modal: 'incluir_rede_fullscreen' }, ''); } catch (_) {}
+    }
+
+    function limparFormularioCadastroEmpresaRede() {
+      ['emp-cad-nome', 'emp-cad-responsavel', 'emp-cad-whatsapp', 'emp-cad-bairro', 'emp-cad-mensagem'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const segEl = document.getElementById('emp-cad-segmento');
+      if (segEl) segEl.selectedIndex = 0;
+      const cidAtiva = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : null) || { cidade: 'Cascavel', uf: 'PR' };
+      const cidEl = document.getElementById('emp-cad-cidade');
+      const ufEl = document.getElementById('emp-cad-estado');
+      if (cidEl) cidEl.value = cidAtiva.cidade || 'Cascavel';
+      if (ufEl) ufEl.value = cidAtiva.uf || 'PR';
+    }
+
+    function abrirCadastroEmpresaRedeModal() {
+      limparFormularioCadastroEmpresaRede();
+      const m = document.getElementById('modal-cadastro-empresa-rede');
+      if (m) {
+        m.style.display = 'flex';
+        m.classList.add('open');
+        try { history.pushState({ modal: 'cadastro_empresa_rede_fullscreen' }, ''); } catch (_) {}
+      }
+    }
+
+    async function enviarSolicitacaoEmpresaRede() {
+      const nome_empresa = (document.getElementById('emp-cad-nome')?.value || '').trim();
+      const segmento = (document.getElementById('emp-cad-segmento')?.value || 'Pet Shop').trim();
+      const responsavel = (document.getElementById('emp-cad-responsavel')?.value || '').trim();
+      const whatsapp = (document.getElementById('emp-cad-whatsapp')?.value || '').trim();
+      const bairro = (document.getElementById('emp-cad-bairro')?.value || '').trim();
+      let cidade = (document.getElementById('emp-cad-cidade')?.value || 'Cascavel').trim();
+      let estado = (document.getElementById('emp-cad-estado')?.value || 'PR').trim().toUpperCase();
+      const obs = (document.getElementById('emp-cad-mensagem')?.value || '').trim();
+
+      if (!nome_empresa || whatsapp.replace(/\D/g, '').length < 10) {
+        mostrarAlertaCentral('Informe o nome da empresa e um WhatsApp comercial válido com DDD.', 'aviso', 'Campos Obrigatórios');
+        return;
+      }
+      if (typeof validarCidadeUfIbgeFront === 'function') {
+        const vCid = await validarCidadeUfIbgeFront(cidade, estado);
+        if (!vCid.ok) {
+          mostrarAlertaCentral(vCid.error, 'erro', 'Cidade/UF Inválida');
+          const elCid = document.getElementById('emp-cad-cidade');
+          if (elCid) elCid.focus();
+          return;
+        }
+        cidade = vCid.cidade;
+        estado = vCid.uf;
+      }
+      const cidadeFinal = `${cidade} - ${estado}`;
+      const mensagem = [bairro ? `[Bairro: ${bairro}]` : '', obs].filter(Boolean).join(' ');
+
+      try {
+        const r = await fetch('/api/parceiros/anunciar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nome_empresa,
+            responsavel,
+            whatsapp,
+            segmento,
+            cidade: cidadeFinal,
+            mensagem
+          })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          mostrarAlertaCentral(j.error || 'Erro ao enviar cadastro da empresa.', 'erro');
+          return;
+        }
+        fecharModal('modal-cadastro-empresa-rede');
+        mostrarAlertaCentral('Cadastro de empresa enviado com sucesso! Nossa equipe comercial validará os dados para publicação na Rede.', 'sucesso', 'Cadastro Recebido');
+      } catch (_) {
+        mostrarAlertaCentral('Falha de conexão ao enviar cadastro da empresa.', 'erro');
+      }
     }
 
     function abrirCadastroOngModal() {
@@ -24755,6 +24973,21 @@ let meioAmbienteLayer = null;
         modalPerfil.style.display = 'none';
         atualizarIndicadorStatusConta();
         return;
+      }
+
+      // 4.5 Subtelas da Rede (Filtro, Seletor Incluir, Cadastro ONG e Empresa Parceira)
+      const modalFiltroRede = document.getElementById('subtela-filtro-rede');
+      if (modalFiltroRede && (modalFiltroRede.classList.contains('open') || modalFiltroRede.style.display === 'flex')) {
+        fecharTelaFiltroRede();
+        return;
+      }
+      for (const redeModalId of ['modal-cadastro-empresa-rede', 'modal-cadastro-ong', 'modal-incluir-rede']) {
+        const rm = document.getElementById(redeModalId);
+        if (rm && (rm.classList.contains('open') || rm.style.display === 'flex' || rm.style.display === 'block')) {
+          rm.classList.remove('open');
+          rm.style.display = 'none';
+          return;
+        }
       }
 
       // 5. Se a Tela de Registrar Pet estiver aberta (Full-Screen Subtela Areia)
@@ -26793,6 +27026,7 @@ let meioAmbienteLayer = null;
         ['cadastro-input-cidade', 'cadastro-select-estado'],
         ['perfil-edit-cidade', 'perfil-edit-estado'],
         ['ong-cad-cidade', 'ong-cad-estado'],
+        ['emp-cad-cidade', 'emp-cad-estado'],
         ['pet-cidade', 'pet-estado'],
         ['lead-cidade-nome', 'lead-cidade-uf']
       ].forEach(([cidId, ufId]) => conectarSeletorCidadeIbge(cidId, ufId));
