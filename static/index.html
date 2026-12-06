@@ -3254,23 +3254,31 @@
       color: var(--accent-pet);
     }
 
-    /* Pins Personalizados no Mapa: Bolinha com Foto e Margem Preta Sólida */
+    /* Pins Personalizados no Mapa: Bolinha com Foto, Borda Semântica (Perdido/Resgatado) e Margem Branca */
     .pin-pet, .pin-pet-black-border {
-      width: 42px;
-      height: 42px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
-      border: 3.5px solid #000000;
-      background: #000000;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85);
+      border: 3px solid #DC2626;
+      background: #DC2626;
+      box-shadow: 0 0 0 2.5px #FFFFFF, 0 4px 12px rgba(220, 38, 38, 0.45);
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
+      box-sizing: border-box;
     }
-    .pin-pet.avistado, .pin-pet-black-border.avistado {
-      border-color: #000000;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.85);
+    .pin-pet.perdido, .pin-pet-black-border.perdido, .pin-pet-perdido {
+      border-color: #DC2626;
+      background: #DC2626;
+      box-shadow: 0 0 0 2.5px #FFFFFF, 0 4px 12px rgba(220, 38, 38, 0.45);
+    }
+    .pin-pet.avistado, .pin-pet-black-border.avistado,
+    .pin-pet.resgatado, .pin-pet-black-border.resgatado, .pin-pet-resgatado {
+      border-color: #EA580C;
+      background: #EA580C;
+      box-shadow: 0 0 0 2.5px #FFFFFF, 0 4px 12px rgba(234, 88, 12, 0.45);
     }
     .pin-pet img, .pin-pet-black-border img {
       width: 100%;
@@ -3283,7 +3291,7 @@
       width: 22px;
       height: 22px;
       color: #ffffff;
-      opacity: 0.85;
+      opacity: 0.95;
     }
     .custom-leaflet-pet-pin {
       background: transparent !important;
@@ -3297,15 +3305,15 @@
       width: 42px;
       height: 42px;
       border-radius: 50%;
-      background: #09090b;
-      color: #FED700;
+      background: #15803D;
+      color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
+      font-weight: 900;
       font-size: 14px;
-      border: 3.5px solid #FED700;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.45);
       letter-spacing: -0.5px;
       transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -3313,14 +3321,14 @@
       transform: scale(1.12);
     }
     .pet-cluster-medium {
-      background: #0f172a;
-      border-color: #38bdf8;
-      color: #38bdf8;
+      background: #047857;
+      border-color: #FFFFFF;
+      color: #FFFFFF;
     }
     .pet-cluster-large {
-      background: #18181b;
-      border-color: #f43f5e;
-      color: #f43f5e;
+      background: #065F46;
+      border-color: #FFFFFF;
+      color: #FFFFFF;
     }
     .pin-dot {
       width: 14px;
@@ -12709,8 +12717,8 @@ let meioAmbienteLayer = null;
         return a.pilar === state.mapaFilter;
       });
 
-      // 1. Marcadores de Pets: Bolinha com Foto e Borda Preta (Filtro 'pet')
-      // EXIBE APENAS ANIMAIS PERDIDOS E AVISTADOS (SEM ADOÇÃO PARA NÃO POLUIR O MAPA)
+      // 1. Marcadores de Pets: Bolinha com Foto e Borda Semântica (Vermelho Perdido / Laranja Resgatado + anel branco)
+      // EXIBE APENAS ANIMAIS PERDIDOS E RESGATADOS/AVISTADOS (SEM ADOÇÃO PARA NÃO POLUIR O MAPA)
       if (state.mapaFilter === 'pet') {
         const petsParaMarcar = filtrados.filter(p => {
           if (p.pilar !== 'pet') return false;
@@ -12721,6 +12729,11 @@ let meioAmbienteLayer = null;
           if (!p.lat || !p.lng) return;
           if (p.sigiloso || p.tipo === 'pet_denuncia_maustratos') return;
 
+          const tipoPetRaw = String(p.tipo || '').toLowerCase();
+          const stPetRaw = String(p.status_pet || '').toLowerCase();
+          const ehResgatePin = tipoPetRaw === 'pet_resgatado' || stPetRaw === 'resgatado' || tipoPetRaw === 'pet_avistado' || stPetRaw === 'avistado';
+          const pinStatusClass = ehResgatePin ? 'pin-pet-resgatado resgatado' : 'pin-pet-perdido perdido';
+
           const thumb = p.foto_url;
           const innerHtml = thumb
             ? `<img src="${escapeAttr(thumb)}" alt="${escapeAttr(p.titulo || 'Pet')}">`
@@ -12728,9 +12741,9 @@ let meioAmbienteLayer = null;
 
           const customIcon = L.divIcon({
             className: 'custom-leaflet-pet-pin',
-            html: `<div class="pin-pet-black-border">${innerHtml}</div>`,
-            iconSize: [42, 42],
-            iconAnchor: [21, 21]
+            html: `<div class="pin-pet-black-border ${pinStatusClass}">${innerHtml}</div>`,
+            iconSize: [44, 44],
+            iconAnchor: [22, 22]
           });
 
           const m = L.marker([p.lat, p.lng], { icon: customIcon });
@@ -12740,7 +12753,7 @@ let meioAmbienteLayer = null;
         return;
       }
 
-      // 2. Marcadores de ONGs Oficiais (Filtro 'ongs' - Diretriz 15 Rigo)
+      // 2. Marcadores de ONGs Oficiais (Filtro 'ongs' - Teal Institucional #0D9488 + Margem Branca 3px)
       if (state.mapaFilter === 'ongs') {
         if (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_rede) {
           const { cidade, uf } = obterCidadeUsuarioAtiva();
@@ -12765,8 +12778,8 @@ let meioAmbienteLayer = null;
           const customOngIcon = L.divIcon({
             className: 'custom-leaflet-ong-pin',
             html: `
-              <div style="width:40px; height:40px; border-radius:50%; background:#16A34A; border:3px solid #FED700; box-shadow:0 3px 10px rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; color:#ffffff; cursor:pointer;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
+              <div style="width:40px; height:40px; border-radius:50%; background:#0D9488; border:3px solid #FFFFFF; box-shadow:0 3px 10px rgba(13,148,136,0.45); display:flex; align-items:center; justify-content:center; color:#FFFFFF; cursor:pointer; box-sizing:border-box;">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
               </div>
             `,
             iconSize: [40, 40],
@@ -12838,7 +12851,8 @@ let meioAmbienteLayer = null;
             pLng = coord[1] + ((((parc.id || 1) * 3) % 7) - 3) * 0.0016;
           }
           const ehOuro = parc.selo_tipo === 'ouro';
-          const borderColor = ehOuro ? '#FED700' : '#16A34A';
+          const borderColor = ehOuro ? '#FEF08A' : '#FFFFFF';
+          const starBg = ehOuro ? '#FEF08A' : '#FFFFFF';
           const ICONES_SEGMENTOS_APP = {
             'pet_vet': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>',
             'pet_shop': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg>',
@@ -12855,13 +12869,13 @@ let meioAmbienteLayer = null;
           const customPartnerIcon = L.divIcon({
             className: 'custom-leaflet-partner-pin',
             html: `
-              <div style="width:38px; height:38px; border-radius:50%; background:#000000; border:2.5px solid ${borderColor}; box-shadow:0 3px 10px rgba(0,0,0,0.45); display:flex; align-items:center; justify-content:center; color:#ffffff; font-size:16px; position:relative; cursor:pointer;">
+              <div style="width:40px; height:40px; border-radius:50%; background:#D97706; border:3px solid ${borderColor}; box-shadow:0 0 0 1.5px #FFFFFF, 0 4px 12px rgba(217,119,6,0.45); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:16px; position:relative; cursor:pointer; box-sizing:border-box;">
                 <span>${badgeIcon}</span>
-                <span style="position:absolute; bottom:-3px; right:-3px; width:14px; height:14px; border-radius:50%; background:${borderColor}; border:1px solid #000; display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:900; color:#000;">★</span>
+                <span style="position:absolute; bottom:-3px; right:-3px; width:15px; height:15px; border-radius:50%; background:${starBg}; border:1.5px solid #D97706; display:flex; align-items:center; justify-content:center; font-size:8.5px; font-weight:900; color:#92400E;">★</span>
               </div>
             `,
-            iconSize: [38, 38],
-            iconAnchor: [19, 19]
+            iconSize: [40, 40],
+            iconAnchor: [20, 20]
           });
 
           const m = L.marker([pLat, pLng], { icon: customPartnerIcon });
@@ -26560,9 +26574,9 @@ let meioAmbienteLayer = null;
 
         const ic = L.divIcon({
           className: 'custom-leaflet-comunidade-pin',
-          html: `<div style="width:34px; height:34px; border-radius:50%; background:${meta.cor}; border:2.5px solid #FFFFFF; box-shadow:0 3px 10px rgba(0,0,0,0.35); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:11px; font-weight:900;">${a.confirmacoes || 1}</div>`,
-          iconSize: [34, 34],
-          iconAnchor: [17, 17]
+          html: `<div style="width:36px; height:36px; border-radius:50%; background:${meta.cor}; border:3px solid #FFFFFF; box-shadow:0 3px 10px rgba(15,23,42,0.38); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:11.5px; font-weight:900; box-sizing:border-box;">${a.confirmacoes || 1}</div>`,
+          iconSize: [36, 36],
+          iconAnchor: [18, 18]
         });
         const m = L.marker([lat, lng], { icon: ic });
         const popupHtml = `
@@ -27136,7 +27150,7 @@ let meioAmbienteLayer = null;
             meioAmbienteLayer.removeLayer(window.__maPontoMarcador);
           }
           window.__maPontoMarcador = L.circleMarker([lat, lng], {
-            radius: 7, color: '#FFFFFF', weight: 2.5, fillColor: '#15803D', fillOpacity: 1
+            radius: 8, color: '#FFFFFF', weight: 3, fillColor: '#15803D', fillOpacity: 1
           }).addTo(meioAmbienteLayer);
         }
         const card = document.getElementById('mapa-meio-ambiente-card');
@@ -27194,13 +27208,13 @@ let meioAmbienteLayer = null;
             return p.tipo === 'ecoponto' || p.tipo === 'aterro';
           });
           pts.forEach(p => {
-            const corPin = p.tipo === 'doacao' ? '#2563EB' : (p.tipo === 'aterro' ? '#475569' : '#15803D');
+            const corPin = p.tipo === 'doacao' ? '#DB2777' : (p.tipo === 'aterro' ? '#064E3B' : '#059669');
             const sigla = p.tipo === 'doacao' ? 'PR' : (p.tipo === 'aterro' ? 'AT' : 'EC');
             const icon = L.divIcon({
               className: '',
-              html: `<div style="width:34px; height:34px; border-radius:50%; background:${corPin}; color:#FFFFFF; border:2.5px solid #FFFFFF; box-shadow:0 3px 10px rgba(0,0,0,0.32); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900;">${sigla}</div>`,
-              iconSize: [34, 34],
-              iconAnchor: [17, 17]
+              html: `<div style="width:36px; height:36px; border-radius:50%; background:${corPin}; color:#FFFFFF; border:3px solid #FFFFFF; box-shadow:0 3px 10px rgba(15,23,42,0.35); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; box-sizing:border-box;">${sigla}</div>`,
+              iconSize: [36, 36],
+              iconAnchor: [18, 18]
             });
             const m = L.marker([p.lat, p.lng], { icon }).addTo(meioAmbienteLayer);
             const zapBtn = p.telefone
