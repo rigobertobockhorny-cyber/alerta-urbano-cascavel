@@ -8748,26 +8748,76 @@
         </div>
       </div>
 
-      <!-- ==================== SUBMENU DA ABA REDE (PADRONIZADO • 2 BOTÕES IGUAL PETS: INCLUIR E FILTRO) ==================== -->
+      <!-- ==================== SUBMENU DA ABA REDE (IDEIA A • 5 BOTÕES + SUBFILTRO CONTEXTUAL PROTETORES/EMPRESAS) ==================== -->
       <div class="home-submenu-inclusao-section rede-submenu-section" id="rede-submenu">
-        <div class="home-submenu-grid" style="grid-template-columns: repeat(2, 1fr);">
-          <!-- 1. Incluir na Rede (ONGs e Empresas) -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-incluir" onclick="abrirSeletorIncluirRede()" title="Incluir ONG ou Empresa Parceira">
+        <div class="home-submenu-grid" id="rede-submenu-grid" style="grid-template-columns: repeat(5, 1fr);">
+          <!-- 1. ONGs -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-ongs" onclick="filtrarRede('ongs', this)" title="Filtrar ONGs Oficiais">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"></circle>
-              <line x1="12" y1="8" x2="12" y2="16"></line>
-              <line x1="8" y1="12" x2="16" y2="12"></line>
+              <path d="M3 21h18"></path>
+              <path d="M5 21V9l7-5 7 5v12"></path>
+              <path d="M9 21v-6h6v6"></path>
             </svg>
-            <span>Incluir</span>
+            <span>ONGs</span>
           </button>
 
-          <!-- 2. Filtro (Tela Cheia Busca por Filtro da Rede • ONGs, Protetores e Empresas) -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-filtro" onclick="abrirTelaFiltroRede()" title="Abrir Busca por Filtro da Rede">
+          <!-- 2. Protetores -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-protetores" onclick="filtrarRede('protetores', this)" title="Filtrar Protetores Independentes e de ONGs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>Protetores</span>
+          </button>
+
+          <!-- 3. Empresas -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-parceiros" onclick="filtrarRede('parceiros', this)" title="Filtrar Empresas Parceiras">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            <span>Empresas</span>
+          </button>
+
+          <!-- 4. Filtro (Tela Cheia Busca por Filtro da Rede • Bairro/Nome/ONG específica) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-filtro" onclick="abrirTelaFiltroRede()" title="Abrir Busca Avançada da Rede">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
             </svg>
             <span id="txt-rede-sub-filtro">Filtro</span>
           </button>
+
+          <!-- 5. Credenciar (Solicitar Credenciamento de ONG ou Seja Parceiro) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-incluir" onclick="abrirSeletorIncluirRede()" title="Solicitar Credenciamento de ONG ou Seja Parceiro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <span>Credenciar</span>
+          </button>
+        </div>
+
+        <!-- Faixa contextual: Vínculo de Protetores (só aparece ao clicar em Protetores) -->
+        <div id="rede-subfiltro-protetores-bar" style="display:none; padding:6px 4px 3px; margin-top:4px; border-top:1px solid rgba(17,24,39,0.14); background:#FFFFFF;">
+          <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:2px 2px;">
+            <button type="button" class="rede-ctx-chip-prot active" data-vinculo="" onclick="selecionarSubfiltroRedeProtetor('', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid #15803D; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer;">Todos</button>
+            <button type="button" class="rede-ctx-chip-prot" data-vinculo="independente" onclick="selecionarSubfiltroRedeProtetor('independente', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Independentes</button>
+            <button type="button" class="rede-ctx-chip-prot" data-vinculo="ong" onclick="selecionarSubfiltroRedeProtetor('ong', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">De ONG</button>
+          </div>
+        </div>
+
+        <!-- Faixa contextual: Segmento de Empresas (só aparece ao clicar em Empresas) -->
+        <div id="rede-subfiltro-empresas-bar" style="display:none; padding:6px 4px 3px; margin-top:4px; border-top:1px solid rgba(17,24,39,0.14); background:#FFFFFF;">
+          <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:2px 2px;">
+            <button type="button" class="rede-ctx-chip-emp active" data-seg="" onclick="selecionarSubfiltroRedeEmpresa('', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid #15803D; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer;">Todos</button>
+            <button type="button" class="rede-ctx-chip-emp" data-seg="veterin" onclick="selecionarSubfiltroRedeEmpresa('veterin', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Veterinária / 24h</button>
+            <button type="button" class="rede-ctx-chip-emp" data-seg="pet shop" onclick="selecionarSubfiltroRedeEmpresa('pet shop', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Pet Shop</button>
+            <button type="button" class="rede-ctx-chip-emp" data-seg="banho" onclick="selecionarSubfiltroRedeEmpresa('banho', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Banho &amp; Tosa</button>
+            <button type="button" class="rede-ctx-chip-emp" data-seg="racao" onclick="selecionarSubfiltroRedeEmpresa('racao', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Ração / Agro</button>
+            <button type="button" class="rede-ctx-chip-emp" data-seg="hotel" onclick="selecionarSubfiltroRedeEmpresa('hotel', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Hotel / Creche</button>
+            <button type="button" class="rede-ctx-chip-emp" data-seg="servico" onclick="selecionarSubfiltroRedeEmpresa('servico', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Serviços Pet</button>
+          </div>
         </div>
       </div>
     </header>
@@ -11036,14 +11086,14 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>Voltar</span>
       </button>
-      <div class="subtela-titulo-areia">Incluir na Rede</div>
+      <div class="subtela-titulo-areia">Solicitar Credenciamento</div>
       <div style="width:70px;"></div>
     </div>
 
     <div class="fs-content" style="flex:1; overflow-y:auto; padding:18px 16px 32px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
       <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:18px 16px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
-        <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-bottom:4px; text-align:center;">Quem você deseja incluir na Rede?</div>
-        <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:16px; text-align:center; line-height:1.4;">Escolha abaixo para solicitar o credenciamento oficial na sua cidade</div>
+        <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-bottom:4px; text-align:center;">Solicitar Credenciamento na Rede</div>
+        <div style="font-size:12px; font-weight:600; color:#475569; margin-bottom:16px; text-align:center; line-height:1.45;">Todo credenciamento passa por avaliação da equipe Alerta Pet Brasil antes da publicação oficial na cidade.</div>
 
         <div style="display:flex; flex-direction:column; gap:10px;">
           <!-- Opção 1: ONGs -->
@@ -11053,19 +11103,19 @@
             </div>
             <div style="flex:1; min-width:0;">
               <div style="font-size:14.5px; font-weight:900; color:#15803D;">ONG / Associação</div>
-              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Solicite homologação oficial, divulgue resgates e conecte protetores</div>
+              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Solicite homologação oficial para divulgar resgates e gerenciar sua equipe</div>
             </div>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </div>
 
-          <!-- Opção 2: Empresas -->
+          <!-- Opção 2: Empresas (Seja Parceiro) -->
           <div id="btn-incluir-rede-empresa" onclick="fecharModal('modal-incluir-rede'); abrirCadastroEmpresaRedeModal();" style="display:flex; align-items:center; gap:12px; background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:14px; padding:14px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,0.04);">
             <div style="width:44px; height:44px; border-radius:12px; background:#F0FDF4; border:1px solid #DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
             </div>
             <div style="flex:1; min-width:0;">
-              <div style="font-size:14.5px; font-weight:900; color:#0F172A;">Empresa Parceira</div>
-              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Cadastre Pet Shop, Clínica Veterinária, Banho &amp; Tosa ou Serviço Pet</div>
+              <div style="font-size:14.5px; font-weight:900; color:#0F172A;">Seja Parceiro (Empresas)</div>
+              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Envie seu contato comercial para nossa equipe avaliar o credenciamento (não publica automaticamente)</div>
             </div>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </div>
@@ -11074,14 +11124,14 @@
     </div>
   </div>
 
-  <!-- ==================== TELA CHEIA: CADASTRAR EMPRESA PARCEIRA NA REDE ==================== -->
+  <!-- ==================== TELA CHEIA: SEJA PARCEIRO / CREDENCIAMENTO COMERCIAL NA REDE ==================== -->
   <div class="full-screen-view subtela-perfil-fullscreen" id="modal-cadastro-empresa-rede" style="display:none; z-index:2800; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
     <div class="subtela-header-areia">
       <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-cadastro-empresa-rede')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>Voltar</span>
       </button>
-      <div class="subtela-titulo-areia">Cadastrar Empresa Parceira</div>
+      <div class="subtela-titulo-areia">Seja Parceiro</div>
       <div style="width:70px;"></div>
     </div>
 
@@ -11089,9 +11139,9 @@
       <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:14px; padding:12px 14px; margin-bottom:14px;">
         <div style="font-size:13px; font-weight:900; color:#15803D; display:flex; align-items:center; gap:6px;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-          <span>Rede de Empresas Parceiras</span>
+          <span>Solicitação de Credenciamento Comercial</span>
         </div>
-        <div style="font-size:11.5px; color:#475569; margin-top:3px; line-height:1.45;">Informe os dados da sua empresa para integrar a vitrine de parceiros da cidade. Nossa equipe validará o contato antes da publicação oficial.</div>
+        <div style="font-size:11.5px; color:#475569; margin-top:3px; line-height:1.45;">O cadastro oficial de empresas na Rede é feito exclusivamente pela equipe do Alerta Pet Brasil. Preencha seus dados e entraremos em contato pelo WhatsApp para conversar sobre a parceria.</div>
       </div>
 
       <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:16px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
@@ -11137,7 +11187,7 @@
 
         <button type="button" onclick="enviarSolicitacaoEmpresaRede()" style="width:100%; height:48px; border-radius:12px; background:#16A34A; color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(22,163,74,0.25);">
           <span>✓</span>
-          <span>Enviar Cadastro de Empresa</span>
+          <span>Enviar Solicitação de Parceria</span>
         </button>
       </div>
     </div>
@@ -23496,6 +23546,60 @@ let meioAmbienteLayer = null;
       bairro: ''
     };
 
+    function renderizarSubfiltrosContextuaisRede() {
+      const f = window.__filtrosRede || { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
+      const filtroTipo = __redeFiltroAtual || f.tipo || 'tudo';
+      const bloqueadoPioneiro = (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_rede) ||
+        (typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso() && !window.__espiandoPiloto);
+
+      const barProt = document.getElementById('rede-subfiltro-protetores-bar');
+      const barEmp = document.getElementById('rede-subfiltro-empresas-bar');
+      const mostrarProt = !bloqueadoPioneiro && filtroTipo === 'protetores';
+      const mostrarEmp = !bloqueadoPioneiro && filtroTipo === 'parceiros';
+      if (barProt) barProt.style.display = mostrarProt ? 'block' : 'none';
+      if (barEmp) barEmp.style.display = mostrarEmp ? 'block' : 'none';
+
+      document.querySelectorAll('.rede-ctx-chip-prot').forEach(btn => {
+        const ativo = (btn.getAttribute('data-vinculo') || '') === (f.vinculo || '');
+        btn.classList.toggle('active', ativo);
+        btn.style.background = ativo ? 'linear-gradient(135deg,#16A34A 0%,#15803D 100%)' : '#FFFFFF';
+        btn.style.color = ativo ? '#FFFFFF' : '#111827';
+        btn.style.border = ativo ? '1px solid #15803D' : '1px solid rgba(17,24,39,0.22)';
+        btn.style.fontWeight = ativo ? '900' : '800';
+      });
+      document.querySelectorAll('.rede-ctx-chip-emp').forEach(btn => {
+        const ativo = (btn.getAttribute('data-seg') || '') === (f.segmento || '');
+        btn.classList.toggle('active', ativo);
+        btn.style.background = ativo ? 'linear-gradient(135deg,#16A34A 0%,#15803D 100%)' : '#FFFFFF';
+        btn.style.color = ativo ? '#FFFFFF' : '#111827';
+        btn.style.border = ativo ? '1px solid #15803D' : '1px solid rgba(17,24,39,0.22)';
+        btn.style.fontWeight = ativo ? '900' : '800';
+      });
+      if (typeof sincronizarAlturaHeader === 'function') sincronizarAlturaHeader();
+    }
+
+    function selecionarSubfiltroRedeProtetor(vinculo) {
+      if (!window.__filtrosRede) window.__filtrosRede = { tipo: 'protetores', segmento: '', vinculo: '', ongNome: '', bairro: '' };
+      __redeFiltroAtual = 'protetores';
+      window.__filtrosRede.tipo = 'protetores';
+      window.__filtrosRede.vinculo = vinculo || '';
+      atualizarResumoBarraFiltroRede();
+      renderizarAbaRede();
+      const vp = document.querySelector('#tab-rede .rede-scroll-viewport');
+      if (vp) vp.scrollTop = 0;
+    }
+
+    function selecionarSubfiltroRedeEmpresa(segmento) {
+      if (!window.__filtrosRede) window.__filtrosRede = { tipo: 'parceiros', segmento: '', vinculo: '', ongNome: '', bairro: '' };
+      __redeFiltroAtual = 'parceiros';
+      window.__filtrosRede.tipo = 'parceiros';
+      window.__filtrosRede.segmento = segmento || '';
+      atualizarResumoBarraFiltroRede();
+      renderizarAbaRede();
+      const vp = document.querySelector('#tab-rede .rede-scroll-viewport');
+      if (vp) vp.scrollTop = 0;
+    }
+
     function atualizarResumoBarraFiltroRede() {
       const f = window.__filtrosRede || { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
       const filtroTipo = __redeFiltroAtual || f.tipo || 'tudo';
@@ -23511,10 +23615,18 @@ let meioAmbienteLayer = null;
       const bairroLimpo = (f.bairro || __redeBuscaTexto || '').trim();
       if (bairroLimpo) partes.push('Busca: ' + bairroLimpo);
 
-      const temFiltroAtivo = partes.length > 0;
+      document.querySelectorAll('#rede-submenu .btn-sub-inclusao, #rede-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
+      if (filtroTipo === 'ongs' || filtroTipo === 'protetores' || filtroTipo === 'parceiros') {
+        const btnCat = document.getElementById(`btn-rede-sub-${filtroTipo}`);
+        if (btnCat) btnCat.classList.add('active');
+      }
+      const temFiltroAvancado = Boolean(f.vinculo || f.ongNome || f.segmento || bairroLimpo || filtroTipo === 'final_feliz');
       const btnFiltro = document.getElementById('btn-rede-sub-filtro');
-      if (btnFiltro) btnFiltro.classList.toggle('active', temFiltroAtivo);
+      if (btnFiltro && temFiltroAvancado) btnFiltro.classList.add('active');
 
+      renderizarSubfiltrosContextuaisRede();
+
+      const temFiltroAtivo = partes.length > 0;
       const avisoEl = document.getElementById('rede-filtro-ativo-aviso');
       const txtEl = document.getElementById('rede-filtro-ativo-txt');
       const bloqueadoPioneiro = (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.modulo_rede) ||
@@ -23540,8 +23652,13 @@ let meioAmbienteLayer = null;
       const selOng = document.getElementById('filtro-rede-fs-ong-select');
       if (selOng) selOng.value = '';
       document.querySelectorAll('#rede-submenu .btn-sub-inclusao, #rede-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
+      const barProt = document.getElementById('rede-subfiltro-protetores-bar');
+      const barEmp = document.getElementById('rede-subfiltro-empresas-bar');
+      if (barProt) barProt.style.display = 'none';
+      if (barEmp) barEmp.style.display = 'none';
       const avisoEl = document.getElementById('rede-filtro-ativo-aviso');
       if (avisoEl) avisoEl.style.display = 'none';
+      if (typeof sincronizarAlturaHeader === 'function') sincronizarAlturaHeader();
     }
 
     function filtrarRede(filtro, el) {
@@ -23549,11 +23666,20 @@ let meioAmbienteLayer = null;
         filtro = 'tudo';
         el = null;
       }
+      const filtroAnterior = __redeFiltroAtual;
       __redeFiltroAtual = filtro || 'tudo';
       if (!window.__filtrosRede) window.__filtrosRede = { tipo: 'tudo', segmento: '', vinculo: '', ongNome: '', bairro: '' };
       window.__filtrosRede.tipo = __redeFiltroAtual;
+      if (__redeFiltroAtual !== 'protetores') window.__filtrosRede.vinculo = '';
+      if (__redeFiltroAtual !== 'parceiros') window.__filtrosRede.segmento = '';
+      if (__redeFiltroAtual !== filtroAnterior && __redeFiltroAtual === 'tudo') {
+        window.__filtrosRede.vinculo = '';
+        window.__filtrosRede.segmento = '';
+      }
       atualizarResumoBarraFiltroRede();
       renderizarAbaRede();
+      const vp = document.querySelector('#tab-rede .rede-scroll-viewport');
+      if (vp) vp.scrollTop = 0;
     }
 
     function atualizarVisibilidadeCardsFiltroRede() {
@@ -24122,9 +24248,9 @@ let meioAmbienteLayer = null;
           return;
         }
         fecharModal('modal-cadastro-empresa-rede');
-        mostrarAlertaCentral('Cadastro de empresa enviado com sucesso! Nossa equipe comercial validará os dados para publicação na Rede.', 'sucesso', 'Cadastro Recebido');
+        mostrarAlertaCentral('Solicitação de parceria registrada com sucesso! Nossa equipe comercial entrará em contato pelo WhatsApp para conversar sobre o credenciamento oficial.', 'sucesso', 'Solicitação Recebida');
       } catch (_) {
-        mostrarAlertaCentral('Falha de conexão ao enviar cadastro da empresa.', 'erro');
+        mostrarAlertaCentral('Falha de conexão ao enviar solicitação de parceria.', 'erro');
       }
     }
 
