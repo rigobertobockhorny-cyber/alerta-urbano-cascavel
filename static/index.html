@@ -10086,12 +10086,13 @@
 
   <!-- ==================== MODAL: FOLDER COMERCIAL DO PARCEIRO ==================== -->
   <!-- ==================== TELA COMPLETA: FOLDER COMERCIAL DO PARCEIRO ==================== -->
-  <div class="full-screen-view" id="modal-parceiro" style="background:#FFFFFF !important; z-index:2600;">
-    <div class="profile-fs-header" style="background:#FFFFFF !important; border-bottom:1.5px solid #DCFCE7; padding:16px 14px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; box-sizing:border-box; width:100%;">
+  <div class="full-screen-view" id="modal-parceiro" style="background:#FFFFFF !important; z-index:2600; display:none; flex-direction:column;">
+    <div class="subtela-header-areia">
       <button type="button" class="btn-subtela-voltar" onclick="fecharModalParceiro()">
-        ← Voltar
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
       </button>
-      <div style="font-size:13px; font-weight:900; color:#111827; text-transform:uppercase; letter-spacing:0.5px;">Parceiro Comercial</div>
+      <div style="font-size:13px; font-weight:900; color:#111827; text-transform:uppercase; letter-spacing:0.4px; white-space:nowrap;">Parceiro Comercial</div>
       <div style="width:70px;"></div>
     </div>
     <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 14px 100px; box-sizing:border-box; width:100%;">
@@ -25515,6 +25516,37 @@ let meioAmbienteLayer = null;
       const temCoords = Number(p.lat || 0) !== 0 && Number(p.lng || 0) !== 0;
       const heroBanner = p.foto_capa || p.banner_data || '';
       const heroLogo = p.logo_url || p.foto_url || p.logo_data || '';
+      const emailParc = String(p.email || '').trim();
+      const siteParc = String(p.site_url || '').trim();
+      const siteHrefParc = siteParc ? (/^https?:\/\//i.test(siteParc) ? siteParc : 'https://' + siteParc) : '';
+      const zapDisplayParc = temZap ? (typeof _formatarZapPatrocinador === 'function' ? _formatarZapPatrocinador(zapNum) : zapNum) : '';
+
+      const canaisHtml = `
+        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:10px 12px; margin-bottom:10px; display:flex; flex-direction:column; gap:7px;">
+          <div style="font-size:11px; font-weight:900; color:#0F172A; text-transform:uppercase; letter-spacing:0.3px;">Canais Oficiais da Empresa</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
+            <span style="font-weight:700; color:#475569;">Site:</span>
+            ${siteHrefParc
+              ? `<a href="${escapeAttr(siteHrefParc)}" target="_blank" rel="noopener" style="font-weight:800; color:#15803D; text-decoration:none; word-break:break-all;">${escapeHtml(siteParc)} ›</a>`
+              : `<span style="color:#94A3B8; font-weight:600;">Não informado pela empresa</span>`
+            }
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
+            <span style="font-weight:700; color:#475569;">E-mail:</span>
+            ${emailParc
+              ? `<a href="mailto:${escapeAttr(emailParc)}" style="font-weight:800; color:#15803D; text-decoration:none; word-break:break-all;">${escapeHtml(emailParc)} ›</a>`
+              : `<span style="color:#94A3B8; font-weight:600;">Não informado pela empresa</span>`
+            }
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
+            <span style="font-weight:700; color:#475569;">WhatsApp:</span>
+            ${temZap
+              ? `<button type="button" onclick="abrirWhatsappParceiroById('${escapeAttr(p.id)}')" style="border:none; background:none; padding:0; font-size:12px; font-weight:800; color:#15803D; cursor:pointer;">${escapeHtml(zapDisplayParc)} ›</button>`
+              : `<span style="color:#94A3B8; font-weight:600;">Não informado pela empresa</span>`
+            }
+          </div>
+        </div>
+      `;
 
       const produtosHtml = prods.length > 0
         ? `
@@ -25584,6 +25616,8 @@ let meioAmbienteLayer = null;
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#15803D" stroke-width="2" style="flex-shrink:0;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               <span><strong>${escapeHtml(p.bairro || 'Cascavel')}</strong> — ${escapeHtml(p.endereco || 'Cascavel, PR')}</span>
             </div>
+
+            ${canaisHtml}
 
             ${produtosHtml}
 

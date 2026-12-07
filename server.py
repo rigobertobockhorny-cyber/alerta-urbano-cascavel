@@ -1321,9 +1321,16 @@ def init_db():
             destaque_esteira INTEGER DEFAULT 1,
             ativo INTEGER DEFAULT 1,
             ordem INTEGER DEFAULT 0,
+            email TEXT DEFAULT '',
+            site_url TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    for _col_p in ("email", "site_url"):
+        try:
+            cur.execute(f"ALTER TABLE parceiros ADD COLUMN {_col_p} TEXT DEFAULT ''")
+        except Exception:
+            pass
 
     # Tabela de Produtos / Serviços em Promoção dos Parceiros
     cur.execute("""
@@ -3807,7 +3814,8 @@ def listar_parceiros():
 
     query = """
         SELECT id, nome, categoria, subtitulo, descricao, bairro, endereco, cidade,
-               lat, lng, telefone_whatsapp, logo_url, foto_capa, selo_tipo, destaque_esteira, ordem
+               lat, lng, telefone_whatsapp, logo_url, foto_capa, selo_tipo, destaque_esteira, ordem,
+               COALESCE(email, '') as email, COALESCE(site_url, '') as site_url
         FROM parceiros
         WHERE ativo = 1
     """
