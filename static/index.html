@@ -14908,7 +14908,7 @@ let meioAmbienteLayer = null;
 
       const regiaoAl = limparTxt((alertaTop && alertaTop.regiao_aviso) || '');
       const estadosAl = limparTxt((alertaTop && alertaTop.estados) || '');
-      const estadoCard = estadosAl ? estadosAl.split(',')[0].trim() : (limparTxt(dados.estado || '') || regiaoAl.replace(/\s*e Região$/i, '').trim() || cidadeDisplay);
+      const estadoCard = limparTxt(dados.estado || '') || regiaoAl.replace(/\s*e Região$/i, '').trim() || (estadosAl ? estadosAl.split(',')[0].trim() : cidadeDisplay);
       const ehReg = Boolean(alertaTop && alertaTop.eh_regional && (estadoCard || regiaoAl));
       const escopoLocal = ehReg ? estadoCard : cidadeDisplay;
       const iniFimTxt = (alertaTop && alertaTop.inicio && alertaTop.fim)
@@ -15039,7 +15039,7 @@ let meioAmbienteLayer = null;
           <div style="font-size:11px; font-weight:900; letter-spacing:0.8px; opacity:0.92;">AGORA EM ${escapeHtml(cidDisp.toUpperCase())}</div>
           <div style="font-size:32px; font-weight:900; margin:4px 0;">${icoAtual} ${temp}°C</div>
           <div style="font-size:14px; font-weight:800;">${escapeHtml(cond)}</div>
-          <div style="font-size:11.5px; font-weight:700; opacity:0.92; margin-top:4px;">Máx ${maxT}° / Mín ${minT}° • Chuva ${chuva}% • Umidade ${umid}% • Vento ${vento} km/h</div>
+          <div style="font-size:11.5px; font-weight:700; opacity:0.92; margin-top:4px;">Máx ${maxT}° / Mín ${minT}° • Chuva ${chuva}% • Umidade ${umid}% • Vento ${vent} km/h</div>
         </div>
         ${alertasHtml}
         <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:16px; overflow:hidden; margin-bottom:14px;">
@@ -15056,11 +15056,16 @@ let meioAmbienteLayer = null;
         </div>
       `;
       modal.style.display = 'flex';
+      modal.classList.add('open');
+      try { history.pushState({ modal: 'previsao_5dias_fullscreen' }, ''); } catch (_) {}
     }
 
     function fecharModalPrevisao5Dias() {
       const modal = document.getElementById('modal-previsao-clima-5dias');
-      if (modal) modal.style.display = 'none';
+      if (modal) {
+        modal.classList.remove('open');
+        modal.style.display = 'none';
+      }
     }
 
     function clicarPillClima() {

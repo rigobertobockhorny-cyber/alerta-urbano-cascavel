@@ -2520,9 +2520,9 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
             tit_norm = _norm_txt_clima(tit)
             eh_frio_inmet = any(k in tit_norm for k in ("geada", "frio", "declinio de temperatura", "neve"))
             acao_pet = "aqueça seus animais!" if eh_frio_inmet else ("proteja seus animais agora!" if sev == "critico" else ("mantenha seus pets abrigados!" if sev == "alerta" else "atenção com seus pets!"))
-            ests_al = (al.get("estados") or estado or "").strip()
+            ests_al = (al.get("estados") or "").strip()
             reg_al = (al.get("regiao_aviso") or "").strip()
-            escopo_estado = ests_al.split(",")[0].strip() if ests_al else (reg_al.replace(" e Região", "").strip() if reg_al else cidade_nome)
+            escopo_estado = (estado or "").strip() or (reg_al.replace(" e Região", "").strip() if reg_al else "") or (ests_al.split(",")[0].strip() if ests_al else cidade_nome)
 
             if sev == "critico":
                 _add_alerta(
