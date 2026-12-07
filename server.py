@@ -1189,57 +1189,58 @@ def init_db():
             cur.execute("UPDATE ongs SET codigo_registro = ? WHERE id = ?", (cod_reg, r_ong["id"]))
     except Exception:
         pass
-    # Seed oficial das 3 ONGs completas de Cascavel (idempotente para local e Render)
-    ongs_seed = [
-        (
-            "Coletivo Patinhas do Oeste", "12.345.678/0001-90", "Mariana Cavalcanti",
-            "contato@patinhasdooeste.org", "45998143263", "Alto Alegre", "Cascavel", "PR",
-            "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais em situação de risco, promovemos castrações solidárias e conectamos adotantes responsáveis.",
-            "@patinhasdooeste", "12345678000190",
-            "/static/darkplanner_pets/cachorra_02_caramelo.jpg",
-            "/static/brand/ong_patinhas_oeste.svg",
-            "ong_seed_patinhas", "PATINHAS-CVEL", "aprovada", "seed_ok_1"
-        ),
-        (
-            "Associação Amigos de 4 Patas Cascavel", "98.765.432/0001-10", "Dra. Camila Nogueira",
-            "contato@amigos4patas.org", "", "São Cristóvão", "Cascavel", "PR",
-            "Associação civil sem fins lucrativos dedicada ao resgate emergencial, tratamento veterinário, castração comunitária e feiras de adoção responsável de cães e gatos em Cascavel.",
-            "@amigos4patas_cvel", "98765432000110",
-            "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg",
-            "/static/brand/ong_quatro_patas.svg",
-            "admin_ong_quatro_patas", "QUATROPATAS-CVEL", "aprovada", "seed_ok_2"
-        ),
-        (
-            "Associação Trono da Promessa", "12.345.678/0001-99", "Rigoberto Bockhorny",
-            "tronodapromessa@gmail.com", "5545998143263", "Centro", "Cascavel", "PR",
-            "Entidade fundadora dedicada ao resgate, acolhimento comunitário, recuperação de animais abandonados e mobilização cidadã pela causa animal em Cascavel e região.",
-            "@tronodapromessa_pet", "tronodapromessa@gmail.com",
-            "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg",
-            "/static/brand/ong_trono_promessa.svg",
-            "token_teste_rigo_presidente", "TRONOPROMESSA-CVEL", "aprovada", "seed_ok_3"
-        ),
-    ]
-    for ong_row in ongs_seed:
-        nome_ong = ong_row[0]
-        cur.execute("SELECT id, foto_url, logo_url, instagram, chave_pix FROM ongs WHERE LOWER(nome) = LOWER(?)", (nome_ong,))
-        existente = cur.fetchone()
-        if not existente:
-            cur.execute("""
-                INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, ong_row)
-        else:
-            # Completa fotos/logo/campos vazios mantendo o registro existente
-            ong_id, f_atual, l_atual, ig_atual, pix_atual = existente[0], existente[1], existente[2], existente[3], existente[4]
-            nova_foto = f_atual if (f_atual and f_atual.endswith((".jpg", ".jpeg", ".png", ".webp"))) else ong_row[11]
-            nova_logo = l_atual if l_atual else ong_row[12]
-            novo_ig = ig_atual if ig_atual else ong_row[9]
-            novo_pix = pix_atual if pix_atual else ong_row[10]
-            cur.execute("""
-                UPDATE ongs
-                SET foto_url = ?, logo_url = ?, instagram = ?, chave_pix = ?, status = 'aprovada'
-                WHERE id = ?
-            """, (nova_foto, nova_logo, novo_ig, novo_pix, ong_id))
+    AUTO_SEED_DEMO = os.environ.get("AUTO_SEED_DEMO", "0").strip() == "1"
+    if AUTO_SEED_DEMO:
+        # Seed oficial das 3 ONGs completas de Cascavel (somente quando AUTO_SEED_DEMO=1)
+        ongs_seed = [
+            (
+                "Coletivo Patinhas do Oeste", "12.345.678/0001-90", "Mariana Cavalcanti",
+                "contato@patinhasdooeste.org", "45998143263", "Alto Alegre", "Cascavel", "PR",
+                "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais em situação de risco, promovemos castrações solidárias e conectamos adotantes responsáveis.",
+                "@patinhasdooeste", "12345678000190",
+                "/static/darkplanner_pets/cachorra_02_caramelo.jpg",
+                "/static/brand/ong_patinhas_oeste.svg",
+                "ong_seed_patinhas", "PATINHAS-CVEL", "aprovada", "seed_ok_1"
+            ),
+            (
+                "Associação Amigos de 4 Patas Cascavel", "98.765.432/0001-10", "Dra. Camila Nogueira",
+                "contato@amigos4patas.org", "", "São Cristóvão", "Cascavel", "PR",
+                "Associação civil sem fins lucrativos dedicada ao resgate emergencial, tratamento veterinário, castração comunitária e feiras de adoção responsável de cães e gatos em Cascavel.",
+                "@amigos4patas_cvel", "98765432000110",
+                "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg",
+                "/static/brand/ong_quatro_patas.svg",
+                "admin_ong_quatro_patas", "QUATROPATAS-CVEL", "aprovada", "seed_ok_2"
+            ),
+            (
+                "Associação Trono da Promessa", "12.345.678/0001-99", "Rigoberto Bockhorny",
+                "tronodapromessa@gmail.com", "5545998143263", "Centro", "Cascavel", "PR",
+                "Entidade fundadora dedicada ao resgate, acolhimento comunitário, recuperação de animais abandonados e mobilização cidadã pela causa animal em Cascavel e região.",
+                "@tronodapromessa_pet", "tronodapromessa@gmail.com",
+                "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg",
+                "/static/brand/ong_trono_promessa.svg",
+                "token_teste_rigo_presidente", "TRONOPROMESSA-CVEL", "aprovada", "seed_ok_3"
+            ),
+        ]
+        for ong_row in ongs_seed:
+            nome_ong = ong_row[0]
+            cur.execute("SELECT id, foto_url, logo_url, instagram, chave_pix FROM ongs WHERE LOWER(nome) = LOWER(?)", (nome_ong,))
+            existente = cur.fetchone()
+            if not existente:
+                cur.execute("""
+                    INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, ong_row)
+            else:
+                ong_id, f_atual, l_atual, ig_atual, pix_atual = existente[0], existente[1], existente[2], existente[3], existente[4]
+                nova_foto = f_atual if (f_atual and f_atual.endswith((".jpg", ".jpeg", ".png", ".webp"))) else ong_row[11]
+                nova_logo = l_atual if l_atual else ong_row[12]
+                novo_ig = ig_atual if ig_atual else ong_row[9]
+                novo_pix = pix_atual if pix_atual else ong_row[10]
+                cur.execute("""
+                    UPDATE ongs
+                    SET foto_url = ?, logo_url = ?, instagram = ?, chave_pix = ?, status = 'aprovada'
+                    WHERE id = ?
+                """, (nova_foto, nova_logo, novo_ig, novo_pix, ong_id))
 
     # Tabela de Parceiros Comerciais e Empresas Amigas de Cascavel (v3.8)
     cur.execute("""
@@ -1282,9 +1283,9 @@ def init_db():
         )
     """)
 
-    # Seed de Parceiros e Promoções modelo de Cascavel (se tabela vazia)
+    # Seed de Parceiros e Promoções modelo de Cascavel (somente quando AUTO_SEED_DEMO=1)
     cur.execute("SELECT COUNT(*) FROM parceiros")
-    if cur.fetchone()[0] == 0:
+    if AUTO_SEED_DEMO and cur.fetchone()[0] == 0:
         parceiros_iniciais = [
             (
                 "Hospital Veterinário 24h Cascavel",
@@ -1459,10 +1460,10 @@ def init_db():
     cur.execute("DELETE FROM alertas WHERE status_pet = 'encontrado' OR titulo LIKE '%RESGATADO%'")
     cur.execute("UPDATE alertas SET recompensa = ''")
     
-    # Sincronização dos animais reais de Cascavel (CGN Achados e Perdidos) no banco de alertas
+    # Sincronização dos animais reais de Cascavel (somente quando AUTO_SEED_DEMO=1)
     cur.execute("SELECT COUNT(*) FROM alertas WHERE pilar = 'pet' AND ativo = 1")
     count_pets_db = cur.fetchone()[0]
-    if count_pets_db == 0:
+    if AUTO_SEED_DEMO and count_pets_db == 0:
         caminho_cgn = os.path.join(os.path.dirname(__file__), "static", "cgn_pets_15dias.json")
         if os.path.exists(caminho_cgn):
             try:
@@ -1525,7 +1526,7 @@ def init_db():
 
     cur.execute("SELECT COUNT(*) FROM parceiros WHERE ativo = 1 AND lat != 0.0 AND endereco NOT LIKE 'Rua em Cascavel%'")
     count_parc = cur.fetchone()[0]
-    if count_parc < 45:
+    if AUTO_SEED_DEMO and count_parc < 45:
         caminho_cat = os.path.join(os.path.dirname(__file__), "static", "darkplanner_parceiros_completos.json")
         if os.path.exists(caminho_cat):
             try:
@@ -1563,10 +1564,10 @@ def init_db():
             except Exception as e_cat:
                 print("Erro ao sincronizar catalogo de parceiros:", e_cat)
 
-    # Sincronização dos Protetores de Animais & ONGs de Cascavel (v3.11.9)
+    # Sincronização dos Protetores de Animais & ONGs de Cascavel (somente quando AUTO_SEED_DEMO=1)
     cur.execute("SELECT COUNT(*) FROM usuarios WHERE tipo_perfil IN ('protetor', 'ong')")
     count_prot = cur.fetchone()[0]
-    if count_prot < 3:
+    if AUTO_SEED_DEMO and count_prot < 3:
         protetores_iniciais = [
             (
                 "protetor_mariana_cascavel",
@@ -1726,6 +1727,60 @@ def init_db():
         """, (al_id, al_id))
 
     _ensure_patrocinadores_table(cur)
+
+    # LIMPEZA UNICA PARA PLAY STORE / TESTADORES ('reset_producao_v1'):
+    # Zera 100% perfis, pets, Alerta Urbano, ONGs, parceiros, patrocinadores, notificacoes, comentarios e fotos enviadas,
+    # preservando apenas configuracao estrutural (cidades_liberadas, mesa_setores_senhas, cofre_diretoria) e executando uma unica vez.
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS sistema_flags (
+            chave TEXT PRIMARY KEY,
+            valor TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'reset_producao_v1'").fetchone():
+        tabelas_zerar = (
+            "adocao_aceites",
+            "alertas",
+            "alertas_comunidade",
+            "alertas_comunidade_votos",
+            "apoios_pets",
+            "avistamentos_denuncias",
+            "comentarios_pets",
+            "dispositivos_visitantes",
+            "informantes_bloqueados_tutor",
+            "leads_cidades",
+            "leads_parceiros",
+            "notificacoes_usuario",
+            "ongs",
+            "parceiro_produtos",
+            "parceiros",
+            "patrocinadores_campanhas",
+            "usuarios",
+            "usuarios_bloqueados",
+        )
+        for tbl_z in tabelas_zerar:
+            try:
+                cur.execute(f"DELETE FROM {tbl_z}")
+            except Exception:
+                pass
+        # Recria apenas o perfil institucional silencioso do sistema (nao aparece como protetor/ONG nem tem dados pessoais)
+        cur.execute("""
+            INSERT OR REPLACE INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, tipo_perfil, bio, verificado)
+            VALUES ('alerta_pet_brasil_oficial', 'Alerta Pet Brasil', '', 'Central', 'Cascavel', 'institucional',
+                    'Perfil institucional oficial do sistema Alerta Pet Brasil.', 1)
+        """)
+        for pasta_up in (UPLOAD_FOLDER, REPO_UPLOAD_FOLDER):
+            try:
+                if pasta_up and os.path.isdir(pasta_up):
+                    for fn_u in os.listdir(pasta_up):
+                        fp_u = os.path.join(pasta_up, fn_u)
+                        if os.path.isfile(fp_u):
+                            os.remove(fp_u)
+            except Exception:
+                pass
+        cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('reset_producao_v1', 'ok')")
+
     conn.commit()
     conn.close()
 
@@ -8421,13 +8476,13 @@ def api_mesa_diretoria_cofre_delete(item_id):
 
 
 COMUNIDADE_CATEGORIAS = {
-    "falta_luz": {"label": "Falta de Energia", "horas": 6, "minutos": 360, "cor": "#1E3A8A", "raio_audio_m": 2000},
-    "falta_agua": {"label": "Falta de Água", "horas": 12, "minutos": 720, "cor": "#2563EB", "raio_audio_m": 2000},
-    "transito": {"label": "Trânsito", "horas": 1, "minutos": 35, "cor": "#7C3AED", "raio_audio_m": 800},
-    "iluminacao": {"label": "Sem Iluminação", "horas": 168, "minutos": 10080, "cor": "#5B21B6", "raio_audio_m": 1500},
-    "alagamento_via": {"label": "Problemas na Via", "horas": 12, "minutos": 720, "cor": "#A21CAF", "raio_audio_m": 700},
-    "lixo_dengue": {"label": "Acúmulo de Lixo", "horas": 168, "minutos": 10080, "cor": "#C026D3", "raio_audio_m": 1000},
-    "vazamento_bueiro": {"label": "Problemas na Via", "horas": 12, "minutos": 720, "cor": "#A21CAF", "raio_audio_m": 700},
+    "falta_luz": {"label": "Falta de Energia", "horas": 4, "minutos": 240, "cor": "#1E3A8A", "raio_audio_m": 2000},
+    "falta_agua": {"label": "Falta de Água", "horas": 6, "minutos": 360, "cor": "#2563EB", "raio_audio_m": 2000},
+    "transito": {"label": "Trânsito", "horas": 1, "minutos": 45, "cor": "#7C3AED", "raio_audio_m": 800},
+    "iluminacao": {"label": "Sem Iluminação", "horas": 72, "minutos": 4320, "cor": "#5B21B6", "raio_audio_m": 1500},
+    "alagamento_via": {"label": "Problemas na Via", "horas": 24, "minutos": 1440, "cor": "#A21CAF", "raio_audio_m": 700},
+    "lixo_dengue": {"label": "Acúmulo de Lixo", "horas": 72, "minutos": 4320, "cor": "#C026D3", "raio_audio_m": 1000},
+    "vazamento_bueiro": {"label": "Problemas na Via", "horas": 24, "minutos": 1440, "cor": "#A21CAF", "raio_audio_m": 700},
 }
 
 COMUNIDADE_SUBTIPOS_OFICIAIS = {
@@ -8807,6 +8862,13 @@ def api_comunidade_resolver(alerta_id):
     encerrado = bool(eh_autor or novos_res >= 2)
     if encerrado:
         cur.execute("UPDATE alertas_comunidade SET ativo = 0 WHERE id = ?", (alerta_id,))
+    else:
+        # Modelo agil (estilo Waze): 1a confirmacao de 'Ja Normalizou' reduz validade restante para no maximo 15 min
+        cur.execute("""
+            UPDATE alertas_comunidade
+            SET expira_em = MIN(expira_em, datetime('now', '+15 minutes'))
+            WHERE id = ? AND ativo = 1
+        """, (alerta_id,))
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "id": alerta_id, "resolvidos": novos_res, "encerrado": encerrado})
