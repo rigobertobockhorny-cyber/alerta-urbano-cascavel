@@ -12142,6 +12142,19 @@
     <div id="prev5d-conteudo" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px; max-width:520px; width:100%; margin:0 auto;"></div>
   </div>
 
+  <!-- ==================== CONFIRMAÇÃO PADRONIZADA DO APP (SEM "A página https://...") ==================== -->
+  <div id="modal-confirmacao-app" style="display:none; position:fixed; inset:0; z-index:10980; background:rgba(15,23,42,0.62); align-items:center; justify-content:center; padding:18px;" onclick="responderConfirmacaoApp(false)">
+    <div id="modal-confirmacao-app-card" onclick="event.stopPropagation()" style="width:100%; max-width:360px; background:#FFFFFF; border:2px solid #15803D; border-radius:20px; padding:22px 18px 18px; box-shadow:0 20px 44px rgba(0,0,0,0.34); text-align:center; font-family:'Plus Jakarta Sans',sans-serif;">
+      <div id="confirm-app-tag" style="font-size:10.5px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.9px; margin-bottom:6px;">ALERTA PET BRASIL • CONFIRMAÇÃO</div>
+      <div id="confirm-app-titulo" style="font-size:17px; font-weight:900; color:#0F172A; line-height:1.25; margin-bottom:8px;">Confirmar ação</div>
+      <div id="confirm-app-mensagem" style="font-size:13px; font-weight:600; color:#475569; line-height:1.45; margin-bottom:18px; white-space:pre-line;"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button type="button" id="btn-confirm-app-cancelar" onclick="responderConfirmacaoApp(false)" style="height:44px; border-radius:12px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:13px; font-weight:800; cursor:pointer;">Cancelar</button>
+        <button type="button" id="btn-confirm-app-ok" onclick="responderConfirmacaoApp(true)" style="height:44px; border-radius:12px; border:none; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(21,128,61,0.25);">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== CONFIRMAÇÃO SEGURA "JÁ NORMALIZOU" (SEM EXCLUSÃO ACIDENTAL) ==================== -->
   <div id="modal-confirmar-normalizou" style="display:none; position:fixed; inset:0; z-index:9950; background:rgba(0,0,0,0.62); align-items:center; justify-content:center; padding:18px;" onclick="fecharModalConfirmarNormalizou()">
     <div onclick="event.stopPropagation()" style="width:100%; max-width:360px; background:#FFFFFF; border:2px solid #15803D; border-radius:20px; padding:20px 18px; box-shadow:0 16px 36px rgba(0,0,0,0.32); text-align:center; font-family:'Plus Jakarta Sans',sans-serif;">
@@ -18125,9 +18138,14 @@ let meioAmbienteLayer = null;
       }
     } catch (_) {}
 
-    function ocultarApenasEstaPublicacao(petId) {
+    async function ocultarApenasEstaPublicacao(petId) {
       fecharMenuPetCard();
-      if (!confirm('Deseja ocultar apenas esta publicação na sua tela?')) return;
+      const ok = await pedirConfirmacaoApp({
+        titulo: 'Ocultar publicação',
+        mensagem: 'Deseja ocultar apenas esta publicação na sua tela?',
+        textoConfirmar: 'Ocultar'
+      });
+      if (!ok) return;
       try {
         let ocultos = JSON.parse(localStorage.getItem('alerta_posts_ocultos') || '[]');
         if (!ocultos.includes(petId)) {
@@ -20727,9 +20745,16 @@ let meioAmbienteLayer = null;
     async function denunciarTroteAvistamento(avId, tipoDenuncia) {
       const ehGolpe = tipoDenuncia === 'golpe_chantagem';
       const pergunta = ehGolpe
-        ? 'Confirmar DENÚNCIA DE GOLPE OU CHANTAGEM?\n\nO aviso será removido imediatamente, o perfil suspeito será bloqueado na plataforma e o dossiê completo será enviado à Central de Segurança do Alerta Pet para apoio à Polícia Civil.'
-        : 'Deseja reportar este avistamento como FALSO ou TROTE?\n\nO ponto será removido imediatamente do mapa e este informante será bloqueado para você.';
-      if (!confirm(pergunta)) return;
+        ? 'O aviso será removido imediatamente, o perfil suspeito será bloqueado na plataforma e o dossiê completo será enviado à Central de Segurança do Alerta Pet para apoio à Polícia Civil.'
+        : 'O ponto será removido imediatamente do mapa e este informante será bloqueado para você.';
+      const ok = await pedirConfirmacaoApp({
+        tag: ehGolpe ? 'SEGURANÇA • ANTIGOLPE' : 'MODERAR AVISTAMENTO',
+        titulo: ehGolpe ? 'Denunciar golpe ou chantagem?' : 'Reportar falso / trote?',
+        mensagem: pergunta,
+        textoConfirmar: ehGolpe ? 'Denunciar Golpe' : 'Reportar Trote',
+        perigoso: true
+      });
+      if (!ok) return;
       try {
         const resp = await fetch(`/api/avistamentos/${avId}/denunciar-trote`, {
           method: 'POST',
@@ -23413,8 +23438,69 @@ let meioAmbienteLayer = null;
       selecionarTipoPerfilCadastro('');
     }
 
-    function desconectarContaUsuario() {
-      if (confirm('Deseja sair da sua conta neste aparelho?')) {
+    let __resolverConfirmacaoApp = null;
+    function pedirConfirmacaoApp(opts) {
+      const cfg = (opts && typeof opts === 'object') ? opts : {};
+      const modal = document.getElementById('modal-confirmacao-app');
+      const card = document.getElementById('modal-confirmacao-app-card');
+      const tagEl = document.getElementById('confirm-app-tag');
+      const titEl = document.getElementById('confirm-app-titulo');
+      const msgEl = document.getElementById('confirm-app-mensagem');
+      const btnCancel = document.getElementById('btn-confirm-app-cancelar');
+      const btnOk = document.getElementById('btn-confirm-app-ok');
+      if (!modal || !btnOk) return Promise.resolve(false);
+
+      if (typeof __resolverConfirmacaoApp === 'function') {
+        const prev = __resolverConfirmacaoApp;
+        __resolverConfirmacaoApp = null;
+        prev(false);
+      }
+
+      const perigoso = Boolean(cfg.perigoso);
+      if (card) card.style.borderColor = perigoso ? '#DC2626' : '#15803D';
+      if (tagEl) {
+        tagEl.textContent = cfg.tag || 'ALERTA PET BRASIL • CONFIRMAÇÃO';
+        tagEl.style.color = perigoso ? '#DC2626' : '#15803D';
+      }
+      if (titEl) titEl.textContent = cfg.titulo || 'Confirmar ação';
+      if (msgEl) msgEl.textContent = cfg.mensagem || '';
+      if (btnCancel) btnCancel.textContent = cfg.textoCancelar || 'Cancelar';
+      btnOk.textContent = cfg.textoConfirmar || 'Confirmar';
+      btnOk.style.background = perigoso
+        ? 'linear-gradient(135deg,#EF4444 0%,#DC2626 100%)'
+        : 'linear-gradient(135deg,#16A34A 0%,#15803D 100%)';
+      btnOk.style.boxShadow = perigoso
+        ? '0 4px 12px rgba(220,38,38,0.28)'
+        : '0 4px 12px rgba(21,128,61,0.25)';
+
+      modal.style.display = 'flex';
+      return new Promise(resolve => {
+        __resolverConfirmacaoApp = resolve;
+      });
+    }
+
+    function responderConfirmacaoApp(confirmado) {
+      const modal = document.getElementById('modal-confirmacao-app');
+      if (modal) modal.style.display = 'none';
+      if (typeof __resolverConfirmacaoApp === 'function') {
+        const res = __resolverConfirmacaoApp;
+        __resolverConfirmacaoApp = null;
+        res(Boolean(confirmado));
+      }
+    }
+
+    function confirmarAcaoCentralAreia(titulo, mensagem, textoConfirmar) {
+      return pedirConfirmacaoApp({ titulo, mensagem, textoConfirmar });
+    }
+
+    async function desconectarContaUsuario() {
+      const ok = await pedirConfirmacaoApp({
+        tag: 'CONTA • ALERTA PET BRASIL',
+        titulo: 'Sair da sua conta?',
+        mensagem: 'Seu acesso será desconectado deste aparelho, mas seus dados e registros publicados permanecem salvos.',
+        textoConfirmar: 'Sair da Conta'
+      });
+      if (ok) {
         state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: '', estado: '', foto_url: '', capa_url: '' };
         try {
           localStorage.removeItem('au_perfil');
@@ -23474,8 +23560,15 @@ let meioAmbienteLayer = null;
       }
     }
 
-    function excluirContaUsuarioGooglePlay() {
-      if (confirm('Atenção: Deseja realmente excluir permanentemente sua conta e todos os dados associados? Esta ação não pode ser desfeita (em conformidade com a Google Play Store e LGPD).')) {
+    async function excluirContaUsuarioGooglePlay() {
+      const ok = await pedirConfirmacaoApp({
+        tag: 'EXCLUSÃO DE CONTA • LGPD',
+        titulo: 'Excluir conta permanentemente?',
+        mensagem: 'Deseja realmente apagar sua conta e todos os dados vinculados deste aparelho e do servidor? Esta ação não pode ser desfeita.',
+        textoConfirmar: 'Excluir Conta',
+        perigoso: true
+      });
+      if (ok) {
         const tokenAntigo = state.autorToken;
         state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: '', estado: '', foto_url: '', capa_url: '', tipo_perfil: 'tutor', ong_id: null, ong_nome: '' };
         try {
@@ -23709,8 +23802,14 @@ let meioAmbienteLayer = null;
     }
 
     async function alterarStatusMeuPet(alertaId, acao) {
-      const msg = acao === 'encontrado' ? 'Confirmar que o animal foi reencontrado e encerrar este alerta?' : 'Confirmar que o animal foi adotado e encerrar a publicação?';
-      if (!confirm(msg)) return;
+      const ehEnc = acao === 'encontrado';
+      const ok = await pedirConfirmacaoApp({
+        tag: 'MEUS REGISTROS',
+        titulo: ehEnc ? 'Confirmar reencontro?' : 'Confirmar adoção?',
+        mensagem: ehEnc ? 'Confirmar que o animal foi reencontrado e encerrar este alerta?' : 'Confirmar que o animal foi adotado e encerrar a publicação?',
+        textoConfirmar: ehEnc ? 'Foi Reencontrado' : 'Foi Adotado'
+      });
+      if (!ok) return;
       try {
         const r = await fetch('/api/perfil/postagem/status', {
           method: 'POST',
@@ -23728,7 +23827,14 @@ let meioAmbienteLayer = null;
     }
 
     async function excluirMeuPetDefinitivo(id) {
-      if (!confirm('Deseja EXCLUIR definitivamente este registro do aplicativo, do mapa e do sistema? Esta ação não pode ser desfeita.')) return;
+      const ok = await pedirConfirmacaoApp({
+        tag: 'EXCLUSÃO DEFINITIVA',
+        titulo: 'Excluir este registro?',
+        mensagem: 'Esta publicação será removida definitivamente do aplicativo, do mapa e do sistema. Esta ação não pode ser desfeita.',
+        textoConfirmar: 'Excluir Agora',
+        perigoso: true
+      });
+      if (!ok) return;
       try {
         const r = await fetch(`/api/alertas/${id}?autor_token=${encodeURIComponent(state.autorToken)}`, {
           method: 'DELETE',
@@ -24635,7 +24741,13 @@ let meioAmbienteLayer = null;
     }
 
     async function sairDaOngAtual() {
-      if (!confirm('Deseja sair desta ONG? Seu perfil público continua ativo e você poderá se filiar a outra ONG.')) return;
+      const ok = await pedirConfirmacaoApp({
+        tag: 'VÍNCULO COM ONG',
+        titulo: 'Desvincular-se desta ONG?',
+        mensagem: 'Seu perfil público continua ativo e você poderá se filiar a outra ONG a qualquer momento.',
+        textoConfirmar: 'Desvincular'
+      });
+      if (!ok) return;
       try {
         const r = await fetch('/api/protetor/desvincular-ong', {
           method: 'POST',
@@ -24825,7 +24937,14 @@ let meioAmbienteLayer = null;
     }
 
     async function cancelarSolicitacaoOng(ongId) {
-      if (!confirm('Deseja cancelar esta solicitação de cadastro de ONG em análise?')) return;
+      const ok = await pedirConfirmacaoApp({
+        tag: 'SOLICITAÇÃO DE ONG',
+        titulo: 'Cancelar solicitação?',
+        mensagem: 'Deseja cancelar esta solicitação de cadastro de ONG em análise?',
+        textoConfirmar: 'Cancelar Envio',
+        perigoso: true
+      });
+      if (!ok) return;
       try {
         const r = await fetch('/api/ong/cancelar-solicitacao', {
           method: 'POST',
@@ -26112,7 +26231,14 @@ let meioAmbienteLayer = null;
     }
 
     async function excluirComentarioPet(comentarioId) {
-      if (!confirm('Deseja excluir este comentário?')) return;
+      const ok = await pedirConfirmacaoApp({
+        tag: 'COMENTÁRIOS',
+        titulo: 'Excluir comentário?',
+        mensagem: 'Deseja apagar este comentário permanentemente?',
+        textoConfirmar: 'Excluir',
+        perigoso: true
+      });
+      if (!ok) return;
       const usr = _obterDadosUsuarioCadastroComent();
       try {
         const resp = await fetch(`/api/comentarios/${comentarioId}`, {
@@ -26129,7 +26255,14 @@ let meioAmbienteLayer = null;
     }
 
     async function denunciarComentarioPet(comentarioId) {
-      if (!confirm('Reportar este comentário para moderação?')) return;
+      const ok = await pedirConfirmacaoApp({
+        tag: 'MODERAÇÃO',
+        titulo: 'Reportar comentário?',
+        mensagem: 'Enviar este comentário para análise da moderação do Alerta Pet Brasil?',
+        textoConfirmar: 'Reportar',
+        perigoso: true
+      });
+      if (!ok) return;
       try {
         await fetch(`/api/comentarios/${comentarioId}/denunciar`, {
           method: 'POST',
@@ -26309,10 +26442,16 @@ let meioAmbienteLayer = null;
       mostrarToast('Animal removido da sua lista de busca.');
     }
 
-    function limparTodosAnimaisNaBusca() {
+    async function limparTodosAnimaisNaBusca() {
       const pets = obterPetsAnimaisNaBusca();
       if (!pets.length) return;
-      if (!confirm(`Deseja remover todos os ${pets.length} animais da sua lista de busca?`)) return;
+      const ok = await pedirConfirmacaoApp({
+        tag: 'ANIMAIS NA MINHA BUSCA',
+        titulo: 'Limpar lista de busca?',
+        mensagem: `Deseja remover todos os ${pets.length} animais da sua lista de busca?`,
+        textoConfirmar: 'Remover Todos'
+      });
+      if (!ok) return;
       pets.forEach(p => {
         try { localStorage.removeItem('ritmo_pet_' + p.id); } catch (_) {}
         document.querySelectorAll(`.btn-apoio-${p.id}`).forEach(b => {
