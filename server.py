@@ -17,7 +17,7 @@ import hashlib
 import urllib.request
 import urllib.parse
 import html
-from datetime import datetime
+from datetime import datetime, timedelta
 import uuid
 from flask import Flask, request, jsonify, send_from_directory, make_response, send_file
 from werkzeug.utils import secure_filename
@@ -1949,7 +1949,7 @@ def init_db():
                     castrado, vacinado, created_at
                 ) VALUES (?, 'pet', 'Cascavel', 'PR', 'PR', ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, '', ?, ?, 'comunidade_pet', 'Comunidade', ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (p_tipo, p_tit, p_desc, p_rua, p_bai, p_lat, p_lng, p_foto, p_tok, p_anom,
-                  p_esp, p_porte, p_raca, p_sexo, p_faixa, p_cast, p_vac, agora_seed))
+                  p_esp, p_porte, p_status, p_raca, p_sexo, p_faixa, p_cast, p_vac, agora_seed))
 
         # 5. 4 Empresas em Cascavel (Rede -> Empresas + Mapa -> Parceiros + Esteira de Mini-Cards + Feed Aba Início)
         _ensure_patrocinadores_table(cur)
@@ -6733,7 +6733,7 @@ def api_semear_cidade():
     Gera perfis de tutores realistas e alertas de animais espalhados ao redor da posição do testador.
     """
     import random
-    from datetime import datetime
+    from datetime import datetime, timedelta
     data = request.json or {}
     lat_centro = float(data.get("lat") or -24.9555)
     lng_centro = float(data.get("lng") or -53.4550)
