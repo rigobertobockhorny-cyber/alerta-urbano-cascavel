@@ -2247,16 +2247,19 @@ def _resolver_cidade_por_coord(lat, lng, chave):
     return res
 
 
-def _resolver_coord_por_cidade(cidade_str):
-    """Localiza coordenadas a partir do nome da cidade (fallback imediato + Open-Meteo Geocoding)."""
+def _resolver_coord_por_cidade(cidade_str, uf_str=""):
+    """Localiza coordenadas a partir do nome da cidade e UF (fallback imediato + Open-Meteo Geocoding)."""
     if not cidade_str:
         return -24.9555, -53.4550, "Cascavel", "PR", "Paraná"
     
     cid_limpa = cidade_str.strip().lower().split("-")[0].split("(")[0].strip()
+    uf_norm_param = (uf_str or "").strip().upper()
     if cid_limpa in CIDADES_COORD_FALLBACK:
-        return CIDADES_COORD_FALLBACK[cid_limpa]
+        fb = CIDADES_COORD_FALLBACK[cid_limpa]
+        if not uf_norm_param or (fb[3] or "").upper() == uf_norm_param:
+            return fb
 
-    # Consulta rápida à API de Geocodificação Open-Meteo
+    # Consulta rápida à API de Geocodificação Open-Meteo (até 8 candidatos para respeitar UF exata)
     try:
         import ssl
         import urllib.parse
@@ -2264,23 +2267,30 @@ def _resolver_coord_por_cidade(cidade_str):
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
         q_enc = urllib.parse.quote(cid_limpa)
-        url = f"https://geocoding-api.open-meteo.com/v1/search?name={q_enc}&country=BR&count=1&language=pt&format=json"
+        url = f"https://geocoding-api.open-meteo.com/v1/search?name={q_enc}&country=BR&count=8&language=pt&format=json"
         req = urllib.request.Request(url, headers={"User-Agent": "AlertaPetBrasil/3.14"})
         with urllib.request.urlopen(req, context=ctx, timeout=4) as resp:
             j = json.loads(resp.read().decode("utf-8"))
         results = j.get("results", [])
         if results:
-            r0 = results[0]
-            lat = float(r0.get("latitude", -24.9555))
-            lng = float(r0.get("longitude", -53.4550))
-            nome = r0.get("name", cidade_str)
-            estado = r0.get("admin1", "")
-            uf = UF_MAP.get(estado, "")
+            r_sel = results[0]
+            if uf_norm_param:
+                for cand in results:
+                    est_c = cand.get("admin1", "")
+                    uf_c = (UF_MAP.get(est_c, "") or "").upper()
+                    if uf_c == uf_norm_param:
+                        r_sel = cand
+                        break
+            lat = float(r_sel.get("latitude", -24.9555))
+            lng = float(r_sel.get("longitude", -53.4550))
+            nome = r_sel.get("name", cidade_str)
+            estado = r_sel.get("admin1", "")
+            uf = UF_MAP.get(estado, "") or uf_norm_param
             return lat, lng, nome, uf, estado
     except Exception as e_geo:
-        print(f"[CLIMA] Geocoding Open-Meteo falhou para {cidade_str}: {e_geo}")
+        print(f"[CLIMA] Geocoding Open-Meteo falhou para {cidade_str}/{uf_norm_param}: {e_geo}")
 
-    return -24.9555, -53.4550, cidade_str, "", ""
+    return -24.9555, -53.4550, cidade_str, uf_norm_param, ""
 
 WMO_DESC_DAY = {
     0: ("Céu limpo", "☀️"),
@@ -2419,10 +2429,13 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
     uf_norm = _norm_txt_clima(uf)
     encontrados = []
     mapa_uf_estado = {
-        "pr": "parana", "sc": "santa catarina", "rs": "rio grande do sul", "sp": "sao paulo",
-        "rj": "rio de janeiro", "mg": "minas gerais", "ba": "bahia", "ms": "mato grosso do sul",
-        "mt": "mato grosso", "go": "goias", "df": "distrito federal", "pe": "pernambuco",
-        "ce": "ceara", "pa": "para", "am": "amazonas", "ma": "maranhao", "es": "espirito santo",
+        "ac": "acre", "al": "alagoas", "ap": "amapa", "am": "amazonas", "ba": "bahia",
+        "ce": "ceara", "df": "distrito federal", "es": "espirito santo", "go": "goias",
+        "ma": "maranhao", "mt": "mato grosso", "ms": "mato grosso do sul", "mg": "minas gerais",
+        "pa": "para", "pb": "paraiba", "pr": "parana", "pe": "pernambuco", "pi": "piaui",
+        "rj": "rio de janeiro", "rn": "rio grande do norte", "rs": "rio grande do sul",
+        "ro": "rondonia", "rr": "roraima", "sc": "santa catarina", "sp": "sao paulo",
+        "se": "sergipe", "to": "tocantins",
     }
     estado_norm = mapa_uf_estado.get(uf_norm, "")
 
@@ -2654,6 +2667,7 @@ def api_clima():
     lat_param = request.args.get("lat")
     lng_param = request.args.get("lng")
     cidade_param = (request.args.get("cidade") or "").strip()
+    uf_param = (request.args.get("uf") or "").strip().upper()
 
     cidade = "Cascavel"
     uf = "PR"
@@ -2673,7 +2687,7 @@ def api_clima():
         except Exception as e_coord:
             print(f"[CLIMA] Erro ao ler coordenadas {lat_param},{lng_param}: {e_coord}")
     elif cidade_param and cidade_param.lower() != "todas":
-        lat_q, lng_q, cidade, uf, estado = _resolver_coord_por_cidade(cidade_param)
+        lat_q, lng_q, cidade, uf, estado = _resolver_coord_por_cidade(cidade_param, uf_param)
 
     chave_cache = f"{round(lat_q, 2)},{round(lng_q, 2)}"
     cache_item = _CLIMA_CACHE.get(chave_cache)

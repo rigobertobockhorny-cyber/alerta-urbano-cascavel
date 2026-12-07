@@ -12879,20 +12879,18 @@ let meioAmbienteLayer = null;
       if (maCard && state.mapaFilter !== 'meio_ambiente') {
         maCard.style.display = 'none';
       }
+      const elAvisoParcMapa = document.getElementById('mapa-aviso-pioneiro-parceiros');
+      if (elAvisoParcMapa) elAvisoParcMapa.style.display = 'none';
       if (typeof sincronizarAlturaHeader === 'function') {
         sincronizarAlturaHeader();
       }
 
       if (state.mapaFilter === 'meio_ambiente') {
-        const elAvMA = document.getElementById('mapa-aviso-pioneiro-parceiros');
-        if (elAvMA) elAvMA.style.display = 'none';
         if (typeof renderizarMapaMeioAmbiente === 'function') renderizarMapaMeioAmbiente();
         return;
       }
 
       if (state.mapaFilter === 'comunidade') {
-        const elAvCom = document.getElementById('mapa-aviso-pioneiro-parceiros');
-        if (elAvCom) elAvCom.style.display = 'none';
         if (typeof renderizarPinosComunidadeMapa === 'function') renderizarPinosComunidadeMapa();
         return;
       }
@@ -13012,10 +13010,6 @@ let meioAmbienteLayer = null;
         });
         return;
       }
-
-      // Controla aviso Modo Pioneiro no filtro Parceiros fora de cidade liberada
-      const elAvisoParcMapa = document.getElementById('mapa-aviso-pioneiro-parceiros');
-      if (elAvisoParcMapa) elAvisoParcMapa.style.display = 'none';
 
       // 3. Marcadores de Empresas Parceiras (Somente em cidades com módulo Parceiros liberado na Mesa)
       if (state.mapaFilter === 'parceiros') {
@@ -13341,6 +13335,7 @@ let meioAmbienteLayer = null;
     function ativarEspiarCidadePiloto() {
       window.__espiandoPiloto = true;
       atualizarBarraVoltarMinhaCidade();
+      if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
       mostrarToast('Visualizando Cidade-Piloto (Cascavel - PR)');
       carregarDados();
       if (typeof renderizarAbaRede === 'function') renderizarAbaRede();
@@ -13350,6 +13345,7 @@ let meioAmbienteLayer = null;
     function voltarParaMinhaCidade() {
       window.__espiandoPiloto = false;
       atualizarBarraVoltarMinhaCidade();
+      if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
       const { cidade, uf } = obterCidadeUsuarioAtiva();
       mostrarToast(`Voltando para ${cidade} - ${uf}`);
       carregarDados();
@@ -13360,24 +13356,24 @@ let meioAmbienteLayer = null;
     function gerarHtmlCardModoPioneiroVazio(contexto) {
       const { cidade, uf } = obterCidadeUsuarioAtiva();
       return `
-        <div class="pet-card tema-areia" style="width:calc(100% - 24px); max-width:100%; box-sizing:border-box; margin:12px auto 20px; padding:28px 20px 24px; text-align:center; border:1.5px solid #DCFCE7; background:#FAF6EE; border-radius:22px; box-shadow:0 10px 28px rgba(17, 24, 39,0.08);">
-          <div style="width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:#FFFFFF; border:2px solid #16A34A; display:flex; align-items:center; justify-content:center; padding:8px; box-shadow:0 6px 16px rgba(158,133,96,0.2);">
+        <div class="card-pioneiro-brasil" style="width:calc(100% - 24px); max-width:540px; box-sizing:border-box; margin:12px auto 20px; padding:26px 20px 22px; text-align:center; border:1.5px solid #BBF7D0; background:#FFFFFF; border-radius:22px; box-shadow:0 8px 24px rgba(15,23,42,0.06);">
+          <div style="width:56px; height:56px; margin:0 auto 14px; border-radius:50%; background:#F0FDF4; border:2px solid #16A34A; display:flex; align-items:center; justify-content:center; padding:8px; box-shadow:0 4px 12px rgba(21,128,61,0.14);">
             <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
           </div>
-          <div style="display:inline-block; font-size:10.5px; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; color:#6B563A; background:#F0FDF4; border:1px solid #DCFCE7; padding:4px 12px; border-radius:999px; margin-bottom:14px;">
+          <div style="display:inline-block; font-size:10.5px; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; color:#15803D; background:#F0FDF4; border:1px solid #BBF7D0; padding:4px 12px; border-radius:999px; margin-bottom:14px;">
             ${escapeHtml(cidade.toUpperCase())} • ${escapeHtml(uf)}
           </div>
           <div style="font-size:19px; font-weight:900; color:#15803D; line-height:1.3; margin:0 0 10px; padding:0 4px;">
             Nenhum alerta em ${escapeHtml(cidade)} ainda
           </div>
-          <div style="font-size:13.5px; font-weight:600; color:#15803D; line-height:1.6; margin:0 0 22px; padding:0 4px;">
-            A rede de buscas, o mapa do rastro e a Patinha já estão ativos na sua cidade. Seja o primeiro a publicar um alerta por aqui.
+          <div style="font-size:13.5px; font-weight:600; color:#475569; line-height:1.6; margin:0 0 22px; padding:0 4px;">
+            A rede de buscas e o mapa do rastro já estão ativos na sua cidade. Seja o primeiro a publicar uma ocorrência por aqui.
           </div>
           <div style="display:flex; flex-direction:column; gap:10px;">
-            <button type="button" onclick="abrirModalPet('pet_perdido')" style="height:46px; border-radius:14px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:1px solid #15803D; font-size:14px; font-weight:900; cursor:pointer;">
+            <button type="button" onclick="abrirModalPet('pet_perdido')" style="height:46px; border-radius:14px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(21,128,61,0.25);">
               + Cadastrar Primeiro Alerta em ${escapeHtml(cidade)}
             </button>
-            <button type="button" onclick="ativarEspiarCidadePiloto()" style="height:44px; border-radius:14px; background:#DCFCE7; color:#111827; border:1.5px solid #DCFCE7; font-size:13px; font-weight:800; cursor:pointer;">
+            <button type="button" onclick="ativarEspiarCidadePiloto()" style="height:44px; border-radius:14px; background:#F0FDF4; color:#15803D; border:1.5px solid #BBF7D0; font-size:13px; font-weight:800; cursor:pointer;">
               Explorar Cidade-Piloto (Cascavel - PR)
             </button>
           </div>
@@ -13492,20 +13488,26 @@ let meioAmbienteLayer = null;
         console.warn('Init render aviso:', eInit);
       }
 
+      // Sincroniza imediatamente cabeçalho/Alerta Urbano conforme cidade ativa
+      if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
+
       // 1. Busca independente e segura do clima dinâmico da região do usuário (Diretriz Regional Rigo)
       try {
-        let urlClima = '/api/clima';
+        const cidObjClima = (typeof obterCidadeUsuarioAtiva === 'function')
+          ? obterCidadeUsuarioAtiva()
+          : { cidade: 'Cascavel', uf: 'PR' };
+        const cidAlvo = window.__espiandoPiloto ? 'Cascavel' : (cidObjClima.cidade || 'Cascavel');
+        const ufAlvo = window.__espiandoPiloto ? 'PR' : (cidObjClima.uf || '');
+        const normCid = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
         const lastLat = localStorage.getItem('au_last_lat');
         const lastLng = localStorage.getItem('au_last_lng');
-        const lastCid = localStorage.getItem('au_last_cidade_clima') || (state.perfil && state.perfil.cidade);
-        if (lastLat && lastLng) {
-          urlClima = `/api/clima?lat=${Number(lastLat).toFixed(4)}&lng=${Number(lastLng).toFixed(4)}`;
-        } else if (lastCid) {
-          urlClima = `/api/clima?cidade=${encodeURIComponent(lastCid)}`;
-        } else {
-          urlClima = '/api/clima?cidade=Cascavel';
-        }
-        const rClima = await fetch(urlClima).catch(() => null);
+        const lastCid = localStorage.getItem('au_last_cidade_clima') || '';
+        const gpsCombinaComCidadeAtiva = Boolean(lastLat && lastLng && lastCid && normCid(lastCid) === normCid(cidAlvo));
+
+        const urlClima = gpsCombinaComCidadeAtiva
+          ? `/api/clima?lat=${Number(lastLat).toFixed(4)}&lng=${Number(lastLng).toFixed(4)}`
+          : `/api/clima?cidade=${encodeURIComponent(cidAlvo)}&uf=${encodeURIComponent(ufAlvo)}`;
+        const rClima = await fetch(urlClima, { cache: 'no-store' }).catch(() => null);
         if (rClima && rClima.ok) {
           state.clima = await rClima.json();
           atualizarFacebookClimaPill(state.clima.nivel_alerta, state.clima);
@@ -23181,12 +23183,20 @@ let meioAmbienteLayer = null;
         localStorage.removeItem('au_perfil_lat');
         localStorage.removeItem('au_perfil_lng');
         localStorage.removeItem('au_perfil_geo_cidade');
+        localStorage.removeItem('au_last_lat');
+        localStorage.removeItem('au_last_lng');
+        localStorage.removeItem('au_last_cidade_clima');
       } catch (_) {}
+      state.userLat = null;
+      state.userLng = null;
+      state.clima = null;
       window.__espiandoPiloto = false;
       window.__onboardingPrimeiroAcesso = false;
       atualizarLabelsCidade(cidade, uf);
       atualizarLabelCidadeTopo(cidade, uf);
       if (typeof atualizarBarraVoltarMinhaCidade === 'function') atualizarBarraVoltarMinhaCidade();
+      if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
+      if (typeof atualizarFacebookClimaPill === 'function') atualizarFacebookClimaPill('normal', { nivel_alerta: 'normal', frases_alerta_banner: [] });
       fecharModalPerfil();
       if (typeof sincronizarStatusCidadeAtiva === 'function') {
         await sincronizarStatusCidadeAtiva(true);
@@ -23233,6 +23243,7 @@ let meioAmbienteLayer = null;
       localStorage.setItem('au_cidade_ativa', cidade);
       localStorage.setItem('au_uf_ativa', estado);
       window.__espiandoPiloto = false;
+      if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
       if (cidadeMudou) {
         geocodificarETravarMapaPerfil(endereco, bairro, cidade, estado).then(() => {
           carregarDados();
@@ -24032,45 +24043,45 @@ let meioAmbienteLayer = null;
         if (carrosselEl) carrosselEl.innerHTML = '';
         if (feedPostsEl) {
           feedPostsEl.innerHTML = `
-            <div class="pet-card tema-areia" style="width:calc(100% - 24px); max-width:100%; box-sizing:border-box; margin:12px auto 14px; padding:20px 18px; border:1.5px solid #16A34A; background:#FAF6EE; border-radius:20px; box-shadow:0 8px 22px rgba(17, 24, 39,0.08);">
+            <div class="card-pioneiro-brasil" style="width:calc(100% - 24px); max-width:540px; box-sizing:border-box; margin:12px auto 14px; padding:20px 18px; border:1.5px solid #BBF7D0; background:#FFFFFF; border-radius:20px; box-shadow:0 6px 20px rgba(15,23,42,0.06);">
               <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
-                <div style="width:52px; height:52px; border-radius:50%; background:#FFFFFF; border:2px solid #16A34A; display:flex; align-items:center; justify-content:center; padding:7px; flex-shrink:0;">
+                <div style="width:52px; height:52px; border-radius:50%; background:#F0FDF4; border:2px solid #16A34A; display:flex; align-items:center; justify-content:center; padding:7px; flex-shrink:0;">
                   <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
                 </div>
                 <div style="flex:1; min-width:0;">
-                  <div style="display:inline-block; font-size:9.5px; font-weight:900; letter-spacing:0.6px; text-transform:uppercase; color:#6B563A; background:#F0FDF4; border:1px solid #DCFCE7; padding:2px 8px; border-radius:999px; margin-bottom:4px;">
+                  <div style="display:inline-block; font-size:9.5px; font-weight:900; letter-spacing:0.6px; text-transform:uppercase; color:#15803D; background:#F0FDF4; border:1px solid #BBF7D0; padding:2px 8px; border-radius:999px; margin-bottom:4px;">
                     PERFIL OFICIAL • BRASIL
                   </div>
                   <div style="font-size:16px; font-weight:900; color:#15803D; line-height:1.25;">Alerta Pet Brasil</div>
-                  <div style="font-size:12px; font-weight:700; color:#15803D;">Ativo em ${escapeHtml(cidade)} • ${escapeHtml(uf)}</div>
+                  <div style="font-size:12px; font-weight:700; color:#475569;">Ativo em ${escapeHtml(cidade)} • ${escapeHtml(uf)}</div>
                 </div>
               </div>
-              <div style="font-size:13px; font-weight:600; color:#15803D; line-height:1.55;">
+              <div style="font-size:13px; font-weight:600; color:#334155; line-height:1.55;">
                 Presença oficial do Alerta Pet Brasil na sua cidade. A rede de alertas de pets perdidos, mapa do rastro e suporte oficial já estão operando para proteger os animais de ${escapeHtml(cidade)}.
               </div>
             </div>
 
-            <div class="pet-card tema-areia" style="width:calc(100% - 24px); max-width:100%; box-sizing:border-box; margin:0 auto 20px; padding:26px 20px 22px; text-align:center; border:1.5px solid #DCFCE7; background:#FAF6EE; border-radius:22px; box-shadow:0 10px 26px rgba(17, 24, 39,0.07);">
-              <div style="display:inline-block; font-size:10.5px; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; color:#6B563A; background:#F0FDF4; border:1px solid #DCFCE7; padding:4px 12px; border-radius:999px; margin-bottom:14px;">
+            <div class="card-pioneiro-brasil" style="width:calc(100% - 24px); max-width:540px; box-sizing:border-box; margin:0 auto 20px; padding:24px 20px 22px; text-align:center; border:1.5px solid #BBF7D0; background:#FFFFFF; border-radius:22px; box-shadow:0 8px 24px rgba(15,23,42,0.06);">
+              <div style="display:inline-block; font-size:10.5px; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; color:#15803D; background:#F0FDF4; border:1px solid #BBF7D0; padding:4px 12px; border-radius:999px; margin-bottom:14px;">
                 ${escapeHtml(cidade.toUpperCase())} • ${escapeHtml(uf)}
               </div>
               <div style="font-size:19px; font-weight:900; color:#15803D; line-height:1.3; margin:0 0 10px;">
                 Rede Oficial chegando em ${escapeHtml(cidade)}
               </div>
-              <div style="font-size:13.5px; font-weight:600; color:#15803D; line-height:1.6; margin:0 0 20px;">
+              <div style="font-size:13.5px; font-weight:600; color:#475569; line-height:1.6; margin:0 0 20px;">
                 A homologação de ONGs, Protetores e Empresas Parceiras está abrindo por região. Faça seu pré-cadastro para entrar na primeira turma da cidade.
               </div>
               <div style="display:flex; flex-direction:column; gap:10px;">
-                <button type="button" onclick="abrirModalLeadCidade('ong')" style="height:46px; border-radius:14px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:1px solid #15803D; font-size:13.5px; font-weight:900; cursor:pointer;">
+                <button type="button" onclick="abrirModalLeadCidade('ong')" style="height:46px; border-radius:14px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(21,128,61,0.25);">
                   Sou uma ONG — Reservar Homologação
                 </button>
-                <button type="button" onclick="abrirModalLeadCidade('protetor')" style="height:44px; border-radius:14px; background:#DCFCE7; color:#111827; border:1.5px solid #DCFCE7; font-size:13px; font-weight:800; cursor:pointer;">
+                <button type="button" onclick="abrirModalLeadCidade('protetor')" style="height:44px; border-radius:14px; background:#F0FDF4; color:#15803D; border:1.5px solid #BBF7D0; font-size:13px; font-weight:800; cursor:pointer;">
                   Sou Protetor(a) Independente
                 </button>
-                <button type="button" onclick="abrirModalLeadCidade('parceiro')" style="height:44px; border-radius:14px; background:#DCFCE7; color:#111827; border:1.5px solid #DCFCE7; font-size:13px; font-weight:800; cursor:pointer;">
+                <button type="button" onclick="abrirModalLeadCidade('parceiro')" style="height:44px; border-radius:14px; background:#F0FDF4; color:#15803D; border:1.5px solid #BBF7D0; font-size:13px; font-weight:800; cursor:pointer;">
                   Sou Empresa / Pet Shop / Clínica
                 </button>
-                <button type="button" onclick="ativarEspiarCidadePiloto()" style="height:42px; border-radius:14px; background:#FAF6EE; color:#15803D; border:1px dashed #16A34A; font-size:12.5px; font-weight:800; cursor:pointer;">
+                <button type="button" onclick="ativarEspiarCidadePiloto()" style="height:42px; border-radius:14px; background:#FFFFFF; color:#15803D; border:1.5px dashed #16A34A; font-size:12.5px; font-weight:800; cursor:pointer;">
                   Explorar Cidade-Piloto (Cascavel - PR)
                 </button>
               </div>
@@ -26324,10 +26335,10 @@ let meioAmbienteLayer = null;
       setInterval(async () => {
         if (document.visibilityState !== 'visible') return;
         try {
-          const { cidade } = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' };
-          const urlC = (state.userLat && state.userLng)
-            ? `/api/clima?lat=${Number(state.userLat).toFixed(4)}&lng=${Number(state.userLng).toFixed(4)}`
-            : `/api/clima?cidade=${encodeURIComponent(cidade || 'Cascavel')}`;
+          const { cidade, uf } = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
+          const cidAlv = window.__espiandoPiloto ? 'Cascavel' : (cidade || 'Cascavel');
+          const ufAlv = window.__espiandoPiloto ? 'PR' : (uf || '');
+          const urlC = `/api/clima?cidade=${encodeURIComponent(cidAlv)}&uf=${encodeURIComponent(ufAlv)}`;
           const rC = await fetch(urlC, { cache: 'no-store' });
           if (rC && rC.ok) {
             state.clima = await rC.json();
