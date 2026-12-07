@@ -16154,7 +16154,9 @@ let meioAmbienteLayer = null;
 
     function formatarHora(iso) {
       if (!iso) return '--:--';
-      const dt = new Date(iso.replace(' ', 'T'));
+      const raw = String(iso).trim().replace(' ', 'T');
+      const temTz = /([zZ]|[+-]\d{2}:?\d{2})$/.test(raw);
+      const dt = new Date(temTz ? raw : (raw + 'Z'));
       if (isNaN(dt.getTime())) return '--:--';
       return dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     }
@@ -20847,15 +20849,15 @@ let meioAmbienteLayer = null;
         const lida = ehNotificacaoJaLida(av);
         const meta = obterMetaNotificacaoInbox(av);
         const previa = (av.descricao || '').replace(/\s+/g, ' ').trim();
-        const bgCard = lida ? '#E6DCCE' : '#DCFCE7';
-        const bordaCard = lida ? '1px solid rgba(21, 128, 61,0.22)' : '1.5px solid #15803D';
+        const bgCard = lida ? '#FFFFFF' : '#F0FDF4';
+        const bordaCard = lida ? '1px solid #CBD5E1' : '1.5px solid #15803D';
         const bordaEsq = lida ? '' : 'border-left:4px solid #15803D;';
         const pesoTitulo = lida ? '700' : '900';
         const dotNova = lida
           ? ''
           : '<span style="width:8px; height:8px; border-radius:999px; background:#DC2626; display:inline-block; flex-shrink:0;"></span>';
         const badgeStatus = lida
-          ? '<span style="font-size:10px; font-weight:700; color:#7A6242;">Lida</span>'
+          ? '<span style="font-size:10px; font-weight:700; color:#64748B;">Lida</span>'
           : '<span style="font-size:10px; font-weight:900; color:#DC2626;">NOVA</span>';
 
         return `
@@ -20868,17 +20870,17 @@ let meioAmbienteLayer = null;
                 </div>
                 <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
                   ${badgeStatus}
-                  <span style="font-size:10.5px; font-weight:700; color:#7A6242; white-space:nowrap;">${formatarHora(av.created_at)}</span>
+                  <span style="font-size:10.5px; font-weight:700; color:#64748B; white-space:nowrap;">${formatarHora(av.created_at)}</span>
                 </div>
               </div>
-              <div style="font-size:14px; font-weight:${pesoTitulo}; color:#15803D; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              <div style="font-size:14px; font-weight:${pesoTitulo}; color:${lida ? '#0F172A' : '#15803D'}; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 ${escapeHtml(av.pet_titulo || 'Nova notificação')}
               </div>
-              <div style="font-size:12px; font-weight:600; color:#15803D; line-height:1.35; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+              <div style="font-size:12px; font-weight:600; color:${lida ? '#475569' : '#15803D'}; line-height:1.35; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
                 ${escapeHtml(previa)}
               </div>
             </div>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A6242" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${lida ? '#64748B' : '#15803D'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </button>
         `;
       }).join('');
