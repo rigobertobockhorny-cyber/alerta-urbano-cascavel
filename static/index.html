@@ -10089,7 +10089,7 @@
   <div class="full-screen-view" id="modal-parceiro" style="background:#FFFFFF !important; z-index:2600;">
     <div class="profile-fs-header" style="background:#FFFFFF !important; border-bottom:1.5px solid #DCFCE7; padding:16px 14px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; box-sizing:border-box; width:100%;">
       <button type="button" class="btn-subtela-voltar" onclick="fecharModalParceiro()">
-        ← Voltar ao Mapa
+        ← Voltar
       </button>
       <div style="font-size:13px; font-weight:900; color:#111827; text-transform:uppercase; letter-spacing:0.5px;">Parceiro Comercial</div>
       <div style="width:70px;"></div>
@@ -12565,14 +12565,23 @@ let meioAmbienteLayer = null;
       }
 
       if (aba === 'mapa') {
-        // DIRETRIZ SUPREMA RIGO: Toda vez que entrar na aba Mapa, sempre abre no mapa Pets.
-        if (typeof resetarMapaParaPets === 'function') resetarMapaParaPets();
+        const pilarPendente = window.__pilarMapaPendente || '';
+        window.__pilarMapaPendente = '';
+        if (pilarPendente) {
+          state.mapaFilter = pilarPendente;
+          document.querySelectorAll('#mapa-submenu .btn-sub-inclusao, .map-pill').forEach(p => p.classList.remove('active'));
+          const btnP = document.getElementById(`btn-mapa-sub-${pilarPendente}`) || document.querySelector(`.map-pill[data-pilar="${pilarPendente}"]`);
+          if (btnP) btnP.classList.add('active');
+        } else {
+          // DIRETRIZ SUPREMA RIGO: Toda vez que entrar na aba Mapa, sempre abre no mapa Pets.
+          if (typeof resetarMapaParaPets === 'function') resetarMapaParaPets();
+        }
         initMapIfNeeded();
         setTimeout(() => {
           if (map) {
             map.invalidateSize();
             if (!state.modoRastro) {
-              if (!window.__espiandoPiloto) centralizarMapaNaCidadeDoUsuario();
+              if (!pilarPendente && !window.__espiandoPiloto) centralizarMapaNaCidadeDoUsuario();
               renderizarMapa();
             }
           }
@@ -12616,6 +12625,7 @@ let meioAmbienteLayer = null;
     }
 
     function irParaMapaComFiltro(pilar) {
+      window.__pilarMapaPendente = pilar;
       trocarAba('mapa');
       const btn = document.getElementById(`btn-mapa-sub-${pilar}`) || document.querySelector(`.map-pill[data-pilar="${pilar}"]`);
       if (btn) filtrarMapa(pilar, btn);
@@ -12971,6 +12981,7 @@ let meioAmbienteLayer = null;
         const ongsParaMarcar = (state.ongs && state.ongs.length)
           ? state.ongs
           : JSON.parse(localStorage.getItem('apb_cached_ongs') || '[]');
+        window.__marcadoresRedeMapa = [];
         ongsParaMarcar.forEach(ong => {
           let oLat = Number(ong.lat);
           let oLng = Number(ong.lng);
@@ -12990,17 +13001,25 @@ let meioAmbienteLayer = null;
             iconAnchor: [20, 20]
           });
           const m = L.marker([oLat, oLng], { icon: customOngIcon });
-          const zapUrl = ong.whatsapp ? `https://wa.me/55${String(ong.whatsapp).replace(/\D/g,'')}` : '';
+          const zapDigitsOng = ong.whatsapp ? String(ong.whatsapp).replace(/\D/g, '') : '';
+          const zapUrl = zapDigitsOng.length >= 10 ? `https://wa.me/${zapDigitsOng.startsWith('55') ? zapDigitsOng : '55' + zapDigitsOng}` : '';
           const popupHtml = `
-            <div style="font-family:inherit; min-width:190px; padding:2px;">
+            <div style="font-family:inherit; min-width:205px; padding:2px;">
               <div style="font-size:13.5px; font-weight:900; color:#15803D; margin-bottom:2px;">${escapeHtml(ong.nome)}</div>
               <div style="font-size:11px; font-weight:700; color:#16A34A; margin-bottom:6px;">✓ ONG Oficial • ${escapeHtml(ong.bairro || 'Cascavel')}</div>
-              ${ong.bio ? `<div style="font-size:11px; color:#15803D; margin-bottom:8px; line-height:1.35;">${escapeHtml(ong.bio)}</div>` : ''}
-              ${zapUrl ? `<a href="${zapUrl}" target="_blank" style="display:inline-block; width:100%; text-align:center; box-sizing:border-box; background:#16A34A; color:#FFFFFF; text-decoration:none; padding:7px 10px; border-radius:8px; font-size:11px; font-weight:900;">Falar no WhatsApp ›</a>` : ''}
+              ${ong.bio ? `<div style="font-size:11px; color:#334155; margin-bottom:8px; line-height:1.35;">${escapeHtml(ong.bio)}</div>` : ''}
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" onclick="abrirGpsNativo(${oLat}, ${oLng}, '${escapeAttr(ong.nome)}')" style="flex:1; min-width:90px; border:none; background:#15803D; color:#FFFFFF; padding:7px 10px; border-radius:8px; font-size:11px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:4px;">
+                  <span>Navegar</span>
+                </button>
+                ${zapUrl ? `<a href="${zapUrl}" target="_blank" style="flex:1; min-width:90px; text-align:center; box-sizing:border-box; background:#DCFCE7; color:#15803D; border:1px solid #15803D; text-decoration:none; padding:6px 10px; border-radius:8px; font-size:11px; font-weight:900;">WhatsApp</a>` : ''}
+              </div>
             </div>
           `;
           m.bindPopup(popupHtml);
           markersLayer.addLayer(m);
+          window.__marcadoresRedeMapa = window.__marcadoresRedeMapa || [];
+          window.__marcadoresRedeMapa.push({ lat: oLat, lng: oLng, marker: m, tipo: 'ongs' });
         });
         return;
       }
@@ -13042,6 +13061,7 @@ let meioAmbienteLayer = null;
           return;
         }
         const parceirosParaMarcar = state.parceiros || [];
+        window.__marcadoresRedeMapa = [];
         parceirosParaMarcar.forEach(parc => {
           let pLat = Number(parc.lat);
           let pLng = Number(parc.lng);
@@ -13079,8 +13099,30 @@ let meioAmbienteLayer = null;
           });
 
           const m = L.marker([pLat, pLng], { icon: customPartnerIcon });
-          m.on('click', () => abrirFolderParceiro(parc));
+          const logoParcPin = parc.logo_url || parc.foto_url || '';
+          const popupParcHtml = `
+            <div style="font-family:inherit; min-width:215px; padding:2px;">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+                ${logoParcPin ? `<img src="${escapeAttr(logoParcPin)}" alt="${escapeAttr(parc.nome)}" style="width:36px; height:36px; border-radius:8px; object-fit:contain; border:1px solid #E2E8F0; background:#FFFFFF;">` : ''}
+                <div style="min-width:0;">
+                  <div style="font-size:13.5px; font-weight:900; color:#0F172A; line-height:1.2;">${escapeHtml(parc.nome)}</div>
+                  <div style="font-size:11px; font-weight:700; color:#16A34A;">${escapeHtml(parc.bairro || 'Cascavel')}</div>
+                </div>
+              </div>
+              ${parc.endereco ? `<div style="font-size:11px; color:#475569; margin-bottom:8px; line-height:1.3;">${escapeHtml(parc.endereco)}</div>` : ''}
+              <div style="display:flex; gap:6px;">
+                <button type="button" onclick="abrirGpsNativo(${pLat}, ${pLng}, '${escapeAttr(parc.nome)}')" style="flex:1; border:none; background:#15803D; color:#FFFFFF; padding:7px 10px; border-radius:8px; font-size:11.5px; font-weight:900; cursor:pointer;">
+                  Navegar
+                </button>
+                <button type="button" onclick="abrirFolderParceiroById('${escapeAttr(parc.id)}')" style="flex:1; border:1px solid #15803D; background:#DCFCE7; color:#15803D; padding:7px 10px; border-radius:8px; font-size:11.5px; font-weight:900; cursor:pointer;">
+                  Ver Detalhes
+                </button>
+              </div>
+            </div>
+          `;
+          m.bindPopup(popupParcHtml);
           markersLayer.addLayer(m);
+          window.__marcadoresRedeMapa.push({ lat: pLat, lng: pLng, marker: m, tipo: 'parceiros', id: parc.id });
         });
         return;
       }
@@ -19563,8 +19605,21 @@ let meioAmbienteLayer = null;
         window.__origemRetornoAba = { aba: abaAnterior, redeFilter: filtroRedeAnterior };
       }
       setTimeout(() => {
-        if (map && lat && lng) map.flyTo([lat, lng], 16, { duration: 0.6 });
-      }, 160);
+        if (map && lat && lng) {
+          map.flyTo([lat, lng], 16, { duration: 0.6 });
+          const marcs = Array.isArray(window.__marcadoresRedeMapa) ? window.__marcadoresRedeMapa : [];
+          let melhor = null;
+          let menorDist = 1e9;
+          marcs.forEach(item => {
+            if (pilarNormalizado && item.tipo !== pilarNormalizado) return;
+            const d = Math.hypot((Number(item.lat) || 0) - Number(lat), (Number(item.lng) || 0) - Number(lng));
+            if (d < menorDist) { menorDist = d; melhor = item; }
+          });
+          if (melhor && melhor.marker && typeof melhor.marker.openPopup === 'function') {
+            setTimeout(() => { try { melhor.marker.openPopup(); } catch (_) {} }, 350);
+          }
+        }
+      }, 220);
     }
 
     /* ==================== SELETOR DE PUBLICAÇÃO & INCLUSÃO (DIRETRIZ 15 RIGO) ==================== */
@@ -24607,13 +24662,14 @@ let meioAmbienteLayer = null;
               return bateBusca(`${parc.nome} ${parc.categoria} ${parc.bairro} ${parc.cidade} ${parc.bio}`);
             }).forEach(parc => {
               const zap = parc.whatsapp ? String(parc.whatsapp).replace(/\D/g, '') : '';
+              const imgParcRede = parc.foto_url || parc.logo_url || '';
               cardsHtml.push(`
                 <div class="facebook-pet-post card-pet-moderno" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; overflow:hidden; box-shadow:0 3px 12px rgba(15,23,42,0.06);">
                   <!-- Topo do Card -->
-                  <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px 10px;">
+                  <div onclick="abrirFolderParceiroById(${Number(parc.id)})" style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px 10px; cursor:pointer;">
                     <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                       <div style="width:42px; height:42px; border-radius:50%; background:#FFFFFF; color:#15803D; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; border:1.5px solid #DCFCE7; flex-shrink:0; overflow:hidden;">
-                        ${parc.foto_url ? `<img src="${escapeAttr(parc.foto_url)}" alt="${escapeAttr(parc.nome)}" style="width:100%; height:100%; object-fit:cover;">` : escapeHtml((parc.nome || 'E').charAt(0).toUpperCase())}
+                        ${imgParcRede ? `<img src="${escapeAttr(imgParcRede)}" alt="${escapeAttr(parc.nome)}" style="width:100%; height:100%; object-fit:contain;">` : escapeHtml((parc.nome || 'E').charAt(0).toUpperCase())}
                       </div>
                       <div style="min-width:0;">
                         <div style="font-size:14px; font-weight:900; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(parc.nome)}</div>
@@ -24624,9 +24680,9 @@ let meioAmbienteLayer = null;
                   </div>
 
                   <!-- Banner Ilustrativo -->
-                  <div style="position:relative; width:100%; height:150px; background:linear-gradient(135deg, #16A34A 0%, #16A34A 100%); display:flex; align-items:center; justify-content:center; overflow:hidden;">
-                    ${parc.foto_url
-                      ? `<img src="${escapeAttr(parc.foto_url)}" alt="${escapeAttr(parc.nome)}" style="width:100%; height:100%; object-fit:cover;">`
+                  <div onclick="abrirFolderParceiroById(${Number(parc.id)})" style="position:relative; width:100%; height:160px; background:linear-gradient(135deg, #F8FAFC 0%, #F0FDF4 100%); display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer; border-top:1px solid #F1F5F9; border-bottom:1px solid #F1F5F9;">
+                    ${imgParcRede
+                      ? `<img src="${escapeAttr(imgParcRede)}" alt="${escapeAttr(parc.nome)}" style="max-width:86%; max-height:142px; object-fit:contain;">`
                       : `<img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:62px; height:62px; object-fit:contain; opacity:0.85;">`
                     }
                     <div style="position:absolute; bottom:10px; left:12px; background:#FFFFFF; color:#15803D; border:1px solid #E2E8F0; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
@@ -24635,7 +24691,7 @@ let meioAmbienteLayer = null;
                   </div>
 
                   <!-- Conteúdo & Informações da Empresa -->
-                  <div style="padding:12px 14px 10px;">
+                  <div onclick="abrirFolderParceiroById(${Number(parc.id)})" style="padding:12px 14px 10px; cursor:pointer;">
                     <div style="font-size:15px; font-weight:900; color:#15803D; margin-bottom:4px;">${escapeHtml(parc.nome)}</div>
                     <div style="font-size:12.5px; color:#334155; line-height:1.45; margin-bottom:8px;">
                       ${escapeHtml(parc.bio)}
@@ -25406,16 +25462,60 @@ let meioAmbienteLayer = null;
 
     function fecharModalParceiro() {
       const modal = document.getElementById('modal-parceiro');
-      if (modal) modal.classList.remove('open');
+      if (modal) {
+        modal.classList.remove('open');
+        modal.style.display = 'none';
+      }
     }
 
-    function gerarHtmlCardParceiro(p) {
-      const seloTexto = 'Empresa Amiga dos Animais • Cascavel';
+    function _resolverParceiroCompleto(raw) {
+      if (!raw) return null;
+      const nomeNorm = String(raw.nome || '').trim().toLowerCase();
+      const listaParc = Array.isArray(state.parceiros) ? state.parceiros : [];
+      const listaPats = Array.isArray(state.patrocinadores) ? state.patrocinadores : [];
+      const matchParc = listaParc.find(x =>
+        (raw.id && String(x.id) === String(raw.id)) ||
+        (nomeNorm && String(x.nome || '').trim().toLowerCase() === nomeNorm)
+      ) || {};
+      const matchPat = listaPats.find(x =>
+        nomeNorm && String(x.nome || '').trim().toLowerCase() === nomeNorm
+      ) || {};
+
+      return {
+        ...matchPat,
+        ...matchParc,
+        ...raw,
+        nome: raw.nome || matchParc.nome || matchPat.nome || 'Empresa Parceira',
+        subtitulo: raw.subtitulo || matchParc.subtitulo || raw.titulo_campanha || matchPat.titulo_campanha || '',
+        descricao: raw.descricao || matchParc.descricao || raw.bio || matchPat.descricao || '',
+        logo_url: raw.logo_url || raw.foto_url || raw.logo_data || matchParc.logo_url || matchParc.foto_url || matchPat.logo_data || '',
+        foto_capa: raw.foto_capa || raw.banner_data || matchParc.foto_capa || matchPat.banner_data || '',
+        produtos: (Array.isArray(raw.produtos) && raw.produtos.length) ? raw.produtos : (Array.isArray(matchParc.produtos) ? matchParc.produtos : []),
+        bairro: raw.bairro || matchParc.bairro || matchPat.bairro || 'Cascavel',
+        cidade: raw.cidade || matchParc.cidade || matchPat.cidade || 'Cascavel',
+        endereco: raw.endereco || matchParc.endereco || ((typeof _montarEnderecoPatrocinador === 'function' ? _montarEnderecoPatrocinador(matchPat) : '') || 'Cascavel, PR'),
+        whatsapp: raw.telefone_whatsapp || raw.whatsapp || raw.telefone || matchParc.telefone_whatsapp || matchParc.whatsapp || matchPat.whatsapp || '',
+        lat: Number(raw.lat || matchParc.lat || matchPat.lat || -24.9555),
+        lng: Number(raw.lng || matchParc.lng || matchPat.lng || -53.4550),
+        site_url: raw.site_url || matchParc.site_url || matchPat.site_url || '',
+        categoria: raw.categoria || matchParc.categoria || matchPat.categoria || 'Empresa Amiga'
+      };
+    }
+
+    function gerarHtmlCardParceiro(rawP) {
+      const p = _resolverParceiroCompleto(rawP) || rawP;
+      const seloTexto = `Empresa Amiga dos Animais • ${escapeHtml(p.cidade || 'Cascavel')}`;
       const seloBg = '#DCFCE7';
       const seloColor = '#16A34A';
       const seloBorder = 'rgba(0, 155, 58, 0.35)';
 
-      const prods = (p.produtos && p.produtos.length > 0) ? p.produtos.slice(0, 2) : [];
+      const prods = (p.produtos && p.produtos.length > 0) ? p.produtos.slice(0, 4) : [];
+      const zapNum = String(p.telefone_whatsapp || p.whatsapp || p.telefone || '').replace(/\D/g, '');
+      const temZap = zapNum.length >= 10;
+      const temCoords = Number(p.lat || 0) !== 0 && Number(p.lng || 0) !== 0;
+      const heroBanner = p.foto_capa || p.banner_data || '';
+      const heroLogo = p.logo_url || p.foto_url || p.logo_data || '';
+
       const produtosHtml = prods.length > 0
         ? `
           <div style="margin-top:12px; padding-top:10px; border-top:1px dashed rgba(21, 128, 61,0.25);">
@@ -25435,7 +25535,7 @@ let meioAmbienteLayer = null;
                       ${formatarPrecoHtml(prod)}
                     </div>
                   </div>
-                  ${String(p.telefone_whatsapp || p.whatsapp || p.telefone || '').replace(/\D/g, '').length >= 10 ? `
+                  ${temZap ? `
                     <button type="button" onclick="abrirWhatsappParceiroById('${escapeAttr(p.id)}', '${escapeAttr(prod.titulo)}')" style="background:#16A34A; color:#ffffff; border:none; border-radius:10px; padding:8px 12px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; box-shadow:0 2px 6px rgba(0,155,58,0.3);">
                       Pedir
                     </button>
@@ -25448,42 +25548,69 @@ let meioAmbienteLayer = null;
         : '';
 
       return `
-        <div class="card-parceiro-item" style="background:#FFFFFF; border-radius:18px; padding:16px; border:1px solid rgba(21, 128, 61,0.18); box-shadow:0 3px 12px rgba(74,46,27,0.07); color:#15803D; margin-bottom:12px; box-sizing:border-box; width:100%;">
-          <!-- Topo: Logo à esquerda + Selo, Nome e Categoria -->
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-            <div style="width:56px; height:56px; border-radius:14px; background:#FFFFFF; border:1px solid rgba(21, 128, 61,0.15); overflow:hidden; flex-shrink:0; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.05); padding:4px;">
-              ${p.logo_url ? `<img src="${escapeAttr(p.logo_url)}" alt="${escapeAttr(p.nome)}" style="width:100%; height:100%; object-fit:contain;" onerror="this.onerror=null; this.src='/static/parceiros/pet_vet/pet_vet_01_vv/logo.png'">` : `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#15803D" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>`}
-            </div>
-            <div style="min-width:0; flex:1;">
-              <div style="display:inline-block; background:${seloBg}; color:${seloColor}; border:1px solid ${seloBorder}; font-weight:800; font-size:9.5px; padding:2px 8px; border-radius:999px; margin-bottom:4px;">
-                ${seloTexto}
+        <div class="card-parceiro-item" style="background:#FFFFFF; border-radius:18px; overflow:hidden; border:1px solid rgba(21, 128, 61,0.18); box-shadow:0 3px 12px rgba(74,46,27,0.07); color:#15803D; margin-bottom:12px; box-sizing:border-box; width:100%;">
+          <!-- Topo estilo Card Oficial: Bolinha da logo + Nome + Selo -->
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px 12px;">
+            <div style="display:flex; align-items:center; gap:11px; min-width:0; flex:1;">
+              <div style="width:52px; height:52px; border-radius:50%; background:#FFFFFF; border:1.5px solid #DCFCE7; overflow:hidden; flex-shrink:0; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.05); padding:2px;">
+                ${heroLogo ? `<img src="${escapeAttr(heroLogo)}" alt="${escapeAttr(p.nome)}" style="width:100%; height:100%; object-fit:contain;" onerror="this.onerror=null; this.src='/static/patinha_amarela_vazada.png'">` : `<strong style="color:#15803D; font-size:18px;">${escapeHtml((p.nome || 'E').charAt(0).toUpperCase())}</strong>`}
               </div>
-              <div style="font-size:16px; font-weight:900; color:#15803D; line-height:1.2;">${escapeHtml(p.nome)}</div>
-              ${p.subtitulo ? `<div style="font-size:11.5px; font-weight:700; color:#16A34A; margin-top:2px;">${escapeHtml(p.subtitulo)}</div>` : ''}
+              <div style="min-width:0; flex:1;">
+                <div style="display:inline-block; background:${seloBg}; color:${seloColor}; border:1px solid ${seloBorder}; font-weight:800; font-size:9.5px; padding:2px 8px; border-radius:999px; margin-bottom:3px;">
+                  ${seloTexto}
+                </div>
+                <div style="font-size:16.5px; font-weight:900; color:#0F172A; line-height:1.2;">${escapeHtml(p.nome)}</div>
+                <div style="font-size:11.5px; font-weight:700; color:#475569; margin-top:2px;">${escapeHtml(p.bairro || 'Cascavel')} • ${escapeHtml(p.cidade || 'Cascavel')}</div>
+              </div>
             </div>
           </div>
 
-          ${p.descricao ? `<p style="font-size:12px; color:#15803D; margin:10px 0 6px; line-height:1.45;">${escapeHtml(p.descricao)}</p>` : ''}
-
-          <div style="font-size:11.5px; color:#15803D; display:flex; align-items:center; gap:5px; margin:6px 0;">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#15803D" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            <span><strong>${escapeHtml(p.bairro || 'Cascavel')}</strong> — ${escapeHtml(p.endereco || 'Cascavel, PR')}</span>
+          <!-- Bloco Visual Principal da Empresa (Banner ou Logo Grande em Destaque) -->
+          <div style="position:relative; width:100%; height:190px; background:linear-gradient(135deg, #F8FAFC 0%, #F0FDF4 100%); display:flex; align-items:center; justify-content:center; overflow:hidden; border-top:1px solid #F1F5F9; border-bottom:1px solid #F1F5F9;">
+            ${heroBanner
+              ? `<img src="${escapeAttr(heroBanner)}" alt="${escapeAttr(p.nome)}" style="width:100%; height:100%; object-fit:cover;">`
+              : (heroLogo
+                  ? `<img src="${escapeAttr(heroLogo)}" alt="${escapeAttr(p.nome)}" style="max-width:86%; max-height:165px; object-fit:contain;">`
+                  : `<img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:74px; height:74px; object-fit:contain; opacity:0.85;">`
+                )
+            }
           </div>
 
-          ${produtosHtml}
+          <div style="padding:14px 16px 16px;">
+            ${p.subtitulo ? `<div style="font-size:14px; font-weight:900; color:#15803D; margin-bottom:6px;">${escapeHtml(p.subtitulo)}</div>` : ''}
+            ${p.descricao ? `<p style="font-size:13px; color:#334155; margin:0 0 10px; line-height:1.48;">${escapeHtml(p.descricao)}</p>` : ''}
 
-          <!-- Ações do Parceiro (somente WhatsApp quando telefone real cadastrado) -->
-          <div style="display:grid; grid-template-columns:${String(p.telefone_whatsapp || p.whatsapp || p.telefone || '').replace(/\D/g, '').length >= 10 ? '1fr 1fr' : '1fr'}; gap:8px; margin-top:14px;">
-            ${String(p.telefone_whatsapp || p.whatsapp || p.telefone || '').replace(/\D/g, '').length >= 10 ? `
-              <button type="button" onclick="abrirWhatsappParceiroById('${escapeAttr(p.id)}')" style="height:42px; background:#16A34A; color:#FFFFFF; border:none; border-radius:12px; font-size:12px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(0,155,58,0.25);">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                <span>WhatsApp</span>
+            <div style="font-size:12px; color:#15803D; background:#F0FDF4; border:1px solid #DCFCE7; border-radius:10px; padding:8px 10px; display:flex; align-items:center; gap:6px; margin-bottom:10px;">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#15803D" stroke-width="2" style="flex-shrink:0;"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span><strong>${escapeHtml(p.bairro || 'Cascavel')}</strong> — ${escapeHtml(p.endereco || 'Cascavel, PR')}</span>
+            </div>
+
+            ${produtosHtml}
+
+            <!-- Ações Completas da Empresa -->
+            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:14px;">
+              ${temCoords ? `
+                <button type="button" onclick="abrirGpsNativo(${p.lat}, ${p.lng}, '${escapeAttr(p.nome)}')" style="height:42px; background:#15803D; color:#FFFFFF; border:none; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(21,128,61,0.22);">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                  <span>Navegar (GPS)</span>
+                </button>
+                <button type="button" onclick="verParceiroNoMapa('${escapeAttr(p.id)}', ${p.lat}, ${p.lng})" style="height:42px; background:#DCFCE7; color:#15803D; border:1.5px solid #15803D; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                  <span>Ver no Mapa</span>
+                </button>
+              ` : ''}
+              <button type="button" onclick="compartilharAppGeral('${escapeAttr(p.nome)}', '${escapeAttr(p.subtitulo || p.categoria || '')}', '${escapeAttr(p.bairro || '')}')" style="height:42px; background:#F8FAFC; color:#0F172A; border:1px solid #CBD5E1; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; ${!temCoords ? 'grid-column:span 2;' : ''}">
+                <span>Compartilhar</span>
               </button>
+              ${temZap ? `
+                <button type="button" onclick="abrirWhatsappParceiroById('${escapeAttr(p.id)}')" style="height:42px; background:#16A34A; color:#FFFFFF; border:none; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(0,155,58,0.25);">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  <span>WhatsApp</span>
+                </button>
+              ` : ''}
+            </div>
+            ${p.site_url ? `
+              <a href="${escapeAttr(p.site_url)}" target="_blank" style="margin-top:8px; display:flex; align-items:center; justify-content:center; height:40px; border-radius:12px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; text-decoration:none; font-size:12.5px; font-weight:800;">Acessar Página Oficial</a>
             ` : ''}
-            <button type="button" onclick="abrirGpsNativo(${p.lat}, ${p.lng}, '${escapeAttr(p.nome)}')" style="height:42px; background:#15803D; color:#FFFFFF; border:none; border-radius:12px; font-size:12px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(21,128,61,0.22);">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-              <span>Como Chegar</span>
-            </button>
           </div>
         </div>
       `;
@@ -25514,7 +25641,11 @@ let meioAmbienteLayer = null;
 
     function abrirFolderParceiroById(id) {
       const p = (state.parceiros || []).find(item => String(item.id) === String(id));
-      if (p) abrirFolderParceiro(p);
+      if (p) {
+        abrirFolderParceiro(p);
+      } else if (typeof abrirDetalhePatrocinador === 'function') {
+        abrirDetalhePatrocinador(id);
+      }
     }
 
     function abrirFolderParceiro(parc) {
@@ -25523,21 +25654,17 @@ let meioAmbienteLayer = null;
       if (!modal || !box) return;
 
       box.innerHTML = gerarHtmlCardParceiro(parc);
+      modal.style.display = 'flex';
       modal.classList.add('open');
     }
 
     function verParceiroNoMapa(parcId, lat, lng) {
-      fecharModal('modal-parceiro');
-      irParaMapaComFiltro('parceiros');
+      fecharModalParceiro();
       if (!lat || !lng) {
         const p = (state.parceiros || []).find(item => String(item.id) === String(parcId));
         if (p) { lat = Number(p.lat); lng = Number(p.lng); }
       }
-      setTimeout(() => {
-        if (map && lat && lng) {
-          map.flyTo([lat, lng], 16, { duration: 0.6 });
-        }
-      }, 150);
+      focarPontoNoMapa(lat, lng, 'parceiros');
     }
 
     function fecharModal(id) {
@@ -27599,10 +27726,15 @@ let meioAmbienteLayer = null;
 
     window.abrirDetalhePatrocinador = function(id) {
       const pat = (state.patrocinadores || []).find(x => Number(x.id) === Number(id));
+      if (!pat) return;
+      registrarMetricaPatrocinador(pat.id, 'click');
+      if (typeof abrirFolderParceiro === 'function') {
+        abrirFolderParceiro(pat);
+        return;
+      }
       const modal = document.getElementById('modal-patrocinador-detalhe');
       const box = document.getElementById('modal-pat-conteudo');
-      if (!pat || !modal || !box) return;
-      registrarMetricaPatrocinador(pat.id, 'click');
+      if (!modal || !box) return;
       const endCompleto = _montarEnderecoPatrocinador(pat);
       const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
       const temZap = zapDigits.length >= 10;
