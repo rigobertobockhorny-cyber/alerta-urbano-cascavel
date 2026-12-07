@@ -3344,6 +3344,16 @@ def api_perfil():
             updated_at = excluded.updated_at
     """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
 
+    # Garante fonte única ativa por e-mail Google: remove duplicatas antigas de outros testes/cidades
+    if auth_provider == "google" and "@" in email:
+        try:
+            cur.execute(
+                "DELETE FROM usuarios WHERE LOWER(TRIM(COALESCE(email, ''))) = ? AND autor_token != ? AND autor_token NOT LIKE 'seed_%' AND autor_token != 'alerta_pet_brasil_oficial'",
+                (email, token),
+            )
+        except Exception:
+            pass
+
     # DIRETRIZ RIGO: Todo novo usuário cadastrado (Tutor, Voluntário, Protetor ou Presidente)
     # recebe automaticamente a 1ª notificação de boas-vindas em Minhas Notificações (sem duplicar em edições).
     boas_vindas_enviada = False
@@ -3433,13 +3443,15 @@ def api_perfil_excluir():
     """
     data = request.json or {}
     token = (data.get("autor_token") or "").strip()
+    email_req = (data.get("email") or "").strip().lower()
     pets_transferidos = 0
     pets_desativados = 0
-    if token:
+    if token or (email_req and "@" in email_req):
         conn = get_db()
         cur = conn.cursor()
 
-        usr = cur.execute("SELECT ong_id, ong_nome, tipo_perfil FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+        usr = cur.execute("SELECT ong_id, ong_nome, tipo_perfil, email FROM usuarios WHERE autor_token = ?", (token,)).fetchone() if token else None
+        email_del = email_req or ((usr["email"] or "").strip().lower() if usr and "email" in usr.keys() else "")
         ong_pres = cur.execute(
             "SELECT id, nome, admin_token FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) = 'aprovada'",
             (token,),
@@ -3501,11 +3513,17 @@ def api_perfil_excluir():
             """, (token,))
             pets_desativados = cur.rowcount
 
-        # Limpeza geral LGPD: notificações pessoais, solicitações pendentes de ONG e conta do usuário
-        cur.execute("DELETE FROM notificacoes_usuario WHERE autor_token = ?", (token,))
-        cur.execute("DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (token,))
-        cur.execute("UPDATE ongs SET admin_token = '' WHERE admin_token = ?", (token,))
-        cur.execute("DELETE FROM usuarios WHERE autor_token = ?", (token,))
+        # Limpeza geral LGPD: notificações pessoais, solicitações pendentes de ONG e conta do usuário (por token e e-mail)
+        if token:
+            cur.execute("DELETE FROM notificacoes_usuario WHERE autor_token = ?", (token,))
+            cur.execute("DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (token,))
+            cur.execute("UPDATE ongs SET admin_token = '' WHERE admin_token = ?", (token,))
+            cur.execute("DELETE FROM usuarios WHERE autor_token = ?", (token,))
+        if email_del and "@" in email_del:
+            cur.execute(
+                "DELETE FROM usuarios WHERE LOWER(TRIM(COALESCE(email, ''))) = ? AND autor_token NOT LIKE 'seed_%' AND autor_token != 'alerta_pet_brasil_oficial'",
+                (email_del,),
+            )
         conn.commit()
         conn.close()
     return jsonify({

@@ -14012,12 +14012,13 @@ let meioAmbienteLayer = null;
             }
           };
 
-          if (climaHtml && ehAlertaClimaGrave) {
+          // Sempre posiciona o bloco climático logo após a esteira de mini cards (Independente de nível normal/amarelo/laranja/vermelho)
+          if (climaHtml) {
             stream.push(climaHtml);
           }
 
           let comIdx = 0;
-          let climaInserido = ehAlertaClimaGrave;
+          let climaInserido = Boolean(climaHtml);
           let rejuvIdx = 0;
           const renderRejuvWrapper = (rp, posIdx) => gerarHtmlCardPet(rp, posIdx, false);
 
@@ -22859,7 +22860,7 @@ let meioAmbienteLayer = null;
         ? p.nome
         : (nomeJaDigitado || nomeGoogleLimpo);
 
-      // Tenta recuperar conta ativa no servidor caso o usuário tenha reinstalado ou trocado de aparelho (sem ter excluído a conta)
+      // Tenta recuperar conta ativa no servidor somente se o usuário confirmar (nunca sobrescreve um novo cadastro silenciosamente)
       if (p.cadastrado !== true) {
         try {
           const respRec = await fetch('/api/perfil/recuperar-google', {
@@ -22878,40 +22879,53 @@ let meioAmbienteLayer = null;
               const rp = recData.perfil;
               const cidRec = (rp.cidade || 'Cascavel').trim();
               const ufRec = (rp.estado || rp.uf || 'PR').trim().toUpperCase();
-              state.autorToken = recData.autor_token;
-              state.perfil = {
-                ...rp,
-                autor_token: recData.autor_token,
-                estado: ufRec,
-                uf: ufRec,
-                auth_provider: 'google',
-                cadastrado: true
-              };
-              window.__onboardingPrimeiroAcesso = false;
-              try {
-                localStorage.setItem('au_autor_token', recData.autor_token);
-                localStorage.setItem('au_perfil', JSON.stringify(state.perfil));
-                localStorage.setItem('au_onboarding_cidade_ok', '1');
-                localStorage.setItem('au_cidade_ativa', cidRec);
-                localStorage.setItem('au_uf_ativa', ufRec);
-                localStorage.removeItem('au_last_lat');
-                localStorage.removeItem('au_last_lng');
-                localStorage.removeItem('au_last_cidade_clima');
-                state.userLat = null;
-                state.userLng = null;
-                state.clima = null;
-                if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarPerfilNativo === 'function') {
-                  window.AndroidAlerta.salvarPerfilNativo(JSON.stringify(state.perfil));
-                }
-              } catch(_) {}
-              fecharGoogleAuth();
-              atualizarIndicadorStatusConta();
-              if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
-              mostrarToast(`✓ Conta recuperada! Bem-vindo(a) de volta, ${(state.perfil.nome || '').split(' ')[0] || 'Protetor(a)'}!`);
-              if (typeof carregarDados === 'function') carregarDados();
-              if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
-              abrirPerfil(false);
-              return;
+              const nomeRec = (rp.nome || nomeFinal || email).trim();
+              const desejaRecuperar = (typeof pedirConfirmacaoApp === 'function')
+                ? await pedirConfirmacaoApp({
+                    tag: 'CONTA EXISTENTE ENCONTRADA',
+                    titulo: `Recuperar conta em ${cidRec} - ${ufRec}?`,
+                    mensagem: `Encontramos um cadastro ativo para ${email} (${nomeRec} • ${cidRec}/${ufRec}). Deseja recuperar essa conta agora ou fazer um novo cadastro do zero?`,
+                    textoConfirmar: 'Recuperar Conta',
+                    textoCancelar: 'Novo Cadastro',
+                    perigoso: false
+                  })
+                : false;
+              if (desejaRecuperar) {
+                state.autorToken = recData.autor_token;
+                state.perfil = {
+                  ...rp,
+                  autor_token: recData.autor_token,
+                  estado: ufRec,
+                  uf: ufRec,
+                  auth_provider: 'google',
+                  cadastrado: true
+                };
+                window.__onboardingPrimeiroAcesso = false;
+                try {
+                  localStorage.setItem('au_autor_token', recData.autor_token);
+                  localStorage.setItem('au_perfil', JSON.stringify(state.perfil));
+                  localStorage.setItem('au_onboarding_cidade_ok', '1');
+                  localStorage.setItem('au_cidade_ativa', cidRec);
+                  localStorage.setItem('au_uf_ativa', ufRec);
+                  localStorage.removeItem('au_last_lat');
+                  localStorage.removeItem('au_last_lng');
+                  localStorage.removeItem('au_last_cidade_clima');
+                  state.userLat = null;
+                  state.userLng = null;
+                  state.clima = null;
+                  if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarPerfilNativo === 'function') {
+                    window.AndroidAlerta.salvarPerfilNativo(JSON.stringify(state.perfil));
+                  }
+                } catch(_) {}
+                fecharGoogleAuth();
+                atualizarIndicadorStatusConta();
+                if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
+                mostrarToast(`✓ Conta recuperada! Bem-vindo(a) de volta, ${(state.perfil.nome || '').split(' ')[0] || 'Protetor(a)'}!`);
+                if (typeof carregarDados === 'function') carregarDados();
+                if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
+                abrirPerfil(false);
+                return;
+              }
             }
           }
         } catch (eRec) {
@@ -23270,10 +23284,10 @@ let meioAmbienteLayer = null;
       atualizarLabelCidadeTopo(cidade, estado);
       if (typeof atualizarBarraVoltarMinhaCidade === 'function') atualizarBarraVoltarMinhaCidade();
       if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
-      if (typeof atualizarFacebookClimaPill === 'function') atualizarFacebookClimaPill('normal', { nivel_alerta: 'normal', frases_alerta_banner: [] });
       if (typeof sincronizarStatusCidadeAtiva === 'function') {
         sincronizarStatusCidadeAtiva(true).then(() => {
           if (typeof carregarDados === 'function') carregarDados();
+          if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
           if (typeof renderizarAbaRede === 'function') renderizarAbaRede();
         }).catch(() => {});
       }
@@ -23689,6 +23703,7 @@ let meioAmbienteLayer = null;
       });
       if (ok) {
         const tokenAntigo = state.autorToken;
+        const emailAntigo = (state.perfil && state.perfil.email) ? state.perfil.email : '';
         state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: '', estado: '', foto_url: '', capa_url: '', tipo_perfil: 'tutor', ong_id: null, ong_nome: '' };
         try {
           localStorage.removeItem('au_perfil');
@@ -23747,12 +23762,14 @@ let meioAmbienteLayer = null;
 
         atualizarIndicadorStatusConta();
 
-        if (tokenAntigo) {
-          fetch('/api/perfil/excluir', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ autor_token: tokenAntigo })
-          }).catch(() => {});
+        if (tokenAntigo || emailAntigo) {
+          try {
+            await fetch('/api/perfil/excluir', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ autor_token: tokenAntigo, email: emailAntigo })
+            });
+          } catch (_) {}
         }
 
         limparFormularioCadastro();
