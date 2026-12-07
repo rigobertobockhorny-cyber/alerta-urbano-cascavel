@@ -2142,6 +2142,25 @@ def init_db():
 
         cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('seed_imprensa_56_perdidos_v1', 'ok')")
 
+    # ── Deduplicação única dos registros repetidos do perfil tutor "Imprensa" (56 -> 51 únicos) ──
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'dedup_imprensa_51_v1'").fetchone():
+        dup_ids = [
+            r[0] for r in cur.execute("""
+                SELECT id FROM alertas
+                WHERE autor_token = 'seed_tutor_imprensa_cvel'
+                  AND id NOT IN (
+                      SELECT MIN(id) FROM alertas
+                      WHERE autor_token = 'seed_tutor_imprensa_cvel'
+                      GROUP BY lower(trim(titulo)), lower(trim(bairro))
+                  )
+            """).fetchall()
+        ]
+        if dup_ids:
+            placeholders = ",".join("?" * len(dup_ids))
+            cur.execute(f"DELETE FROM apoios_pets WHERE pet_id IN ({placeholders})", dup_ids)
+            cur.execute(f"DELETE FROM alertas WHERE id IN ({placeholders})", dup_ids)
+        cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('dedup_imprensa_51_v1', 'ok')")
+
     conn.commit()
     conn.close()
 
