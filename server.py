@@ -970,6 +970,19 @@ def init_db():
     ''')
     cur.execute("CREATE INDEX IF NOT EXISTS idx_apoios_pets_pet_id ON apoios_pets (pet_id);")
 
+    # Tabela de Apoios Persistentes na Rede (ONGs e Protetores)
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS apoios_rede (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tipo_alvo TEXT NOT NULL,
+            alvo_id INTEGER NOT NULL,
+            autor_token TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(tipo_alvo, alvo_id, autor_token)
+        )
+    ''')
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_apoios_rede_alvo ON apoios_rede (tipo_alvo, alvo_id);")
+
     # Tabela de Cidades Liberadas (Chave Dinâmica na Mesa Operacional • Diretriz 19 Rigo)
     cur.execute('''
         CREATE TABLE IF NOT EXISTS cidades_liberadas (
@@ -4101,6 +4114,81 @@ def api_mesa_patrocinador_delete(pat_id):
 # =====================================================================
 # REDE DE PROTETORES E HISTÓRIAS DE RESGATE DE CASCAVEL (v3.11.9)
 # =====================================================================
+def _anexar_apoios_rede(cur, itens, tipo_alvo, autor_token):
+    """Anexa total_apoios e apoiado_por_mim consultando apoios_rede."""
+    if not itens:
+        return
+    cur.execute(
+        "SELECT alvo_id, COUNT(*) as total FROM apoios_rede WHERE tipo_alvo = ? GROUP BY alvo_id",
+        (tipo_alvo,),
+    )
+    tot_map = {int(r["alvo_id"]): int(r["total"]) for r in cur.fetchall()}
+    meus_set = set()
+    tok = (autor_token or "").strip()
+    if tok:
+        cur.execute(
+            "SELECT alvo_id FROM apoios_rede WHERE tipo_alvo = ? AND autor_token = ?",
+            (tipo_alvo, tok),
+        )
+        meus_set = {int(r["alvo_id"]) for r in cur.fetchall()}
+    for item in itens:
+        aid = int(item["id"])
+        item["total_apoios"] = tot_map.get(aid, 0)
+        item["apoiado_por_mim"] = aid in meus_set
+
+
+def _processar_apoio_rede(tipo_alvo, alvo_id):
+    """Alterna e persiste apoio (curtida) em ONGs ou Protetores na tabela apoios_rede."""
+    data = request.json or {}
+    autor_token = (data.get("autor_token") or request.headers.get("X-User-Token") or "").strip()
+    desapoiar = bool(data.get("desapoiar") or data.get("apoiando") is False or data.get("remover"))
+    conn = get_db()
+    cur = conn.cursor()
+    if tipo_alvo == "ong":
+        cur.execute("SELECT id FROM ongs WHERE id = ?", (alvo_id,))
+    else:
+        cur.execute("SELECT id FROM usuarios WHERE id = ?", (alvo_id,))
+    if not cur.fetchone():
+        conn.close()
+        return jsonify({"error": "Registro não encontrado."}), 404
+
+    if desapoiar:
+        if autor_token:
+            cur.execute(
+                "DELETE FROM apoios_rede WHERE tipo_alvo = ? AND alvo_id = ? AND autor_token = ?",
+                (tipo_alvo, alvo_id, autor_token),
+            )
+        apoiando = False
+    else:
+        tok_efetivo = autor_token or f"anon_{uuid.uuid4().hex[:10]}"
+        cur.execute(
+            "INSERT OR IGNORE INTO apoios_rede (tipo_alvo, alvo_id, autor_token) VALUES (?, ?, ?)",
+            (tipo_alvo, alvo_id, tok_efetivo),
+        )
+        apoiando = True
+
+    cur.execute(
+        "SELECT COUNT(*) as total FROM apoios_rede WHERE tipo_alvo = ? AND alvo_id = ?",
+        (tipo_alvo, alvo_id),
+    )
+    row_tot = cur.fetchone()
+    tot = int(row_tot["total"]) if row_tot else 0
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "status": "ok",
+        "tipo": tipo_alvo,
+        "id": alvo_id,
+        "total_apoios": tot,
+        "apoiando": apoiando,
+    })
+
+
+@app.route("/api/protetores/<int:protetor_id>/apoiar", methods=["POST"])
+def api_apoiar_protetor(protetor_id):
+    return _processar_apoio_rede("protetor", protetor_id)
+
+
 @app.route("/api/protetores", methods=["GET"])
 def listar_protetores():
     """
@@ -4108,6 +4196,7 @@ def listar_protetores():
     Suporta filtro opcional ?cidade=<nome> (omitir ou 'todas' lista todos).
     """
     cidade_param = (request.args.get("cidade") or "").strip()
+    autor_token = (request.args.get("autor_token") or request.headers.get("X-User-Token") or "").strip()
     cidade_norm = _norm_cidade_rede(cidade_param) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
 
     conn = get_db()
@@ -4136,7 +4225,8 @@ def listar_protetores():
         """, (token,))
         p["animais"] = [dict(a) for a in cur.fetchall()]
         p["total_adocao"] = sum(1 for a in p["animais"] if a.get("tipo") == "pet_adocao")
-    
+    _anexar_apoios_rede(cur, protetores, "protetor", autor_token)
+
     conn.close()
     return jsonify({"protetores": protetores})
 
@@ -6099,10 +6189,16 @@ def _notificar_email_ong_aprovada(ong_row, link_convite):
         return False
 
 
+@app.route("/api/ongs/<int:ong_id>/apoiar", methods=["POST"])
+def api_apoiar_ong(ong_id):
+    return _processar_apoio_rede("ong", ong_id)
+
+
 @app.route("/api/ongs", methods=["GET"])
 def api_listar_ongs():
     """Lista ONGs aprovadas com seus protetores verificados. Suporta filtro opcional ?cidade=<nome>."""
     cidade_param = (request.args.get("cidade") or "").strip()
+    autor_token = (request.args.get("autor_token") or request.headers.get("X-User-Token") or "").strip()
     cidade_norm = _norm_cidade_rede(cidade_param) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
 
     conn = get_db()
@@ -6130,6 +6226,7 @@ def api_listar_ongs():
         o["protetores"] = [dict(p) for p in cur.fetchall()]
         o["total_protetores"] = len(o["protetores"])
         o["total_verificados"] = sum(1 for p in o["protetores"] if p.get("verificado_ong"))
+    _anexar_apoios_rede(cur, ongs, "ong", autor_token)
     conn.close()
     return jsonify({"ongs": ongs})
 

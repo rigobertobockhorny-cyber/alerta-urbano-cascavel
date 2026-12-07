@@ -13568,7 +13568,8 @@ let meioAmbienteLayer = null;
       } catch (_) {}
 
       try {
-        const rProtetores = await fetch(`/api/protetores?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+        const tokApoio = encodeURIComponent(_obterTokenApoioRede());
+        const rProtetores = await fetch(`/api/protetores?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         if (rProtetores && rProtetores.ok) {
           const pData = await rProtetores.json();
           state.protetores = pData.protetores || [];
@@ -13577,7 +13578,8 @@ let meioAmbienteLayer = null;
       } catch (_) {}
 
       try {
-        const rOngs = await fetch(`/api/ongs?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
+        const tokApoio = encodeURIComponent(_obterTokenApoioRede());
+        const rOngs = await fetch(`/api/ongs?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
         if (rOngs && rOngs.ok) {
           const oData = await rOngs.json();
           state.ongs = oData.ongs || [];
@@ -17121,6 +17123,8 @@ let meioAmbienteLayer = null;
            </div>`;
 
       const zap = p.whatsapp ? String(p.whatsapp).replace(/\D/g, '') : '';
+      const isLikedProt = _ehAlvoRedeApoiado(p, 'alerta_rede_apoiados');
+      const totalApoiosProt = Math.max(Number(p.total_apoios || p.apoios_count || 0), isLikedProt ? 1 : 0);
 
       return `
         <div class="pet-card tema-areia super-pet-card" id="card-humano-${p.id || idx}" style="margin-bottom:20px;">
@@ -17163,8 +17167,8 @@ let meioAmbienteLayer = null;
           <!-- Linha Social -->
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
-              <button type="button" class="btn-pet-icon btn-apoio-humano-${p.id || 0}" onclick="apoiarProtetor(${p.id || 0}, this, event)">
-                <svg class="paw-btn-icon" width="22" height="22" viewBox="0 0 512 512" fill="none" stroke="#000000" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+              <button type="button" class="btn-pet-icon btn-apoio-humano-${p.id || 0} ${isLikedProt ? 'liked' : ''}" onclick="apoiarProtetor(${p.id || 0}, this, event)">
+                <svg class="paw-btn-icon" width="22" height="22" viewBox="0 0 512 512" fill="${isLikedProt ? '#FFDF00' : 'none'}" stroke="${isLikedProt ? 'none' : '#000000'}" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M115.2 359.3 L109.4 379.5 L110.4 409.3 L117.1 425.6 L124.8 436.2 L137.3 447.7 L144.0 450.6 L198.8 450.6 L217.1 444.9 L244.9 439.1 L270.9 440.1 L309.3 450.6 L365.1 450.6 L378.5 442.9 L389.1 432.4 L397.8 417.9 L401.6 402.6 L401.6 382.4 L399.7 371.8 L393.0 353.6 L386.2 342.0 L371.8 323.8 L348.7 301.7 L341.1 292.0 L305.5 238.2 L288.2 223.8 L274.7 218.0 L264.2 216.1 L244.0 216.1 L235.3 218.0 L223.8 223.8 L214.2 231.5 L199.8 247.8 L162.3 300.7 L138.3 323.8 L129.6 334.3 Z"/>
                   <path d="M78.7 170.0 L64.3 178.6 L53.7 195.0 L49.8 211.3 L49.8 224.8 L54.6 244.9 L66.2 266.1 L78.7 278.6 L95.0 287.2 L101.7 289.2 L113.3 289.2 L129.6 281.5 L136.3 274.7 L142.1 264.2 L146.9 244.0 L146.9 235.3 L143.1 216.1 L135.4 198.8 L119.0 179.6 L103.7 170.9 L96.9 169.0 Z"/>
                   <path d="M177.7 62.3 L167.1 65.2 L153.6 75.8 L146.9 85.4 L142.1 96.0 L138.3 117.1 L140.2 144.0 L143.1 155.6 L148.8 168.1 L165.2 189.2 L182.5 198.8 L200.7 199.8 L208.4 197.9 L216.1 193.0 L228.6 179.6 L236.3 161.3 L239.2 146.9 L239.2 130.6 L233.4 105.6 L227.6 93.1 L219.0 80.6 L207.5 70.0 L196.9 64.3 Z"/>
@@ -17172,7 +17176,7 @@ let meioAmbienteLayer = null;
                   <path d="M439.1 170.0 L417.9 170.0 L398.7 179.6 L382.4 196.9 L371.8 218.0 L368.9 231.5 L368.9 251.7 L370.9 261.3 L376.6 272.8 L382.4 279.5 L393.0 286.3 L401.6 289.2 L414.1 289.2 L426.6 285.3 L435.2 280.5 L451.6 265.1 L464.1 243.0 L468.9 222.8 L468.9 209.4 L464.1 192.1 L453.5 177.7 Z"/>
                 </svg>
                 <span class="like-label" style="font-weight:800;">Apoiar</span>
-                <span class="like-count like-count-humano-${p.id || 0}" style="font-weight:900; font-size:12px; margin-left:2px;">${Number(p.total_apoios || p.apoios_count || 0)}</span>
+                <span class="like-count like-count-humano-${p.id || 0}" style="font-weight:900; font-size:12px; margin-left:2px;">${totalApoiosProt}</span>
               </button>
             </div>
             <div>
@@ -17254,6 +17258,9 @@ let meioAmbienteLayer = null;
         </div>
       `;
 
+      const isLikedOng = _ehAlvoRedeApoiado(o, 'alerta_ong_apoiados');
+      const totalApoiosOng = Math.max(Number(o.total_apoios || o.apoios_count || 0), isLikedOng ? 1 : 0);
+
       return `
         <div class="pet-card tema-areia tema-areia-ong super-pet-card" id="card-ong-${o.id || idx}" style="margin-bottom:20px;">
           ${patasHtml}
@@ -17295,8 +17302,8 @@ let meioAmbienteLayer = null;
           <!-- Linha Social -->
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
-              <button type="button" class="btn-pet-icon btn-apoio-ong-${o.id || 0}" onclick="apoiarOng(${o.id || 0}, this, event)">
-                <svg class="paw-btn-icon" width="22" height="22" viewBox="0 0 512 512" fill="none" stroke="#000000" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
+              <button type="button" class="btn-pet-icon btn-apoio-ong-${o.id || 0} ${isLikedOng ? 'liked' : ''}" onclick="apoiarOng(${o.id || 0}, this, event)">
+                <svg class="paw-btn-icon" width="22" height="22" viewBox="0 0 512 512" fill="${isLikedOng ? '#FFDF00' : 'none'}" stroke="${isLikedOng ? 'none' : '#000000'}" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M115.2 359.3 L109.4 379.5 L110.4 409.3 L117.1 425.6 L124.8 436.2 L137.3 447.7 L144.0 450.6 L198.8 450.6 L217.1 444.9 L244.9 439.1 L270.9 440.1 L309.3 450.6 L365.1 450.6 L378.5 442.9 L389.1 432.4 L397.8 417.9 L401.6 402.6 L401.6 382.4 L399.7 371.8 L393.0 353.6 L386.2 342.0 L371.8 323.8 L348.7 301.7 L341.1 292.0 L305.5 238.2 L288.2 223.8 L274.7 218.0 L264.2 216.1 L244.0 216.1 L235.3 218.0 L223.8 223.8 L214.2 231.5 L199.8 247.8 L162.3 300.7 L138.3 323.8 L129.6 334.3 Z"/>
                   <path d="M78.7 170.0 L64.3 178.6 L53.7 195.0 L49.8 211.3 L49.8 224.8 L54.6 244.9 L66.2 266.1 L78.7 278.6 L95.0 287.2 L101.7 289.2 L113.3 289.2 L129.6 281.5 L136.3 274.7 L142.1 264.2 L146.9 244.0 L146.9 235.3 L143.1 216.1 L135.4 198.8 L119.0 179.6 L103.7 170.9 L96.9 169.0 Z"/>
                   <path d="M177.7 62.3 L167.1 65.2 L153.6 75.8 L146.9 85.4 L142.1 96.0 L138.3 117.1 L140.2 144.0 L143.1 155.6 L148.8 168.1 L165.2 189.2 L182.5 198.8 L200.7 199.8 L208.4 197.9 L216.1 193.0 L228.6 179.6 L236.3 161.3 L239.2 146.9 L239.2 130.6 L233.4 105.6 L227.6 93.1 L219.0 80.6 L207.5 70.0 L196.9 64.3 Z"/>
@@ -17304,7 +17311,7 @@ let meioAmbienteLayer = null;
                   <path d="M439.1 170.0 L417.9 170.0 L398.7 179.6 L382.4 196.9 L371.8 218.0 L368.9 231.5 L368.9 251.7 L370.9 261.3 L376.6 272.8 L382.4 279.5 L393.0 286.3 L401.6 289.2 L414.1 289.2 L426.6 285.3 L435.2 280.5 L451.6 265.1 L464.1 243.0 L468.9 222.8 L468.9 209.4 L464.1 192.1 L453.5 177.7 Z"/>
                 </svg>
                 <span class="like-label" style="font-weight:800;">Apoiar</span>
-                <span class="like-count like-count-ong-${o.id || 0}" style="font-weight:900; font-size:12px; margin-left:2px;">${Number(o.total_apoios || o.apoios_count || 0)}</span>
+                <span class="like-count like-count-ong-${o.id || 0}" style="font-weight:900; font-size:12px; margin-left:2px;">${totalApoiosOng}</span>
               </button>
             </div>
             <div>
@@ -17336,27 +17343,41 @@ let meioAmbienteLayer = null;
       `;
     }
 
-    function apoiarProtetor(id, btn, event) {
-      if (event) event.stopPropagation();
-      let apoiados = [];
-      try { apoiados = JSON.parse(localStorage.getItem('alerta_rede_apoiados') || '[]'); } catch(e) {}
-      const pId = String(id);
-      const idx = apoiados.indexOf(pId);
-      const novoEstado = idx === -1;
+    function _obterTokenApoioRede() {
+      const tokUsuario = (window.state && state.autorToken) ? String(state.autorToken).trim() : '';
+      if (tokUsuario) return tokUsuario;
+      try {
+        let tokDev = localStorage.getItem('apb_device_apoio_token') || '';
+        if (!tokDev) {
+          tokDev = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem('apb_device_apoio_token', tokDev);
+        }
+        return tokDev;
+      } catch (_) {
+        return 'dev_local';
+      }
+    }
 
-      if (novoEstado) { apoiados.push(pId); } else { apoiados.splice(idx, 1); }
-      try { localStorage.setItem('alerta_rede_apoiados', JSON.stringify(apoiados)); } catch(e) {}
+    function _ehAlvoRedeApoiado(item, storageKey) {
+      if (item && item.apoiado_por_mim === true) return true;
+      try {
+        const lista = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        return lista.includes(String((item && item.id) || 0));
+      } catch (_) {
+        return false;
+      }
+    }
 
-      const countEls = document.querySelectorAll(`.like-count-humano-${id}`);
-      countEls.forEach(el => {
-        let cur = Number(el.textContent || 0);
-        let nxt = novoEstado ? cur + 1 : Math.max(0, cur - 1);
+    function _atualizarVisuaisApoioRede(id, countCls, btnCls, novoEstado, totalDefinido) {
+      document.querySelectorAll(`.${countCls}-${id}`).forEach(el => {
+        const cur = Number(el.textContent || 0);
+        const nxt = (typeof totalDefinido === 'number')
+          ? totalDefinido
+          : (novoEstado ? cur + 1 : Math.max(0, cur - 1));
         el.textContent = nxt;
         el.style.color = '';
       });
-
-      const btnEls = document.querySelectorAll(`.btn-apoio-humano-${id}`);
-      btnEls.forEach(b => {
+      document.querySelectorAll(`.${btnCls}-${id}`).forEach(b => {
         const svg = b.querySelector('svg');
         if (novoEstado) {
           b.classList.add('liked');
@@ -17366,42 +17387,77 @@ let meioAmbienteLayer = null;
           if (svg) { svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', '#000000'); }
         }
       });
+    }
 
-      mostrarToast(novoEstado ? 'Você apoiou este voluntário/protetor!' : 'Apoio removido.');
+    async function _alternarApoioRede({ id, storageKey, countCls, btnCls, endpoint, stateKey, msgAdd, msgRem, event }) {
+      if (event) event.stopPropagation();
+      let apoiados = [];
+      try { apoiados = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch (_) {}
+      const strId = String(id);
+      const idx = apoiados.indexOf(strId);
+      const novoEstado = idx === -1;
+      if (novoEstado) { apoiados.push(strId); } else { apoiados.splice(idx, 1); }
+      try { localStorage.setItem(storageKey, JSON.stringify(apoiados)); } catch (_) {}
+
+      _atualizarVisuaisApoioRede(id, countCls, btnCls, novoEstado);
+      mostrarToast(novoEstado ? msgAdd : msgRem);
+
+      const listaState = (window.state && Array.isArray(state[stateKey])) ? state[stateKey] : [];
+      const itemLocal = listaState.find(x => String(x.id) === strId);
+      if (itemLocal) {
+        const curLocal = Number(itemLocal.total_apoios || 0);
+        itemLocal.total_apoios = novoEstado ? curLocal + 1 : Math.max(0, curLocal - 1);
+        itemLocal.apoiado_por_mim = novoEstado;
+      }
+
+      try {
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: _obterTokenApoioRede(),
+            desapoiar: !novoEstado,
+          }),
+        });
+        if (resp && resp.ok) {
+          const data = await resp.json();
+          if (typeof data.total_apoios === 'number') {
+            _atualizarVisuaisApoioRede(id, countCls, btnCls, Boolean(data.apoiando), data.total_apoios);
+            if (itemLocal) {
+              itemLocal.total_apoios = data.total_apoios;
+              itemLocal.apoiado_por_mim = Boolean(data.apoiando);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    function apoiarProtetor(id, btn, event) {
+      return _alternarApoioRede({
+        id,
+        storageKey: 'alerta_rede_apoiados',
+        countCls: 'like-count-humano',
+        btnCls: 'btn-apoio-humano',
+        endpoint: `/api/protetores/${id}/apoiar`,
+        stateKey: 'protetores',
+        msgAdd: 'Você apoiou este voluntário/protetor!',
+        msgRem: 'Apoio removido.',
+        event,
+      });
     }
 
     function apoiarOng(id, btn, event) {
-      if (event) event.stopPropagation();
-      let apoiados = [];
-      try { apoiados = JSON.parse(localStorage.getItem('alerta_ong_apoiados') || '[]'); } catch(e) {}
-      const oId = String(id);
-      const idx = apoiados.indexOf(oId);
-      const novoEstado = idx === -1;
-
-      if (novoEstado) { apoiados.push(oId); } else { apoiados.splice(idx, 1); }
-      try { localStorage.setItem('alerta_ong_apoiados', JSON.stringify(apoiados)); } catch(e) {}
-
-      const countEls = document.querySelectorAll(`.like-count-ong-${id}`);
-      countEls.forEach(el => {
-        let cur = Number(el.textContent || 0);
-        let nxt = novoEstado ? cur + 1 : Math.max(0, cur - 1);
-        el.textContent = nxt;
-        el.style.color = '';
+      return _alternarApoioRede({
+        id,
+        storageKey: 'alerta_ong_apoiados',
+        countCls: 'like-count-ong',
+        btnCls: 'btn-apoio-ong',
+        endpoint: `/api/ongs/${id}/apoiar`,
+        stateKey: 'ongs',
+        msgAdd: 'Você apoiou esta instituição/ONG!',
+        msgRem: 'Apoio removido.',
+        event,
       });
-
-      const btnEls = document.querySelectorAll(`.btn-apoio-ong-${id}`);
-      btnEls.forEach(b => {
-        const svg = b.querySelector('svg');
-        if (novoEstado) {
-          b.classList.add('liked');
-          if (svg) { svg.setAttribute('fill', '#FFDF00'); svg.setAttribute('stroke', 'none'); }
-        } else {
-          b.classList.remove('liked');
-          if (svg) { svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', '#000000'); }
-        }
-      });
-
-      mostrarToast(novoEstado ? 'Você apoiou esta instituição/ONG!' : 'Apoio removido.');
     }
 
     function compartilharProtetor(nome, event) {
@@ -24353,9 +24409,10 @@ let meioAmbienteLayer = null;
         const tsRede = Date.now();
         const cidadeRedeAtiva = window.__espiandoPiloto ? 'Cascavel' : ((obterCidadeUsuarioAtiva().cidade) || 'Cascavel');
         const qsCid = encodeURIComponent(cidadeRedeAtiva);
+        const tokApoioRede = encodeURIComponent(_obterTokenApoioRede());
         const [rP, rO, rParc] = await Promise.all([
-          fetch(`/api/protetores?cidade=${qsCid}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null),
-          fetch(`/api/ongs?cidade=${qsCid}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null),
+          fetch(`/api/protetores?cidade=${qsCid}&autor_token=${tokApoioRede}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null),
+          fetch(`/api/ongs?cidade=${qsCid}&autor_token=${tokApoioRede}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null),
           fetch(`/api/parceiros?cidade=${qsCid}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null)
         ]);
         const dP = (rP && rP.ok) ? await rP.json() : null;
