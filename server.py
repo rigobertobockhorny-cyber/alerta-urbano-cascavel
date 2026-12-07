@@ -2303,32 +2303,35 @@ def _resolver_cidade_por_coord(lat, lng, chave):
 
 
 def _resolver_coord_por_cidade(cidade_str, uf_str=""):
-    """Localiza coordenadas a partir do nome da cidade e UF (fallback imediato + Open-Meteo Geocoding)."""
+    """Localiza coordenadas reais a partir do nome da cidade e UF (5.570+ municipios via Open-Meteo + Nominatim fallback)."""
     if not cidade_str:
         return -24.9555, -53.4550, "Cascavel", "PR", "Paraná"
     
-    cid_limpa = cidade_str.strip().lower().split("-")[0].split("(")[0].strip()
+    # Preserva cidades com hifen no proprio nome (ex: Xique-Xique, Ji-Parana), removendo apenas ' - UF'
+    cid_limpa = re.split(r"\s+-\s+", cidade_str.strip())[0].split("(")[0].strip()
+    cid_key = cid_limpa.lower()
     uf_norm_param = (uf_str or "").strip().upper()
-    if cid_limpa in CIDADES_COORD_FALLBACK:
-        fb = CIDADES_COORD_FALLBACK[cid_limpa]
+    if cid_key in CIDADES_COORD_FALLBACK:
+        fb = CIDADES_COORD_FALLBACK[cid_key]
         if not uf_norm_param or (fb[3] or "").upper() == uf_norm_param:
             return fb
 
-    # Consulta rápida à API de Geocodificação Open-Meteo (até 8 candidatos para respeitar UF exata)
+    import ssl
+    import urllib.parse
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+
+    # 1. Geocodificacao principal via Open-Meteo (ate 8 candidatos para respeitar UF exata)
     try:
-        import ssl
-        import urllib.parse
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
         q_enc = urllib.parse.quote(cid_limpa)
         url = f"https://geocoding-api.open-meteo.com/v1/search?name={q_enc}&country=BR&count=8&language=pt&format=json"
         req = urllib.request.Request(url, headers={"User-Agent": "AlertaPetBrasil/3.14"})
-        with urllib.request.urlopen(req, context=ctx, timeout=4) as resp:
+        with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
             j = json.loads(resp.read().decode("utf-8"))
         results = j.get("results", [])
         if results:
-            r_sel = results[0]
+            r_sel = None
             if uf_norm_param:
                 for cand in results:
                     est_c = cand.get("admin1", "")
@@ -2336,16 +2339,35 @@ def _resolver_coord_por_cidade(cidade_str, uf_str=""):
                     if uf_c == uf_norm_param:
                         r_sel = cand
                         break
-            lat = float(r_sel.get("latitude", -24.9555))
-            lng = float(r_sel.get("longitude", -53.4550))
-            nome = r_sel.get("name", cidade_str)
-            estado = r_sel.get("admin1", "")
-            uf = UF_MAP.get(estado, "") or uf_norm_param
-            return lat, lng, nome, uf, estado
+            else:
+                r_sel = results[0]
+            if r_sel:
+                lat = float(r_sel.get("latitude", -24.9555))
+                lng = float(r_sel.get("longitude", -53.4550))
+                nome = r_sel.get("name", cid_limpa)
+                estado = r_sel.get("admin1", "")
+                uf = UF_MAP.get(estado, "") or uf_norm_param
+                return lat, lng, nome, uf, estado
     except Exception as e_geo:
-        print(f"[CLIMA] Geocoding Open-Meteo falhou para {cidade_str}/{uf_norm_param}: {e_geo}")
+        print(f"[CLIMA] Geocoding Open-Meteo falhou para {cid_limpa}/{uf_norm_param}: {e_geo}")
 
-    return -24.9555, -53.4550, cidade_str, uf_norm_param, ""
+    # 2. Fallback oficial Nominatim (para cidades compostas/raras nao indexadas pelo filtro rapido do Open-Meteo)
+    try:
+        q_nom = urllib.parse.quote(f"{cid_limpa}, {uf_norm_param}, Brasil" if uf_norm_param else f"{cid_limpa}, Brasil")
+        url_nom = f"https://nominatim.openstreetmap.org/search?q={q_nom}&countrycodes=br&format=json&addressdetails=1&limit=3"
+        req_nom = urllib.request.Request(url_nom, headers={"User-Agent": "AlertaPetBrasil/3.14 (contato@alertapetbrasil.com.br)"})
+        with urllib.request.urlopen(req_nom, context=ctx, timeout=5) as resp_n:
+            res_n = json.loads(resp_n.read().decode("utf-8"))
+        if res_n:
+            n0 = res_n[0]
+            addr = n0.get("address") or {}
+            estado_n = addr.get("state") or ""
+            uf_n = UF_MAP.get(estado_n, "") or uf_norm_param
+            return float(n0["lat"]), float(n0["lon"]), cid_limpa, uf_n, estado_n
+    except Exception as e_nom:
+        print(f"[CLIMA] Geocoding Nominatim falhou para {cid_limpa}/{uf_norm_param}: {e_nom}")
+
+    return -24.9555, -53.4550, cid_limpa, uf_norm_param, ""
 
 WMO_DESC_DAY = {
     0: ("Céu limpo", "☀️"),
@@ -2755,7 +2777,7 @@ def api_clima():
                 f"?latitude={lat_q:.4f}&longitude={lng_q:.4f}"
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_gusts_10m,precipitation"
                 "&hourly=weather_code,wind_gusts_10m,precipitation_probability"
-                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum"
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunshine_duration"
                 "&timezone=auto&forecast_days=7&forecast_hours=3"
             )
             import ssl
@@ -2813,6 +2835,7 @@ def api_clima():
             mins = day_w.get("temperature_2m_min", [])
             probs_d = day_w.get("precipitation_probability_max", [])
             sums_d = day_w.get("precipitation_sum", [])
+            suns_d = day_w.get("sunshine_duration", [])
 
             p7d = []
             for i in range(min(7, len(times))):
@@ -2824,10 +2847,27 @@ def api_clima():
                 wc = int(codes[i]) if i < len(codes) and codes[i] is not None else 0
                 prob_dia = int(probs_d[i]) if i < len(probs_d) and probs_d[i] is not None else 0
                 sum_dia = float(sums_d[i]) if i < len(sums_d) and sums_d[i] is not None else 0.0
-                if wc in (51, 53, 55, 61, 80) and prob_dia < 40 and sum_dia < 1.0:
-                    cond_dia, ico = ("Parcialmente nublado", "⛅")
+                sun_horas = (float(suns_d[i]) / 3600.0) if (i < len(suns_d) and suns_d[i] is not None) else 6.0
+
+                # Calibracao real por volume de chuva (mm) + insolacao: nao rotular dia seco (< 1.5mm) como chuva/garoa!
+                if sum_dia < 1.5:
+                    if wc == 0 or (sun_horas >= 8.5 and prob_dia < 35):
+                        cond_dia, ico = ("Céu limpo", "☀️")
+                    elif wc <= 1 or sun_horas >= 6.5:
+                        cond_dia, ico = ("Predomínio de sol", "🌤️")
+                    elif wc == 2 or prob_dia < 55:
+                        cond_dia, ico = ("Sol entre nuvens", "⛅")
+                    elif wc >= 95 and prob_dia >= 60:
+                        cond_dia, ico = ("Nublado / chance de trovoadas", "⛅")
+                    else:
+                        cond_dia, ico = ("Nublado", "☁️")
+                elif sum_dia < 5.0:
+                    if wc >= 95:
+                        cond_dia, ico = ("Sol e pancadas com trovoadas", "⛈️")
+                    else:
+                        cond_dia, ico = ("Sol e pancadas rápidas", "🌦️")
                 else:
-                    cond_dia, ico = _WMO_DAILY_PT.get(wc, WMO_DESC_DAY.get(wc, ("Tempo instável", "⛅")))
+                    cond_dia, ico = _WMO_DAILY_PT.get(wc, WMO_DESC_DAY.get(wc, ("Chuva", "🌧️")))
                 tmax = round(float(maxs[i])) if i < len(maxs) else 25
                 tmin = round(float(mins[i])) if i < len(mins) else 18
                 p7d.append({
@@ -2835,6 +2875,8 @@ def api_clima():
                     "data": times[i],
                     "icone": ico,
                     "condicao": cond_dia,
+                    "chuva_prob": prob_dia,
+                    "chuva_mm": round(sum_dia, 1),
                     "max": tmax,
                     "min": tmin
                 })

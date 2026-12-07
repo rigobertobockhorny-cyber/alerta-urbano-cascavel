@@ -14983,11 +14983,27 @@ let meioAmbienteLayer = null;
       renderizarCardClimaInicio(c || state.clima);
     }
 
-    function abrirModalPrevisao5Dias() {
+    async function abrirModalPrevisao5Dias() {
       const modal = document.getElementById('modal-previsao-clima-5dias');
       const box = document.getElementById('prev5d-conteudo');
       const subEl = document.getElementById('prev5d-cidade-sub');
       if (!modal || !box) return;
+      const cidObjAtv = (typeof obterCidadeUsuarioAtiva === 'function')
+        ? obterCidadeUsuarioAtiva()
+        : { cidade: 'Cascavel', uf: 'PR' };
+      const cidAtv = window.__espiandoPiloto ? 'Cascavel' : (cidObjAtv.cidade || 'Cascavel');
+      const ufAtv = window.__espiandoPiloto ? 'PR' : (cidObjAtv.uf || '');
+      const normCidP = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      if (!state.clima || !state.clima.cidade || normCidP(state.clima.cidade) !== normCidP(cidAtv)) {
+        try {
+          if (subEl) subEl.textContent = `${cidAtv}${ufAtv ? ' - ' + ufAtv : ''}`;
+          box.innerHTML = '<div style="padding:32px 16px; text-align:center; color:#15803D; font-weight:800;">Buscando previsão atualizada de ' + escapeHtml(cidAtv) + '...</div>';
+          modal.style.display = 'flex';
+          modal.classList.add('open');
+          const rPrev = await fetch(`/api/clima?cidade=${encodeURIComponent(cidAtv)}&uf=${encodeURIComponent(ufAtv)}`, { cache: 'no-store' });
+          if (rPrev && rPrev.ok) state.clima = await rPrev.json();
+        } catch (_) {}
+      }
       const c = state.clima || {};
       const cid = c.cidade || (state.perfil && state.perfil.cidade) || 'Cascavel';
       const uf = c.uf || c.estado || 'PR';
@@ -15030,13 +15046,16 @@ let meioAmbienteLayer = null;
         const emojiDia = d.icone || '⛅';
         const condDia = limpar(d.condicao || '');
         const dataFmt = d.data && String(d.data).includes('-') ? String(d.data).split('-').reverse().slice(0, 2).join('/') : '';
+        const metaChuvaDia = (d.chuva_mm !== undefined && Number(d.chuva_mm) >= 1.5)
+          ? ` • ${Number(d.chuva_mm).toFixed(0)}mm (${Number(d.chuva_prob || 0)}%)`
+          : (d.chuva_prob !== undefined && Number(d.chuva_prob) >= 20 ? ` • Chuva ${Number(d.chuva_prob)}%` : '');
         return `
           <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; ${idx > 0 ? 'border-top:1px solid #F0FDF4;' : ''}">
             <div style="display:flex; align-items:center; gap:10px; min-width:0;">
               <span style="font-size:22px; line-height:1; flex-shrink:0;">${emojiDia}</span>
               <div>
                 <div style="font-size:13.5px; font-weight:900; color:#0F172A;">${escapeHtml(limpar(d.dia || 'DIA'))} ${dataFmt ? `<span style="font-size:11px; font-weight:700; color:#64748B;">${escapeHtml(dataFmt)}</span>` : ''}</div>
-                ${condDia ? `<div style="font-size:11px; color:#475569; font-weight:600;">${escapeHtml(condDia)}</div>` : ''}
+                ${condDia ? `<div style="font-size:11px; color:#475569; font-weight:600;">${escapeHtml(condDia + metaChuvaDia)}</div>` : ''}
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:900; flex-shrink:0;">
@@ -23157,7 +23176,13 @@ let meioAmbienteLayer = null;
         localStorage.removeItem('au_perfil_lat');
         localStorage.removeItem('au_perfil_lng');
         localStorage.removeItem('au_perfil_geo_cidade');
+        localStorage.removeItem('au_last_lat');
+        localStorage.removeItem('au_last_lng');
+        localStorage.removeItem('au_last_cidade_clima');
       } catch (_) {}
+      state.userLat = null;
+      state.userLng = null;
+      state.clima = null;
       window.__espiandoPiloto = false;
       const eraPrimeiroAcesso = Boolean(window.__onboardingPrimeiroAcesso);
       window.__onboardingPrimeiroAcesso = false;
@@ -23166,6 +23191,8 @@ let meioAmbienteLayer = null;
       atualizarLabelsCidade(cidade, estado);
       atualizarLabelCidadeTopo(cidade, estado);
       if (typeof atualizarBarraVoltarMinhaCidade === 'function') atualizarBarraVoltarMinhaCidade();
+      if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
+      if (typeof atualizarFacebookClimaPill === 'function') atualizarFacebookClimaPill('normal', { nivel_alerta: 'normal', frases_alerta_banner: [] });
       if (typeof sincronizarStatusCidadeAtiva === 'function') {
         sincronizarStatusCidadeAtiva(true).then(() => {
           if (typeof carregarDados === 'function') carregarDados();
@@ -23284,6 +23311,14 @@ let meioAmbienteLayer = null;
       window.__espiandoPiloto = false;
       if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
       if (cidadeMudou) {
+        try {
+          localStorage.removeItem('au_last_lat');
+          localStorage.removeItem('au_last_lng');
+          localStorage.removeItem('au_last_cidade_clima');
+        } catch (_) {}
+        state.userLat = null;
+        state.userLng = null;
+        state.clima = null;
         geocodificarETravarMapaPerfil(endereco, bairro, cidade, estado).then(() => {
           carregarDados();
         });
@@ -23513,8 +23548,14 @@ let meioAmbienteLayer = null;
           localStorage.removeItem('au_perfil_lat');
           localStorage.removeItem('au_perfil_lng');
           localStorage.removeItem('au_perfil_geo_cidade');
+          localStorage.removeItem('au_last_lat');
+          localStorage.removeItem('au_last_lng');
+          localStorage.removeItem('au_last_cidade_clima');
           localStorage.removeItem('apb_cached_alertas');
           localStorage.removeItem('apb_cached_protetores');
+          state.userLat = null;
+          state.userLng = null;
+          state.clima = null;
           state.alertas = [];
           state.ongs = [];
           state.protetores = [];
@@ -23582,8 +23623,14 @@ let meioAmbienteLayer = null;
           localStorage.removeItem('au_perfil_lat');
           localStorage.removeItem('au_perfil_lng');
           localStorage.removeItem('au_perfil_geo_cidade');
+          localStorage.removeItem('au_last_lat');
+          localStorage.removeItem('au_last_lng');
+          localStorage.removeItem('au_last_cidade_clima');
           localStorage.removeItem('apb_cached_alertas');
           localStorage.removeItem('apb_cached_protetores');
+          state.userLat = null;
+          state.userLng = null;
+          state.clima = null;
           state.alertas = [];
           state.ongs = [];
           state.protetores = [];
