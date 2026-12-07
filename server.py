@@ -2067,6 +2067,81 @@ def init_db():
 
         cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('seed_cascavel_piloto_v1', 'ok')")
 
+    # ── Perfil tutor "Imprensa" + 56 pets desaparecidos reais dos últimos 30 dias em Cascavel (ZERO telefones / ZERO CGN) ──
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'seed_imprensa_56_perdidos_v1'").fetchone():
+        agora_imp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cur.execute("""
+            INSERT OR REPLACE INTO usuarios (
+                autor_token, nome, whatsapp, bairro, cidade, estado, uf, foto_url,
+                tipo_perfil, bio, instagram, total_resgates, verificado, ong_id, ong_nome, verificado_ong,
+                created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            "seed_tutor_imprensa_cvel",
+            "Imprensa",
+            "",
+            "Centro",
+            "Cascavel",
+            "PR",
+            "PR",
+            "/static/patinha_amarela_vazada.png",
+            "tutor",
+            "Perfil comunitário com registros de animais desaparecidos em Cascavel para testes no mapa e busca colaborativa.",
+            "",
+            0,
+            0,
+            None,
+            "",
+            0,
+            agora_imp,
+            agora_imp,
+        ))
+
+        caminho_imp_json = os.path.join(BASE_DIR, "static", "imprensa_pets_perdidos.json")
+        if os.path.exists(caminho_imp_json):
+            with open(caminho_imp_json, "r", encoding="utf-8") as f_imp:
+                pets_imp = json.load(f_imp)
+            for item in pets_imp:
+                cur.execute("""
+                    INSERT INTO alertas (
+                        tipo, pilar, cidade, uf, estado, titulo, descricao, rua, bairro, lat, lng,
+                        peso, confirmacoes, ativo, foto_url, contato, autor_token, autor_nome,
+                        fonte_tipo, fonte_nome, especie, porte, status_pet, raca, sexo, faixa_etaria,
+                        castrado, vacinado, total_apoios, created_at
+                    ) VALUES (?, 'pet', 'Cascavel', 'PR', 'PR', ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, '', ?, ?, 'comunidade_pet', 'Comunidade', ?, ?, ?, ?, ?, ?, ?, ?, 2, ?)
+                """, (
+                    item.get("tipo") or "pet_perdido",
+                    item.get("titulo") or "Pet desaparecido em Cascavel",
+                    item.get("descricao") or "",
+                    item.get("rua") or "",
+                    item.get("bairro") or "Centro",
+                    float(item.get("lat") or -24.9555),
+                    float(item.get("lng") or -53.4552),
+                    item.get("foto_url") or "",
+                    "seed_tutor_imprensa_cvel",
+                    "Imprensa",
+                    item.get("especie") or "Cachorro",
+                    item.get("porte") or "Médio",
+                    item.get("status_pet") or "desaparecido",
+                    item.get("raca") or "SRD",
+                    item.get("sexo") or "Não informado",
+                    item.get("faixa_etaria") or "Adulto",
+                    item.get("castrado") or "Não informado",
+                    item.get("vacinado") or "Não informado",
+                    item.get("created_at") or agora_imp,
+                ))
+                novo_id = cur.lastrowid
+                cur.execute(
+                    "INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, 'alerta_pet_brasil_oficial', 'normal')",
+                    (novo_id,),
+                )
+                cur.execute(
+                    "INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, 'seed_tutor_imprensa_cvel', 'normal')",
+                    (novo_id,),
+                )
+
+        cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('seed_imprensa_56_perdidos_v1', 'ok')")
+
     conn.commit()
     conn.close()
 
