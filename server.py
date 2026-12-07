@@ -7238,8 +7238,8 @@ def ver_cartaz(alerta_id):
     </article>
 
     <section class="app-promo-card">
-      <h4>ALERTA URBANO CASCAVEL</h4>
-      <p>Rede comunitária gratuita para monitoramento em tempo real de pets desaparecidos, segurança pública e avisos de trânsito em Cascavel.</p>
+      <h4>ALERTA PET BRASIL</h4>
+      <p>Rede comunitária gratuita para busca de pets desaparecidos, resgates, adoção responsável e utilidade pública comunitária em todo o Brasil.</p>
       <a href="{download_url}" class="btn-promo">Baixar Aplicativo Oficial</a>
     </section>
   </main>
