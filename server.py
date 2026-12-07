@@ -2755,7 +2755,7 @@ def api_clima():
                 f"?latitude={lat_q:.4f}&longitude={lng_q:.4f}"
                 "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_gusts_10m,precipitation"
                 "&hourly=weather_code,wind_gusts_10m,precipitation_probability"
-                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum"
                 "&timezone=auto&forecast_days=7&forecast_hours=3"
             )
             import ssl
@@ -2785,12 +2785,34 @@ def api_clima():
                 if "sol" in cond_txt.lower():
                     cond_txt = "Noite de céu limpo"
 
-            # Previsão semanal (7 dias) com Dia da Semana, Ícone e Máx/Mín
+            # Previsão semanal (7 dias) calibrada com volume e probabilidade de chuva (evita rotular o dia inteiro como granizo/garoa por 1h isolada)
+            _WMO_DAILY_PT = {
+                0: ("Céu limpo", "☀️"),
+                1: ("Predomínio de sol", "🌤️"),
+                2: ("Parcialmente nublado", "⛅"),
+                3: ("Nublado", "☁️"),
+                45: ("Nevoeiro", "🌫️"),
+                48: ("Nevoeiro", "🌫️"),
+                51: ("Sol entre nuvens e chuvisco", "🌦️"),
+                53: ("Chuvisco passageiro", "🌦️"),
+                55: ("Chuva leve", "🌧️"),
+                61: ("Chuva fraca", "🌦️"),
+                63: ("Chuva moderada", "🌧️"),
+                65: ("Chuva forte", "🌧️"),
+                80: ("Sol e pancadas rápidas", "🌦️"),
+                81: ("Pancadas de chuva", "🌧️"),
+                82: ("Chuva forte", "⛈️"),
+                95: ("Pancadas com trovoadas", "⛈️"),
+                96: ("Chuva com trovoadas", "⛈️"),
+                99: ("Tempestade com trovoadas", "⛈️"),
+            }
             dias_abrev = ["SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB.", "DOM."]
             times = day_w.get("time", [])
             codes = day_w.get("weather_code", [])
             maxs = day_w.get("temperature_2m_max", [])
             mins = day_w.get("temperature_2m_min", [])
+            probs_d = day_w.get("precipitation_probability_max", [])
+            sums_d = day_w.get("precipitation_sum", [])
 
             p7d = []
             for i in range(min(7, len(times))):
@@ -2799,8 +2821,13 @@ def api_clima():
                     dia_str = dias_abrev[dt.weekday()]
                 except Exception:
                     dia_str = f"D+{i}"
-                wc = int(codes[i]) if i < len(codes) else 0
-                cond_dia, ico = WMO_DESC_DAY.get(wc, ("Tempo instável", "⛅"))
+                wc = int(codes[i]) if i < len(codes) and codes[i] is not None else 0
+                prob_dia = int(probs_d[i]) if i < len(probs_d) and probs_d[i] is not None else 0
+                sum_dia = float(sums_d[i]) if i < len(sums_d) and sums_d[i] is not None else 0.0
+                if wc in (51, 53, 55, 61, 80) and prob_dia < 40 and sum_dia < 1.0:
+                    cond_dia, ico = ("Parcialmente nublado", "⛅")
+                else:
+                    cond_dia, ico = _WMO_DAILY_PT.get(wc, WMO_DESC_DAY.get(wc, ("Tempo instável", "⛅")))
                 tmax = round(float(maxs[i])) if i < len(maxs) else 25
                 tmin = round(float(mins[i])) if i < len(mins) else 18
                 p7d.append({
