@@ -1635,46 +1635,66 @@ def init_db():
             for i in adocao_ids[4:8]: cur.execute("UPDATE alertas SET autor_token = 'protetor_patinhas_oeste' WHERE id = ?", (i,))
             for i in adocao_ids[8:12]: cur.execute("UPDATE alertas SET autor_token = 'protetor_carlos_saofrancisco' WHERE id = ?", (i,))
 
-    # LGPD / SEGURANCA: higieniza imediatamente qualquer numero ficticio residual em DB persistente (local ou /var/data no Render)
+    # LGPD / SEGURANCA: higieniza imediatamente qualquer numero ficticio residual ou de terceiros em DB persistente
+    _WHITELIST_FONE_SUFIXOS = ("99985280", "98143263")
+
+    def _eh_fone_whitelist(val):
+        digs = re.sub(r"\D", "", str(val or ""))
+        return bool(digs and any(digs.endswith(s) for s in _WHITELIST_FONE_SUFIXOS))
+
     try:
-        cur.execute("""
-            UPDATE parceiros
-            SET telefone_whatsapp = ''
-            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(telefone_whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') LIKE '45998%3456'
-               OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(telefone_whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') IN (
-                   '45999881122','45999772233','45999663344','45999554455','45999445566','45999336677',
-                   '45999990001','45999990002','4598013456'
-               )
-        """)
-        cur.execute("""
-            UPDATE usuarios
-            SET whatsapp = ''
-            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') IN (
-                '45999332144','45998227711','45999558833','45998011111','45998022222','45998033333','45998044444','5545999990000'
-            )
-               OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') LIKE '459990%000%'
-        """)
-        cur.execute("""
-            UPDATE usuarios
-            SET chave_pix = ''
-            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(chave_pix, ''), '(', ''), ')', ''), '-', ''), ' ', '') IN (
-                '45999558833','45998011111','45998022222','45998033333','45998044444'
-            )
-               OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(chave_pix, ''), '(', ''), ')', ''), '-', ''), ' ', '') LIKE '459990%000%'
-        """)
-        cur.execute("""
-            UPDATE ongs
-            SET whatsapp = ''
-            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(whatsapp, ''), '(', ''), ')', ''), '-', ''), ' ', '') = '45999887766'
-        """)
+        for pid_row in cur.execute("SELECT id, telefone_whatsapp FROM parceiros WHERE COALESCE(telefone_whatsapp, '') != ''").fetchall():
+            if not _eh_fone_whitelist(pid_row["telefone_whatsapp"]):
+                cur.execute("UPDATE parceiros SET telefone_whatsapp = '' WHERE id = ?", (pid_row["id"],))
+
+        for pat_row in cur.execute("SELECT id, whatsapp FROM patrocinadores_campanhas WHERE COALESCE(whatsapp, '') != ''").fetchall():
+            if not _eh_fone_whitelist(pat_row["whatsapp"]):
+                cur.execute("UPDATE patrocinadores_campanhas SET whatsapp = '' WHERE id = ?", (pat_row["id"],))
+
+        for ong_row in cur.execute("SELECT id, whatsapp, admin_token FROM ongs WHERE COALESCE(whatsapp, '') != ''").fetchall():
+            tok_o = str(ong_row["admin_token"] or "")
+            digs_o = re.sub(r"\D", "", str(ong_row["whatsapp"] or ""))
+            if (not _eh_fone_whitelist(digs_o)) and (
+                not tok_o.startswith("usr_")
+                or "98013456" in digs_o
+                or "999887766" in digs_o
+                or "99801" in digs_o
+                or "99900" in digs_o
+            ):
+                cur.execute("UPDATE ongs SET whatsapp = '' WHERE id = ?", (ong_row["id"],))
+
+        for u_row in cur.execute("SELECT id, autor_token, whatsapp, chave_pix FROM usuarios WHERE COALESCE(whatsapp, '') != '' OR COALESCE(chave_pix, '') != ''").fetchall():
+            tok_u = str(u_row["autor_token"] or "")
+            eh_seed_ou_mock = not tok_u.startswith("usr_")
+            wa_u = str(u_row["whatsapp"] or "")
+            pix_u = str(u_row["chave_pix"] or "")
+            digs_wa = re.sub(r"\D", "", wa_u)
+            digs_pix = re.sub(r"\D", "", pix_u)
+            if wa_u and not _eh_fone_whitelist(digs_wa) and (
+                eh_seed_ou_mock or "98013456" in digs_wa or "99801" in digs_wa or "999332144" in digs_wa or "998227711" in digs_wa or "999558833" in digs_wa or "9990" in digs_wa
+            ):
+                cur.execute("UPDATE usuarios SET whatsapp = '' WHERE id = ?", (u_row["id"],))
+            if pix_u and not _eh_fone_whitelist(digs_pix) and (
+                eh_seed_ou_mock or "98013456" in digs_pix or "99801" in digs_pix or "999558833" in digs_pix or "9990" in digs_pix
+            ):
+                cur.execute("UPDATE usuarios SET chave_pix = '' WHERE id = ?", (u_row["id"],))
+
+        # Remove contato_avistador de avistamentos simples ("Apenas Avistei") e limpa telefones ficticios em alertas
         cur.execute("""
             UPDATE alertas
-            SET contato = ''
-            WHERE REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(contato, ''), '(', ''), ')', ''), '-', ''), ' ', '') IN (
-                '45998011111','45998022222','45998033333','45998044444'
-            )
-               OR REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(contato, ''), '(', ''), ')', ''), '-', ''), ' ', '') LIKE '459990%000%'
+            SET contato_avistador = '', avistador_nome = ''
+            WHERE tipo = 'pet_avistado' AND COALESCE(subtipo_evento, 'avistamento') = 'avistamento'
         """)
+        for a_row in cur.execute("SELECT id, autor_token, contato, contato_avistador FROM alertas WHERE COALESCE(contato, '') != '' OR COALESCE(contato_avistador, '') != ''").fetchall():
+            tok_a = str(a_row["autor_token"] or "")
+            for col in ("contato", "contato_avistador"):
+                val_c = str(a_row[col] or "")
+                digs_c = re.sub(r"\D", "", val_c)
+                if val_c and not _eh_fone_whitelist(digs_c) and (
+                    (not tok_a.startswith("usr_") and col == "contato")
+                    or "98013456" in digs_c or "99801" in digs_c or "9990" in digs_c
+                ):
+                    cur.execute(f"UPDATE alertas SET {col} = '' WHERE id = ?", (a_row["id"],))
     except Exception:
         pass
 
@@ -3279,6 +3299,10 @@ def listar_parceiros():
         prods = [dict(pr) for pr in cur.fetchall()]
 
         p_dict = dict(r)
+        # Garantia extra em runtime: nunca retornar telefone de terceiro/mock em parceiros comerciais
+        _tel_p_digs = re.sub(r"\D", "", str(p_dict.get("telefone_whatsapp") or ""))
+        if _tel_p_digs and not any(_tel_p_digs.endswith(s) for s in ("99985280", "98143263")):
+            p_dict["telefone_whatsapp"] = ""
         p_dict["produtos"] = prods
         parceiros.append(p_dict)
 
@@ -3579,6 +3603,8 @@ def listar_protetores():
             SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at
             FROM alertas
             WHERE autor_token = ? AND ativo = 1 AND pilar = 'pet'
+              AND pet_pai_id IS NULL
+              AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
             ORDER BY id DESC LIMIT 6
         """, (token,))
         p["animais"] = [dict(a) for a in cur.fetchall()]
@@ -3633,6 +3659,8 @@ def detalhe_protetor(identificador):
                 SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at, lat, lng
                 FROM alertas
                 WHERE (autor_token = ? OR autor_nome = ?) AND ativo = 1 AND pilar = 'pet'
+                  AND pet_pai_id IS NULL
+                  AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
                 ORDER BY id DESC
             """, (t_token, t_nome))
             protetor["animais"] = [dict(a) for a in cur.fetchall()]
@@ -3650,6 +3678,8 @@ def detalhe_protetor(identificador):
         SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at, lat, lng
         FROM alertas
         WHERE autor_token = ? AND ativo = 1 AND pilar = 'pet'
+          AND pet_pai_id IS NULL
+          AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
         ORDER BY id DESC
     """, (token,))
     protetor["animais"] = [dict(a) for a in cur.fetchall()]
@@ -4114,7 +4144,8 @@ def listar_alertas():
         WHERE ativo = 1
           {cidade_clause}
           AND pilar = 'pet'
-          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+          AND pet_pai_id IS NULL
+          AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
           AND NOT (
             COALESCE(status_pet, '') IN ('reencontrado', 'encontrado', 'adotado') 
             AND COALESCE(data_reencontro, '') != '' 
@@ -4950,7 +4981,8 @@ def registrar_avistamento_pet(pet_id):
     if dist_do_pet_km >= 8.0:
         obs = f"{obs} [Aviso: Ponto a {dist_do_pet_km:.1f} km do local original]"[:400]
 
-    permitir_contato = bool(data.get("permitir_contato_tutor"))
+    # Regra C: Apenas 'Pet Resgatado' (subtipo == 'resgatado') coleta e compartilha WhatsApp privado; 'Apenas Avistei' NUNCA.
+    permitir_contato = bool(data.get("permitir_contato_tutor")) if eh_resgate else False
     contato_av = normalizar_telefone(data.get("contato_avistador") or "") if permitir_contato else ""
     avistador_nome = (data.get("avistador_nome") or "").strip()[:60] if permitir_contato else ""
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
