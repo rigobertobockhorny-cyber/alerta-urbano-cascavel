@@ -16634,7 +16634,7 @@ let meioAmbienteLayer = null;
                   <path d="M338.2 60.4 L327.6 60.4 L318.0 63.3 L307.4 69.1 L294.9 80.6 L288.2 89.2 L279.5 106.5 L273.8 128.7 L273.8 154.6 L279.5 174.8 L284.4 183.4 L294.0 194.0 L303.6 199.8 L314.1 202.7 L322.8 202.7 L333.4 199.8 L347.8 191.1 L359.3 179.6 L370.9 159.4 L376.6 141.1 L377.6 108.5 L371.8 88.3 L358.4 70.0 L349.7 64.3 Z"/>
                   <path d="M439.1 170.0 L417.9 170.0 L398.7 179.6 L382.4 196.9 L371.8 218.0 L368.9 231.5 L368.9 251.7 L370.9 261.3 L376.6 272.8 L382.4 279.5 L393.0 286.3 L401.6 289.2 L414.1 289.2 L426.6 285.3 L435.2 280.5 L451.6 265.1 L464.1 243.0 L468.9 222.8 L468.9 209.4 L464.1 192.1 L453.5 177.7 Z"/>
                 </svg>
-                <span class="like-label" style="font-weight:800;">Na Busca</span>
+                <span class="like-label" style="font-weight:800;">${_obterRotuloApoioPet(p)}</span>
                 <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_apoios || 2)}</span>
               </button>
             </div>
@@ -17035,7 +17035,7 @@ let meioAmbienteLayer = null;
                   <path d="M338.2 60.4 L327.6 60.4 L318.0 63.3 L307.4 69.1 L294.9 80.6 L288.2 89.2 L279.5 106.5 L273.8 128.7 L273.8 154.6 L279.5 174.8 L284.4 183.4 L294.0 194.0 L303.6 199.8 L314.1 202.7 L322.8 202.7 L333.4 199.8 L347.8 191.1 L359.3 179.6 L370.9 159.4 L376.6 141.1 L377.6 108.5 L371.8 88.3 L358.4 70.0 L349.7 64.3 Z"/>
                   <path d="M439.1 170.0 L417.9 170.0 L398.7 179.6 L382.4 196.9 L371.8 218.0 L368.9 231.5 L368.9 251.7 L370.9 261.3 L376.6 272.8 L382.4 279.5 L393.0 286.3 L401.6 289.2 L414.1 289.2 L426.6 285.3 L435.2 280.5 L451.6 265.1 L464.1 243.0 L468.9 222.8 L468.9 209.4 L464.1 192.1 L453.5 177.7 Z"/>
                 </svg>
-                <span class="like-label" style="font-weight:800;">Na Busca</span>
+                <span class="like-label" style="font-weight:800;">${_obterRotuloApoioPet(p)}</span>
                 <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_apoios || 2)}</span>
               </button>
             </div>
@@ -18249,6 +18249,21 @@ let meioAmbienteLayer = null;
       ocultarApenasEstaPublicacao(petId);
     }
 
+    function _ehPetPerdidoParaBusca(p) {
+      if (!p) return false;
+      const st = String(p.status_pet || '').toLowerCase();
+      const tp = String(p.tipo || '').toLowerCase();
+      if (['encontrado', 'reencontrado', 'reencontro', 'adotado'].includes(st) ||
+          ['pet_encontrado', 'pet_reencontrado', 'pet_reencontro', 'pet_adotado', 'pet_adocao', 'pet_resgatado', 'pet_avistado'].includes(tp)) {
+        return false;
+      }
+      return tp === 'pet_perdido' || st === 'perdido' || (!tp && !st);
+    }
+
+    function _obterRotuloApoioPet(p) {
+      return _ehPetPerdidoParaBusca(p) ? 'Na Busca' : 'Apoiar';
+    }
+
     async function curtirPet(petId, btn, event) {
       if (event) event.stopPropagation();
       let curtidos = [];
@@ -18286,12 +18301,22 @@ let meioAmbienteLayer = null;
         pet.na_busca_por_mim = novoEstado;
       }
 
-      // 3. Atualiza todos os botoes e contadores desse pet na tela (patinha amarela, texto sempre "Na Busca")
+      // 3. Atualiza todos os botoes e contadores desse pet na tela (patinha amarela, "Na Busca" em Perdido / "Apoiar" em Resgatado e Adocao)
       atualizarVisualApoioPet(pId, novoEstado, novoTotal);
       if (typeof atualizarResumoMinhaBuscaPerfil === 'function') atualizarResumoMinhaBuscaPerfil();
 
-      // 4. Feedback limpo sem emojis
-      mostrarToast(novoEstado ? 'Você entrou na busca por este animal!' : 'Você saiu da busca por este animal.');
+      // 4. Feedback limpo sem emojis contextual por categoria
+      const ehBuscaPerdido = _ehPetPerdidoParaBusca(pet);
+      const tpPet = String((pet && pet.tipo) || '').toLowerCase();
+      if (ehBuscaPerdido) {
+        mostrarToast(novoEstado ? 'Você entrou na busca por este animal!' : 'Você saiu da busca por este animal.');
+      } else if (tpPet === 'pet_adocao') {
+        mostrarToast(novoEstado ? 'Você apoiou esta adoção!' : 'Apoio removido.');
+      } else if (tpPet === 'pet_resgatado') {
+        mostrarToast(novoEstado ? 'Você apoiou este resgate!' : 'Apoio removido.');
+      } else {
+        mostrarToast(novoEstado ? 'Você apoiou esta publicação!' : 'Apoio removido.');
+      }
 
       // 5. Sincroniza com o servidor
       try {
@@ -18322,6 +18347,8 @@ let meioAmbienteLayer = null;
 
     function atualizarVisualApoioPet(petId, naBusca, total) {
       const pId = Number(petId);
+      const pet = (window.state && Array.isArray(state.alertas)) ? state.alertas.find(a => Number(a.id) === pId) : null;
+      const rotulo = _obterRotuloApoioPet(pet);
       const countEls = document.querySelectorAll(`.like-count-${pId}`);
       countEls.forEach(el => {
         el.textContent = total;
@@ -18333,7 +18360,7 @@ let meioAmbienteLayer = null;
         const label = b.querySelector('.like-label');
         const svg = b.querySelector('svg');
         if (label) {
-          label.textContent = 'Na Busca';
+          label.textContent = rotulo;
           label.style.color = '';
         }
         if (naBusca) {
@@ -26506,7 +26533,7 @@ let meioAmbienteLayer = null;
                           pet.ativo === 0;
         if (resolvido) {
           idsResolvidos.push(pid);
-        } else {
+        } else if (_ehPetPerdidoParaBusca(pet)) {
           listaValida.push(pet);
         }
       });
