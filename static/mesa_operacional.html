@@ -1090,8 +1090,47 @@
       </div>
     </section>
 
-    <!-- VISAO 0: PAINEL GERAL & DASHBOARD DE MÉTRICAS SOBERANO DO RIGO (OTIMIZADO: CONSOLIDADO BRASIL + FILTROS NO TOPO!) -->
+    <!-- VISAO 0: PAINEL GERAL & DASHBOARD DE MÉTRICAS SOBERANO DO RIGO (OTIMIZADO: CONSOLIDADO BRASIL + CENTRAL DE ALERTAS + FILTROS NO TOPO!) -->
     <section id="view-painel-geral" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:12px 22px; box-sizing:border-box; gap:10px;">
+
+      <!-- CENTRAL DE ALERTAS DA MESA DIRETORA (RESUMO SUPERFICIAL DE TODOS OS SETORES COM ATALHO DIRETO) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid #DC2626; border-radius:4px; padding:10px 14px; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:12px; font-weight:900; color:#0F172A; text-transform:uppercase; letter-spacing:0.4px;">
+            CENTRAL DE ALERTAS DA MESA DIRETORA (RESUMO GERAL DOS SETORES)
+          </span>
+          <span style="font-size:10.5px; font-weight:700; color:#64748B;">
+            Visão rápida: clique em qualquer bloco para abrir os detalhes completos no setor correspondente.
+          </span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px;">
+          <button type="button" id="dir-alert-card-operacao" onclick="solicitarAcessoSetorMesa('operacao', 'pets')" style="text-align:left; cursor:pointer; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; gap:2px;">
+            <span style="font-size:10px; font-weight:900; color:#475569; text-transform:uppercase;">ONGs (Credenciar)</span>
+            <span id="dir-alert-num-operacao" style="font-size:15px; font-weight:900; color:#15803D;">0 pendentes</span>
+            <span style="font-size:10.5px; font-weight:700; color:#64748B;">Abrir em 4. Operação →</span>
+          </button>
+          <button type="button" id="dir-alert-card-comercial" onclick="solicitarAcessoSetorMesa('comercial', 'tatica')" style="text-align:left; cursor:pointer; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; gap:2px;">
+            <span style="font-size:10px; font-weight:900; color:#475569; text-transform:uppercase;">Empresas (Parceiro)</span>
+            <span id="dir-alert-num-comercial" style="font-size:15px; font-weight:900; color:#15803D;">0 novas</span>
+            <span style="font-size:10.5px; font-weight:700; color:#64748B;">Abrir em 2. Comercial →</span>
+          </button>
+          <button type="button" id="dir-alert-card-expansao" onclick="solicitarAcessoSetorMesa('expansao', 'expansao')" style="text-align:left; cursor:pointer; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; gap:2px;">
+            <span style="font-size:10px; font-weight:900; color:#475569; text-transform:uppercase;">Novas Cidades</span>
+            <span id="dir-alert-num-expansao" style="font-size:15px; font-weight:900; color:#15803D;">0 pedidos</span>
+            <span style="font-size:10.5px; font-weight:700; color:#64748B;">Abrir em 6. Expansão →</span>
+          </button>
+          <button type="button" id="dir-alert-card-denuncias" onclick="solicitarAcessoSetorMesa('denuncias', 'denuncias')" style="text-align:left; cursor:pointer; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; gap:2px;">
+            <span style="font-size:10px; font-weight:900; color:#475569; text-transform:uppercase;">Denúncias Sigilosas</span>
+            <span id="dir-alert-num-denuncias" style="font-size:15px; font-weight:900; color:#15803D;">0 novas</span>
+            <span style="font-size:10.5px; font-weight:700; color:#64748B;">Abrir em 7. Denúncias →</span>
+          </button>
+          <button type="button" id="dir-alert-card-urbano" onclick="solicitarAcessoSetorMesa('diretoria', 'urbano')" style="text-align:left; cursor:pointer; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:8px 10px; display:flex; flex-direction:column; gap:2px;">
+            <span style="font-size:10px; font-weight:900; color:#475569; text-transform:uppercase;">Alerta Urbano</span>
+            <span id="dir-alert-num-urbano" style="font-size:15px; font-weight:900; color:#0F766E;">0 ativos</span>
+            <span style="font-size:10.5px; font-weight:700; color:#64748B;">Abrir Alerta Urbano →</span>
+          </button>
+        </div>
+      </div>
 
       <!-- PAINEL 1 (TRAVADO / FIXO): CONSOLIDADO GERAL DO BRASIL TODO — LOGO NO TOPO DA DIRETORIA -->
       <div id="painel-consolidado-brasil" style="background:#FFFDF8; border:1.5px solid #D6C2A3; border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:10px 14px; display:flex; flex-direction:column; gap:8px;">
@@ -1103,16 +1142,21 @@
             TOTAL ACUMULADO NACIONAL • NÃO ALTERA COM O FILTRO
           </span>
         </div>
-        <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px;">
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
           <div class="kpi-office-card">
             <span class="kpi-title">Perfis Cadastrados (BR)</span>
             <span class="kpi-num" id="metric-br-perfis">0</span>
-            <span class="kpi-sub" id="metric-br-perfis-sub">Cadastros no Brasil</span>
+            <span class="kpi-sub" id="metric-br-perfis-sub">Tutores, Voluntários e Protetores</span>
           </div>
           <div class="kpi-office-card">
             <span class="kpi-title">Animais Perdidos (BR)</span>
             <span class="kpi-num" id="metric-br-perdidos" style="color:var(--brand-red);">--</span>
-            <span class="kpi-sub">Ocorrências abertas</span>
+            <span class="kpi-sub">Buscas em aberto</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Animais Resgatados (BR)</span>
+            <span class="kpi-num" id="metric-br-resgatados" style="color:#EA580C;">--</span>
+            <span class="kpi-sub">Acolhidos / resgatados</span>
           </div>
           <div class="kpi-office-card">
             <span class="kpi-title">Para Adoção (BR)</span>
@@ -1122,17 +1166,22 @@
           <div class="kpi-office-card">
             <span class="kpi-title">Reencontrados (BR)</span>
             <span class="kpi-num" id="metric-br-encontrados" style="color:var(--brand-green);">--</span>
-            <span class="kpi-sub">Devolvidos ao tutor</span>
+            <span class="kpi-sub">Devolvidos / adotados</span>
           </div>
           <div class="kpi-office-card">
-            <span class="kpi-title">ONGs & Protetores (BR)</span>
+            <span class="kpi-title">ONGs Ativas (BR)</span>
             <span class="kpi-num" id="metric-br-ongs">--</span>
-            <span class="kpi-sub">Rede credenciada</span>
+            <span class="kpi-sub">Instituições homologadas</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Empresas Parceiras (BR)</span>
+            <span class="kpi-num" id="metric-br-empresas" style="color:#0F766E;">--</span>
+            <span class="kpi-sub">Ativas no Comercial</span>
           </div>
           <div class="kpi-office-card">
             <span class="kpi-title">Ocorrências Totais (BR)</span>
             <span class="kpi-num" id="metric-br-ocorrencias">--</span>
-            <span class="kpi-sub">Registros no Brasil</span>
+            <span class="kpi-sub">Total ativo no Brasil</span>
           </div>
         </div>
       </div>
@@ -1181,16 +1230,21 @@
       </div>
 
       <!-- PAINEL 2 (DINÂMICO): COMPILADO DA REGIÃO FILTRADA (ESTADO OU MUNICÍPIO) -->
-      <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:10px;">
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px;">
         <div class="kpi-office-card">
           <span class="kpi-title">Perfis Cadastrados</span>
           <span class="kpi-num" id="metric-perfis">0</span>
-          <span class="kpi-sub" id="metric-perfis-sub">Cadastros na região</span>
+          <span class="kpi-sub" id="metric-perfis-sub">Tutores, Voluntários e Protetores</span>
         </div>
         <div class="kpi-office-card">
           <span class="kpi-title">Animais Perdidos</span>
           <span class="kpi-num" id="metric-perdidos" style="color:var(--brand-red);">--</span>
-          <span class="kpi-sub">Ocorrências abertas</span>
+          <span class="kpi-sub">Buscas em aberto</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Animais Resgatados</span>
+          <span class="kpi-num" id="metric-resgatados" style="color:#EA580C;">--</span>
+          <span class="kpi-sub">Acolhidos / resgatados</span>
         </div>
         <div class="kpi-office-card">
           <span class="kpi-title">Para Adoção</span>
@@ -1200,12 +1254,17 @@
         <div class="kpi-office-card">
           <span class="kpi-title">Reencontrados</span>
           <span class="kpi-num" id="metric-encontrados" style="color:var(--brand-green);">--</span>
-          <span class="kpi-sub">Devolvidos ao tutor</span>
+          <span class="kpi-sub">Devolvidos / adotados</span>
         </div>
         <div class="kpi-office-card">
-          <span class="kpi-title">ONGs & Protetores</span>
+          <span class="kpi-title">ONGs Ativas</span>
           <span class="kpi-num" id="metric-ongs-cont">--</span>
-          <span class="kpi-sub">Rede credenciada</span>
+          <span class="kpi-sub">Instituições na região</span>
+        </div>
+        <div class="kpi-office-card">
+          <span class="kpi-title">Empresas Parceiras</span>
+          <span class="kpi-num" id="metric-empresas" style="color:#0F766E;">--</span>
+          <span class="kpi-sub">Ativas na região</span>
         </div>
         <div class="kpi-office-card">
           <span class="kpi-title">Ocorrências Totais</span>
@@ -1316,11 +1375,12 @@
                   <th style="width:86px;">Protetores</th>
                   <th style="width:86px;">Presidentes</th>
                   <th style="width:68px;">ONGs</th>
+                  <th style="width:74px;">Empresas</th>
                   <th style="width:105px;">Ação</th>
                 </tr>
               </thead>
               <tbody id="tbody-dir-ranking-cidades">
-                <tr><td colspan="10" style="text-align:center; padding:14px;">Carregando radar de cidades...</td></tr>
+                <tr><td colspan="11" style="text-align:center; padding:14px;">Carregando radar de cidades...</td></tr>
               </tbody>
             </table>
           </div>
@@ -1330,11 +1390,10 @@
         <div id="dir-subtab-usuarios" style="display:none;">
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
             <select id="dir-usr-filtro-tipo" class="excel-select" onchange="renderizarTabelaUsuariosDiretoria()">
-              <option value="todos">Todos os Perfis</option>
+              <option value="todos">Todos os Perfis (Pessoas)</option>
               <option value="tutor">Tutor</option>
               <option value="voluntario">Voluntário</option>
               <option value="protetor">Protetor</option>
-              <option value="ong">Presidente de ONG</option>
             </select>
             <input type="text" id="dir-usr-busca" class="excel-input" style="width:230px;" placeholder="Buscar nome, e-mail, WhatsApp, bairro..." oninput="renderizarTabelaUsuariosDiretoria()">
             <button type="button" class="btn-excel-tool primary" style="margin-left:auto;" onclick="exportarUsuariosDiretoriaCSV()">Baixar Perfis Excel (.CSV)</button>
@@ -1495,6 +1554,38 @@
             </thead>
             <tbody id="tbody-comercial-limpo">
               <tr><td colspan="12" style="text-align:center; padding:18px;">Carregando parceiros...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Solicitações "Seja Parceiro" enviadas pelo aplicativo (Rede -> Credenciar) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid #0F766E; border-radius:4px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <div>
+            <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Solicitações "Seja Parceiro" Recebidas do App (<span id="com-leads-count">0</span>)</h3>
+            <span style="font-size:11px; color:#64748B;">Empresas que preencheram Rede → Credenciar → Seja Parceiro no celular.</span>
+          </div>
+          <button type="button" class="btn-excel-tool" onclick="carregarLeadsComercialMesa()">Atualizar Solicitações</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th style="width:48px;">ID</th>
+                <th style="width:110px;">Data/Hora</th>
+                <th>Empresa</th>
+                <th>Segmento</th>
+                <th>Responsável</th>
+                <th>Cidade</th>
+                <th>WhatsApp</th>
+                <th>Mensagem / Proposta</th>
+                <th style="width:95px;">Status</th>
+                <th style="width:160px;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-comercial-leads">
+              <tr><td colspan="10" style="text-align:center; padding:16px; color:#64748B;">Carregando solicitações de empresas...</td></tr>
             </tbody>
           </table>
         </div>
@@ -3793,12 +3884,14 @@
         const subBrPerf = document.getElementById('metric-br-perfis-sub');
         if (subBrPerf) {
           const anonBr = Number(kBr.aparelhos_anonimos || 0);
-          subBrPerf.textContent = anonBr > 0 ? `+ ${anonBr} aparelhos anônimos` : 'Cadastros no Brasil';
+          subBrPerf.textContent = anonBr > 0 ? `+ ${anonBr} aparelhos anônimos` : 'Tutores, Voluntários e Protetores';
         }
         setTxt('metric-br-perdidos', kBr.animais_perdidos ?? 0);
+        setTxt('metric-br-resgatados', kBr.animais_resgatados ?? 0);
         setTxt('metric-br-adocao', kBr.para_adocao ?? 0);
         setTxt('metric-br-encontrados', kBr.reencontrados ?? 0);
         setTxt('metric-br-ongs', kBr.ongs_ativas ?? 0);
+        setTxt('metric-br-empresas', kBr.empresas_parceiras ?? 0);
         setTxt('metric-br-ocorrencias', kBr.ocorrencias_totais ?? 0);
 
         // Painel 2 DINÂMICO — Região Filtrada (Estado ou Município)
@@ -3806,16 +3899,38 @@
         const subPerf = document.getElementById('metric-perfis-sub');
         if (subPerf) {
           const anon = Number(k.aparelhos_anonimos || 0);
-          subPerf.textContent = anon > 0 ? `+ ${anon} aparelhos anônimos` : 'Cadastros na região';
+          subPerf.textContent = anon > 0 ? `+ ${anon} aparelhos anônimos` : 'Tutores, Voluntários e Protetores';
         }
         setTxt('metric-perdidos', k.animais_perdidos ?? 0);
+        setTxt('metric-resgatados', k.animais_resgatados ?? 0);
         setTxt('metric-adocao', k.para_adocao ?? 0);
         setTxt('metric-encontrados', k.reencontrados ?? 0);
         setTxt('metric-ongs-cont', k.ongs_ativas ?? 0);
+        setTxt('metric-empresas', k.empresas_parceiras ?? 0);
         setTxt('metric-ocorrencias-total', k.ocorrencias_totais ?? 0);
 
         const alSetores = data.alertas_setores || {};
         window.__mesaAlertasSetoresCache = alSetores;
+        const atualizarCardAlertaDir = (chave, num, sing, plur) => {
+          const elN = document.getElementById('dir-alert-num-' + chave);
+          const card = document.getElementById('dir-alert-card-' + chave);
+          if (elN) {
+            elN.textContent = `${num} ${num === 1 ? sing : plur}`;
+            elN.style.color = num > 0 ? '#DC2626' : '#15803D';
+          }
+          if (card) {
+            card.style.background = num > 0 ? '#FEF2F2' : '#F8FAFC';
+            card.style.borderColor = num > 0 ? '#FCA5A5' : '#CBD5E1';
+          }
+        };
+        atualizarCardAlertaDir('operacao', Number(alSetores.operacao || 0), 'pendente', 'pendentes');
+        atualizarCardAlertaDir('comercial', Number(alSetores.comercial || 0), 'nova', 'novas');
+        atualizarCardAlertaDir('expansao', Number(alSetores.expansao || 0), 'pedido', 'pedidos');
+        atualizarCardAlertaDir('denuncias', Number(alSetores.denuncias || 0), 'nova', 'novas');
+        const urbNum = Number(alSetores.urbano || 0);
+        const elUrbN = document.getElementById('dir-alert-num-urbano');
+        if (elUrbN) elUrbN.textContent = `${urbNum} ${urbNum === 1 ? 'ativo' : 'ativos'}`;
+
         let totalNotifSetores = 0;
         ['comercial', 'financeiro', 'operacao', 'ti', 'expansao', 'denuncias'].forEach(st => {
           const b = document.getElementById('badge-dir-notif-' + st);
@@ -3850,7 +3965,7 @@
         const tbRank = document.getElementById('tbody-dir-ranking-cidades');
         if (tbRank) {
           if (!rank.length) {
-            tbRank.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:14px; color:#64748B;">Nenhum registro encontrado para este filtro.</td></tr>';
+            tbRank.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:14px; color:#64748B;">Nenhum registro encontrado para este filtro.</td></tr>';
           } else {
             tbRank.innerHTML = rank.map(c => `
               <tr>
@@ -3863,6 +3978,7 @@
                 <td style="text-align:center;">${c.protetores || 0}</td>
                 <td style="text-align:center;">${c.presidentes || 0}</td>
                 <td style="text-align:center; font-weight:800; color:#15803D;">${c.ongs || 0}</td>
+                <td style="text-align:center; font-weight:800; color:#0F766E;">${c.empresas || 0}</td>
                 <td style="text-align:center;">
                   <button type="button" class="btn-excel-tool" style="font-size:10.5px; padding:3px 8px;" onclick="filtrarDiretoriaPorCidade('${_escMesa(c.cidade)}', '${_escMesa(c.uf)}')">Filtrar Cidade</button>
                 </td>
@@ -7215,6 +7331,67 @@
         sel.value = nichos.includes(atual) ? atual : 'todos';
       }
       renderizarTabelaComercialLimpa();
+      carregarLeadsComercialMesa();
+    };
+
+    window.carregarLeadsComercialMesa = async function() {
+      const tb = document.getElementById('tbody-comercial-leads');
+      const cntEl = document.getElementById('com-leads-count');
+      if (!tb) return;
+      try {
+        const r = await fetch('/api/mesa/comercial/leads?_t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) return;
+        const d = await r.json();
+        const leads = Array.isArray(d.leads) ? d.leads : [];
+        if (cntEl) cntEl.textContent = leads.filter(l => (l.status || 'novo') === 'novo').length;
+        if (!leads.length) {
+          tb.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:16px; color:#64748B;">Nenhuma solicitação de "Seja Parceiro" recebida até o momento.</td></tr>';
+          return;
+        }
+        const badgeSt = {
+          novo: { label: 'Novo', cor: '#DC2626', bg: '#FEF2F2' },
+          em_contato: { label: 'Em contato', cor: '#D97706', bg: '#FFFBEB' },
+          aprovado: { label: 'Aprovado', cor: '#15803D', bg: '#F0FDF4' },
+          arquivado: { label: 'Arquivado', cor: '#64748B', bg: '#F1F5F9' },
+        };
+        tb.innerHTML = leads.map(l => {
+          const st = badgeSt[l.status || 'novo'] || badgeSt.novo;
+          const wa = String(l.whatsapp || '').replace(/\D/g, '');
+          const waLink = wa ? `https://api.whatsapp.com/send?phone=55${wa}` : '';
+          return `
+            <tr>
+              <td style="font-family:monospace; font-weight:800;">#${l.id}</td>
+              <td style="font-size:10.5px; white-space:nowrap;">${_escMesa((l.created_at || '').slice(0, 16))}</td>
+              <td><strong>${_escMesa(l.nome_empresa || '-')}</strong></td>
+              <td style="font-size:11px;">${_escMesa(l.segmento || '-')}</td>
+              <td>${_escMesa(l.responsavel || '-')}</td>
+              <td><strong>${_escMesa(l.cidade || 'Cascavel')}</strong></td>
+              <td style="white-space:nowrap; font-size:11px;">${waLink ? `<a href="${waLink}" target="_blank" style="color:#15803D; font-weight:800;">${_escMesa(l.whatsapp)}</a>` : _escMesa(l.whatsapp || '-')}</td>
+              <td style="font-size:11px;">${_escMesa(l.mensagem || '-')}</td>
+              <td><span style="display:inline-block; padding:2px 7px; border-radius:4px; font-size:10.5px; font-weight:800; color:${st.cor}; background:${st.bg};">${st.label}</span></td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px; color:#15803D;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'aprovado')">Aprovar</button>
+                <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'em_contato')">Contato</button>
+                <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px; color:#64748B;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'arquivado')">Arquivar</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (_) {}
+    };
+
+    window.atualizarStatusLeadComercialMesa = async function(leadId, status) {
+      try {
+        const r = await fetch(`/api/mesa/comercial/leads/${leadId}/status`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        if (r.ok) {
+          await carregarLeadsComercialMesa();
+          if (typeof carregarResumoDiretoriaMesa === 'function') carregarResumoDiretoriaMesa();
+        }
+      } catch (_) {}
     };
 
     window.limparFiltrosComercialMesa = function() {
@@ -7224,6 +7401,7 @@
       const selN = document.getElementById('com-filtro-nicho'); if (selN) selN.value = 'todos';
       const selM = document.getElementById('com-filtro-mapa'); if (selM) selM.value = 'todos';
       renderizarTabelaComercialLimpa();
+      carregarLeadsComercialMesa();
     };
 
     window.renderizarTabelaComercialLimpa = function() {

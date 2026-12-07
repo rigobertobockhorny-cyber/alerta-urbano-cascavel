@@ -441,6 +441,8 @@ def _setores_permitidos_para_rota(path):
         return {"diretoria", "ti"}
     if path in ("/api/mesa/salvar-catalogo", "/api/mesa/salvar-perfis"):
         return {"diretoria", "comercial", "financeiro", "operacao"}
+    if path.startswith("/api/mesa/comercial/"):
+        return {"diretoria", "comercial"}
     if path.startswith("/api/admin/ongs/") or path in ("/api/ongs/pendentes", "/api/ong/intervencao-presidencia"):
         return {"diretoria", "operacao"}
     if path.startswith("/api/cockpit/"):
@@ -3700,18 +3702,71 @@ def registrar_lead_parceiro():
             whatsapp TEXT,
             cidade TEXT DEFAULT 'Cascavel',
             mensagem TEXT,
+            status TEXT DEFAULT 'novo',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    try:
+        cur.execute("ALTER TABLE leads_parceiros ADD COLUMN status TEXT DEFAULT 'novo'")
+    except Exception:
+        pass
     cur.execute("""
-        INSERT INTO leads_parceiros (nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO leads_parceiros (nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem, status)
+        VALUES (?, ?, ?, ?, ?, ?, 'novo')
     """, (nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem))
     conn.commit()
     lead_id = cur.lastrowid
     conn.close()
 
     return jsonify({"status": "ok", "lead_id": lead_id, "mensagem": "Proposta registrada com sucesso!"})
+
+
+@app.route("/api/mesa/comercial/leads", methods=["GET"])
+def api_mesa_comercial_leads():
+    """Lista solicitações de 'Seja Parceiro' enviadas pelo aplicativo (Rede -> Credenciar)."""
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS leads_parceiros (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome_empresa TEXT NOT NULL,
+            responsavel TEXT DEFAULT '',
+            whatsapp TEXT NOT NULL,
+            segmento TEXT DEFAULT '',
+            cidade TEXT DEFAULT 'Cascavel',
+            mensagem TEXT DEFAULT '',
+            status TEXT DEFAULT 'novo',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    try:
+        cur.execute("ALTER TABLE leads_parceiros ADD COLUMN status TEXT DEFAULT 'novo'")
+    except Exception:
+        pass
+    rows = [dict(r) for r in cur.execute("""
+        SELECT id, nome_empresa, responsavel, whatsapp, segmento, cidade, mensagem,
+               COALESCE(status, 'novo') as status, created_at
+        FROM leads_parceiros
+        ORDER BY CASE WHEN COALESCE(status, 'novo') = 'novo' THEN 0 ELSE 1 END, id DESC
+        LIMIT 300
+    """).fetchall()]
+    conn.close()
+    return jsonify({"ok": True, "leads": rows})
+
+
+@app.route("/api/mesa/comercial/leads/<int:lead_id>/status", methods=["POST"])
+def api_mesa_comercial_lead_status(lead_id):
+    """Atualiza status de uma solicitação de parceria enviada pelo celular."""
+    data = request.get_json(silent=True) or {}
+    novo_status = (data.get("status") or "em_contato").strip().lower()[:30]
+    if novo_status not in ("novo", "em_contato", "aprovado", "arquivado"):
+        return jsonify({"ok": False, "error": "Status inválido."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE leads_parceiros SET status = ? WHERE id = ?", (novo_status, lead_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "id": lead_id, "status": novo_status})
 
 def _norm_cidade_rede(texto):
     import unicodedata
@@ -7953,17 +8008,32 @@ def api_mesa_diretoria_resumo():
     conn = get_db()
     cur = conn.cursor()
 
-    usuarios_all = [dict(r) for r in cur.execute("""
+    # Perfis reais de cidadãos: SOMENTE tutor, voluntario e protetor (ONGs são contadas como ONGs e perfil institucional interno nunca entra)
+    usuarios_pessoas = [dict(r) for r in cur.execute("""
         SELECT id, autor_token, nome, tipo_perfil, cidade, COALESCE(estado, uf, 'PR') as uf,
                bairro, email, whatsapp, ong_nome, created_at
         FROM usuarios
+        WHERE autor_token != 'alerta_pet_brasil_oficial'
+          AND LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'protetor')
         ORDER BY id DESC
+    """).fetchall()]
+
+    presidentes_ong_all = [dict(r) for r in cur.execute("""
+        SELECT id, autor_token, nome, tipo_perfil, cidade, COALESCE(estado, uf, 'PR') as uf
+        FROM usuarios
+        WHERE LOWER(COALESCE(tipo_perfil, '')) = 'ong'
     """).fetchall()]
 
     ongs_all = [dict(r) for r in cur.execute("""
         SELECT id, nome, cidade, COALESCE(estado, 'PR') as uf, status
         FROM ongs
         WHERE status = 'aprovada'
+    """).fetchall()]
+
+    parceiros_all = [dict(r) for r in cur.execute("""
+        SELECT id, nome, cidade, 'PR' as uf
+        FROM parceiros
+        WHERE ativo = 1
     """).fetchall()]
 
     alertas_all = [dict(r) for r in cur.execute("""
@@ -7980,7 +8050,7 @@ def api_mesa_diretoria_resumo():
         LIMIT 1000
     """).fetchall()]
 
-    # Notificações reais por setor (para acender bolinhas vermelhas nas Ações Rápidas da Diretoria)
+    # Notificações reais por setor (para acender alertas na Diretoria e nos botões de setores)
     alertas_setores = {
         "comercial": 0,
         "financeiro": 0,
@@ -7988,6 +8058,7 @@ def api_mesa_diretoria_resumo():
         "ti": 0,
         "expansao": 0,
         "denuncias": 0,
+        "urbano": 0,
     }
     try:
         alertas_setores["comercial"] = cur.execute(
@@ -8028,6 +8099,13 @@ def api_mesa_diretoria_resumo():
         """).fetchone()[0]
     except Exception:
         pass
+    try:
+        alertas_setores["urbano"] = cur.execute("""
+            SELECT COUNT(*) FROM alertas_comunidade
+            WHERE ativo = 1 AND expira_em > datetime('now')
+        """).fetchone()[0]
+    except Exception:
+        pass
     conn.close()
 
     # Ranking completo por cidade (sempre calculado sobre a base inteira, filtrado se o diretor pedir cidade/uf)
@@ -8040,26 +8118,32 @@ def api_mesa_diretoria_resumo():
             ranking_map[chave] = {
                 "cidade": c_limpa, "uf": u_limpa,
                 "cadastrados": 0, "anonimos": 0,
-                "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0, "ongs": 0
+                "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0, "ongs": 0, "empresas": 0
             }
         return ranking_map[chave]
 
-    for u in usuarios_all:
+    for u in usuarios_pessoas:
         b = get_bucket(u.get("cidade"), u.get("uf"))
         b["cadastrados"] += 1
         tp = (u.get("tipo_perfil") or "tutor").lower()
-        if tp == "ong":
-            b["presidentes"] += 1
-        elif tp == "protetor":
+        if tp == "protetor":
             b["protetores"] += 1
         elif tp == "voluntario":
             b["voluntarios"] += 1
         else:
             b["tutores"] += 1
 
+    for pr in presidentes_ong_all:
+        b = get_bucket(pr.get("cidade"), pr.get("uf"))
+        b["presidentes"] += 1
+
     for o in ongs_all:
         b = get_bucket(o.get("cidade"), o.get("uf"))
         b["ongs"] += 1
+
+    for emp in parceiros_all:
+        b = get_bucket(emp.get("cidade"), emp.get("uf"))
+        b["empresas"] += 1
 
     for v in visitantes_all:
         if not v.get("cadastrado"):
@@ -8067,8 +8151,9 @@ def api_mesa_diretoria_resumo():
             b["anonimos"] += 1
 
     # Filtrados para KPIs e listas da Diretoria
-    usuarios_filt = [u for u in usuarios_all if bate_local(u.get("cidade"), u.get("uf"))]
+    usuarios_filt = [u for u in usuarios_pessoas if bate_local(u.get("cidade"), u.get("uf"))]
     ongs_filt = [o for o in ongs_all if bate_local(o.get("cidade"), o.get("uf"))]
+    parceiros_filt = [emp for emp in parceiros_all if bate_local(emp.get("cidade"), emp.get("uf"))]
     alertas_filt = [a for a in alertas_all if bate_local(a.get("cidade"), a.get("uf"))]
     visitantes_anon_filt = []
     for v in visitantes_all:
@@ -8085,6 +8170,7 @@ def api_mesa_diretoria_resumo():
 
     # Consolidado FIXO do Brasil inteiro (NUNCA afetado pelos filtros de cidade/UF)
     br_perdidos = 0
+    br_resgatados = 0
     br_adocao = 0
     br_reencontrados = 0
     for a in alertas_all:
@@ -8094,11 +8180,14 @@ def api_mesa_diretoria_resumo():
             br_reencontrados += 1
         elif tp == "pet_adocao" or st == "adocao":
             br_adocao += 1
-        elif st not in ("avistado", "resgatado") and tp != "pet_avistado":
+        elif st == "resgatado" or tp == "pet_resgatado":
+            br_resgatados += 1
+        elif st != "avistado" and tp != "pet_avistado":
             br_perdidos += 1
     br_anonimos = sum(1 for v in visitantes_all if not v.get("cadastrado"))
 
     perdidos = 0
+    resgatados = 0
     adocao = 0
     reencontrados = 0
     for a in alertas_filt:
@@ -8108,7 +8197,9 @@ def api_mesa_diretoria_resumo():
             reencontrados += 1
         elif tp == "pet_adocao" or st == "adocao":
             adocao += 1
-        elif st not in ("avistado", "resgatado") and tp != "pet_avistado":
+        elif st == "resgatado" or tp == "pet_resgatado":
+            resgatados += 1
+        elif st != "avistado" and tp != "pet_avistado":
             perdidos += 1
 
     ranking_lista = [
@@ -8120,21 +8211,25 @@ def api_mesa_diretoria_resumo():
     return jsonify({
         "filtro": {"cidade": f_cid, "uf": f_uf},
         "kpis_brasil": {
-            "perfis_cadastrados": len(usuarios_all),
+            "perfis_cadastrados": len(usuarios_pessoas),
             "aparelhos_anonimos": br_anonimos,
             "animais_perdidos": br_perdidos,
+            "animais_resgatados": br_resgatados,
             "para_adocao": br_adocao,
             "reencontrados": br_reencontrados,
             "ongs_ativas": len(ongs_all),
+            "empresas_parceiras": len(parceiros_all),
             "ocorrencias_totais": len(alertas_all),
         },
         "kpis": {
             "perfis_cadastrados": len(usuarios_filt),
             "aparelhos_anonimos": len(visitantes_anon_filt),
             "animais_perdidos": perdidos,
+            "animais_resgatados": resgatados,
             "para_adocao": adocao,
             "reencontrados": reencontrados,
             "ongs_ativas": len(ongs_filt),
+            "empresas_parceiras": len(parceiros_filt),
             "ocorrencias_totais": len(alertas_filt),
         },
         "ranking_cidades": ranking_lista,
@@ -8669,7 +8764,11 @@ def api_mesa_diretoria_projecao_real():
     """Telemetria real do servidor + banco + fotos + Espelho Render API vs Projeção 12 Meses."""
     conn = get_db()
     cur = conn.cursor()
-    perfis_total = cur.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0]
+    perfis_total = cur.execute("""
+        SELECT COUNT(*) FROM usuarios
+        WHERE autor_token != 'alerta_pet_brasil_oficial'
+          AND LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'protetor')
+    """).fetchone()[0]
     visitantes_total = 0
     visitantes_sem_cadastro = 0
     patinhas_24h = 0
