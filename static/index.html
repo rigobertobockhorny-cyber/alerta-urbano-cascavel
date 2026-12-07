@@ -14907,8 +14907,10 @@ let meioAmbienteLayer = null;
       const ehTempestade = Boolean(dados.tempestade_proxima_3h) || cond.toLowerCase().includes('tempestad') || cond.toLowerCase().includes('temporal') || cond.toLowerCase().includes('torrencial');
 
       const regiaoAl = limparTxt((alertaTop && alertaTop.regiao_aviso) || '');
-      const ehReg = Boolean(alertaTop && alertaTop.eh_regional && regiaoAl);
-      const escopoLocal = ehReg ? regiaoAl : cidadeDisplay;
+      const estadosAl = limparTxt((alertaTop && alertaTop.estados) || '');
+      const estadoCard = estadosAl ? estadosAl.split(',')[0].trim() : (limparTxt(dados.estado || '') || regiaoAl.replace(/\s*e Região$/i, '').trim() || cidadeDisplay);
+      const ehReg = Boolean(alertaTop && alertaTop.eh_regional && (estadoCard || regiaoAl));
+      const escopoLocal = ehReg ? estadoCard : cidadeDisplay;
       const iniFimTxt = (alertaTop && alertaTop.inicio && alertaTop.fim)
         ? ` • ${String(alertaTop.inicio).slice(11, 16)} às ${String(alertaTop.fim).slice(11, 16)}`
         : '';
@@ -14922,29 +14924,26 @@ let meioAmbienteLayer = null;
 
       if (nivel === 'vermelho') {
         grad = 'linear-gradient(135deg,#DC2626 0%,#991B1B 100%)';
-        const evTit = limparTxt(alertaTop && alertaTop.titulo) || 'Tempestade Severa';
-        tituloNivel = `ALERTA VERMELHO • ${evTit.toUpperCase()}`;
+        tituloNivel = 'ALERTA VERMELHO';
         linhaEvento = `${escopoLocal}${iniFimTxt} • Agora ${temp}°C (${cond})`;
       } else if (nivel === 'laranja' || ehTempestade) {
         grad = 'linear-gradient(135deg,#EA580C 0%,#C2410C 100%)';
-        const evTit = limparTxt(alertaTop && alertaTop.titulo) || 'Perigo Meteorológico';
-        tituloNivel = `ALERTA LARANJA • ${evTit.toUpperCase()}`;
+        tituloNivel = 'ALERTA LARANJA';
         linhaEvento = `${escopoLocal}${iniFimTxt} • Agora ${temp}°C (${cond})`;
       } else if (nivel === 'amarelo' || (alertaTop && alertaTop.titulo)) {
         grad = 'linear-gradient(135deg,#EAB308 0%,#CA8A04 100%)';
         corTexto = '#111827';
         btnBg = 'rgba(17, 24, 39, 0.85)';
         btnBorder = 'none';
-        const evTit = limparTxt(alertaTop && alertaTop.titulo) || 'Aviso Regional';
-        tituloNivel = `ALERTA AMARELO • ${evTit.toUpperCase()}`;
+        tituloNivel = 'ALERTA AMARELO';
         linhaEvento = `${escopoLocal}${iniFimTxt} • Agora ${temp}°C (${cond})`;
       }
 
       return `
         <article class="urbano-hello-card clima-inmet-feed-card" style="background:${grad}; border-radius:18px; padding:14px 15px 12px; margin-bottom:14px; box-shadow:0 8px 20px rgba(15,23,42,0.14); color:${corTexto}; font-family:'Plus Jakarta Sans',sans-serif; text-align:center;">
-          <div style="font-size:17px; font-weight:900; line-height:1.2; letter-spacing:0.2px;">${escapeHtml(tituloNivel)}</div>
+          <div style="font-size:18px; font-weight:900; line-height:1.2; letter-spacing:0.3px;">${escapeHtml(tituloNivel)}</div>
           <div style="font-size:13px; font-weight:800; opacity:0.94; margin-top:4px; line-height:1.3;">${escapeHtml(linhaEvento)}</div>
-          <button type="button" onclick="clicarPillClima()" style="margin-top:10px; width:100%; height:36px; border-radius:10px; border:${btnBorder}; background:${btnBg}; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">Previsão da Semana</button>
+          <button type="button" onclick="clicarPillClima()" style="margin-top:10px; width:100%; height:36px; border-radius:10px; border:${btnBorder}; background:${btnBg}; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">Previsão da Semana • Saiba mais</button>
         </article>
       `;
     }
@@ -15043,9 +15042,17 @@ let meioAmbienteLayer = null;
           <div style="font-size:11.5px; font-weight:700; opacity:0.92; margin-top:4px;">Máx ${maxT}° / Mín ${minT}° • Chuva ${chuva}% • Umidade ${umid}% • Vento ${vento} km/h</div>
         </div>
         ${alertasHtml}
-        <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:16px; overflow:hidden; margin-bottom:16px;">
+        <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:16px; overflow:hidden; margin-bottom:14px;">
           <div style="padding:11px 14px; background:#DCFCE7; font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px;">Previsão da Semana (7 Dias)</div>
           ${diasHtml}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+          <a href="https://www.google.com/search?q=${encodeURIComponent('previsao do tempo ' + cid + ' ' + uf)}" target="_blank" rel="noopener" style="height:44px; border-radius:12px; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; text-decoration:none; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(21,128,61,0.24);">
+            Ver Previsão Detalhada de ${escapeHtml(cid)} no Site
+          </a>
+          <a href="https://alertas2.inmet.gov.br/" target="_blank" rel="noopener" style="height:40px; border-radius:12px; background:#F0FDF4; border:1.5px solid #BBF7D0; color:#15803D; font-size:12.5px; font-weight:800; text-decoration:none; display:flex; align-items:center; justify-content:center;">
+            Consultar Mapa Oficial de Alertas (INMET)
+          </a>
         </div>
       `;
       modal.style.display = 'flex';

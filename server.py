@@ -2520,15 +2520,16 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
             tit_norm = _norm_txt_clima(tit)
             eh_frio_inmet = any(k in tit_norm for k in ("geada", "frio", "declinio de temperatura", "neve"))
             acao_pet = "aqueça seus animais!" if eh_frio_inmet else ("proteja seus animais agora!" if sev == "critico" else ("mantenha seus pets abrigados!" if sev == "alerta" else "atenção com seus pets!"))
+            ests_al = (al.get("estados") or estado or "").strip()
             reg_al = (al.get("regiao_aviso") or "").strip()
-            escopo_txt = f"para {reg_al}" if (al.get("eh_regional") and reg_al) else f"para a região de {cidade_nome}"
+            escopo_estado = ests_al.split(",")[0].strip() if ests_al else (reg_al.replace(" e Região", "").strip() if reg_al else cidade_nome)
 
             if sev == "critico":
                 _add_alerta(
                     "alerta_vermelho",
                     "vermelho",
                     "#DC2626",
-                    f"Alerta Vermelho {escopo_txt}: {tit}, {acao_pet}",
+                    f"Alerta Vermelho em {escopo_estado}: {acao_pet}",
                     1,
                 )
             elif sev == "alerta":
@@ -2536,7 +2537,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
                     "alerta_laranja",
                     "laranja",
                     "#EA580C",
-                    f"Alerta Laranja {escopo_txt}: {tit}, {acao_pet}",
+                    f"Alerta Laranja em {escopo_estado}: {acao_pet}",
                     2,
                 )
             else:
@@ -2544,7 +2545,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
                     "alerta_amarelo",
                     "amarelo",
                     "#EAB308",
-                    f"Alerta Amarelo {escopo_txt}: {tit}, {acao_pet}",
+                    f"Alerta Amarelo em {escopo_estado}: {acao_pet}",
                     3,
                 )
 
