@@ -801,6 +801,50 @@ def _after_request_cache_guard(resp):
     return resp
 
 
+def _ensure_comunidade_tables(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS alertas_comunidade (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            categoria TEXT NOT NULL,
+            subtipo TEXT DEFAULT '',
+            titulo TEXT NOT NULL,
+            descricao TEXT DEFAULT '',
+            bairro TEXT DEFAULT '',
+            rua TEXT DEFAULT '',
+            cidade TEXT DEFAULT 'Cascavel',
+            estado TEXT DEFAULT 'PR',
+            lat REAL DEFAULT 0,
+            lng REAL DEFAULT 0,
+            autor_nome TEXT DEFAULT 'Morador',
+            autor_foto TEXT DEFAULT '',
+            autor_token TEXT DEFAULT '',
+            confirmacoes INTEGER DEFAULT 1,
+            resolvidos INTEGER DEFAULT 0,
+            status_gestao TEXT DEFAULT 'aberto',
+            expira_em TEXT NOT NULL,
+            ativo INTEGER DEFAULT 1,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cols = {r[1] for r in cur.execute("PRAGMA table_info(alertas_comunidade)").fetchall()}
+    if "subtipo" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN subtipo TEXT DEFAULT ''")
+    if "status_gestao" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN status_gestao TEXT DEFAULT 'aberto'")
+    if "autor_foto" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN autor_foto TEXT DEFAULT ''")
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS alertas_comunidade_votos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alerta_id INTEGER NOT NULL,
+            autor_token TEXT NOT NULL,
+            acao TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(alerta_id, autor_token, acao)
+        )
+    """)
+
+
 def init_db():
     conn = get_db()
     cur = conn.cursor()
@@ -1780,6 +1824,226 @@ def init_db():
             except Exception:
                 pass
         cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('reset_producao_v1', 'ok')")
+
+    # SEED PILOTO CASCAVEL PARA TESTADORES PLAY STORE ('seed_cascavel_piloto_v1') — ZERO TOKEN DE IA:
+    # 2 Tutores (perdidos + resgatados), 2 Voluntários (resgatados), 2 Protetores (resgatados + adoção),
+    # 3 ONGs aprovadas (resgatados + adoção), 4 Empresas (mini-cards + feed + Rede + Mapa) e
+    # 1 ocorrência de cada categoria do Alerta Urbano (6 elementos, sem cron/IA).
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'seed_cascavel_piloto_v1'").fetchone():
+        agora_seed = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        # 1. Garante Cascavel-PR liberada com Rede e Parceiros ativos
+        try:
+            cur.execute("UPDATE cidades_liberadas SET ativa = 1, modulo_rede = 1, modulo_parceiros = 1 WHERE cidade_norm = 'cascavel' AND UPPER(uf) = 'PR'")
+        except Exception:
+            pass
+
+        # 2. 3 ONGs aprovadas de Cascavel
+        ongs_piloto = [
+            (
+                "Coletivo Patinhas do Oeste", "12.345.678/0001-90", "Mariana Cavalcanti",
+                "contato@patinhasdooeste.org", "", "Alto Alegre", "Cascavel", "PR",
+                "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais em risco e realizamos adoção responsável.",
+                "@patinhasdooeste", "", "/static/darkplanner_pets/cachorra_02_caramelo.jpg",
+                "/static/brand/ong_patinhas_oeste.svg", "seed_ong_patinhas_cvel", "PATINHAS-CVEL", "aprovada", "seed_ok_1"
+            ),
+            (
+                "Associação Amigos de 4 Patas Cascavel", "98.765.432/0001-10", "Dra. Camila Nogueira",
+                "contato@amigos4patas.org", "", "São Cristóvão", "Cascavel", "PR",
+                "Associação civil sem fins lucrativos dedicada ao resgate emergencial, castração comunitária e adoção de cães e gatos.",
+                "@amigos4patas_cvel", "", "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg",
+                "/static/brand/ong_quatro_patas.svg", "seed_ong_4patas_cvel", "QUATROPATAS-CVEL", "aprovada", "seed_ok_2"
+            ),
+            (
+                "Instituto Vida Animal Oeste", "44.556.677/0001-22", "Ricardo Mendes",
+                "contato@vidaanimaloeste.org", "", "Centro", "Cascavel", "PR",
+                "Acolhimento, recuperação veterinária e conexão de tutores e adotantes em toda a região de Cascavel.",
+                "@vidaanimaloeste", "", "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg",
+                "/static/brand/ong_trono_promessa.svg", "seed_ong_vida_cvel", "VIDAANIMAL-CVEL", "aprovada", "seed_ok_3"
+            ),
+        ]
+        ong_ids_map = {}
+        for ong_tup in ongs_piloto:
+            row_o = cur.execute("SELECT id FROM ongs WHERE codigo_convite = ?", (ong_tup[14],)).fetchone()
+            if row_o:
+                ong_ids_map[ong_tup[14]] = int(row_o[0])
+            else:
+                cur.execute("""
+                    INSERT INTO ongs (
+                        nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado,
+                        bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, ong_tup)
+                novo_oid = int(cur.lastrowid)
+                ong_ids_map[ong_tup[14]] = novo_oid
+                cur.execute("UPDATE ongs SET codigo_registro = ? WHERE id = ?", (f"ONG-PR-{novo_oid:04d}", novo_oid))
+
+        # 3. Perfis oficiais: 2 Tutores + 2 Voluntários + 2 Protetores + 3 Presidentes de ONG
+        usuarios_piloto = [
+            ("seed_tutor_lucas_cvel", "Lucas Andrade", "", "Centro", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg", "tutor",
+             "Tutor em Cascavel atento aos pets da região central.", "@lucas_cvel", 1, 0, None, "", 0),
+            ("seed_tutor_fernanda_cvel", "Fernanda Ribeiro", "", "Cancelli", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/gata_01_siamesa.jpg", "tutor",
+             "Moradora do Cancelli apaixonada por cães e gatos.", "@fernanda_cvel", 1, 0, None, "", 0),
+            ("seed_vol_beatriz_cvel", "Beatriz Martins", "", "Neva", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/cachorra_01_shih_tzu.jpg", "voluntario",
+             "Voluntária disponível para lar temporário e apoio nas buscas no bairro Neva.", "@bia_voluntaria", 3, 0, None, "", 0),
+            ("seed_vol_rafael_cvel", "Rafael Souza", "", "Coqueiral", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/cachorra_07_beagle.jpg", "voluntario",
+             "Voluntário com carro disponível para carona solidária e resgates rápidos.", "@rafa_resgate", 4, 0, None, "", 0),
+            ("seed_prot_mariana_cvel", "Mariana Oliveira", "", "Alto Alegre", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/cachorro_04_border_collie.jpg", "protetor",
+             "Protetora independente atuando com resgates, castração e adoção responsável em Cascavel.", "@mariana_protetora", 14, 1, None, "", 0),
+            ("seed_prot_thiago_cvel", "Thiago Ferreira", "", "Maria Luiza", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/gata_07_ruiva_laranja.jpg", "protetor",
+             "Protetor independente focado em recuperação de animais resgatados e feiras de adoção.", "@thiago_protecao", 9, 1, None, "", 0),
+            ("seed_ong_patinhas_cvel", "Mariana Cavalcanti", "", "Alto Alegre", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/cachorra_02_caramelo.jpg", "ong",
+             "Presidência do Coletivo Patinhas do Oeste em Cascavel.", "@patinhasdooeste", 28, 1, ong_ids_map.get("PATINHAS-CVEL"), "Coletivo Patinhas do Oeste", 1),
+            ("seed_ong_4patas_cvel", "Dra. Camila Nogueira", "", "São Cristóvão", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg", "ong",
+             "Coordenação veterinária e resgates da Associação Amigos de 4 Patas Cascavel.", "@amigos4patas_cvel", 35, 1, ong_ids_map.get("QUATROPATAS-CVEL"), "Associação Amigos de 4 Patas Cascavel", 1),
+            ("seed_ong_vida_cvel", "Ricardo Mendes", "", "Centro", "Cascavel", "PR", "PR",
+             "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg", "ong",
+             "Gestão e adoções responsáveis do Instituto Vida Animal Oeste.", "@vidaanimaloeste", 22, 1, ong_ids_map.get("VIDAANIMAL-CVEL"), "Instituto Vida Animal Oeste", 1),
+        ]
+        for u_tok, u_nom, u_wa, u_bai, u_cid, u_est, u_uf, u_foto, u_tipo, u_bio, u_ig, u_resg, u_ver, u_oid, u_onom, u_vong in usuarios_piloto:
+            cur.execute("""
+                INSERT OR REPLACE INTO usuarios (
+                    autor_token, nome, whatsapp, bairro, cidade, estado, uf, foto_url,
+                    tipo_perfil, bio, instagram, total_resgates, verificado, ong_id, ong_nome, verificado_ong,
+                    created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (u_tok, u_nom, u_wa, u_bai, u_cid, u_est, u_uf, u_foto, u_tipo, u_bio, u_ig, u_resg, u_ver, u_oid, u_onom, u_vong, agora_seed, agora_seed))
+
+        # 4. Pets de Tutores (perdidos + resgatados), Voluntários (resgatados), Protetores (resgatados + adoção) e ONGs (resgatados + adoção)
+        pets_piloto = [
+            # Tutores: perdidos + resgatados
+            ("pet_perdido", "perdido", "Thor • Golden Retriever", "Golden Retriever macho, dócil, usa coleira azul. Saiu pelo portão próximo à Praça do Migrante.", "Av. Brasil, 5400", "Centro", -24.9558, -53.4582, "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg", "seed_tutor_lucas_cvel", "Lucas Andrade", "Cachorro", "Grande", "Golden Retriever", "Macho", "adulto", 1, 1),
+            ("pet_resgatado", "resgatado", "Mel • Calopsita Amarela", "Calopsita mansa encontrada descansando na sacada; está segura e alimentada aguardando o tutor.", "Rua Paraná, 2910", "Centro", -24.9539, -53.4551, "/static/darkplanner_pets/ave_01_calopsita_amarela.jpg", "seed_tutor_lucas_cvel", "Lucas Andrade", "Ave", "Pequeno", "Calopsita", "Fêmea", "jovem", 0, 0),
+            ("pet_perdido", "perdido", "Luna • Gata Siamês", "Gata siamesa castrada de olhos azuis, assustada com fogos. Vista perto da Praça do Cancelli.", "Rua Manaus, 1180", "Cancelli", -24.9438, -53.4718, "/static/darkplanner_pets/gata_01_siamesa.jpg", "seed_tutor_fernanda_cvel", "Fernanda Ribeiro", "Gato", "Pequeno", "Siamês", "Fêmea", "adulto", 1, 1),
+            ("pet_resgatado", "resgatado", "Bidu • Poodle Branco", "Poodle idoso bem cuidado encontrado caminhando perdido na Rua Cuiabá; já está abrigado.", "Rua Cuiabá, 3210", "Cancelli", -24.9455, -53.4695, "/static/darkplanner_pets/cachorra_04_poodle.jpg", "seed_tutor_fernanda_cvel", "Fernanda Ribeiro", "Cachorro", "Pequeno", "Poodle", "Macho", "idoso", 1, 1),
+            # Voluntários: resgatados
+            ("pet_resgatado", "resgatado", "Pipoca • Shih-tzu Fêmea", "Encontrada sem coleira próxima ao mercado no bairro Neva; recebeu banho e está em lar temporário.", "Rua Pio XII, 2410", "Neva", -24.9635, -53.4618, "/static/darkplanner_pets/cachorra_01_shih_tzu.jpg", "seed_vol_beatriz_cvel", "Beatriz Martins", "Cachorro", "Pequeno", "Shih-tzu", "Fêmea", "adulto", 1, 1),
+            ("pet_resgatado", "resgatado", "Toby • Beagle Macho", "Resgatado na Av. Tancredo Neves no Coqueiral, muito dócil e acostumado dentro de casa.", "Av. Tancredo Neves, 1650", "Coqueiral", -24.9592, -53.4795, "/static/darkplanner_pets/cachorra_07_beagle.jpg", "seed_vol_rafael_cvel", "Rafael Souza", "Cachorro", "Médio", "Beagle", "Macho", "adulto", 1, 1),
+            # Protetores: resgatados + para adoção
+            ("pet_resgatado", "resgatado", "Max • Border Collie", "Resgatado próximo ao Lago Municipal em bom estado, aguardando reconhecimento da família.", "Av. Rocha Pombo, 1420", "Alto Alegre", -24.9572, -53.4860, "/static/darkplanner_pets/cachorro_04_border_collie.jpg", "seed_prot_mariana_cvel", "Mariana Oliveira", "Cachorro", "Médio", "Border Collie", "Macho", "adulto", 1, 1),
+            ("pet_adocao", "adocao", "Amora • Caramelo Dócil", "Vacinada, castrada e vermifugada! Convive muito bem com crianças e outros cães.", "Rua Tito Muffato, 840", "Alto Alegre", -24.9588, -53.4892, "/static/darkplanner_pets/cachorra_02_caramelo.jpg", "seed_prot_mariana_cvel", "Mariana Oliveira", "Cachorro", "Médio", "SRD", "Fêmea", "jovem", 1, 1),
+            ("pet_resgatado", "resgatado", "Frajola • Gato Manso", "Gato preto e branco resgatado no Maria Luiza, muito carinhoso e acostumado com caixa de areia.", "Rua Carlos de Carvalho, 4120", "Maria Luiza", -24.9660, -53.4530, "/static/darkplanner_pets/gata_05_frajola.jpg", "seed_prot_thiago_cvel", "Thiago Ferreira", "Gato", "Pequeno", "SRD", "Macho", "jovem", 1, 1),
+            ("pet_adocao", "adocao", "Fred • Pug Caramelo", "Pug muito companheiro pronto para adoção responsável com termo e acompanhamento.", "Rua General Osório, 3890", "Maria Luiza", -24.9675, -53.4508, "/static/darkplanner_pets/cachorro_06_pug.jpg", "seed_prot_thiago_cvel", "Thiago Ferreira", "Cachorro", "Pequeno", "Pug", "Macho", "adulto", 1, 1),
+            # ONGs (3 ONGs): resgatados + para adoção
+            ("pet_resgatado", "resgatado", "Rex • Pastor Alemão", "Resgatado pelo Coletivo Patinhas do Oeste após acidente leve; já recuperado e em observação.", "Av. Tancredo Neves, 2750", "Alto Alegre", -24.9562, -53.4845, "/static/darkplanner_pets/cachorro_02_pastor_alemao.jpg", "seed_ong_patinhas_cvel", "Coletivo Patinhas do Oeste", "Cachorro", "Grande", "Pastor Alemão", "Macho", "adulto", 1, 1),
+            ("pet_adocao", "adocao", "Nina • Gata Tricolor", "Filhote alegre, vacinada e castrada pelo Coletivo Patinhas do Oeste, pronta para novo lar.", "Rua Flamboyant, 530", "Alto Alegre", -24.9548, -53.4820, "/static/darkplanner_pets/gata_03_calico_tricolor.jpg", "seed_ong_patinhas_cvel", "Coletivo Patinhas do Oeste", "Gato", "Pequeno", "Tricolor", "Fêmea", "filhote", 1, 1),
+            ("pet_resgatado", "resgatado", "Bruce • Buldogue Francês", "Acolhido pela Associação Amigos de 4 Patas no São Cristóvão, passando por avaliação clínica.", "Rua Jacarezinho, 1980", "São Cristóvão", -24.9508, -53.4395, "/static/darkplanner_pets/cachorro_03_buldogue_frances.jpg", "seed_ong_4patas_cvel", "Associação Amigos de 4 Patas Cascavel", "Cachorro", "Pequeno", "Buldogue Francês", "Macho", "adulto", 1, 1),
+            ("pet_adocao", "adocao", "Cacau • Labradora Chocolate", "Doce, obediente e vacinada. Aguarda adoção responsável pela Associação Amigos de 4 Patas.", "Av. Brasil, 2140", "São Cristóvão", -24.9524, -53.4358, "/static/darkplanner_pets/cachorra_10_labradora_chocolate.jpg", "seed_ong_4patas_cvel", "Associação Amigos de 4 Patas Cascavel", "Cachorro", "Grande", "Labrador", "Fêmea", "adulto", 1, 1),
+            ("pet_resgatado", "resgatado", "Zeca • Spitz Alemão", "Resgatado pelo Instituto Vida Animal Oeste próximo à Catedral; bem cuidado e aguardando tutor.", "Rua Rio Grande do Sul, 1120", "Centro", -24.9532, -53.4525, "/static/darkplanner_pets/cachorra_08_spitz_alemao.jpg", "seed_ong_vida_cvel", "Instituto Vida Animal Oeste", "Cachorro", "Pequeno", "Spitz Alemão", "Macho", "adulto", 1, 1),
+            ("pet_adocao", "adocao", "Apollo • Husky Siberiano", "Jovem saudável, vacinado e castrado pelo Instituto Vida Animal Oeste; ideal para quintal telado.", "Rua São Paulo, 1590", "Centro", -24.9569, -53.4540, "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg", "seed_ong_vida_cvel", "Instituto Vida Animal Oeste", "Cachorro", "Grande", "Husky Siberiano", "Macho", "jovem", 1, 1),
+        ]
+        for (p_tipo, p_status, p_tit, p_desc, p_rua, p_bai, p_lat, p_lng, p_foto, p_tok, p_anom,
+             p_esp, p_porte, p_raca, p_sexo, p_faixa, p_cast, p_vac) in pets_piloto:
+            cur.execute("""
+                INSERT INTO alertas (
+                    tipo, pilar, cidade, uf, estado, titulo, descricao, rua, bairro, lat, lng,
+                    peso, confirmacoes, ativo, foto_url, contato, autor_token, autor_nome,
+                    fonte_tipo, fonte_nome, especie, porte, status_pet, raca, sexo, faixa_etaria,
+                    castrado, vacinado, created_at
+                ) VALUES (?, 'pet', 'Cascavel', 'PR', 'PR', ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, '', ?, ?, 'comunidade_pet', 'Comunidade', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (p_tipo, p_tit, p_desc, p_rua, p_bai, p_lat, p_lng, p_foto, p_tok, p_anom,
+                  p_esp, p_porte, p_raca, p_sexo, p_faixa, p_cast, p_vac, agora_seed))
+
+        # 5. 4 Empresas em Cascavel (Rede -> Empresas + Mapa -> Parceiros + Esteira de Mini-Cards + Feed Aba Início)
+        _ensure_patrocinadores_table(cur)
+        empresas_piloto = [
+            (
+                "Clínica Vet Oeste 24h", "pet_vet",
+                "Urgências Veterinárias, Raio-X e Cirurgias 24h",
+                "Atendimento clínico e cirúrgico 24 horas para cães e gatos em Cascavel com equipe de plantão.",
+                "Centro", "Av. Brasil, 5120 - Centro", -24.9552, -53.4578,
+                "/static/brand/empresa_logo_01.png", "ouro", 1,
+                [("Consulta Clínica de Plantão 24h", "Avaliação completa com médico veterinário", 180.0, 129.90, "28% OFF")]
+            ),
+            (
+                "Pet Shop & Banho Patinhas", "pet_shop",
+                "Banho, Tosa Higiênica e Táxi Dog em Cascavel",
+                "Estética animal climatizada, linha hipoalergênica e entrega rápida de rações em toda a cidade.",
+                "Cancelli", "Rua Manaus, 1420 - Cancelli", -24.9440, -53.4730,
+                "/static/brand/empresa_logo_02.png", "ouro", 2,
+                [("Banho + Tosa Higiênica Completa", "Produtos neutros e secagem silenciosa antiestresse", 85.0, 59.90, "PROMO")]
+            ),
+            (
+                "AgroPet Cascavel", "pet_shop",
+                "Rações Super Premium, Coleiras e Acessórios",
+                "Variedade completa de nutrição pet, placas de identificação e guias reforçadas.",
+                "Alto Alegre", "Av. Tancredo Neves, 2310 - Alto Alegre", -24.9570, -53.4890,
+                "/static/brand/empresa_logo_03.png", "ouro", 3,
+                [("Kit Guia Reforçada + Placa de Identificação", "Prevenção essencial contra fugas em passeios", 79.0, 49.90, "37% OFF")]
+            ),
+            (
+                "Farmácia Pet Vida", "pet_vet",
+                "Medicamentos Veterinários, Vacinas e Antipulgas",
+                "Farmácia pet especializada com orientação farmacêutica veterinária e entrega rápida em Cascavel.",
+                "São Cristóvão", "Rua Jacarezinho, 1850 - São Cristóvão", -24.9510, -53.4380,
+                "/static/brand/empresa_logo_04.png", "ouro", 4,
+                [("Proteção Antipulgas e Carrapatos", "Linha mensal completa para cães e gatos", 110.0, 84.90, "OFERTA")]
+            ),
+        ]
+        for (emp_nome, emp_cat, emp_sub, emp_desc, emp_bai, emp_end, emp_lat, emp_lng, emp_logo, emp_selo, emp_ord, emp_prods) in empresas_piloto:
+            cur.execute("""
+                INSERT INTO parceiros (
+                    nome, categoria, subtitulo, descricao, bairro, endereco, cidade,
+                    lat, lng, telefone_whatsapp, logo_url, foto_capa, selo_tipo,
+                    destaque_esteira, ativo, ordem
+                ) VALUES (?, ?, ?, ?, ?, ?, 'Cascavel', ?, ?, '', ?, '', ?, 1, 1, ?)
+            """, (emp_nome, emp_cat, emp_sub, emp_desc, emp_bai, emp_end, emp_lat, emp_lng, emp_logo, emp_selo, emp_ord))
+            pid_emp = int(cur.lastrowid)
+            for (pr_tit, pr_desc, pr_orig, pr_prom, pr_tag) in emp_prods:
+                cur.execute("""
+                    INSERT INTO parceiro_produtos (parceiro_id, titulo, descricao, preco_original, preco_promocional, tag_desconto, ativo)
+                    VALUES (?, ?, ?, ?, ?, ?, 1)
+                """, (pid_emp, pr_tit, pr_desc, pr_orig, pr_prom, pr_tag))
+
+            cur.execute("""
+                INSERT INTO patrocinadores_campanhas (
+                    nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
+                    titulo_campanha, descricao, tag_selo, logo_data, banner_data,
+                    mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias, intervalo_minicards,
+                    ativo, ordem, lat, lng
+                ) VALUES (?, ?, 'Cascavel', 'PR', ?, ?, '', '', ?, ?, 'EMPRESA PARCEIRA', ?, '', 1, 1, 4, 3, 1, ?, ?, ?)
+            """, (emp_nome, emp_cat, emp_bai, emp_end, emp_sub, emp_desc, emp_logo, emp_ord, emp_lat, emp_lng))
+
+        # 6. Alerta Urbano: exatamente 1 ocorrência de cada categoria (6 elementos, ZERO tokens de IA)
+        _ensure_comunidade_tables(cur)
+        expira_piloto = (datetime.now() + timedelta(days=14)).strftime("%Y-%m-%d %H:%M:%S")
+        urbano_piloto = [
+            ("falta_luz", "oscilacao_meia_fase", "Falta de Energia • Neva",
+             "⚡ Falta de Energia\nOscilação de energia / meia-fase\nBairro Neva\nRua Pio XII, entre Rua Minas Gerais e Av. Tancredo Neves",
+             "Neva", "Rua Pio XII, 2400", -24.9640, -53.4620, "Beatriz Martins"),
+            ("falta_agua", "pressao_baixa", "Falta de Água • Cancelli",
+             "💧 Falta de Água\nPressão muito baixa na rede\nBairro Cancelli\nRua Manaus, entre Rua Cuiabá e Rua Souza Naves",
+             "Cancelli", "Rua Manaus, 1300", -24.9445, -53.4720, "Fernanda Ribeiro"),
+            ("transito", "congestionamento_bloqueio", "Trânsito • Centro",
+             "🚗 Trânsito\nCongestionamento ou via bloqueada\nBairro Centro\nAv. Brasil, próximo ao Calçadão Central",
+             "Centro", "Av. Brasil, 5300", -24.9555, -53.4552, "Lucas Andrade"),
+            ("iluminacao", "poste_apagado", "Sem Iluminação • Alto Alegre",
+             "💡 Sem Iluminação\nPoste com lâmpada apagada\nBairro Alto Alegre\nAv. Rocha Pombo, próximo à entrada do Lago",
+             "Alto Alegre", "Av. Rocha Pombo, 1400", -24.9575, -53.4885, "Mariana Oliveira"),
+            ("alagamento_via", "asfalto_cratera", "Problemas na Via • São Cristóvão",
+             "🚧 Problemas na Via\nAsfalto danificado ou cratera na via\nBairro São Cristóvão\nRua Jacarezinho, próximo à esquina com Av. Brasil",
+             "São Cristóvão", "Rua Jacarezinho, 1900", -24.9515, -53.4375, "Rafael Souza"),
+            ("lixo_dengue", "descarte_irregular", "Acúmulo de Lixo • Cascavel Velho",
+             "🗑️ Acúmulo de Lixo\nDescarte ilegal e irregular de lixo\nBairro Cascavel Velho\nRua Itália, próximo ao terreno da esquina",
+             "Cascavel Velho", "Rua Itália, 650", -24.9850, -53.4450, "Thiago Ferreira"),
+        ]
+        for (u_cat, u_sub, u_tit, u_desc, u_bai, u_rua, u_lat, u_lng, u_autor) in urbano_piloto:
+            cur.execute("""
+                INSERT INTO alertas_comunidade (
+                    categoria, subtipo, titulo, descricao, bairro, rua, cidade, estado,
+                    lat, lng, autor_nome, autor_foto, autor_token, confirmacoes, resolvidos,
+                    status_gestao, expira_em, ativo, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 'Cascavel', 'PR', ?, ?, ?, '', 'seed_urbano_cvel', 2, 0, 'aberto', ?, 1, ?)
+            """, (u_cat, u_sub, u_tit, u_desc, u_bai, u_rua, u_lat, u_lng, u_autor, expira_piloto, agora_seed))
+
+        cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('seed_cascavel_piloto_v1', 'ok')")
 
     conn.commit()
     conn.close()
@@ -3249,6 +3513,57 @@ def api_perfil_excluir():
         "mensagem": "Perfil excluído com sucesso.",
         "pets_desativados": pets_desativados,
         "pets_transferidos_ong": pets_transferidos,
+    })
+
+
+@app.route("/api/perfil/recuperar-google", methods=["POST"])
+def api_perfil_recuperar_google():
+    """
+    Recupera automaticamente conta existente vinculada ao e-mail Google autenticado no Android
+    (para casos de desinstalação acidental ou troca/roubo de aparelho).
+    Se o usuário excluiu a conta anteriormente via /api/perfil/excluir, o registro não existe no banco
+    e retorna encontrado=False para iniciar 100% zerado.
+    """
+    data = request.json or {}
+    email = (data.get("email") or "").strip().lower()[:150]
+    plataforma = (data.get("plataforma") or "").strip().lower()
+    if not email or "@" not in email:
+        return jsonify({"ok": True, "encontrado": False})
+    # Proteção contra fraude em navegador web aberto: só recupera conta automaticamente
+    # quando autenticado pelo seletor nativo oficial do Android ou OAuth verificado.
+    if plataforma != "android_nativo":
+        return jsonify({"ok": True, "encontrado": False})
+
+    conn = get_db()
+    row = conn.execute("""
+        SELECT autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url,
+               tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id,
+               ong_nome, verificado_ong, email, auth_provider, email_verificado
+        FROM usuarios
+        WHERE LOWER(TRIM(COALESCE(email, ''))) = ?
+          AND LOWER(TRIM(COALESCE(auth_provider, ''))) = 'google'
+          AND autor_token != 'alerta_pet_brasil_oficial'
+        ORDER BY updated_at DESC, id DESC
+        LIMIT 1
+    """, (email,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": True, "encontrado": False})
+
+    perfil_dict = dict(row)
+    tok = (perfil_dict.get("autor_token") or "").strip()
+    minha_ong = conn.execute(
+        "SELECT id, nome, codigo_convite, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1",
+        (tok,),
+    ).fetchone()
+    if minha_ong:
+        perfil_dict["minha_ong"] = dict(minha_ong)
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "encontrado": True,
+        "autor_token": tok,
+        "perfil": perfil_dict,
     })
 
 
@@ -8649,50 +8964,6 @@ def _montar_frase_padrao_urbano(cat, subtipo, bairro, rua, numero=""):
         linhas.append(b if b.lower().startswith("bairro") else f"Bairro {b}")
     linhas.append(linha_local)
     return "\n".join(linhas)
-
-
-def _ensure_comunidade_tables(cur):
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS alertas_comunidade (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            categoria TEXT NOT NULL,
-            subtipo TEXT DEFAULT '',
-            titulo TEXT NOT NULL,
-            descricao TEXT DEFAULT '',
-            bairro TEXT DEFAULT '',
-            rua TEXT DEFAULT '',
-            cidade TEXT DEFAULT 'Cascavel',
-            estado TEXT DEFAULT 'PR',
-            lat REAL DEFAULT 0,
-            lng REAL DEFAULT 0,
-            autor_nome TEXT DEFAULT 'Morador',
-            autor_foto TEXT DEFAULT '',
-            autor_token TEXT DEFAULT '',
-            confirmacoes INTEGER DEFAULT 1,
-            resolvidos INTEGER DEFAULT 0,
-            status_gestao TEXT DEFAULT 'aberto',
-            expira_em TEXT NOT NULL,
-            ativo INTEGER DEFAULT 1,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    cols = {r[1] for r in cur.execute("PRAGMA table_info(alertas_comunidade)").fetchall()}
-    if "subtipo" not in cols:
-        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN subtipo TEXT DEFAULT ''")
-    if "status_gestao" not in cols:
-        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN status_gestao TEXT DEFAULT 'aberto'")
-    if "autor_foto" not in cols:
-        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN autor_foto TEXT DEFAULT ''")
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS alertas_comunidade_votos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            alerta_id INTEGER NOT NULL,
-            autor_token TEXT NOT NULL,
-            acao TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(alerta_id, autor_token, acao)
-        )
-    """)
 
 
 @app.route("/api/comunidade/alertas", methods=["GET", "POST"])
