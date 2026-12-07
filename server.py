@@ -2203,9 +2203,18 @@ def _ensure_patrocinadores_table(cur):
 
 @app.after_request
 def add_header(response):
-    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-    response.headers["Pragma"] = "no-cache"
-    response.headers["Expires"] = "0"
+    req_path = (request.path or "").lower()
+    if response.status_code == 200 and req_path.startswith(("/static/pets_imprensa/", "/static/darkplanner_pets/", "/static/uploads/")):
+        response.headers["Cache-Control"] = "public, max-age=86400"
+        return response
+    if response.status_code == 200 and req_path.startswith("/static/") and req_path.endswith((".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".json")):
+        if "Cache-Control" not in response.headers:
+            response.headers["Cache-Control"] = "public, max-age=3600"
+        return response
+    if "Cache-Control" not in response.headers:
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
     return response
 
 
@@ -2227,7 +2236,6 @@ def index():
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     resp.headers["Pragma"] = "no-cache"
     resp.headers["Expires"] = "0"
-    resp.headers["Clear-Site-Data"] = '"cache"'
     return resp
 
 
@@ -4933,7 +4941,7 @@ def listar_alertas():
         r["infrator_nome"] = ""
 
     payload_json = json.dumps(rows, ensure_ascii=False)
-    if len(_ALERTAS_CACHE_MEM) > 80:
+    if len(_ALERTAS_CACHE_MEM) > 400:
         _ALERTAS_CACHE_MEM.clear()
     _ALERTAS_CACHE_MEM[cache_key] = (_ALERTAS_CACHE_VER, time.time(), payload_json)
     resp_ok = make_response(payload_json, 200)

@@ -13557,36 +13557,44 @@ let meioAmbienteLayer = null;
       // Sincroniza imediatamente cabeçalho/Alerta Urbano conforme cidade ativa
       if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
 
-      // 1. Busca independente e segura do clima dinâmico da região do usuário (Diretriz Regional Rigo)
-      try {
-        const cidObjClima = (typeof obterCidadeUsuarioAtiva === 'function')
-          ? obterCidadeUsuarioAtiva()
-          : { cidade: 'Cascavel', uf: 'PR' };
-        const cidAlvo = window.__espiandoPiloto ? 'Cascavel' : (cidObjClima.cidade || 'Cascavel');
-        const ufAlvo = window.__espiandoPiloto ? 'PR' : (cidObjClima.uf || '');
-        const normCid = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-        const lastLat = localStorage.getItem('au_last_lat');
-        const lastLng = localStorage.getItem('au_last_lng');
-        const lastCid = localStorage.getItem('au_last_cidade_clima') || '';
-        const gpsCombinaComCidadeAtiva = Boolean(lastLat && lastLng && lastCid && normCid(lastCid) === normCid(cidAlvo));
+      // 1. Busca paralela e independente de clima, cidade, pets, parceiros, patrocinadores, protetores e ONGs
+      const cidObjClima = (typeof obterCidadeUsuarioAtiva === 'function')
+        ? obterCidadeUsuarioAtiva()
+        : { cidade: 'Cascavel', uf: 'PR' };
+      const cidAlvo = window.__espiandoPiloto ? 'Cascavel' : (cidObjClima.cidade || 'Cascavel');
+      const ufAlvo = window.__espiandoPiloto ? 'PR' : (cidObjClima.uf || '');
+      const normCid = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const lastLat = localStorage.getItem('au_last_lat');
+      const lastLng = localStorage.getItem('au_last_lng');
+      const lastCid = localStorage.getItem('au_last_cidade_clima') || '';
+      const gpsCombinaComCidadeAtiva = Boolean(lastLat && lastLng && lastCid && normCid(lastCid) === normCid(cidAlvo));
+      const urlClima = gpsCombinaComCidadeAtiva
+        ? `/api/clima?lat=${Number(lastLat).toFixed(4)}&lng=${Number(lastLng).toFixed(4)}`
+        : `/api/clima?cidade=${encodeURIComponent(cidAlvo)}&uf=${encodeURIComponent(ufAlvo)}`;
+      const cidadeRedeQuery = window.__espiandoPiloto ? 'Cascavel' : (cidObjClima.cidade || 'Cascavel');
+      const qsCidadeRede = encodeURIComponent(cidadeRedeQuery);
+      const tokApoio = encodeURIComponent(_obterTokenApoioRede());
 
-        const urlClima = gpsCombinaComCidadeAtiva
-          ? `/api/clima?lat=${Number(lastLat).toFixed(4)}&lng=${Number(lastLng).toFixed(4)}`
-          : `/api/clima?cidade=${encodeURIComponent(cidAlvo)}&uf=${encodeURIComponent(ufAlvo)}`;
-        const rClima = await fetch(urlClima, { cache: 'no-store' }).catch(() => null);
-        if (rClima && rClima.ok) {
-          state.clima = await rClima.json();
+      const [resClima, _resCidStatus, resAlertas, resParceiros, resPat, resProt, resOngs] = await Promise.allSettled([
+        fetch(urlClima, { cache: 'no-store' }),
+        sincronizarStatusCidadeAtiva(false),
+        fetch('/api/alertas?cidade=' + qsCidadeRede + '&autor_token=' + encodeURIComponent(state.autorToken || '')),
+        fetch(`/api/parceiros?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }),
+        fetch(`/api/patrocinadores/ativos?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }),
+        fetch(`/api/protetores?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }),
+        fetch(`/api/ongs?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' })
+      ]);
+
+      try {
+        if (resClima.status === 'fulfilled' && resClima.value && resClima.value.ok) {
+          state.clima = await resClima.value.json();
           atualizarFacebookClimaPill(state.clima.nivel_alerta, state.clima);
         }
       } catch (_) {}
 
       try {
-        await sincronizarStatusCidadeAtiva(false);
-        const cidadeObjAtiva = obterCidadeUsuarioAtiva();
-        const cidadeQuery = window.__espiandoPiloto ? 'Cascavel' : (cidadeObjAtiva.cidade || 'Cascavel');
-        const rAlertas = await fetch('/api/alertas?cidade=' + encodeURIComponent(cidadeQuery) + '&autor_token=' + encodeURIComponent(state.autorToken || '')).catch(() => null);
-        if (rAlertas && rAlertas.ok) {
-          state.alertas = await rAlertas.json();
+        if (resAlertas.status === 'fulfilled' && resAlertas.value && resAlertas.value.ok) {
+          state.alertas = await resAlertas.value.json();
           try { localStorage.setItem('apb_cached_alertas', JSON.stringify(state.alertas)); } catch(_) {}
           if (window.AndroidAlerta && typeof window.AndroidAlerta.sincronizarAlertasOffline === 'function') {
             try { window.AndroidAlerta.sincronizarAlertasOffline(JSON.stringify(state.alertas)); } catch(_) {}
@@ -13594,58 +13602,57 @@ let meioAmbienteLayer = null;
         }
       } catch (_) {}
 
-      const cidadeRedeQuery = window.__espiandoPiloto ? 'Cascavel' : ((obterCidadeUsuarioAtiva().cidade) || 'Cascavel');
-      const qsCidadeRede = encodeURIComponent(cidadeRedeQuery);
-
       try {
-        const rParceiros = await fetch(`/api/parceiros?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-        if (rParceiros && rParceiros.ok) state.parceiros = await rParceiros.json();
+        if (resParceiros.status === 'fulfilled' && resParceiros.value && resParceiros.value.ok) {
+          state.parceiros = await resParceiros.value.json();
+        }
       } catch (_) {}
 
       try {
-        const rPat = await fetch(`/api/patrocinadores/ativos?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-        if (rPat && rPat.ok) {
-          const patData = await rPat.json();
+        if (resPat.status === 'fulfilled' && resPat.value && resPat.value.ok) {
+          const patData = await resPat.value.json();
           state.patrocinadores = Array.isArray(patData.patrocinadores) ? patData.patrocinadores : [];
         }
       } catch (_) {}
 
       try {
-        const tokApoio = encodeURIComponent(_obterTokenApoioRede());
-        const rProtetores = await fetch(`/api/protetores?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-        if (rProtetores && rProtetores.ok) {
-          const pData = await rProtetores.json();
+        if (resProt.status === 'fulfilled' && resProt.value && resProt.value.ok) {
+          const pData = await resProt.value.json();
           state.protetores = pData.protetores || [];
           try { localStorage.setItem('apb_cached_protetores_' + cidadeRedeQuery.toLowerCase(), JSON.stringify(state.protetores)); } catch(_) {}
         }
       } catch (_) {}
 
       try {
-        const tokApoio = encodeURIComponent(_obterTokenApoioRede());
-        const rOngs = await fetch(`/api/ongs?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
-        if (rOngs && rOngs.ok) {
-          const oData = await rOngs.json();
+        if (resOngs.status === 'fulfilled' && resOngs.value && resOngs.value.ok) {
+          const oData = await resOngs.value.json();
           state.ongs = oData.ongs || [];
           try { localStorage.setItem('apb_cached_ongs_' + cidadeRedeQuery.toLowerCase(), JSON.stringify(state.ongs)); } catch(_) {}
         }
       } catch (_) {}
 
-      // Atualiza todas as abas com os dados mais recentes da nuvem
+      // Atualiza imediatamente a aba visível (Início) e agenda as demais em background não-bloqueante
       try {
         renderizarDashboard();
-        renderizarPetsAba();
         renderizarEsteiraProtetores();
         renderizarEsteiraApoioHome();
-        renderizarAbaParceiros();
-        if (document.body.classList.contains('tab-rede')) renderizarAbaRede();
-        renderizarMapa();
-        preencherSelectPetsPai();
-        renderizarMeusPetsPerfil();
-        if (typeof carregarMeusAvistamentosTutor === 'function') carregarMeusAvistamentosTutor();
-        if (typeof registrarPingDispositivoAnonimo === 'function') registrarPingDispositivoAnonimo();
       } catch(eRend) {
-        console.warn('Erro ao atualizar telas:', eRend);
+        console.warn('Erro ao atualizar Início:', eRend);
       }
+      setTimeout(() => {
+        try {
+          renderizarPetsAba();
+          renderizarAbaParceiros();
+          if (document.body.classList.contains('tab-rede')) renderizarAbaRede();
+          renderizarMapa();
+          preencherSelectPetsPai();
+          renderizarMeusPetsPerfil();
+          if (typeof carregarMeusAvistamentosTutor === 'function') carregarMeusAvistamentosTutor();
+          if (typeof registrarPingDispositivoAnonimo === 'function') registrarPingDispositivoAnonimo();
+        } catch(eSec) {
+          console.warn('Erro ao atualizar abas secundárias:', eSec);
+        }
+      }, 40);
 
       // ==================== DESTRAVA TOTAL RADAR TESTE RIGO (CANTA NA ENTRADA) ====================
       setTimeout(() => {
@@ -14094,7 +14101,32 @@ let meioAmbienteLayer = null;
           while (comIdx < comCards.length) {
             stream.push(comCards[comIdx++]);
           }
-          feedContainer.innerHTML = stream.join('');
+          window.__streamInicioRestante = [];
+          const limiteInicialFeed = 20;
+          if (stream.length > limiteInicialFeed + 2) {
+            window.__streamInicioRestante = stream.slice(limiteInicialFeed);
+            const btnMais = `<div id="btn-mais-feed-inicio-wrap" style="padding:10px 14px 18px; text-align:center;">
+              <button type="button" onclick="window.__expandirFeedInicio()" style="width:100%; padding:13px 16px; border-radius:14px; border:1.5px solid #16A34A; background:#F0FDF4; color:#15803D; font-weight:800; font-size:14px; cursor:pointer;">
+                Ver mais ocorrências (${window.__streamInicioRestante.length} restantes)
+              </button>
+            </div>`;
+            feedContainer.innerHTML = stream.slice(0, limiteInicialFeed).join('') + btnMais;
+          } else {
+            feedContainer.innerHTML = stream.join('');
+          }
+          window.__expandirFeedInicio = function() {
+            const rest = window.__streamInicioRestante || [];
+            const wrap = document.getElementById('btn-mais-feed-inicio-wrap');
+            if (!wrap) return;
+            const lote = rest.splice(0, 25);
+            wrap.insertAdjacentHTML('beforebegin', lote.join(''));
+            if (rest.length > 0) {
+              const btn = wrap.querySelector('button');
+              if (btn) btn.textContent = `Ver mais ocorrências (${rest.length} restantes)`;
+            } else {
+              wrap.remove();
+            }
+          };
         }
       }
 
