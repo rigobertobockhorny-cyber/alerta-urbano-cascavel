@@ -23837,9 +23837,7 @@ let meioAmbienteLayer = null;
           if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarFotoPerfilNativa === 'function') {
             window.AndroidAlerta.salvarFotoPerfilNativa('');
           }
-          if (window.AndroidAlerta && typeof window.AndroidAlerta.limparDadosCopilotoNativo === 'function') {
-            window.AndroidAlerta.limparDadosCopilotoNativo();
-          }
+          _limparEstadoLocalCopilotoERastro();
         } catch(e) {}
 
         // Reset visual imediato da capa e da foto no DOM
@@ -23873,6 +23871,33 @@ let meioAmbienteLayer = null;
         mostrarToast('Você saiu da sua conta.');
         abrirPerfil(true);
       }
+    }
+
+    function _limparEstadoLocalCopilotoERastro() {
+      try {
+        const remover = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k) continue;
+          if (
+            k.startsWith('ritmo_pet_') ||
+            k.startsWith('au_copiloto_') ||
+            k === 'au_modos_busca_pets' ||
+            k === 'alerta_pets_salvos' ||
+            k === 'alerta_posts_ocultos' ||
+            k === 'alerta_autores_bloqueados' ||
+            k === 'radar_historico_hora' ||
+            k === 'radar_pets_amigos_prioritarios'
+          ) {
+            remover.push(k);
+          }
+        }
+        remover.forEach(k => localStorage.removeItem(k));
+        if (typeof carregarPrefsCopiloto === 'function') carregarPrefsCopiloto();
+        if (window.AndroidAlerta && typeof window.AndroidAlerta.limparDadosCopilotoNativo === 'function') {
+          window.AndroidAlerta.limparDadosCopilotoNativo();
+        }
+      } catch (_) {}
     }
 
     async function excluirContaUsuarioGooglePlay() {
@@ -23922,9 +23947,7 @@ let meioAmbienteLayer = null;
           if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarFotoPerfilNativa === 'function') {
             window.AndroidAlerta.salvarFotoPerfilNativa('');
           }
-          if (window.AndroidAlerta && typeof window.AndroidAlerta.limparDadosCopilotoNativo === 'function') {
-            window.AndroidAlerta.limparDadosCopilotoNativo();
-          }
+          _limparEstadoLocalCopilotoERastro();
         } catch(e) {}
 
         // Reseta imediatamente capa, foto (inclusive avatar do topo e prévia do cadastro) para permitir novo cadastro 100% zerado
