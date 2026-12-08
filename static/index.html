@@ -22551,9 +22551,36 @@ let meioAmbienteLayer = null;
             if (data && data.perfil) {
               const serv = data.perfil;
               let mudou = false;
-              if (serv.foto_url && !state.perfil.foto_url) {
-                state.perfil.foto_url = serv.foto_url;
+              const fotoServ = String(serv.foto_url || '').trim();
+              const fotoServValida = fotoServ && !(fotoServ.startsWith('data:image/') && fotoServ.length <= 350);
+              const fotoLoc = String(state.perfil.foto_url || '').trim();
+              const fotoLocValida = fotoLoc && !(fotoLoc.startsWith('data:image/') && fotoLoc.length <= 350);
+              if (fotoServValida && !fotoLocValida) {
+                state.perfil.foto_url = fotoServ;
                 mudou = true;
+              } else if (fotoLocValida && (!fotoServValida || fotoLoc !== fotoServ) && state.perfil.cadastrado && state.perfil.nome) {
+                // Re-sincroniza foto nova salva localmente para atualizar todos os posts/comentarios no servidor
+                fetch('/api/perfil', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    autor_token: state.autorToken,
+                    nome: state.perfil.nome || '',
+                    whatsapp: state.perfil.whatsapp || '',
+                    bairro: state.perfil.bairro || 'Centro',
+                    cidade: state.perfil.cidade || 'Cascavel',
+                    estado: state.perfil.estado || 'PR',
+                    endereco: state.perfil.endereco || '',
+                    foto_url: fotoLoc,
+                    tipo_perfil: state.perfil.tipo_perfil || 'tutor',
+                    bio: state.perfil.bio || '',
+                    instagram: state.perfil.instagram || '',
+                    email: state.perfil.email || '',
+                    auth_provider: state.perfil.auth_provider || ''
+                  })
+                }).then(() => {
+                  if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
+                }).catch(() => {});
               }
               if (serv.nome && (!state.perfil.nome || !state.perfil.cadastrado)) {
                 state.perfil = Object.assign({}, serv, state.perfil, { cadastrado: true });
@@ -24034,9 +24061,18 @@ let meioAmbienteLayer = null;
           } catch(errAnd) {}
 
           atualizarVisualLogado();
+          if (Array.isArray(state.comunidadeAlertas) && state.autorToken) {
+            state.comunidadeAlertas.forEach(itemCom => {
+              if (itemCom && itemCom.autor_token === state.autorToken) {
+                itemCom.autor_foto = fotoComprimida;
+              }
+            });
+          }
+          if (typeof renderizarFeedComunidadeInicio === 'function') renderizarFeedComunidadeInicio();
+          if (typeof renderizarDashboard === 'function') renderizarDashboard();
           mostrarToast('Foto de perfil salva com sucesso!');
 
-          // Sincroniza foto permanente com o banco SQLite do servidor
+          // Sincroniza foto permanente com o banco SQLite do servidor e atualiza todos os posts do usuario
           try {
             fetch('/api/perfil', {
               method: 'POST',
@@ -24048,8 +24084,16 @@ let meioAmbienteLayer = null;
                 bairro: state.perfil.bairro || 'Centro',
                 cidade: state.perfil.cidade || 'Cascavel',
                 estado: state.perfil.estado || 'PR',
-                foto_url: fotoComprimida
+                endereco: state.perfil.endereco || '',
+                foto_url: fotoComprimida,
+                tipo_perfil: state.perfil.tipo_perfil || 'tutor',
+                bio: state.perfil.bio || '',
+                instagram: state.perfil.instagram || '',
+                email: state.perfil.email || '',
+                auth_provider: state.perfil.auth_provider || ''
               })
+            }).then(() => {
+              if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
             }).catch(() => {});
           } catch(_) {}
         });
@@ -27389,7 +27433,10 @@ let meioAmbienteLayer = null;
         const meta = COMUNIDADE_META_FRONT[a.categoria] || { label: 'Alerta Urbano', cor: '#7C3AED', grad: 'linear-gradient(135deg,#7C3AED 0%,#5B21B6 100%)' };
         const autor = (a.autor_nome || 'Morador').trim();
         const inicial = autor.charAt(0).toUpperCase() || 'M';
-        const fotoUrl = (a.autor_foto || '').trim();
+        const fotoPropria = (state.autorToken && a.autor_token && a.autor_token === state.autorToken && state.perfil && state.perfil.foto_url)
+          ? String(state.perfil.foto_url).trim()
+          : '';
+        const fotoUrl = fotoPropria || (a.autor_foto || '').trim();
         const avatarInner = fotoUrl
           ? `<img src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(autor)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><span style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">${escapeHtml(inicial)}</span>`
           : escapeHtml(inicial);

@@ -3468,7 +3468,9 @@ def api_perfil():
     cidade = cid_ibge
     estado = uf_ibge
     endereco = (data.get("endereco") or "").strip()[:150]
-    foto_url = (data.get("foto_url") or "").strip()[:300]
+    foto_url = (data.get("foto_url") or "").strip()[:250000]
+    if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
+        foto_url = ""
     tipo_perfil = (data.get("tipo_perfil") or "tutor").strip()[:30]
     bio = (data.get("bio") or "").strip()[:600]
     instagram = (data.get("instagram") or "").strip()[:60]
@@ -3502,6 +3504,17 @@ def api_perfil():
             updated_at = excluded.updated_at
     """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
 
+    # Atualiza a foto do perfil retroativamente em todos os posts e comentarios do usuario
+    if foto_url:
+        try:
+            cur.execute("UPDATE alertas_comunidade SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
+        except Exception:
+            pass
+        try:
+            cur.execute("UPDATE comentarios_pets SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
+        except Exception:
+            pass
+
     # Garante fonte única ativa por e-mail Google: remove duplicatas antigas de outros testes/cidades
     if auth_provider == "google" and "@" in email:
         try:
@@ -3532,6 +3545,7 @@ def api_perfil():
 
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     return jsonify({
         "status": "ok",
         "nome": nome,
@@ -8591,6 +8605,18 @@ def api_listar_comentarios_pet(alerta_id):
         LIMIT ? OFFSET ?
     """, (alerta_id, limit, offset))
     itens = [dict(r) for r in cur.fetchall()]
+    fotos_u = {}
+    try:
+        for ur in cur.execute("SELECT autor_token, foto_url FROM usuarios WHERE COALESCE(foto_url, '') != ''").fetchall():
+            fv = (ur["foto_url"] or "").strip()
+            if fv and not (fv.startswith("data:image/") and len(fv) <= 350):
+                fotos_u[ur["autor_token"]] = fv
+    except Exception:
+        pass
+    for it in itens:
+        tok_c = it.get("autor_token") or ""
+        if tok_c in fotos_u:
+            it["autor_foto"] = fotos_u[tok_c]
     conn.close()
 
     return jsonify({
@@ -8654,7 +8680,9 @@ def api_criar_comentario_pet(alerta_id):
     data = request.get_json(silent=True) or {}
     autor_token = (data.get("autor_token") or "").strip()[:120]
     autor_nome = (data.get("autor_nome") or "").strip()[:80]
-    autor_foto = (data.get("autor_foto") or "").strip()[:300]
+    autor_foto = (data.get("autor_foto") or "").strip()[:250000]
+    if autor_foto and not (autor_foto.startswith("data:image/") or autor_foto.startswith("/static/") or autor_foto.startswith("http")):
+        autor_foto = ""
     texto = (data.get("texto") or "").strip()
 
     # Regra Rigo: somente usuários com cadastro preenchido podem comentar
@@ -9421,6 +9449,14 @@ def api_comunidade_alertas():
         ORDER BY id DESC
         LIMIT 200
     """).fetchall()
+    fotos_usuarios = {}
+    try:
+        for ur in cur.execute("SELECT autor_token, foto_url FROM usuarios WHERE COALESCE(foto_url, '') != ''").fetchall():
+            fv = (ur["foto_url"] or "").strip()
+            if fv and not (fv.startswith("data:image/") and len(fv) <= 350):
+                fotos_usuarios[ur["autor_token"]] = fv
+    except Exception:
+        pass
     conn.close()
 
     out = []
@@ -9430,6 +9466,9 @@ def api_comunidade_alertas():
             continue
         if f_cat and f_cat != "todos" and d.get("categoria") != f_cat:
             continue
+        tok_autor = (d.get("autor_token") or "").strip()
+        if tok_autor and tok_autor in fotos_usuarios:
+            d["autor_foto"] = fotos_usuarios[tok_autor]
         meta = COMUNIDADE_CATEGORIAS.get(d.get("categoria"), {"label": "Utilidade Pública", "horas": 12, "cor": "#7A6343"})
         d["categoria_label"] = meta["label"]
         d["cor"] = meta["cor"]
