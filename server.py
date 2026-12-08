@@ -3560,6 +3560,28 @@ def api_perfil():
     })
 
 
+@app.route("/api/perfil/foto", methods=["POST"])
+def api_perfil_atualizar_foto():
+    """Atualiza somente a foto do perfil e propaga retroativamente para todos os posts e comentários do usuário."""
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()[:100]
+    foto_url = (data.get("foto_url") or "").strip()[:250000]
+    if not token:
+        return jsonify({"error": "Token do dispositivo ausente."}), 400
+    if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
+        foto_url = ""
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE usuarios SET foto_url = ?, updated_at = ? WHERE autor_token = ?", (foto_url, agora, token))
+    cur.execute("UPDATE alertas_comunidade SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
+    cur.execute("UPDATE comentarios_pets SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "foto_url": foto_url})
+
+
 @app.route("/api/auth/google-verify", methods=["POST"])
 def api_google_verify_token():
     """
@@ -3686,12 +3708,41 @@ def api_perfil_excluir():
             """, (token,))
             pets_desativados = cur.rowcount
 
-        # Limpeza geral LGPD: notificações pessoais, solicitações pendentes de ONG e conta do usuário (por token e e-mail)
+        # Limpeza geral LGPD: notificações pessoais, solicitações pendentes de ONG, posts urbanos, comentários e conta do usuário
+        tokens_para_limpar = []
         if token:
-            cur.execute("DELETE FROM notificacoes_usuario WHERE autor_token = ?", (token,))
-            cur.execute("DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (token,))
-            cur.execute("UPDATE ongs SET admin_token = '' WHERE admin_token = ?", (token,))
-            cur.execute("DELETE FROM usuarios WHERE autor_token = ?", (token,))
+            tokens_para_limpar.append(token)
+        if email_del and "@" in email_del:
+            try:
+                rows_em = cur.execute(
+                    "SELECT autor_token FROM usuarios WHERE LOWER(TRIM(COALESCE(email, ''))) = ? AND autor_token NOT LIKE 'seed_%' AND autor_token != 'alerta_pet_brasil_oficial'",
+                    (email_del,),
+                ).fetchall()
+                for re_row in rows_em:
+                    t_e = (re_row["autor_token"] or "").strip()
+                    if t_e and t_e not in tokens_para_limpar:
+                        tokens_para_limpar.append(t_e)
+            except Exception:
+                pass
+        for t_del in tokens_para_limpar:
+            cur.execute("DELETE FROM notificacoes_usuario WHERE autor_token = ?", (t_del,))
+            cur.execute("DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (t_del,))
+            cur.execute("UPDATE ongs SET admin_token = '' WHERE admin_token = ?", (t_del,))
+            try:
+                cur.execute(
+                    "UPDATE alertas_comunidade SET ativo = 0, autor_foto = '', autor_nome = 'Conta excluída' WHERE autor_token = ? AND ativo = 1",
+                    (t_del,),
+                )
+            except Exception:
+                pass
+            try:
+                cur.execute(
+                    "UPDATE comentarios_pets SET ativo = 0, autor_foto = '', autor_nome = 'Conta excluída' WHERE autor_token = ? AND ativo = 1",
+                    (t_del,),
+                )
+            except Exception:
+                pass
+            cur.execute("DELETE FROM usuarios WHERE autor_token = ?", (t_del,))
         if email_del and "@" in email_del:
             cur.execute(
                 "DELETE FROM usuarios WHERE LOWER(TRIM(COALESCE(email, ''))) = ? AND autor_token NOT LIKE 'seed_%' AND autor_token != 'alerta_pet_brasil_oficial'",
@@ -3699,6 +3750,7 @@ def api_perfil_excluir():
             )
         conn.commit()
         conn.close()
+        invalidar_cache_alertas()
     return jsonify({
         "ok": True,
         "mensagem": "Perfil excluído com sucesso.",
@@ -9584,6 +9636,20 @@ def api_comunidade_alertas():
     f_cid = (request.args.get("cidade") or "").strip()
     f_cat = (request.args.get("categoria") or "").strip().lower()
     f_cid_norm = _norm_cidade_rede(f_cid) if f_cid else ""
+
+    # Remove cards órfãos de contas usr_* que já foram excluídas permanentemente
+    try:
+        cur.execute("""
+            UPDATE alertas_comunidade
+            SET ativo = 0, autor_foto = '', autor_nome = 'Conta excluída'
+            WHERE ativo = 1
+              AND COALESCE(autor_token, '') LIKE 'usr_%'
+              AND autor_token NOT IN (SELECT autor_token FROM usuarios WHERE COALESCE(autor_token, '') != '')
+        """)
+        if cur.rowcount > 0:
+            conn.commit()
+    except Exception:
+        pass
 
     rows = cur.execute("""
         SELECT *,

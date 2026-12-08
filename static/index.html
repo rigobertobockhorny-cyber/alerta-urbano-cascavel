@@ -22762,23 +22762,12 @@ let meioAmbienteLayer = null;
                 mudou = true;
               } else if (fotoLocValida && (!fotoServValida || fotoLoc !== fotoServ) && state.perfil.cadastrado && state.perfil.nome) {
                 // Re-sincroniza foto nova salva localmente para atualizar todos os posts/comentarios no servidor
-                fetch('/api/perfil', {
+                fetch('/api/perfil/foto', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
                     autor_token: state.autorToken,
-                    nome: state.perfil.nome || '',
-                    whatsapp: state.perfil.whatsapp || '',
-                    bairro: state.perfil.bairro || 'Centro',
-                    cidade: state.perfil.cidade || 'Cascavel',
-                    estado: state.perfil.estado || 'PR',
-                    endereco: state.perfil.endereco || '',
-                    foto_url: fotoLoc,
-                    tipo_perfil: state.perfil.tipo_perfil || 'tutor',
-                    bio: state.perfil.bio || '',
-                    instagram: state.perfil.instagram || '',
-                    email: state.perfil.email || '',
-                    auth_provider: state.perfil.auth_provider || ''
+                    foto_url: fotoLoc
                   })
                 }).then(() => {
                   if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
@@ -23982,6 +23971,27 @@ let meioAmbienteLayer = null;
       return pedirConfirmacaoApp({ titulo, mensagem, textoConfirmar });
     }
 
+    function _resetarAvataresUI() {
+      const coverImg = document.getElementById('perfil-cover-img');
+      if (coverImg) coverImg.src = '/static/brand/capa_perfil_01.jpg';
+      ['perfil-avatar-img', 'topbar-avatar-img', 'drawer-avatar-img', 'cadastro-foto-preview'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.removeAttribute('src');
+          el.style.display = 'none';
+        }
+      });
+      ['perfil-avatar-letter', 'topbar-avatar-initial', 'topbar-avatar-letter', 'drawer-avatar-initial'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.style.display = 'flex';
+          el.textContent = 'U';
+        }
+      });
+      const inpFoto = document.getElementById('perfil-input-foto');
+      if (inpFoto) inpFoto.value = '';
+    }
+
     async function desconectarContaUsuario() {
       const ok = await pedirConfirmacaoApp({
         tag: 'CONTA • ALERTA PET BRASIL',
@@ -24023,32 +24033,7 @@ let meioAmbienteLayer = null;
           _limparEstadoLocalCopilotoERastro();
         } catch(e) {}
 
-        // Reset visual imediato da capa e da foto no DOM
-        const coverImg = document.getElementById('perfil-cover-img');
-        if (coverImg) coverImg.src = '/static/brand/capa_perfil_01.jpg';
-
-        const avatarImg = document.getElementById('perfil-avatar-img');
-        const avatarLetter = document.getElementById('perfil-avatar-letter');
-        if (avatarImg) {
-          avatarImg.src = '';
-          avatarImg.style.display = 'none';
-        }
-        if (avatarLetter) {
-          avatarLetter.style.display = 'block';
-          avatarLetter.textContent = 'U';
-        }
-
-        const topbarAvatarImg = document.getElementById('topbar-avatar-img');
-        const topbarAvatarLetter = document.getElementById('topbar-avatar-letter');
-        if (topbarAvatarImg) {
-          topbarAvatarImg.src = '';
-          topbarAvatarImg.style.display = 'none';
-        }
-        if (topbarAvatarLetter) {
-          topbarAvatarLetter.style.display = 'block';
-          topbarAvatarLetter.textContent = 'U';
-        }
-
+        _resetarAvataresUI();
         limparFormularioCadastro();
         atualizarIndicadorStatusConta();
         mostrarToast('Você saiu da sua conta.');
@@ -24133,19 +24118,9 @@ let meioAmbienteLayer = null;
           _limparEstadoLocalCopilotoERastro();
         } catch(e) {}
 
-        // Reseta imediatamente capa, foto (inclusive avatar do topo e prévia do cadastro) para permitir novo cadastro 100% zerado
-        const coverImg = document.getElementById('perfil-cover-img');
-        if (coverImg) coverImg.src = '/static/brand/capa_perfil_01.jpg';
-        const avatarImg = document.getElementById('perfil-avatar-img');
-        if (avatarImg) { avatarImg.src = ''; avatarImg.style.display = 'none'; }
-        const avatarLetter = document.getElementById('perfil-avatar-letter');
-        if (avatarLetter) { avatarLetter.style.display = 'block'; avatarLetter.textContent = 'U'; }
-        const topbarAvatarImg = document.getElementById('topbar-avatar-img');
-        if (topbarAvatarImg) { topbarAvatarImg.src = ''; topbarAvatarImg.style.display = 'none'; }
-        const topbarAvatarLetter = document.getElementById('topbar-avatar-letter');
-        if (topbarAvatarLetter) { topbarAvatarLetter.style.display = 'block'; topbarAvatarLetter.textContent = 'U'; }
-        const cadFotoPrev = document.getElementById('cadastro-foto-preview');
-        if (cadFotoPrev) { cadFotoPrev.src = ''; cadFotoPrev.style.display = 'none'; }
+        _resetarAvataresUI();
+        state.comunidadeAlertas = [];
+        if (typeof renderizarFeedComunidadeInicio === 'function') renderizarFeedComunidadeInicio();
         const painelOng = document.getElementById('painel-gestao-minha-ong');
         const blocoCadOng = document.getElementById('bloco-destaque-cadastro-ong');
         if (painelOng) painelOng.style.display = 'none';
@@ -24162,6 +24137,9 @@ let meioAmbienteLayer = null;
             });
           } catch (_) {}
         }
+
+        if (typeof carregarDados === 'function') carregarDados();
+        if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
 
         limparFormularioCadastro();
 
@@ -24274,30 +24252,20 @@ let meioAmbienteLayer = null;
           if (typeof renderizarDashboard === 'function') renderizarDashboard();
           mostrarToast('Foto de perfil salva com sucesso!');
 
-          // Sincroniza foto permanente com o banco SQLite do servidor e atualiza todos os posts do usuario
+          // Sincroniza foto permanente com o banco SQLite via rota dedicada (nunca falha por cidade/UF) e atualiza todos os posts
           try {
-            fetch('/api/perfil', {
+            fetch('/api/perfil/foto', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 autor_token: state.autorToken,
-                nome: state.perfil.nome || '',
-                whatsapp: state.perfil.whatsapp || '',
-                bairro: state.perfil.bairro || 'Centro',
-                cidade: state.perfil.cidade || 'Cascavel',
-                estado: state.perfil.estado || 'PR',
-                endereco: state.perfil.endereco || '',
-                foto_url: fotoComprimida,
-                tipo_perfil: state.perfil.tipo_perfil || 'tutor',
-                bio: state.perfil.bio || '',
-                instagram: state.perfil.instagram || '',
-                email: state.perfil.email || '',
-                auth_provider: state.perfil.auth_provider || ''
+                foto_url: fotoComprimida
               })
             }).then(() => {
               if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
             }).catch(() => {});
           } catch(_) {}
+          if (input) input.value = '';
         });
       };
       reader.onerror = function() {
