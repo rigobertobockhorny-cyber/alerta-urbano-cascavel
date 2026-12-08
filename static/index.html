@@ -9567,8 +9567,12 @@
           <!-- Quantidade da ninhada (somente Para Adoção + Porte Ninhada) -->
           <div id="wrap-ninhada-qtd" style="display:none; margin-bottom:12px;">
             <label class="form-label" for="pet-qtd-ninhada" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Quantidade disponível *</label>
-            <input type="number" class="form-input" id="pet-qtd-ninhada" min="2" max="50" value="2" inputmode="numeric" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
-            <div style="font-size:11px; color:#15803D; margin-top:4px; font-weight:600;">Depois, em Meu Perfil > Meus Registros > Editar, você atualiza a quantidade conforme forem adotados.</div>
+            <input type="number" class="form-input" id="pet-qtd-ninhada" min="2" max="50" value="2" inputmode="numeric" oninput="atualizarListaNinhadaCadastro()" onchange="atualizarListaNinhadaCadastro()" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+            <div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:#F0FDF4; border:1px solid rgba(21, 128, 61, 0.25);">
+              <div style="font-size:11.5px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.3px;">Relacione todos os animais da ninhada (01, 02, 03...)</div>
+              <div style="font-size:11px; color:#166534; margin-top:3px; line-height:1.35; font-weight:600;">Diferencie cada animal por nome, cor ou sexo (ex.: Caramelo 01 fêmea, Preto 02 macho). Conforme forem doados, você vai ticando quem já foi adotado.</div>
+              <div id="pet-ninhada-lista-inputs" style="display:flex; flex-direction:column; gap:6px; margin-top:8px;"></div>
+            </div>
           </div>
 
           <!-- Campo condicional: Qual a espécie? (quando selecionar "Outro" • Diretriz Rigo) -->
@@ -9765,8 +9769,9 @@
       <!-- Quantidade de filhotes disponíveis (ninhada em adoção) -->
       <div id="wrap-edit-ninhada-qtd" style="display:none; margin-bottom:12px;">
         <label class="form-label" for="edit-pet-qtd" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Filhotes disponíveis agora</label>
-        <input type="number" class="form-input" id="edit-pet-qtd" min="0" max="50" inputmode="numeric" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
-        <div style="font-size:11px; color:#15803D; margin-top:4px; font-weight:600;">Conforme os filhotes forem adotados, diminua o número. Ao chegar em 0, o registro vira Final Feliz.</div>
+        <input type="number" class="form-input" id="edit-pet-qtd" min="0" max="50" inputmode="numeric" oninput="aoAlterarQtdNinhadaEdicao()" onchange="aoAlterarQtdNinhadaEdicao()" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
+        <div style="font-size:11px; color:#15803D; margin-top:4px; font-weight:600;">Marque abaixo os animais que já foram adotados (ou ajuste o número). Ao zerar todos, vira Final Feliz.</div>
+        <div id="edit-pet-ninhada-lista" style="display:flex; flex-direction:column; gap:6px; margin-top:8px;"></div>
       </div>
 
       <!-- Campo Qual é a espécie (quando Outro) -->
@@ -16626,6 +16631,14 @@ let meioAmbienteLayer = null;
 
       const acaoCardClick = isModal ? '' : `onclick="abrirDetalheById(${p.id})"`;
 
+      const ehDonoHome = Boolean(
+        (p.autor_token && p.autor_token === state.autorToken) ||
+        (state.perfilUsuario && state.perfilUsuario.id && (p.usuario_id === state.perfilUsuario.id || p.autor_id === state.perfilUsuario.id))
+      );
+      const blocoNinhadaHome = (ehAdocao && Array.isArray(p.ninhada_itens) && p.ninhada_itens.length > 0 && typeof gerarBlocoNinhadaCardHtml === 'function')
+        ? gerarBlocoNinhadaCardHtml(p, ehDonoHome && !ehAdotado && !ehEncontrado, true)
+        : '';
+
       return `
         <div class="pet-card ${temaInfo.tema}" id="pet-card-${p.id}">
           <!-- Camada de Fundo: Patas Oficiais Grandes Sem Margem -->
@@ -16659,6 +16672,7 @@ let meioAmbienteLayer = null;
               ${gerarBlocoStatusCardPet(p)}
             </div>
             <div class="pet-card-desc">${escapeHtml(descLimpa)}</div>
+            ${blocoNinhadaHome}
           </div>
 
           <!-- Linha Social -->
@@ -16893,6 +16907,9 @@ let meioAmbienteLayer = null;
           <div class="pet-card-detalhes-txt">
             <span class="pet-card-spec-label" style="margin-right:4px;">Detalhes:</span>${escapeHtml(descLimpa)}
           </div>
+          ${(ehAdocao && Array.isArray(p.ninhada_itens) && p.ninhada_itens.length > 0 && typeof gerarBlocoNinhadaCardHtml === 'function')
+            ? gerarBlocoNinhadaCardHtml(p, Boolean(ehDono && !ehAdotado && !ehEncontrado), false)
+            : ''}
         </div>
       `;
 
@@ -17611,6 +17628,175 @@ let meioAmbienteLayer = null;
     }
 
     let petEdicaoEhAdocao = false;
+    let _editNinhadaItensBase = [];
+
+    /** Renderiza os campos numerados (01, 02, 03...) da ninhada preservando valores ja preenchidos. */
+    function renderizarInputsNinhada(containerId, qtd, baseItens, comCheckbox) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      const existentes = lerInputsNinhada(containerId);
+      const mapa = new Map();
+      (Array.isArray(baseItens) ? baseItens : []).forEach(it => {
+        if (it && it.num) mapa.set(Number(it.num), { label: it.label || '', adotado: Boolean(it.adotado) });
+      });
+      existentes.forEach(it => {
+        mapa.set(Number(it.num), { label: it.label || '', adotado: Boolean(it.adotado) });
+      });
+
+      const total = Math.max(0, Math.min(50, parseInt(qtd, 10) || 0));
+      let html = '';
+      for (let i = 1; i <= total; i++) {
+        const reg = mapa.get(i) || { label: '', adotado: false };
+        const numStr = String(i).padStart(2, '0');
+        const riscado = comCheckbox && reg.adotado;
+        html += `
+          <div class="ninhada-row-item" data-num="${i}" style="display:flex; align-items:center; gap:7px; background:${riscado ? '#F0FDF4' : '#FFFFFF'}; border:1px solid ${riscado ? '#86EFAC' : 'rgba(21,128,61,0.22)'}; border-radius:10px; padding:4px 8px;">
+            <span style="min-width:26px; height:26px; border-radius:7px; background:${riscado ? '#15803D' : '#DCFCE7'}; color:${riscado ? '#FFFFFF' : '#15803D'}; font-weight:900; font-size:11.5px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">${numStr}</span>
+            <input type="text" class="ninhada-inp-label" value="${escapeAttr(reg.label)}" placeholder="Ex.: Preto ${numStr} macho, Caramelo ${numStr} fêmea..." maxlength="70" style="flex:1; min-width:0; border:none; outline:none; background:transparent; font-size:13px; font-weight:700; color:#0F172A; ${riscado ? 'text-decoration:line-through; opacity:0.65;' : ''}">
+            ${comCheckbox ? `
+              <label style="display:flex; align-items:center; gap:4px; font-size:11px; font-weight:800; color:${reg.adotado ? '#15803D' : '#475569'}; cursor:pointer; flex-shrink:0;">
+                <input type="checkbox" class="ninhada-chk-adotado" ${reg.adotado ? 'checked' : ''} onchange="aoTicarNinhadaEdicao()" style="accent-color:#15803D; width:16px; height:16px;">
+                <span>Adotado</span>
+              </label>
+            ` : ''}
+          </div>
+        `;
+      }
+      box.innerHTML = html;
+    }
+
+    /** Le todos os animais numerados de um container de ninhada. */
+    function lerInputsNinhada(containerId) {
+      const box = document.getElementById(containerId);
+      if (!box) return [];
+      const rows = box.querySelectorAll('.ninhada-row-item');
+      const out = [];
+      rows.forEach((row, idx) => {
+        const num = parseInt(row.getAttribute('data-num'), 10) || (idx + 1);
+        const inp = row.querySelector('.ninhada-inp-label');
+        const chk = row.querySelector('.ninhada-chk-adotado');
+        const lbl = (inp ? inp.value : '').trim();
+        out.push({
+          num,
+          label: lbl || `Filhote ${String(num).padStart(2, '0')}`,
+          adotado: chk ? Boolean(chk.checked) : false,
+        });
+      });
+      return out;
+    }
+
+    /** Gera o bloco visual (e interativo para o dono) dos animais da ninhada nos cards e Super Card. */
+    function gerarBlocoNinhadaCardHtml(p, ehDonoInterativo, compacto) {
+      const itens = Array.isArray(p && p.ninhada_itens) ? p.ninhada_itens : [];
+      if (!itens.length) return '';
+      const total = itens.length;
+      const restantes = itens.filter(it => !it.adotado).length;
+      const maxVisiveis = compacto ? 7 : itens.length;
+      const visiveis = itens.slice(0, maxVisiveis);
+      const extraOcultos = itens.length - visiveis.length;
+
+      const linhasHtml = visiveis.map(it => {
+        const numStr = String(it.num || 0).padStart(2, '0');
+        const ad = Boolean(it.adotado);
+        const badgeTxt = ad ? 'Adotado ✓' : (ehDonoInterativo ? 'Marcar adotado' : 'Disponível');
+        const bgItem = ad ? 'rgba(240,253,244,0.85)' : 'rgba(255,255,255,0.92)';
+        const borderItem = ad ? '1px solid #86EFAC' : '1px solid rgba(21,128,61,0.22)';
+        const corBadge = ad ? '#15803D' : (ehDonoInterativo ? '#0369A1' : '#16A34A');
+        const tagCtrl = ehDonoInterativo
+          ? `onclick="alternarItemNinhadaCard(${p.id}, ${Number(it.num)}, event)" role="button" tabindex="0"`
+          : '';
+        return `
+          <div ${tagCtrl} style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 8px; border-radius:9px; background:${bgItem}; border:${borderItem}; ${ehDonoInterativo ? 'cursor:pointer;' : ''}">
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+              <span style="min-width:22px; height:22px; border-radius:6px; background:${ad ? '#15803D' : '#DCFCE7'}; color:${ad ? '#FFFFFF' : '#15803D'}; font-size:10.5px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0;">${numStr}</span>
+              <span style="font-size:12px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; ${ad ? 'text-decoration:line-through; opacity:0.65;' : ''}">${escapeHtml(it.label || ('Filhote ' + numStr))}</span>
+            </div>
+            <span style="font-size:10.5px; font-weight:900; color:${corBadge}; flex-shrink:0;">${badgeTxt}</span>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div style="margin-top:8px; padding:9px 10px; border-radius:12px; background:rgba(255,255,255,0.68); border:1px solid rgba(0,0,0,0.08);" onclick="event.stopPropagation()">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+            <span style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.3px;">Ninhada • ${restantes} de ${total} disponíveis</span>
+            ${ehDonoInterativo ? '<span style="font-size:10px; font-weight:700; color:#0369A1;">Toque para ticar adotado</span>' : ''}
+          </div>
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            ${linhasHtml}
+            ${extraOcultos > 0 ? `<div style="font-size:11px; font-weight:800; color:#15803D; text-align:center; padding-top:2px;">+ ${extraOcultos} animais — toque no card para ver todos</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    async function alternarItemNinhadaCard(petId, num, ev) {
+      if (ev) ev.stopPropagation();
+      try {
+        const res = await fetch(`/api/alertas/${petId}/ninhada-toggle`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken || '', num: Number(num) })
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          mostrarToast(out.error || 'Não foi possível atualizar esse animal da ninhada.');
+          return;
+        }
+        const alvo = (state.alertas || []).find(x => Number(x.id) === Number(petId));
+        if (alvo) {
+          alvo.ninhada_itens = out.ninhada_itens || alvo.ninhada_itens;
+          alvo.quantidade_adocao = out.restantes;
+        }
+        if (out.finalizado) {
+          fecharModal('modal-detalhe');
+          mostrarToast('Todos os animais da ninhada foram adotados! Final Feliz!');
+        } else {
+          mostrarToast(`Ninhada atualizada: restam ${out.restantes} disponíveis.`);
+        }
+        if (typeof carregarDados === 'function') await carregarDados();
+        const modalDet = document.getElementById('modal-detalhe');
+        if (!out.finalizado && modalDet && modalDet.classList.contains('open') && typeof abrirDetalheById === 'function') {
+          abrirDetalheById(petId);
+        }
+        if (typeof renderizarMeusPetsPerfil === 'function') renderizarMeusPetsPerfil();
+      } catch (_) {
+        mostrarToast('Sem conexão ao atualizar a ninhada.');
+      }
+    }
+
+    function atualizarListaNinhadaCadastro() {
+      const qtd = Math.max(2, Math.min(50, parseInt(document.getElementById('pet-qtd-ninhada')?.value, 10) || 2));
+      renderizarInputsNinhada('pet-ninhada-lista-inputs', qtd, [], false);
+    }
+
+    function aoAlterarQtdNinhadaEdicao() {
+      const atual = lerInputsNinhada('edit-pet-ninhada-lista');
+      const qtdInput = Math.max(0, Math.min(50, parseInt(document.getElementById('edit-pet-qtd')?.value, 10) || 0));
+      const base = atual.length ? atual : _editNinhadaItensBase;
+      const totalRender = Math.max(base.length, qtdInput);
+      if (totalRender > 0) renderizarInputsNinhada('edit-pet-ninhada-lista', totalRender, base, true);
+    }
+
+    function aoTicarNinhadaEdicao() {
+      const box = document.getElementById('edit-pet-ninhada-lista');
+      if (!box) return;
+      const itens = lerInputsNinhada('edit-pet-ninhada-lista');
+      const disp = itens.filter(it => !it.adotado).length;
+      const qtdEl = document.getElementById('edit-pet-qtd');
+      if (qtdEl) qtdEl.value = disp;
+      box.querySelectorAll('.ninhada-row-item').forEach(row => {
+        const chk = row.querySelector('.ninhada-chk-adotado');
+        const inp = row.querySelector('.ninhada-inp-label');
+        const ad = Boolean(chk && chk.checked);
+        row.style.background = ad ? '#F0FDF4' : '#FFFFFF';
+        row.style.borderColor = ad ? '#86EFAC' : 'rgba(21,128,61,0.22)';
+        if (inp) {
+          inp.style.textDecoration = ad ? 'line-through' : 'none';
+          inp.style.opacity = ad ? '0.65' : '1';
+        }
+      });
+    }
 
     /** Mostra "Filhotes disponíveis agora" na edição apenas para ninhadas em adoção; a opção Ninhada só existe em adoção. */
     function atualizarCampoQtdEdicao() {
@@ -17618,7 +17804,13 @@ let meioAmbienteLayer = null;
       const opt = sel ? sel.querySelector('option[value="Ninhada"]') : null;
       if (opt) { opt.hidden = !petEdicaoEhAdocao; opt.disabled = !petEdicaoEhAdocao; }
       const wrap = document.getElementById('wrap-edit-ninhada-qtd');
-      if (wrap) wrap.style.display = (petEdicaoEhAdocao && sel && sel.value === 'Ninhada') ? 'block' : 'none';
+      const mostrar = (petEdicaoEhAdocao && sel && sel.value === 'Ninhada');
+      if (wrap) wrap.style.display = mostrar ? 'block' : 'none';
+      if (mostrar) {
+        const qtdVal = Math.max(0, Math.min(50, parseInt(document.getElementById('edit-pet-qtd')?.value, 10) || 0));
+        const total = Math.max(_editNinhadaItensBase.length, qtdVal);
+        renderizarInputsNinhada('edit-pet-ninhada-lista', total, _editNinhadaItensBase, true);
+      }
     }
 
     function abrirEditarPet(petId) {
@@ -17686,6 +17878,9 @@ let meioAmbienteLayer = null;
       const qtdEdit = document.getElementById('edit-pet-qtd');
       if (qtdEdit) qtdEdit.value = Number(p.quantidade_adocao) >= 0 && p.quantidade_adocao !== null && p.quantidade_adocao !== undefined ? Number(p.quantidade_adocao) : 1;
       petEdicaoEhAdocao = (p.tipo === 'pet_adocao' || p.status_pet === 'adocao');
+      _editNinhadaItensBase = Array.isArray(p.ninhada_itens) ? p.ninhada_itens : [];
+      const listaEd = document.getElementById('edit-pet-ninhada-lista');
+      if (listaEd) listaEd.innerHTML = '';
       atualizarCampoQtdEdicao();
 
       const m = document.getElementById('modal-editar-pet');
@@ -17741,7 +17936,9 @@ let meioAmbienteLayer = null;
       const descricao = (document.getElementById('edit-pet-descricao')?.value || '').trim();
       const foto_url = (document.getElementById('edit-pet-foto-url')?.value || '').trim();
       const ehNinhadaEdit = petEdicaoEhAdocao && porte === 'Ninhada';
-      const qtdBruta = parseInt(document.getElementById('edit-pet-qtd')?.value, 10);
+      const ninhadaItensEdit = ehNinhadaEdit ? lerInputsNinhada('edit-pet-ninhada-lista') : [];
+      const qtdBrutaRaw = parseInt(document.getElementById('edit-pet-qtd')?.value, 10);
+      const qtdBruta = ninhadaItensEdit.length ? ninhadaItensEdit.filter(it => !it.adotado).length : qtdBrutaRaw;
       if (ehNinhadaEdit && !(qtdBruta >= 0)) {
         mostrarToast('Informe quantos filhotes ainda estão disponíveis (0 se todos foram adotados).');
         return;
@@ -17762,7 +17959,7 @@ let meioAmbienteLayer = null;
             autor_token: state.autorToken || '',
             titulo: ehNinhadaEdit ? titulo.replace(/\(\d+\)\s*$/, `(${Math.max(quantidade_adocao, 1)})`) : titulo,
             especie, raca, porte, sexo, bairro, rua, castrado, vacinado, descricao, foto_url,
-            ...(petEdicaoEhAdocao ? { quantidade_adocao } : {})
+            ...(petEdicaoEhAdocao ? { quantidade_adocao, ninhada_itens: ninhadaItensEdit } : {})
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -19993,6 +20190,9 @@ let meioAmbienteLayer = null;
       const ehNinhada = (document.getElementById('pet-porte')?.value === 'Ninhada');
       const wrapQtd = document.getElementById('wrap-ninhada-qtd');
       if (wrapQtd) wrapQtd.style.display = ehNinhada ? 'block' : 'none';
+      if (ehNinhada && typeof atualizarListaNinhadaCadastro === 'function') {
+        atualizarListaNinhadaCadastro();
+      }
       const titInp = document.getElementById('pet-titulo');
       if (titInp && document.getElementById('pet-tipo-input')?.value === 'pet_adocao') {
         titInp.placeholder = ehNinhada ? 'Nome da ninhada (opcional)' : 'Nome do pet (opcional)';
@@ -20158,6 +20358,7 @@ let meioAmbienteLayer = null;
         mostrarToast('Informe a quantidade de filhotes disponíveis (mínimo 2).');
         return;
       }
+      const ninhadaItensCadastro = ehNinhada ? lerInputsNinhada('pet-ninhada-lista-inputs') : [];
       if (tipo === 'pet_adocao' && !titulo) titulo = tituloAutomaticoAdocao(especie, ehNinhada, qtdNinhada);
       let cidade = (document.getElementById('pet-cidade')?.value || state.perfil?.cidade || 'Cascavel').trim();
       let estado = (document.getElementById('pet-estado')?.value || state.perfil?.estado || state.perfil?.uf || 'PR').trim();
@@ -20239,6 +20440,7 @@ let meioAmbienteLayer = null;
               especie,
               porte,
               quantidade_adocao: qtdNinhada,
+              ninhada_itens: ninhadaItensCadastro,
               raca,
               cor,
               bairro,

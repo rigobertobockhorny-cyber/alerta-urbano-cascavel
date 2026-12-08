@@ -910,6 +910,7 @@ def init_db():
         ("autor_nome", "TEXT DEFAULT ''"),
         ("faixa_etaria", "TEXT DEFAULT 'adulto'"),
         ("quantidade_adocao", "INTEGER DEFAULT 1"),
+        ("ninhada_itens_json", "TEXT DEFAULT ''"),
         ("origem_reencontro", "TEXT DEFAULT ''"),
         ("feedback_reencontro", "TEXT DEFAULT ''"),
         ("data_reencontro", "TEXT DEFAULT ''"),
@@ -4860,6 +4861,53 @@ def proxy_imagem_cors():
     except Exception as e:
         return jsonify({"error": f"Falha ao carregar imagem: {e}"}), 502
 
+def _parse_ninhada_itens(raw_val):
+    """Lê a lista estruturada de animais de uma ninhada (num, label, adotado)."""
+    if not raw_val:
+        return []
+    try:
+        arr = json.loads(raw_val) if isinstance(raw_val, str) else raw_val
+        if not isinstance(arr, list):
+            return []
+        out = []
+        for idx, it in enumerate(arr, start=1):
+            if not isinstance(it, dict):
+                continue
+            num = int(it.get("num") or idx)
+            lbl = str(it.get("label") or "").strip()[:80]
+            out.append({
+                "num": num,
+                "label": lbl or f"Filhote {num:02d}",
+                "adotado": bool(it.get("adotado")),
+            })
+        return out
+    except Exception:
+        return []
+
+
+def _normalizar_ninhada_itens(raw_itens):
+    """Normaliza e sanitiza os itens da ninhada enviados pelo formulário/edição."""
+    if not isinstance(raw_itens, list):
+        return []
+    out = []
+    for idx, it in enumerate(raw_itens[:50], start=1):
+        if not isinstance(it, dict):
+            continue
+        try:
+            num = max(1, min(50, int(it.get("num") or idx)))
+        except (TypeError, ValueError):
+            num = idx
+        lbl = re.sub(r"\s+", " ", str(it.get("label") or "").strip())[:80]
+        if not lbl:
+            lbl = f"Filhote {num:02d}"
+        out.append({
+            "num": num,
+            "label": lbl,
+            "adotado": bool(it.get("adotado")),
+        })
+    return out
+
+
 @app.route("/api/alertas", methods=["GET"])
 def listar_alertas():
     """
@@ -4976,6 +5024,7 @@ def listar_alertas():
         r["avistamentos_count"] = avistamentos_map.get(r["id"], 0)
         r["total_apoios"] = max(r.get("total_apoios") or 0, apoios_map.get(r["id"], 0))
         r["na_busca_por_mim"] = (r["id"] in user_apoios_set)
+        r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
         r["tem_tutor_notificavel"] = bool(r.get("autor_token")) and r.get("fonte_tipo") != "imprensa"
         # Se for pet para adoção solidária e tutor autorizou LGPD, disponibiliza flag de contato
         eh_adocao = r.get("tipo") == "pet_adocao" or r.get("status_pet") == "adocao"
@@ -5176,7 +5225,16 @@ def criar_alerta():
             qtd_adocao = max(1, min(50, int(data.get("quantidade_adocao") or 1)))
         except (TypeError, ValueError):
             qtd_adocao = 1
-        cur.execute("UPDATE alertas SET quantidade_adocao = ? WHERE id = ?", (qtd_adocao, novo_id))
+        ninhada_itens = _normalizar_ninhada_itens(data.get("ninhada_itens"))
+        if ninhada_itens:
+            ninhada_json = json.dumps(ninhada_itens, ensure_ascii=False)
+            restantes_n = max(1, sum(1 for it in ninhada_itens if not it["adotado"]))
+            cur.execute(
+                "UPDATE alertas SET quantidade_adocao = ?, ninhada_itens_json = ? WHERE id = ?",
+                (restantes_n, ninhada_json, novo_id),
+            )
+        else:
+            cur.execute("UPDATE alertas SET quantidade_adocao = ? WHERE id = ?", (qtd_adocao, novo_id))
 
     # REGRA OFICIAL RIGO: Ao cadastrar qualquer animal, ja entram 2 Na Busca:
     # 1) Alerta Pet Brasil (perfil oficial) + 2) O proprio Tutor/Criador
@@ -6062,7 +6120,7 @@ def baixa_adocao_ninhada(alerta_id):
     conn = get_db()
     cur = conn.cursor()
     row = cur.execute(
-        "SELECT id, autor_token, tipo, status_pet, quantidade_adocao FROM alertas WHERE id = ?", (alerta_id,)
+        "SELECT id, autor_token, tipo, status_pet, quantidade_adocao, ninhada_itens_json FROM alertas WHERE id = ?", (alerta_id,)
     ).fetchone()
     if not row:
         conn.close()
@@ -6073,16 +6131,91 @@ def baixa_adocao_ninhada(alerta_id):
     if row["tipo"] != "pet_adocao" or row["status_pet"] == "adotado":
         conn.close()
         return jsonify({"error": "Este registro não está disponível para adoção."}), 400
-    restantes = max(0, int(row["quantidade_adocao"] or 1) - 1)
-    cur.execute("UPDATE alertas SET quantidade_adocao = ? WHERE id = ?", (restantes, alerta_id))
+    itens_n = _parse_ninhada_itens(row["ninhada_itens_json"])
+    if itens_n:
+        for it in itens_n:
+            if not it["adotado"]:
+                it["adotado"] = True
+                break
+        restantes = max(0, sum(1 for it in itens_n if not it["adotado"]))
+        cur.execute(
+            "UPDATE alertas SET quantidade_adocao = ?, ninhada_itens_json = ? WHERE id = ?",
+            (restantes, json.dumps(itens_n, ensure_ascii=False), alerta_id),
+        )
+    else:
+        restantes = max(0, int(row["quantidade_adocao"] or 1) - 1)
+        cur.execute("UPDATE alertas SET quantidade_adocao = ? WHERE id = ?", (restantes, alerta_id))
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     if restantes > 0:
         return jsonify({"status": "ok", "restantes": restantes, "finalizado": False})
     resp = desativar_alerta(alerta_id)
     if isinstance(resp, tuple) and resp[1] != 200:
         return resp
     return jsonify({"status": "ok", "restantes": 0, "finalizado": True})
+
+
+@app.route("/api/alertas/<int:alerta_id>/ninhada-toggle", methods=["POST"])
+def toggle_item_ninhada_adocao(alerta_id):
+    """Marca/desmarca um animal específico (01, 02, ...) da ninhada como adotado/disponível e recalcula os restantes."""
+    data = request.json or {}
+    token = (data.get("autor_token") or request.args.get("autor_token", "")).strip()
+    try:
+        num_alvo = int(data.get("num") or 0)
+    except (TypeError, ValueError):
+        num_alvo = 0
+    if num_alvo <= 0:
+        return jsonify({"error": "Número do animal inválido."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute(
+        "SELECT id, autor_token, tipo, status_pet, quantidade_adocao, ninhada_itens_json FROM alertas WHERE id = ?",
+        (alerta_id,),
+    ).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Registro não encontrado."}), 404
+    if not _autor_pode_encerrar_alerta(cur, row, token):
+        conn.close()
+        return jsonify({"error": "Apenas o autor ou a ONG vinculada pode atualizar este registro."}), 403
+    if row["tipo"] != "pet_adocao" or row["status_pet"] == "adotado":
+        conn.close()
+        return jsonify({"error": "Este registro não está mais ativo para adoção."}), 400
+
+    itens_n = _parse_ninhada_itens(row["ninhada_itens_json"])
+    if not itens_n:
+        conn.close()
+        return jsonify({"error": "Ninhada sem lista numerada cadastrada."}), 400
+
+    encontrou = False
+    for it in itens_n:
+        if it["num"] == num_alvo:
+            if "adotado" in data:
+                it["adotado"] = bool(data.get("adotado"))
+            else:
+                it["adotado"] = not bool(it["adotado"])
+            encontrou = True
+            break
+    if not encontrou:
+        conn.close()
+        return jsonify({"error": "Animal não encontrado nessa ninhada."}), 404
+
+    restantes = max(0, sum(1 for it in itens_n if not it["adotado"]))
+    cur.execute(
+        "UPDATE alertas SET quantidade_adocao = ?, ninhada_itens_json = ? WHERE id = ?",
+        (restantes, json.dumps(itens_n, ensure_ascii=False), alerta_id),
+    )
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    if restantes == 0:
+        resp = desativar_alerta(alerta_id)
+        if isinstance(resp, tuple) and resp[1] != 200:
+            return resp
+        return jsonify({"status": "ok", "ninhada_itens": itens_n, "restantes": 0, "finalizado": True})
+    return jsonify({"status": "ok", "ninhada_itens": itens_n, "restantes": restantes, "finalizado": False})
 
 
 @app.route("/api/alertas/<int:alerta_id>/reencontrado", methods=["POST"])
@@ -6208,7 +6341,15 @@ def editar_alerta_usuario(alerta_id):
     if "vacinado" in data:
         updates.append("vacinado = ?")
         params.append(1 if data.get("vacinado") else 0)
-    if "quantidade_adocao" in data:
+    if "ninhada_itens" in data and isinstance(data.get("ninhada_itens"), list):
+        itens_ed = _normalizar_ninhada_itens(data.get("ninhada_itens"))
+        updates.append("ninhada_itens_json = ?")
+        params.append(json.dumps(itens_ed, ensure_ascii=False))
+        if itens_ed:
+            restantes_ed = max(0, sum(1 for it in itens_ed if not it["adotado"]))
+            updates.append("quantidade_adocao = ?")
+            params.append(restantes_ed)
+    elif "quantidade_adocao" in data:
         try:
             updates.append("quantidade_adocao = ?")
             params.append(max(0, min(50, int(data.get("quantidade_adocao")))))
@@ -6218,6 +6359,7 @@ def editar_alerta_usuario(alerta_id):
         params.append(alerta_id)
         cur.execute(f"UPDATE alertas SET {', '.join(updates)} WHERE id = ?", params)
         conn.commit()
+        invalidar_cache_alertas()
     conn.close()
     return jsonify({"status": "ok", "id": alerta_id})
 
@@ -6884,7 +7026,7 @@ def api_minhas_postagens():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato, quantidade_adocao
+        SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json
         FROM alertas
         WHERE autor_token = ?
           AND pet_pai_id IS NULL
@@ -6892,6 +7034,8 @@ def api_minhas_postagens():
         ORDER BY id DESC
     """, (token,))
     rows = [dict(r) for r in cur.fetchall()]
+    for r in rows:
+        r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
     conn.close()
     return jsonify({"postagens": rows})
 
