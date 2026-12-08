@@ -2852,6 +2852,113 @@ def normalizar_especie_pet(especie_raw, titulo="", descricao=""):
 
 
 _INMET_AVISOS_CACHE = {"ts": 0.0, "itens": []}
+_CLIMA_ESTADO_CACHE = {}
+
+_CIDADES_PAINEL_UF = {
+    "PR": [
+        ("Curitiba", -25.4284, -49.2733),
+        ("Ponta Grossa", -25.0916, -50.1668),
+        ("Palmas", -26.4839, -51.9889),
+        ("Foz do Iguaçu", -25.5469, -54.5882),
+        ("Londrina", -23.3045, -51.1696),
+        ("Maringá", -23.4205, -51.9331),
+        ("Cascavel", -24.9555, -53.4550),
+    ],
+    "SC": [
+        ("Florianópolis", -27.5954, -48.5480),
+        ("Joinville", -26.3045, -48.8487),
+        ("Blumenau", -26.9194, -49.0661),
+        ("Chapecó", -27.1004, -52.6152),
+        ("Criciúma", -28.6775, -49.3697),
+        ("Lages", -27.8161, -50.3261),
+    ],
+    "RS": [
+        ("Porto Alegre", -30.0346, -51.2177),
+        ("Caxias do Sul", -29.1678, -51.1794),
+        ("Pelotas", -31.7654, -52.3376),
+        ("Santa Maria", -29.6842, -53.8069),
+        ("Passo Fundo", -28.2628, -52.4067),
+        ("Uruguaiana", -29.7547, -57.0883),
+    ],
+    "SP": [
+        ("São Paulo", -23.5505, -46.6333),
+        ("Campinas", -22.9099, -47.0626),
+        ("Ribeirão Preto", -21.1704, -47.8103),
+        ("São José do Rio Preto", -20.8197, -49.3794),
+        ("Santos", -23.9608, -46.3336),
+        ("Presidente Prudente", -22.1256, -51.3889),
+    ],
+    "RJ": [
+        ("Rio de Janeiro", -22.9068, -43.1729),
+        ("Niterói", -22.8832, -43.1034),
+        ("Campos dos Goytacazes", -21.7545, -41.3244),
+        ("Petrópolis", -22.5050, -43.1786),
+        ("Volta Redonda", -22.5202, -44.0996),
+    ],
+    "MG": [
+        ("Belo Horizonte", -19.9167, -43.9345),
+        ("Uberlândia", -18.9186, -48.2772),
+        ("Juiz de Fora", -21.7642, -43.3503),
+        ("Montes Claros", -16.7282, -43.8617),
+        ("Poços de Caldas", -21.7879, -46.5614),
+    ],
+    "BA": [
+        ("Salvador", -12.9777, -38.5016),
+        ("Feira de Santana", -12.2664, -38.9663),
+        ("Vitória da Conquista", -14.8615, -40.8442),
+        ("Ilhéus", -14.7886, -39.0494),
+        ("Barreiras", -12.1483, -44.9964),
+    ],
+}
+
+
+def _buscar_clima_cidades_estado(uf="PR"):
+    """Consulta em lote (Open-Meteo, cache 10 min) a temperatura atual nas principais cidades do Estado."""
+    uf_up = (uf or "PR").strip().upper()[:2]
+    lista_cfg = _CIDADES_PAINEL_UF.get(uf_up) or _CIDADES_PAINEL_UF["PR"]
+    agora = time.time()
+    cached = _CLIMA_ESTADO_CACHE.get(uf_up)
+    if cached and (agora - cached.get("ts", 0.0) <= 600):
+        return cached.get("itens") or []
+    try:
+        import ssl
+        lats = ",".join(f"{it[1]:.4f}" for it in lista_cfg)
+        lngs = ",".join(f"{it[2]:.4f}" for it in lista_cfg)
+        url = (
+            f"https://api.open-meteo.com/v1/forecast?latitude={lats}&longitude={lngs}"
+            "&current=temperature_2m,weather_code,is_day&timezone=auto"
+        )
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        req = urllib.request.Request(url, headers={"User-Agent": "AlertaPetBrasil/3.14", "Accept": "application/json"})
+        with urllib.request.urlopen(req, context=ctx, timeout=8) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        arr = raw if isinstance(raw, list) else [raw]
+        saida = []
+        for idx, cfg in enumerate(lista_cfg):
+            nome_c = cfg[0]
+            bloco = arr[idx] if idx < len(arr) and isinstance(arr[idx], dict) else {}
+            cur_c = bloco.get("current") or {}
+            t_val = cur_c.get("temperature_2m")
+            if t_val is None:
+                continue
+            wc = int(cur_c.get("weather_code", 0) or 0)
+            is_d = int(cur_c.get("is_day", 1) if cur_c.get("is_day") is not None else 1)
+            cond_txt, cond_ico = (WMO_DESC_DAY if is_d == 1 else WMO_DESC_NIGHT).get(wc, ("Tempo estável", "🌤️"))
+            saida.append({
+                "cidade": nome_c,
+                "uf": uf_up,
+                "temp": round(float(t_val)),
+                "condicao": cond_txt,
+                "icone": cond_ico,
+            })
+        if saida:
+            _CLIMA_ESTADO_CACHE[uf_up] = {"ts": agora, "itens": saida}
+        return saida
+    except Exception as e_est:
+        print(f"[CLIMA][ESTADO] Falha ao consultar cidades de {uf_up}: {e_est}")
+        return (cached or {}).get("itens") or []
 
 
 def _norm_txt_clima(s):
@@ -2863,7 +2970,8 @@ def _norm_txt_clima(s):
 def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
     """
     Consulta a API OFICIAL pública de Avisos Meteorológicos Ativos do INMET (Brasil inteiro),
-    com cache de 5 minutos (300s), filtrando exatamente pelo município e UF onde o usuário está.
+    com cache de 5 minutos (300s), filtrando em nível ESTADUAL (UF/Estado do usuário) e
+    indicando claramente quais regiões/municípios foram atingidos vs a cidade atual do usuário.
     Severidades oficiais INMET:
       - 'Grande Perigo'    -> Alerta Vermelho (critico)
       - 'Perigo'           -> Alerta Laranja (alerta)
@@ -2902,16 +3010,27 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
         "ro": "rondonia", "rr": "roraima", "sc": "santa catarina", "sp": "sao paulo",
         "se": "sergipe", "to": "tocantins",
     }
+    mapa_uf_nome_oficial = {
+        "ac": "Acre", "al": "Alagoas", "ap": "Amapá", "am": "Amazonas", "ba": "Bahia",
+        "ce": "Ceará", "df": "Distrito Federal", "es": "Espírito Santo", "go": "Goiás",
+        "ma": "Maranhão", "mt": "Mato Grosso", "ms": "Mato Grosso do Sul", "mg": "Minas Gerais",
+        "pa": "Pará", "pb": "Paraíba", "pr": "Paraná", "pe": "Pernambuco", "pi": "Piauí",
+        "rj": "Rio de Janeiro", "rn": "Rio Grande do Norte", "rs": "Rio Grande do Sul",
+        "ro": "Rondônia", "rr": "Roraima", "sc": "Santa Catarina", "sp": "São Paulo",
+        "se": "Sergipe", "to": "Tocantins",
+    }
     estado_norm = mapa_uf_estado.get(uf_norm, "")
+    estado_nome_oficial = mapa_uf_nome_oficial.get(uf_norm, "")
 
     for av in itens_inmet:
         mun_norm = _norm_txt_clima(av.get("municipios") or "")
         est_norm = _norm_txt_clima(av.get("estados") or "")
-        if not cid_norm or cid_norm not in mun_norm:
-            continue
+        # Alerta INMET é ESTADUAL: filtra pelo Estado/UF inteiro (ou pelo município caso UF não venha preenchida)
         if uf_norm and est_norm:
             if uf_norm not in est_norm and (not estado_norm or estado_norm not in est_norm):
                 continue
+        elif not cid_norm or cid_norm not in mun_norm:
+            continue
 
         sev_raw = _norm_txt_clima(av.get("severidade") or "")
         if "grande perigo" in sev_raw:
@@ -2927,41 +3046,58 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
         riscos = av.get("riscos") or []
         riscos_txt = " ".join(riscos[:2]) if isinstance(riscos, list) else str(riscos)
         muns_raw = [m.strip() for m in str(av.get("municipios") or "").split(",") if m.strip()]
+        # Remove sufixo " - PR" repetitivo se existir para deixar resumo legível
+        muns_limpos = []
+        for m in muns_raw:
+            m_clean = m.split(" - ")[0].strip() if " - " in m else m
+            if m_clean and m_clean not in muns_limpos:
+                muns_limpos.append(m_clean)
+
+        afeta_cidade = bool(cid_norm and cid_norm in mun_norm)
         ests_raw = [e.strip() for e in str(av.get("estados") or "").split(",") if e.strip()]
-        eh_regional = len(muns_raw) >= 4 or len(ests_raw) >= 1
         est_local = next((e for e in ests_raw if estado_norm and estado_norm in _norm_txt_clima(e)), None)
-        est_ref = est_local or (ests_raw[0] if ests_raw else "")
-        if est_ref:
-            regiao_aviso = f"{est_ref} e Região" if (len(ests_raw) > 1 or len(muns_raw) >= 4) else est_ref
+        est_ref = estado_nome_oficial or est_local or (ests_raw[0] if ests_raw else "Estado")
+        if len(muns_limpos) >= 30:
+            muns_resumo = f"{len(muns_limpos)} municípios no {est_ref}"
+        elif muns_limpos:
+            top_m = ", ".join(muns_limpos[:3])
+            muns_resumo = f"{top_m} (+{len(muns_limpos) - 3} cidades)" if len(muns_limpos) > 3 else top_m
         else:
-            regiao_aviso = f"{cidade} e Região"
+            muns_resumo = est_ref
+
         encontrados.append({
             "id": f"inmet_{av.get('id', 0)}",
             "titulo": desc_evento,
             "descricao": f"{av.get('severidade') or ''} — {desc_evento}. {riscos_txt}".strip(),
             "severidade": sev,
             "fonte_nome": "INMET",
-            "regiao_aviso": regiao_aviso,
-            "eh_regional": eh_regional,
-            "estados": ", ".join(ests_raw),
-            "qtd_municipios": len(muns_raw),
+            "regiao_aviso": est_ref,
+            "estado_nome": est_ref,
+            "municipios_resumo": muns_resumo,
+            "afeta_cidade": afeta_cidade,
+            "eh_regional": True,
+            "escopo": "estadual",
+            "estados": ", ".join(ests_raw) if ests_raw else est_ref,
+            "qtd_municipios": len(muns_limpos),
             "inicio": av.get("inicio") or "",
             "fim": av.get("fim") or "",
             "created_at": av.get("inicio") or "",
         })
 
     ordem_sev = {"critico": 1, "alerta": 2, "atencao": 3}
-    encontrados.sort(key=lambda x: ordem_sev.get(x["severidade"], 4))
+    encontrados.sort(key=lambda x: (ordem_sev.get(x["severidade"], 4), 0 if x.get("afeta_cidade") else 1))
     return encontrados
 
 
 def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", estado="", uf=""):
     """
-    Robô inteligente que monitora o clima em tempo real (INMET oficial + Open-Meteo sensores/rajadas)
-    da região onde o usuário ESTÁ, gerando frases limpas (cor só na letra!) para a pílula da campanha.
+    Analisa APENAS alertas climáticos oficiais em nível ESTADUAL (INMET / Defesa Civil / Simepar).
+    Diretriz Rigo:
+      - O card e a pílula Vermelho/Laranja/Amarelo representam EXCLUSIVAMENTE o alerta ESTADUAL (ex.: Paraná),
+        nunca inventando Alerta Vermelho para a cidade com base em chuva fraca ou código horário isolado.
+      - Se não houver alerta estadual ativo no INMET, retorna vazio (nível 'normal') e prevalece a previsão municipal normal.
     """
     frases_alertas = []
-    cidade_nome = cidade or "Cascavel"
     chaves_vistas = set()
 
     def _add_alerta(tipo, nivel, cor, texto, prioridade):
@@ -2984,10 +3120,10 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
             tit = (al.get("titulo") or "Alerta Meteorológico").strip()
             tit_norm = _norm_txt_clima(tit)
             eh_frio_inmet = any(k in tit_norm for k in ("geada", "frio", "declinio de temperatura", "neve"))
-            acao_pet = "aqueça seus animais!" if eh_frio_inmet else ("proteja seus animais agora!" if sev == "critico" else ("mantenha seus pets abrigados!" if sev == "alerta" else "atenção com seus pets!"))
+            acao_pet = "aqueça seus animais!" if eh_frio_inmet else ("proteja seus animais!" if sev == "critico" else ("atenção redobrada com pets!" if sev == "alerta" else "atenção com seus pets!"))
             ests_al = (al.get("estados") or "").strip()
             reg_al = (al.get("regiao_aviso") or "").strip()
-            escopo_estado = (estado or "").strip() or (reg_al.replace(" e Região", "").strip() if reg_al else "") or (ests_al.split(",")[0].strip() if ests_al else cidade_nome)
+            escopo_estado = (estado or "").strip() or (al.get("estado_nome") or "").strip() or (reg_al.replace(" e Região", "").strip() if reg_al else "") or (ests_al.split(",")[0].strip() if ests_al else "Estado")
 
             if sev == "critico":
                 _add_alerta(
@@ -3014,110 +3150,7 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
                     3,
                 )
 
-    temp = clima_info.get("temp", 22)
-    vento = clima_info.get("vento", 10)
-    rajada = clima_info.get("rajada_vento", vento)
-    condicao = (clima_info.get("condicao") or "").lower()
-    chance_chuva = clima_info.get("chance_chuva", 0)
-    umidade = clima_info.get("umidade", 60)
-    tempestade_prox = bool(clima_info.get("tempestade_proxima_3h"))
-
-    if "temporal" in condicao or "tempestade" in condicao or "torrencial" in condicao or tempestade_prox:
-        _add_alerta(
-            "alerta_vermelho",
-            "vermelho",
-            "#DC2626",
-            f"Alerta Vermelho em {cidade_nome}: Tempestade na região, abrigue seus animais!",
-            1,
-        )
-    elif "granizo" in condicao:
-        _add_alerta(
-            "alerta_laranja",
-            "laranja",
-            "#EA580C",
-            f"Alerta Laranja em {cidade_nome}: Risco de granizo, proteja seus animais!",
-            2,
-        )
-    elif rajada >= 50 or vento >= 45:
-        vel_show = max(int(rajada), int(vento))
-        _add_alerta(
-            "alerta_laranja",
-            "laranja",
-            "#EA580C",
-            f"Alerta Laranja em {cidade_nome}: Rajadas de vento ({vel_show} km/h), abrigue seus pets!",
-            2,
-        )
-    elif "chuva" in condicao and chance_chuva >= 75:
-        _add_alerta(
-            "alerta_laranja",
-            "laranja",
-            "#EA580C",
-            f"Alerta Laranja em {cidade_nome}: Chuva forte na região, proteja seus pets!",
-            2,
-        )
-
-    # Frio / Geada seguindo rigorosamente a escala oficial de 3 cores (Vermelho / Laranja / Amarelo • Diretriz Rigo)
-    if temp <= 5 or "neve" in condicao:
-        _add_alerta(
-            "alerta_vermelho",
-            "vermelho",
-            "#DC2626",
-            f"Alerta Vermelho em {cidade_nome} ({temp}°C): Frio extremo e geada, aqueça seus pets!",
-            1,
-        )
-    elif temp <= 10 or "geada" in condicao:
-        _add_alerta(
-            "alerta_laranja",
-            "laranja",
-            "#EA580C",
-            f"Alerta Laranja em {cidade_nome} ({temp}°C): Frio intenso e geada, aqueça seus animais!",
-            2,
-        )
-    elif temp <= 13:
-        _add_alerta(
-            "alerta_amarelo",
-            "amarelo",
-            "#FACC15",
-            f"Alerta Amarelo em {cidade_nome} ({temp}°C): Frio na região, proteja seus pets!",
-            3,
-        )
-
-    # Calor extremo / Sol intenso seguindo rigorosamente a escala oficial de 3 cores
-    if temp >= 37:
-        _add_alerta(
-            "alerta_vermelho",
-            "vermelho",
-            "#DC2626",
-            f"Alerta Vermelho em {cidade_nome} ({temp}°C): Calor extremo, água fresca e sombra para pets!",
-            1,
-        )
-    elif temp >= 33 or "onda de calor" in condicao:
-        _add_alerta(
-            "alerta_laranja",
-            "laranja",
-            "#EA580C",
-            f"Alerta Laranja em {cidade_nome} ({temp}°C): Calor intenso, água fresca e sombra para pets!",
-            2,
-        )
-    elif temp >= 31 or "muito quente" in condicao:
-        _add_alerta(
-            "alerta_amarelo",
-            "amarelo",
-            "#FACC15",
-            f"Alerta Amarelo em {cidade_nome} ({temp}°C): Sol forte, cuide das patinhas e água fresca!",
-            3,
-        )
-
-    if umidade < 28:
-        _add_alerta(
-            "alerta_amarelo",
-            "amarelo",
-            "#FACC15",
-            f"Alerta Amarelo em {cidade_nome}: Ar seco ({umidade}%), redobre a hidratação dos pets!",
-            3,
-        )
-
-    # DIRETRIZ RIGO: prevalece SEMPRE apenas 1 único alerta — o de MAIOR gravidade (Vermelho > Laranja > Amarelo)!
+    # DIRETRIZ RIGO: prevalece SEMPRE apenas 1 único alerta oficial estadual — o de MAIOR gravidade (Vermelho > Laranja > Amarelo)!
     frases_alertas.sort(key=lambda x: x.get("prioridade", 9))
     return frases_alertas[:1]
 
@@ -3274,7 +3307,7 @@ def api_clima():
             hr_gusts = hr_w.get("wind_gusts_10m") or []
             rajada_atual = round(float(cur_w.get("wind_gusts_10m", cur_w.get("wind_speed_10m", 10)) or 10))
             max_rajada_3h = max([rajada_atual] + [round(float(g or 0)) for g in hr_gusts[:3]])
-            tempestade_prox = any(int(c or 0) >= 95 for c in hr_codes[:3])
+            tempestade_prox = any(int(c or 0) >= 96 for c in hr_codes[:3]) and max_rajada_3h >= 55
 
             data_clima = {
                 "cidade": cidade,
@@ -3376,6 +3409,7 @@ def api_clima():
     resp_data["nivel_alerta"] = nivel
     resp_data["alertas"] = alertas_clima
     resp_data["alertas_robo"] = frases_robo
+    resp_data["cidades_estado"] = _buscar_clima_cidades_estado(uf or "PR")
     resp = jsonify(resp_data)
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return resp

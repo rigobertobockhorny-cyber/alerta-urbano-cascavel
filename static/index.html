@@ -14814,107 +14814,30 @@ let meioAmbienteLayer = null;
         { tipo: 'campanha', texto: "Dê uma chance: acolha e salve um animalzinho de rua.", cor: "", icone: "" }
       ];
 
-      // 2. Extração dos alertas climáticos com frases de advertência e cores correspondentes
+      // 2. Extração dos alertas climáticos com frases de advertência e cores correspondentes (SOMENTE INMET ESTADUAL)
       const frasesAlertas = [];
+      const estadoBanner = (c && c.estado) ? String(c.estado).trim() : (uf || 'Estado');
 
-      // A) Alertas enviados pelo Robô do Backend (Open-Meteo, INMET, Defesa Civil, Simepar)
+      // A) Alertas enviados pelo Robô do Backend (INMET / Defesa Civil / Simepar em nível ESTADUAL)
       if (alertasRoboBack && alertasRoboBack.length > 0) {
         alertasRoboBack.forEach(a => {
           frasesAlertas.push({
             tipo: a.tipo || 'alerta',
             nivel: a.nivel || 'laranja',
-            texto: padronizarFrasePilula(a.texto, 12),
-            cor: a.cor || (a.nivel === 'vermelho' ? '#DC2626' : '#EA580C'),
+            texto: padronizarFrasePilula(a.texto, 13),
+            cor: a.cor || (a.nivel === 'vermelho' ? '#DC2626' : (a.nivel === 'amarelo' ? '#EAB308' : '#EA580C')),
             icone: a.icone || (a.nivel === 'vermelho' ? '🚨' : '⚠️')
           });
         });
-      } else {
-        // B) Robô autônomo meteorológico no cliente (fallback seguro da região - frases máx 12 palavras)
-        if (nivelOficial === 'vermelho' || cond.includes('temporal') || cond.includes('tempestade') || cond.includes('torrencial')) {
-          frasesAlertas.push({
-            tipo: 'alerta_vermelho',
-            nivel: 'vermelho',
-            texto: `Alerta Vermelho para ${cid}: Chuva intensa, proteja os animais imediatamente!`,
-            cor: '#DC2626',
-            icone: '⛈️'
-          });
-          frasesAlertas.push({
-            tipo: 'alerta_vermelho',
-            nivel: 'vermelho',
-            texto: `Alerta Vermelho para ${cid}: Tempestade severa, abrigue seus pets agora!`,
-            cor: '#DC2626',
-            icone: '🚨'
-          });
-        }
-        
-        if (cond.includes('granizo')) {
-          frasesAlertas.push({
-            tipo: 'alerta_laranja',
-            nivel: 'laranja',
-            texto: `Alerta Laranja para ${cid}: Chuva de granizo, abrigue seus animais!`,
-            cor: '#EA580C',
-            icone: '🧊'
-          });
-        } else if (nivelOficial === 'laranja' || (cond.includes('chuva') && chanceChuva >= 70)) {
-          frasesAlertas.push({
-            tipo: 'alerta_laranja',
-            nivel: 'laranja',
-            texto: `Alerta Laranja para ${cid}: Chuva forte e ventos, abrigue seus animais!`,
-            cor: '#EA580C',
-            icone: '⚠️'
-          });
-        }
-
-        if (vento >= 45) {
-          frasesAlertas.push({
-            tipo: 'alerta_laranja',
-            nivel: 'laranja',
-            texto: `Alerta Laranja em ${cid}: Rajadas de vento fortes, proteja seus animais!`,
-            cor: '#EA580C',
-            icone: '💨'
-          });
-        }
-
-        // Alerta de Frio / Geada
-        if (temp <= 10 || cond.includes('geada') || cond.includes('frio')) {
-          frasesAlertas.push({
-            tipo: 'alerta_frio',
-            nivel: 'frio',
-            texto: `Alerta de Frio e Geada em ${cid} (${temp}°C): Aqueça seus pets!`,
-            cor: '#0284C7',
-            icone: '❄️'
-          });
-        } else if (temp <= 13) {
-          frasesAlertas.push({
-            tipo: 'alerta_frio',
-            nivel: 'frio',
-            texto: `Alerta de Frio em ${cid} (${temp}°C): Proteja os pets da friagem!`,
-            cor: '#0284C7',
-            icone: '🥶'
-          });
-        }
-
-        // Alerta de Calor / Sol Intenso
-        if (temp >= 31 || cond.includes('calor')) {
-          frasesAlertas.push({
-            tipo: 'alerta_calor',
-            nivel: 'calor',
-            texto: `Alerta de Calor Intenso em ${cid} (${temp}°C): Água fresca para seu pet!`,
-            cor: '#D97706',
-            icone: '☀️'
-          });
-        }
-
-        // Alerta de Ar Seco
-        if (umidade < 28) {
-          frasesAlertas.push({
-            tipo: 'alerta_ar_seco',
-            nivel: 'ar_seco',
-            texto: `Alerta de Ar Seco em ${cid} (${umidade}%): Redobre a hidratação dos animais!`,
-            cor: '#B45309',
-            icone: '💧'
-          });
-        }
+      } else if (nivelOficial === 'vermelho' || nivelOficial === 'laranja' || nivelOficial === 'amarelo') {
+        const lblNiv = nivelOficial === 'vermelho' ? 'Alerta Vermelho' : (nivelOficial === 'laranja' ? 'Alerta Laranja' : 'Alerta Amarelo');
+        frasesAlertas.push({
+          tipo: `alerta_${nivelOficial}`,
+          nivel: nivelOficial,
+          texto: `${lblNiv} no ${estadoBanner}: acompanhe a previsão da região e proteja seus pets!`,
+          cor: nivelOficial === 'vermelho' ? '#DC2626' : (nivelOficial === 'laranja' ? '#EA580C' : '#EAB308'),
+          icone: nivelOficial === 'vermelho' ? '🚨' : '⚠️'
+        });
       }
 
       // 3. Monta a esteira integrada (DIRETRIZ RIGO):
@@ -15020,34 +14943,36 @@ let meioAmbienteLayer = null;
       const regiaoAl = limparTxt((alertaTop && alertaTop.regiao_aviso) || '');
       const estadosAl = limparTxt((alertaTop && alertaTop.estados) || '');
       const estadoCard = limparTxt(dados.estado || '') || regiaoAl.replace(/\s*e Região$/i, '').trim() || (estadosAl ? estadosAl.split(',')[0].trim() : cidadeDisplay);
-      const ehReg = Boolean(alertaTop && alertaTop.eh_regional && (estadoCard || regiaoAl));
-      const escopoLocal = ehReg ? estadoCard : cidadeDisplay;
+      const escopoLocal = estadoCard || uf || cidadeDisplay;
+      const tituloEventoInmet = limparTxt((alertaTop && alertaTop.titulo) || '');
+      const munsResumoInmet = limparTxt((alertaTop && alertaTop.municipios_resumo) || '');
       const iniFimTxt = (alertaTop && alertaTop.inicio && alertaTop.fim)
         ? ` • ${String(alertaTop.inicio).slice(11, 16)} às ${String(alertaTop.fim).slice(11, 16)}`
         : '';
+      const detalheRegional = [tituloEventoInmet, munsResumoInmet].filter(Boolean).join(' • ');
 
       let grad = 'linear-gradient(135deg,#0284C7 0%,#0369A1 100%)';
       let corTexto = '#FFFFFF';
       let btnBg = 'rgba(15, 23, 42, 0.28)';
       let btnBorder = '1.5px solid rgba(255,255,255,0.55)';
       let tituloNivel = `CLIMA • ${temp}°C ${cond}`;
-      let linhaEvento = `Máx ${maxT}° / Mín ${minT}° • Chuva ${chuva}% • Vento ${vento} km/h`;
+      let linhaEvento = `${cidadeDisplay} • Máx ${maxT}° / Mín ${minT}° • Chuva ${chuva}% • Vento ${vento} km/h`;
 
       if (nivel === 'vermelho') {
         grad = 'linear-gradient(135deg,#DC2626 0%,#991B1B 100%)';
         tituloNivel = 'ALERTA VERMELHO';
-        linhaEvento = `${escopoLocal}${iniFimTxt} • Agora ${temp}°C (${cond})`;
-      } else if (nivel === 'laranja' || ehTempestade) {
+        linhaEvento = `${escopoLocal.toUpperCase()}${detalheRegional ? ' • ' + detalheRegional : ''}${iniFimTxt} • Agora em ${cid}: ${temp}°C (${cond})`;
+      } else if (nivel === 'laranja') {
         grad = 'linear-gradient(135deg,#EA580C 0%,#C2410C 100%)';
         tituloNivel = 'ALERTA LARANJA';
-        linhaEvento = `${escopoLocal}${iniFimTxt} • Agora ${temp}°C (${cond})`;
-      } else if (nivel === 'amarelo' || (alertaTop && alertaTop.titulo)) {
+        linhaEvento = `${escopoLocal.toUpperCase()}${detalheRegional ? ' • ' + detalheRegional : ''}${iniFimTxt} • Agora em ${cid}: ${temp}°C (${cond})`;
+      } else if (nivel === 'amarelo') {
         grad = 'linear-gradient(135deg,#EAB308 0%,#CA8A04 100%)';
         corTexto = '#111827';
         btnBg = 'rgba(17, 24, 39, 0.85)';
         btnBorder = 'none';
         tituloNivel = 'ALERTA AMARELO';
-        linhaEvento = `${escopoLocal}${iniFimTxt} • Agora ${temp}°C (${cond})`;
+        linhaEvento = `${escopoLocal.toUpperCase()}${detalheRegional ? ' • ' + detalheRegional : ''}${iniFimTxt} • Agora em ${cid}: ${temp}°C (${cond})`;
       }
 
       return `
@@ -15117,25 +15042,53 @@ let meioAmbienteLayer = null;
       const icoAtual = c.icone || '⛅';
       const cond = limpar(c.condicao || 'Tempo estável') || 'Tempo estável';
 
+      const estadoDisp = limpar(c.estado || uf || 'Estado') || 'Estado';
       const alertas = Array.isArray(c.alertas) ? c.alertas : [];
       const alertasHtml = alertas.length ? alertas.map(a => {
         const sev = String(a.severidade || 'atencao').toLowerCase();
         const cor = sev === 'critico' ? '#DC2626' : (sev === 'alerta' ? '#EA580C' : '#CA8A04');
         const labelSev = sev === 'critico' ? 'ALERTA VERMELHO' : (sev === 'alerta' ? 'ALERTA LARANJA' : 'ALERTA AMARELO');
-        const regTxt = a.regiao_aviso ? ` (${limpar(a.regiao_aviso)})` : '';
+        const estAl = limpar(a.estado_nome || a.regiao_aviso || estadoDisp);
+        const regTxt = estAl ? ` • ${estAl.toUpperCase()}` : '';
+        const munsRes = limpar(a.municipios_resumo || '');
+        const statusCid = (a.afeta_cidade === false)
+          ? `<div style="margin-top:6px; padding:5px 8px; border-radius:8px; background:#F0FDF4; color:#15803D; font-size:11px; font-weight:800;">Área atingida: ${escapeHtml(munsRes || estAl)} • ${escapeHtml(cid)} está fora da área crítica neste aviso.</div>`
+          : (munsRes ? `<div style="margin-top:6px; padding:5px 8px; border-radius:8px; background:#FEF2F2; color:#991B1B; font-size:11px; font-weight:800;">Região atingida: ${escapeHtml(munsRes)}</div>` : '');
         return `
           <div style="background:#FFFFFF; border:2px solid ${cor}; border-radius:16px; padding:12px 14px; margin-bottom:12px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
-            <div style="font-size:10.5px; font-weight:900; color:${cor}; text-transform:uppercase; letter-spacing:0.6px;">${labelSev}${escapeHtml(regTxt)} • INMET</div>
+            <div style="font-size:10.5px; font-weight:900; color:${cor}; text-transform:uppercase; letter-spacing:0.6px;">${labelSev}${escapeHtml(regTxt)} • INMET (ESTADUAL)</div>
             <div style="font-size:15px; font-weight:900; color:#0F172A; margin:3px 0;">${escapeHtml(limpar(a.titulo || 'Aviso Meteorológico'))}</div>
             <div style="font-size:12px; color:#334155; line-height:1.42;">${escapeHtml(limpar(a.descricao || ''))}</div>
+            ${statusCid}
           </div>
         `;
       }).join('') : `
         <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:14px; padding:11px 14px; margin-bottom:12px;">
-          <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase;">INMET • SEM AVISOS SEVEROS</div>
-          <div style="font-size:12px; color:#334155; margin-top:2px;">Nenhum alerta meteorológico ativo emitido para ${escapeHtml(cidDisp)}.</div>
+          <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase;">INMET ESTADUAL • SEM AVISOS SEVEROS (${escapeHtml(estadoDisp.toUpperCase())})</div>
+          <div style="font-size:12px; color:#334155; margin-top:2px;">Nenhum alerta meteorológico ativo emitido pelo INMET para ${escapeHtml(estadoDisp)} neste momento.</div>
         </div>
       `;
+
+      const cidEstadoLista = Array.isArray(c.cidades_estado) ? c.cidades_estado : [];
+      const cidadesEstadoHtml = cidEstadoLista.length ? `
+        <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:16px; overflow:hidden; margin-bottom:12px;">
+          <div style="padding:10px 14px; background:#F1F5F9; font-size:11.5px; font-weight:900; color:#0F172A; text-transform:uppercase; letter-spacing:0.5px;">Agora pelo Estado (${escapeHtml(estadoDisp)})</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px;">
+            ${cidEstadoLista.map(ce => {
+              const ehAtual = normCidP(ce.cidade) === normCidP(cid);
+              return `
+                <div style="background:${ehAtual ? '#EFF6FF' : '#F8FAFC'}; border:1px solid ${ehAtual ? '#93C5FD' : '#E2E8F0'}; border-radius:11px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                  <div style="min-width:0;">
+                    <div style="font-size:12px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(limpar(ce.cidade || ''))}</div>
+                    <div style="font-size:10.5px; font-weight:600; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(limpar(ce.condicao || ''))}</div>
+                  </div>
+                  <div style="font-size:14px; font-weight:900; color:#0369A1; flex-shrink:0;">${Math.round(Number(ce.temp || 0))}°C</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
 
       const diasRaw = (Array.isArray(c.previsao_7_dias) && c.previsao_7_dias.length)
         ? c.previsao_7_dias
@@ -15172,10 +15125,11 @@ let meioAmbienteLayer = null;
           <div style="font-size:11.5px; font-weight:700; opacity:0.92; margin-top:4px;">Máx ${maxT}° / Mín ${minT}° • Chuva ${chuva}% • Umidade ${umid}% • Vento ${vent} km/h</div>
         </div>
         ${alertasHtml}
-        <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:16px; overflow:hidden; margin-bottom:14px;">
-          <div style="padding:11px 14px; background:#DCFCE7; font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px;">Previsão da Semana (7 Dias)</div>
+        <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:16px; overflow:hidden; margin-bottom:12px;">
+          <div style="padding:11px 14px; background:#DCFCE7; font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px;">Previsão da Semana (7 Dias) • ${escapeHtml(cid)}</div>
           ${diasHtml}
         </div>
+        ${cidadesEstadoHtml}
         <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
           <a href="https://www.google.com/search?q=${encodeURIComponent('previsao do tempo ' + cid + ' ' + uf)}" target="_blank" rel="noopener" style="height:44px; border-radius:12px; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; text-decoration:none; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(21,128,61,0.24);">
             Ver Previsão Detalhada de ${escapeHtml(cid)} no Site
