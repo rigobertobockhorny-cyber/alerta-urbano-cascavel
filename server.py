@@ -3101,40 +3101,30 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
         })
 
     if alertas_db:
+        sev_meta = {
+            "critico": ("alerta_vermelho", "vermelho", "#DC2626", "Alerta Vermelho", "proteja seus animais!", 1),
+            "alerta": ("alerta_laranja", "laranja", "#EA580C", "Alerta Laranja", "atenção redobrada com pets!", 2),
+            "atencao": ("alerta_amarelo", "amarelo", "#EAB308", "Alerta Amarelo", "atenção com seus pets!", 3),
+        }
         for al in alertas_db:
             sev = (al.get("severidade") or "atencao").lower()
             tit = (al.get("titulo") or "Alerta Meteorológico").strip()
             tit_norm = _norm_txt_clima(tit)
             eh_frio_inmet = any(k in tit_norm for k in ("geada", "frio", "declinio de temperatura", "neve"))
-            acao_pet = "aqueça seus animais!" if eh_frio_inmet else ("proteja seus animais!" if sev == "critico" else ("atenção redobrada com pets!" if sev == "alerta" else "atenção com seus pets!"))
             ests_al = (al.get("estados") or "").strip()
             reg_al = (al.get("regiao_aviso") or "").strip()
             escopo_estado = (estado or "").strip() or (al.get("estado_nome") or "").strip() or (reg_al.replace(" e Região", "").strip() if reg_al else "") or (ests_al.split(",")[0].strip() if ests_al else "Estado")
 
-            if sev == "critico":
-                _add_alerta(
-                    "alerta_vermelho",
-                    "vermelho",
-                    "#DC2626",
-                    f"Alerta Vermelho em {escopo_estado}: {acao_pet}",
-                    1,
-                )
-            elif sev == "alerta":
-                _add_alerta(
-                    "alerta_laranja",
-                    "laranja",
-                    "#EA580C",
-                    f"Alerta Laranja em {escopo_estado}: {acao_pet}",
-                    2,
-                )
-            else:
-                _add_alerta(
-                    "alerta_amarelo",
-                    "amarelo",
-                    "#EAB308",
-                    f"Alerta Amarelo em {escopo_estado}: {acao_pet}",
-                    3,
-                )
+            tipo_r, nivel_r, cor_r, prefixo_sev, acao_padrao, prio_r = sev_meta.get(sev, sev_meta["atencao"])
+            acao_pet = "aqueça seus animais!" if eh_frio_inmet else acao_padrao
+            tipo_evento = "" if (not tit or tit_norm in ("alerta meteorologico", "aviso meteorologico")) else f" de {tit}"
+            _add_alerta(
+                tipo_r,
+                nivel_r,
+                cor_r,
+                f"{prefixo_sev}{tipo_evento} para {escopo_estado}: {acao_pet}",
+                prio_r,
+            )
 
     # DIRETRIZ RIGO: prevalece SEMPRE apenas 1 único alerta oficial estadual — o de MAIOR gravidade (Vermelho > Laranja > Amarelo)!
     frases_alertas.sort(key=lambda x: x.get("prioridade", 9))
