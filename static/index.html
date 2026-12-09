@@ -22786,8 +22786,9 @@ let meioAmbienteLayer = null;
         }
       } catch (e) {}
 
-      // Atualiza imediatamente o indicador visual no topo (Vermelho se sem conta, Verde se com conta)
+      // Atualiza imediatamente o indicador visual no topo (Vermelho se sem conta, Verde se com conta) e a foto na bolinha do topo
       atualizarIndicadorStatusConta();
+      atualizarAvataresTopoEDrawer();
 
       // Sincroniza em segundo plano com o banco caso haja autor_token
       if (state.autorToken) {
@@ -22833,6 +22834,7 @@ let meioAmbienteLayer = null;
                   }
                 } catch(_) {}
                 atualizarIndicadorStatusConta();
+                atualizarAvataresTopoEDrawer();
                 if (document.getElementById('modal-perfil')?.classList.contains('open')) {
                   atualizarVisualLogado();
                 }
@@ -23017,6 +23019,47 @@ let meioAmbienteLayer = null;
       atualizarIndicadorStatusConta();
     }
 
+    function _aplicarAvatarElemento(imgEl, letEl, fotoUrl, inicial) {
+      if (!imgEl || !letEl) return;
+      const urlLimpa = String(fotoUrl || '').trim();
+      const ehValida = Boolean(urlLimpa && !(urlLimpa.startsWith('data:image/') && urlLimpa.length <= 350));
+      if (ehValida) {
+        imgEl.onerror = function() {
+          imgEl.style.display = 'none';
+          letEl.style.display = 'flex';
+          letEl.textContent = inicial;
+        };
+        if (imgEl.getAttribute('src') !== urlLimpa) imgEl.src = urlLimpa;
+        imgEl.style.display = 'block';
+        letEl.style.display = 'none';
+      } else {
+        imgEl.style.display = 'none';
+        letEl.style.display = 'flex';
+        letEl.textContent = inicial;
+      }
+    }
+
+    function atualizarAvataresTopoEDrawer() {
+      const p = state.perfil || {};
+      const estaCadastrado = Boolean(p && p.cadastrado === true);
+      const nome = (estaCadastrado && p.nome) ? p.nome : 'Usuário';
+      const inicial = nome.charAt(0).toUpperCase() || 'U';
+      let foto = estaCadastrado ? String(p.foto_url || '').trim() : '';
+      if (estaCadastrado && !foto) {
+        try {
+          foto = localStorage.getItem('au_perfil_foto_base64') || '';
+          if (!foto && window.AndroidAlerta && typeof window.AndroidAlerta.obterFotoPerfilNativa === 'function') {
+            foto = window.AndroidAlerta.obterFotoPerfilNativa() || '';
+          }
+          if (foto) state.perfil.foto_url = foto;
+        } catch (_) {}
+      }
+      _aplicarAvatarElemento(document.getElementById('topbar-avatar-img'), document.getElementById('topbar-avatar-initial'), foto, inicial);
+      _aplicarAvatarElemento(document.getElementById('drawer-avatar-img'), document.getElementById('drawer-avatar-initial'), foto, inicial);
+      const dNome = document.getElementById('drawer-user-nome');
+      if (dNome && estaCadastrado && p.nome) dNome.textContent = p.nome;
+    }
+
     function atualizarVisualLogado() {
       const p = state.perfil || {};
       const nome = p.nome || 'Cidadão Conectado';
@@ -23035,48 +23078,9 @@ let meioAmbienteLayer = null;
         dispSub.textContent = locParts.length > 0 ? locParts.join(' • ') : 'Brasil';
       }
 
-      if (p.foto_url) {
-        if (img) { img.src = p.foto_url; img.style.display = 'block'; }
-        if (letEl) letEl.style.display = 'none';
-      } else {
-        if (img) img.style.display = 'none';
-        if (letEl) {
-          letEl.style.display = 'flex';
-          letEl.textContent = nome.charAt(0).toUpperCase();
-        }
-      }
-
-      // Atualiza Avatar Circular da Topbar Estilo Facebook
-      const topImg = document.getElementById('topbar-avatar-img');
-      const topLet = document.getElementById('topbar-avatar-initial');
-      if (topImg && topLet) {
-        if (p.foto_url) {
-          topImg.src = p.foto_url;
-          topImg.style.display = 'block';
-          topLet.style.display = 'none';
-        } else {
-          topImg.style.display = 'none';
-          topLet.style.display = 'flex';
-          topLet.textContent = nome.charAt(0).toUpperCase();
-        }
-      }
-
-      // Atualiza Avatar e Nome no Drawer Lateral
-      const dImg = document.getElementById('drawer-avatar-img');
-      const dLet = document.getElementById('drawer-avatar-initial');
-      const dNome = document.getElementById('drawer-user-nome');
-      if (dNome) dNome.textContent = nome;
-      if (dImg && dLet) {
-        if (p.foto_url) {
-          dImg.src = p.foto_url;
-          dImg.style.display = 'block';
-          dLet.style.display = 'none';
-        } else {
-          dImg.style.display = 'none';
-          dLet.style.display = 'flex';
-          dLet.textContent = nome.charAt(0).toUpperCase();
-        }
-      }
+      const inicial = nome.charAt(0).toUpperCase() || 'U';
+      _aplicarAvatarElemento(img, letEl, p.foto_url, inicial);
+      atualizarAvataresTopoEDrawer();
 
       // Atualiza Foto de Capa do Perfil (Padrão Oficial Alerta Pet — Capa 01)
       const coverImg = document.getElementById('perfil-cover-img');
