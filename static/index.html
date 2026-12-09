@@ -14950,11 +14950,10 @@ let meioAmbienteLayer = null;
       const estadoCard = limparTxt(dados.estado || '') || regiaoAl.replace(/\s*e Região$/i, '').trim() || (estadosAl ? estadosAl.split(',')[0].trim() : cidadeDisplay);
       const escopoLocal = estadoCard || uf || cidadeDisplay;
       const tituloEventoInmet = limparTxt((alertaTop && alertaTop.titulo) || '');
-      const munsResumoInmet = limparTxt((alertaTop && alertaTop.municipios_resumo) || '');
       const iniFimTxt = (alertaTop && alertaTop.inicio && alertaTop.fim)
         ? ` • ${String(alertaTop.inicio).slice(11, 16)} às ${String(alertaTop.fim).slice(11, 16)}`
         : '';
-      const detalheRegional = [tituloEventoInmet, munsResumoInmet].filter(Boolean).join(' • ');
+      const detalheRegional = tituloEventoInmet;
 
       let grad = 'linear-gradient(135deg,#0284C7 0%,#0369A1 100%)';
       let corTexto = '#FFFFFF';
@@ -15055,10 +15054,10 @@ let meioAmbienteLayer = null;
         const labelSev = sev === 'critico' ? 'ALERTA VERMELHO' : (sev === 'alerta' ? 'ALERTA LARANJA' : 'ALERTA AMARELO');
         const estAl = limpar(a.estado_nome || a.regiao_aviso || estadoDisp);
         const regTxt = estAl ? ` • ${estAl.toUpperCase()}` : '';
-        const munsRes = limpar(a.municipios_resumo || '');
+        const estsAbrangidos = limpar(a.estados || estAl);
         const statusCid = (a.afeta_cidade === false)
-          ? `<div style="margin-top:6px; padding:5px 8px; border-radius:8px; background:#F0FDF4; color:#15803D; font-size:11px; font-weight:800;">Área atingida: ${escapeHtml(munsRes || estAl)} • ${escapeHtml(cid)} está fora da área crítica neste aviso.</div>`
-          : (munsRes ? `<div style="margin-top:6px; padding:5px 8px; border-radius:8px; background:#FEF2F2; color:#991B1B; font-size:11px; font-weight:800;">Região atingida: ${escapeHtml(munsRes)}</div>` : '');
+          ? `<div style="margin-top:6px; padding:5px 8px; border-radius:8px; background:#F0FDF4; color:#15803D; font-size:11px; font-weight:800;">Área atingida: ${escapeHtml(estsAbrangidos)} • ${escapeHtml(cid)} está fora da área crítica neste aviso.</div>`
+          : (estsAbrangidos ? `<div style="margin-top:6px; padding:5px 8px; border-radius:8px; background:#FEF2F2; color:#991B1B; font-size:11px; font-weight:800;">Estados abrangidos pelo aviso: ${escapeHtml(estsAbrangidos)}</div>` : '');
         return `
           <div style="background:#FFFFFF; border:2px solid ${cor}; border-radius:16px; padding:12px 14px; margin-bottom:12px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
             <div style="font-size:10.5px; font-weight:900; color:${cor}; text-transform:uppercase; letter-spacing:0.6px;">${labelSev}${escapeHtml(regTxt)} • INMET (ESTADUAL)</div>
@@ -21707,7 +21706,9 @@ let meioAmbienteLayer = null;
       if (document.hidden) silenciarPreviaVozWebView();
     });
 
-    function selecionarVozCopiloto(genero, emitirSom = true) {
+    let __prefsCopilotoCarregadas = false;
+
+    function selecionarVozCopiloto(genero, emitirSom = true, salvar = true) {
       if (genero !== 'masculina' && genero !== 'feminina') genero = 'feminina';
       vozCopilotoAtual = genero;
       localStorage.setItem('au_copiloto_voz', genero);
@@ -21731,7 +21732,7 @@ let meioAmbienteLayer = null;
           btnFem.style.color = '';
         }
       }
-      salvarPrefsCopilotoSilencioso();
+      if (salvar) salvarPrefsCopilotoSilencioso(true);
       if (emitirSom) {
         const locutor = (genero === 'masculina') ? 'guido' : 'natalia';
         const audioUrl = `/static/vozes_frases_oficiais/${locutor}_01_apresentacao.mp3?v=20261127`;
@@ -21752,7 +21753,7 @@ let meioAmbienteLayer = null;
       localStorage.setItem('au_copiloto_ritmo_v31312', 'true');
     }
 
-    function selecionarRitmoBusca(ritmo, emitirToast = true) {
+    function selecionarRitmoBusca(ritmo, emitirToast = true, salvar = true) {
       if (ritmo === '6h') ritmo = '4h'; // Normalização para Janela de Ouro 4 Horas (Diretriz Suprema Rigo)
       ritmoBuscaAtual = ritmo || '12h';
       localStorage.setItem('au_copiloto_ritmo', ritmoBuscaAtual);
@@ -21769,7 +21770,7 @@ let meioAmbienteLayer = null;
       else if (ritmoBuscaAtual === '24h' && b24) b24.classList.add('active');
       else if (b12) b12.classList.add('active');
 
-      salvarPrefsCopilotoSilencioso();
+      if (salvar) salvarPrefsCopilotoSilencioso(true);
     }
 
     // =========================================================================
@@ -21908,7 +21909,7 @@ let meioAmbienteLayer = null;
 
     let raioPetAtual = localStorage.getItem('au_copiloto_raio_pet') || '1000';
 
-    function selecionarRaioCopiloto(raio, emitirToast = true) {
+    function selecionarRaioCopiloto(raio, emitirToast = true, salvar = true) {
       raioPetAtual = String(raio || '1000');
       localStorage.setItem('au_copiloto_raio_pet', raioPetAtual);
 
@@ -21935,7 +21936,7 @@ let meioAmbienteLayer = null;
         resumoHeader.textContent = `• Raio ${raioPetAtual === '2000' ? '2.000m' : (raioPetAtual === '500' ? '500m' : '1.000m')}`;
       }
 
-      salvarPrefsCopilotoSilencioso();
+      if (salvar) salvarPrefsCopilotoSilencioso(true);
     }
 
     function alternarAvisosPetCopiloto(inputEl, salvarSilencioso = false) {
@@ -21976,10 +21977,41 @@ let meioAmbienteLayer = null;
 
     function carregarPrefsCopiloto() {
       try {
-        const prefs = JSON.parse(localStorage.getItem('au_copiloto_prefs') || '{}');
-        const vozSalva = localStorage.getItem('au_copiloto_voz') || prefs.voz || 'feminina';
+        let rawLocal = localStorage.getItem('au_copiloto_prefs');
+        let prefs = {};
+        try { prefs = rawLocal ? JSON.parse(rawLocal) : {}; } catch (_) { prefs = {}; }
+
+        // Fallback/Resgate Nativo Android: se o WebView perdeu ou atrasou o flush do localStorage,
+        // restaura integralmente de SharedPreferences("alerta_copiloto_prefs")!
+        let prefsNativas = null;
+        if (window.AndroidAlerta && typeof window.AndroidAlerta.obterPreferenciasCopiloto === 'function') {
+          try {
+            const natRaw = window.AndroidAlerta.obterPreferenciasCopiloto();
+            if (natRaw) prefsNativas = JSON.parse(natRaw);
+          } catch (_) {}
+        }
+        const localVazio = !rawLocal || Object.keys(prefs).length === 0;
+        if (localVazio && prefsNativas && typeof prefsNativas === 'object') {
+          prefs = prefsNativas;
+        } else if (prefsNativas && typeof prefsNativas === 'object') {
+          if (typeof prefs.som_animal === 'undefined' && typeof prefsNativas.som_animal === 'boolean') {
+            prefs.som_animal = prefsNativas.som_animal;
+          }
+          if (typeof prefs.pet === 'undefined' && typeof prefsNativas.pet === 'boolean') prefs.pet = prefsNativas.pet;
+          if (typeof prefs.uti === 'undefined' && typeof prefsNativas.uti === 'boolean') prefs.uti = prefsNativas.uti;
+          if (!prefs.voz && prefsNativas.voz) prefs.voz = prefsNativas.voz;
+          if (!prefs.raio_pet && prefsNativas.raio_pet) prefs.raio_pet = prefsNativas.raio_pet;
+          if (!prefs.ritmo_busca && prefsNativas.ritmo_busca) prefs.ritmo_busca = prefsNativas.ritmo_busca;
+        }
+
+        const somAnimalDedicado = localStorage.getItem('au_copiloto_som_animal');
+        const somAnimalAtivo = (typeof prefs.som_animal === 'boolean')
+          ? prefs.som_animal
+          : (somAnimalDedicado !== '0');
+
+        const vozSalva = prefs.voz || localStorage.getItem('au_copiloto_voz') || 'feminina';
         vozCopilotoAtual = vozSalva;
-        
+
         const elPet = document.getElementById('pref-pet');
         const elSeg = document.getElementById('pref-seg');
         const elUti = document.getElementById('pref-uti');
@@ -21990,24 +22022,30 @@ let meioAmbienteLayer = null;
         }
         if (elSeg) elSeg.checked = prefs.seg !== false;
         if (elUti) elUti.checked = prefs.uti !== false;
-        if (elSomAnimal) elSomAnimal.checked = prefs.som_animal !== false;
+        if (elSomAnimal) elSomAnimal.checked = somAnimalAtivo;
 
-        selecionarVozCopiloto(vozSalva, false);
+        selecionarVozCopiloto(vozSalva, false, false);
 
-        const raioSalvo = localStorage.getItem('au_copiloto_raio_pet') || prefs.raio_pet || '1000';
-        selecionarRaioCopiloto(raioSalvo, false);
+        const raioSalvo = prefs.raio_pet || localStorage.getItem('au_copiloto_raio_pet') || '1000';
+        selecionarRaioCopiloto(raioSalvo, false, false);
 
-        const ritmoSalvo = localStorage.getItem('au_copiloto_ritmo') || prefs.ritmo_busca || '12h';
-        selecionarRitmoBusca(ritmoSalvo, false);
+        const ritmoSalvo = prefs.ritmo_busca || localStorage.getItem('au_copiloto_ritmo') || '12h';
+        selecionarRitmoBusca(ritmoSalvo, false, false);
         atualizarContadorPetsPersonalizados();
+
+        __prefsCopilotoCarregadas = true;
+        // Garante sincronia única sem sobrescrever o estado restaurado com defaults do HTML
+        salvarPrefsCopilotoSilencioso(true);
       } catch (_) {
-        selecionarVozCopiloto(vozCopilotoAtual || 'feminina', false);
-        selecionarRaioCopiloto('1000', false);
-        selecionarRitmoBusca('12h', false);
+        __prefsCopilotoCarregadas = true;
+        selecionarVozCopiloto(vozCopilotoAtual || 'feminina', false, false);
+        selecionarRaioCopiloto('1000', false, false);
+        selecionarRitmoBusca('12h', false, false);
       }
     }
 
-    function salvarPrefsCopilotoSilencioso() {
+    function salvarPrefsCopilotoSilencioso(forcar = false) {
+      if (!__prefsCopilotoCarregadas && !forcar) return;
       const petsPersonalizados = [];
       const petsPausados = [];
       try {
@@ -22025,18 +22063,23 @@ let meioAmbienteLayer = null;
         }
       } catch (_) {}
 
+      const elSom = document.getElementById('pref-som-animal');
+      const somAnimalChecked = elSom ? elSom.checked : (localStorage.getItem('au_copiloto_som_animal') !== '0');
+
       const prefs = {
         pet: document.getElementById('pref-pet') ? document.getElementById('pref-pet').checked : true,
         raio_pet: raioPetAtual || '1000',
         seg: document.getElementById('pref-seg') ? document.getElementById('pref-seg').checked : true,
         uti: document.getElementById('pref-uti') ? document.getElementById('pref-uti').checked : true,
-        som_animal: document.getElementById('pref-som-animal') ? document.getElementById('pref-som-animal').checked : true,
+        som_animal: somAnimalChecked,
         voz: vozCopilotoAtual,
         ritmo_busca: ritmoBuscaAtual,
         pets_personalizados: petsPersonalizados,
         pets_pausados: petsPausados
       };
       localStorage.setItem('au_copiloto_prefs', JSON.stringify(prefs));
+      localStorage.setItem('au_copiloto_som_animal', somAnimalChecked ? '1' : '0');
+      localStorage.setItem('au_copiloto_voz', vozCopilotoAtual || 'feminina');
       localStorage.setItem('au_copiloto_raio_pet', raioPetAtual);
       localStorage.setItem('au_copiloto_ritmo', ritmoBuscaAtual);
       try {
@@ -22047,7 +22090,8 @@ let meioAmbienteLayer = null;
     }
 
     function salvarPrefsCopiloto() {
-      salvarPrefsCopilotoSilencioso();
+      __prefsCopilotoCarregadas = true;
+      salvarPrefsCopilotoSilencioso(true);
     }
 
     function ativarBolhaFlutuante() {

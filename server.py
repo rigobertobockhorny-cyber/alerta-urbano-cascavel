@@ -3046,25 +3046,11 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
         desc_evento = (av.get("descricao") or "Alerta Meteorológico").strip()
         riscos = av.get("riscos") or []
         riscos_txt = " ".join(riscos[:2]) if isinstance(riscos, list) else str(riscos)
-        muns_raw = [m.strip() for m in str(av.get("municipios") or "").split(",") if m.strip()]
-        # Remove sufixo " - PR" repetitivo se existir para deixar resumo legível
-        muns_limpos = []
-        for m in muns_raw:
-            m_clean = m.split(" - ")[0].strip() if " - " in m else m
-            if m_clean and m_clean not in muns_limpos:
-                muns_limpos.append(m_clean)
 
         afeta_cidade = bool(cid_norm and cid_norm in mun_norm)
         ests_raw = [e.strip() for e in str(av.get("estados") or "").split(",") if e.strip()]
         est_local = next((e for e in ests_raw if estado_norm and estado_norm in _norm_txt_clima(e)), None)
         est_ref = estado_nome_oficial or est_local or (ests_raw[0] if ests_raw else "Estado")
-        if len(muns_limpos) >= 30:
-            muns_resumo = f"{len(muns_limpos)} municípios no {est_ref}"
-        elif muns_limpos:
-            top_m = ", ".join(muns_limpos[:3])
-            muns_resumo = f"{top_m} (+{len(muns_limpos) - 3} cidades)" if len(muns_limpos) > 3 else top_m
-        else:
-            muns_resumo = est_ref
 
         encontrados.append({
             "id": f"inmet_{av.get('id', 0)}",
@@ -3074,12 +3060,11 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
             "fonte_nome": "INMET",
             "regiao_aviso": est_ref,
             "estado_nome": est_ref,
-            "municipios_resumo": muns_resumo,
+            "municipios_resumo": "",
             "afeta_cidade": afeta_cidade,
             "eh_regional": True,
             "escopo": "estadual",
             "estados": ", ".join(ests_raw) if ests_raw else est_ref,
-            "qtd_municipios": len(muns_limpos),
             "inicio": av.get("inicio") or "",
             "fim": av.get("fim") or "",
             "created_at": av.get("inicio") or "",
