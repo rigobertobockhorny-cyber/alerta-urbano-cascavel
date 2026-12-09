@@ -1164,7 +1164,7 @@ def init_db():
             autor_token TEXT UNIQUE NOT NULL,
             nome TEXT DEFAULT '',
             whatsapp TEXT DEFAULT '',
-            bairro TEXT DEFAULT 'Centro',
+            bairro TEXT DEFAULT '',
             cidade TEXT DEFAULT 'Cascavel',
             foto_url TEXT DEFAULT '',
             fcm_token TEXT DEFAULT '',
@@ -1218,7 +1218,7 @@ def init_db():
             responsavel_nome TEXT DEFAULT '',
             email TEXT DEFAULT '',
             whatsapp TEXT DEFAULT '',
-            bairro TEXT DEFAULT 'Centro',
+            bairro TEXT DEFAULT '',
             cidade TEXT DEFAULT 'Cascavel',
             estado TEXT DEFAULT 'PR',
             bio TEXT DEFAULT '',
@@ -3445,7 +3445,7 @@ def api_perfil():
 
     nome = (data.get("nome") or "").strip()[:100]
     whatsapp = normalizar_telefone(data.get("whatsapp") or "")
-    bairro = (data.get("bairro") or "Centro").strip()[:80]
+    bairro = (data.get("bairro") or "").strip()[:80]
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or data.get("uf") or "PR").strip()[:10]
     ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, estado)
