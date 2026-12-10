@@ -475,6 +475,86 @@ def _verificar_rate_limit_mesa(ip):
     return falhas, agora
 
 
+_RATE_LIMIT_BUCKETS = {}
+_RATE_LIMIT_LOCK = None
+try:
+    import threading
+    _RATE_LIMIT_LOCK = threading.Lock()
+except Exception:
+    _RATE_LIMIT_LOCK = None
+
+
+def _verificar_rate_limit_geral(escopo, chave, janela_seg, limite, registrar=True):
+    """Retorna (permitido, restantes). Limita rajadas de bot/flood em uploads, posts e perfis."""
+    agora = time.time()
+    bucket_key = f"{escopo}:{chave}"
+
+    def _op():
+        arr = [ts for ts in _RATE_LIMIT_BUCKETS.get(bucket_key, []) if agora - ts < janela_seg]
+        if len(arr) >= limite:
+            _RATE_LIMIT_BUCKETS[bucket_key] = arr
+            return False, 0
+        if registrar:
+            arr.append(agora)
+        _RATE_LIMIT_BUCKETS[bucket_key] = arr
+        return True, max(0, limite - len(arr))
+
+    if _RATE_LIMIT_LOCK:
+        with _RATE_LIMIT_LOCK:
+            return _op()
+    return _op()
+
+
+def _limpar_uploads_orfaos_se_necessario(min_idade_seg=86400):
+    """Remove uploads órfãos (>24h e sem vínculo no banco) quando o disco passa de 75%."""
+    upload_dir = app.config.get("UPLOAD_FOLDER")
+    if not upload_dir or not os.path.isdir(upload_dir):
+        return 0
+    try:
+        uso = shutil.disk_usage(upload_dir)
+        pct = (uso.used / max(uso.total, 1)) * 100.0
+        if uso.free > 200 * 1024 * 1024 and not (uso.total <= 5 * 1024 * 1024 * 1024 and pct >= 75.0):
+            return 0
+    except Exception:
+        return 0
+
+    referencias = set()
+    try:
+        conn = get_db()
+        cur = conn.cursor()
+        for q in (
+            "SELECT foto_url FROM alertas WHERE COALESCE(foto_url, '') != ''",
+            "SELECT foto_url FROM usuarios WHERE COALESCE(foto_url, '') != ''",
+            "SELECT logo_url FROM ongs WHERE COALESCE(logo_url, '') != ''",
+            "SELECT logo_url FROM parceiros WHERE COALESCE(logo_url, '') != ''",
+            "SELECT imagem_url FROM parceiro_produtos WHERE COALESCE(imagem_url, '') != ''",
+        ):
+            try:
+                for row in cur.execute(q).fetchall():
+                    val = str(row[0] or "")
+                    if "/static/uploads/" in val:
+                        referencias.add(val.rsplit("/", 1)[-1])
+            except Exception:
+                pass
+        conn.close()
+    except Exception:
+        return 0
+
+    agora = time.time()
+    removidos = 0
+    for nome in os.listdir(upload_dir):
+        if not nome.startswith("upload_") or nome in referencias:
+            continue
+        p = os.path.join(upload_dir, nome)
+        try:
+            if os.path.isfile(p) and (agora - os.path.getmtime(p)) >= min_idade_seg:
+                os.remove(p)
+                removidos += 1
+        except Exception:
+            pass
+    return removidos
+
+
 @app.before_request
 def proteger_rotas_mesa_operacional():
     """Bloqueia no servidor qualquer acesso sem senha ou fora do setor autorizado na Mesa Operacional."""
@@ -2545,6 +2625,28 @@ def api_falar():
 
 @app.route("/api/upload", methods=["POST"])
 def upload_foto():
+    # Blindagem Anti-Bot / Anti-Flood em uploads
+    ip_cli = _obter_ip_cliente()
+    ok_min, _ = _verificar_rate_limit_geral("upload_min", ip_cli, 60, 8, registrar=False)
+    ok_hr, _ = _verificar_rate_limit_geral("upload_hr", ip_cli, 3600, 30, registrar=False)
+    if not ok_min or not ok_hr:
+        return jsonify({"error": "Muitas fotos enviadas em sequência. Aguarde alguns minutos e tente novamente."}), 429
+
+    # Trava de teto de disco + faxina de arquivos órfãos (>24h sem vínculo)
+    _limpar_uploads_orfaos_se_necessario()
+    try:
+        os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+        uso_disco = shutil.disk_usage(app.config["UPLOAD_FOLDER"])
+        pct_uso = (uso_disco.used / max(uso_disco.total, 1)) * 100.0
+        disco_pequeno_cheio = (uso_disco.total <= 5 * 1024 * 1024 * 1024 and pct_uso >= 92.0)
+        if disco_pequeno_cheio or uso_disco.free < 50 * 1024 * 1024:
+            return jsonify({"error": "Armazenamento temporariamente no limite. Tente novamente em instantes."}), 507
+    except Exception:
+        pass
+
+    _verificar_rate_limit_geral("upload_min", ip_cli, 60, 8, registrar=True)
+    _verificar_rate_limit_geral("upload_hr", ip_cli, 3600, 30, registrar=True)
+
     # Suporta qualquer chave: 'foto', 'file', 'imagem', 'banner', 'logo' ou o primeiro arquivo presente
     file = None
     for k in ["foto", "file", "imagem", "banner", "logo"]:
@@ -3468,6 +3570,13 @@ def api_perfil():
 
     conn = get_db()
     cur = conn.cursor()
+    ip_cli_perf = _obter_ip_cliente()
+    existe_perf = cur.execute("SELECT 1 FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+    if not existe_perf:
+        ok_cad_ip, _ = _verificar_rate_limit_geral("perfil_novo_ip", ip_cli_perf, 3600, 6, registrar=True)
+        if not ok_cad_ip:
+            conn.close()
+            return jsonify({"error": "Muitas contas criadas nesta rede em sequência. Aguarde alguns minutos."}), 429
     cur.execute("""
         INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -5214,6 +5323,23 @@ def criar_alerta():
     foto_url = (data.get("foto_url") or "").strip()
     recompensa = ""  # Diretriz Antifraude Rigo: campo Recompensa excluído (ZERO valores/dinheiro na plataforma)
     autor_token = (data.get("autor_token") or "").strip()[:100]
+
+    # Blindagem Anti-Flood de publicações por IP e por conta
+    eh_isento_rl = eh_robo_autorizado or autor_token in ("token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g", "alerta_pet_brasil_oficial")
+    if not eh_isento_rl:
+        ip_cli_post = _obter_ip_cliente()
+        ok_post_ip_hr, _ = _verificar_rate_limit_geral("post_ip_hr", ip_cli_post, 3600, 6, registrar=False)
+        ok_post_ip_dia, _ = _verificar_rate_limit_geral("post_ip_dia", ip_cli_post, 86400, 15, registrar=False)
+        if not ok_post_ip_hr or not ok_post_ip_dia:
+            return jsonify({"error": "Limite temporário de publicações atingido. Aguarde alguns minutos."}), 429
+        if autor_token:
+            ok_post_tok, _ = _verificar_rate_limit_geral("post_tok_hr", autor_token, 3600, 5, registrar=False)
+            if not ok_post_tok:
+                return jsonify({"error": "Muitas publicações em sequência nesta conta. Aguarde alguns minutos."}), 429
+        _verificar_rate_limit_geral("post_ip_hr", ip_cli_post, 3600, 6, registrar=True)
+        _verificar_rate_limit_geral("post_ip_dia", ip_cli_post, 86400, 15, registrar=True)
+        if autor_token:
+            _verificar_rate_limit_geral("post_tok_hr", autor_token, 3600, 5, registrar=True)
 
     # Checagem de banimento e moderação ativa do Rigo
     if autor_token:
