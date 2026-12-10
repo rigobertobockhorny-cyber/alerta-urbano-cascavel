@@ -7538,7 +7538,7 @@
     window.obterCustosReaisMesa = function() {
       const defaults = [
         { id: 1, categoria: 'Infraestrutura', freq: 'Mensal', dia_vencimento: 1, servico: 'Render Cloud (Starter + Disco 1 GB)', finalidade: 'Hobby $0 + Servidor Starter $7 + Disco /var/data 1GB $0,25 — Debita Meli Dólar / Visa 4833 dia 01–02 (Nov/Dez quitado Recibo #2584-4989; saldo MUSD 18,57 já cobre Jan e Fev/2027)', valor: 42.00, status: 'Ativo', pago_mes: '2026-12' },
-        { id: 2, categoria: 'IA & Ferramentas', freq: 'Mensal', dia_vencimento: 4, servico: 'Dark Planner Pro', finalidade: 'Plano PRO mensal (R$ 109,99/mês) — AINDA NÃO PAGO neste ciclo (pagar só quando for usar / previsto amanhã de manhã)', valor: 109.99, status: 'Pendente', pago_mes: '' },
+        { id: 2, categoria: 'IA & Ferramentas', freq: 'Mensal', dia_vencimento: 10, servico: 'Dark Planner Pro', finalidade: 'Plano PRO mensal (R$ 109,99/mês) — RENOVADO E PAGO em 10/12/2026 (créditos liberados para vozes e mídias)', valor: 109.99, status: 'Ativo', pago_mes: '2026-12' },
         { id: 3, categoria: 'IA & Ferramentas', freq: 'Mensal', dia_vencimento: 26, servico: 'Google Ultra / Família Recash SMS (rigoberto.infra@gmail.com)', finalidade: 'Vence dia 26 (R$ 200,00/mês) • Print 09/12: Membro de Recash SMS (mostrando só YouTube Premium; CONFERIR entrega do plano AI Ultra)', valor: 200.00, status: 'Ativo', pago_mes: '' },
         { id: 4, categoria: 'IA & Ferramentas', freq: 'Anual', dia_vencimento: 1, servico: 'Suno Pro Anual (Músicas)', finalidade: 'Plano Pro Anual já quitado — próxima data de faturamento apenas em 01/09/2027 (100% créditos ativos)', valor: 0.00, status: 'Pago até 01/09/2027', pago_mes: '2026-12' },
         { id: 5, categoria: 'Projetos Paralelos', freq: 'Contínuo', dia_vencimento: null, servico: 'OffStep — Distribuição Musical (Auditar)', finalidade: 'PENDÊNCIA DIRETORIA: verificar no outro chat valor pago, renovação e validade das contas Neon Ascher, Patinhas e Canções e Rock Incorruptível', valor: 0.00, status: 'Auditar / Pendência', pago_mes: '' },
@@ -7564,11 +7564,13 @@
             status: c.status || 'Ativo',
             pago_mes: c.pago_mes || ''
           }));
-          if (!localStorage.getItem('apb_custos_migrado_20261209_v5')) {
+          if (!localStorage.getItem('apb_custos_migrado_20261210_v6')) {
             const it2 = lista.find(x => x.id === 2 || String(x.servico).includes('Dark Planner'));
             if (it2) {
+              it2.dia_vencimento = 10;
               it2.finalidade = defaults[1].finalidade;
-              if (!it2.pago_mes) it2.status = 'Pendente';
+              it2.status = 'Ativo';
+              it2.pago_mes = '2026-12';
             }
             const it3 = lista.find(x => x.id === 3 || String(x.servico).includes('Google Plano Família') || String(x.servico).includes('Google Ultra'));
             if (it3) {
@@ -7584,6 +7586,7 @@
             try {
               localStorage.setItem('apb_custos_reais_rigo_v3', JSON.stringify(lista));
               localStorage.setItem('apb_custos_migrado_20261209_v5', '1');
+              localStorage.setItem('apb_custos_migrado_20261210_v6', '1');
             } catch (_) {}
           }
           return lista;
