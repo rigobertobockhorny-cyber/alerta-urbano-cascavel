@@ -1208,6 +1208,16 @@ def init_db():
         cur.execute("ALTER TABLE usuarios ADD COLUMN ong_nome TEXT DEFAULT '';")
     if "verificado_ong" not in ucols:
         cur.execute("ALTER TABLE usuarios ADD COLUMN verificado_ong INTEGER DEFAULT 0;")
+    if "copiloto_prefs_json" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN copiloto_prefs_json TEXT DEFAULT '';")
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS copiloto_prefs_dispositivo (
+            autor_token TEXT PRIMARY KEY,
+            prefs_json TEXT DEFAULT '',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
 
     # Tabela Oficial de ONGs e Associações (Estrutura Rede de Proteção Animal • Diretriz Rigo)
     cur.execute("""
@@ -3700,6 +3710,7 @@ def api_perfil_excluir():
             except Exception:
                 pass
         for t_del in tokens_para_limpar:
+            cur.execute("DELETE FROM copiloto_prefs_dispositivo WHERE autor_token = ?", (t_del,))
             cur.execute("DELETE FROM notificacoes_usuario WHERE autor_token = ?", (t_del,))
             cur.execute("DELETE FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (t_del,))
             cur.execute("UPDATE ongs SET admin_token = '' WHERE admin_token = ?", (t_del,))
@@ -3732,6 +3743,71 @@ def api_perfil_excluir():
         "pets_desativados": pets_desativados,
         "pets_transferidos_ong": pets_transferidos,
     })
+
+
+@app.route("/api/copiloto/prefs", methods=["GET", "POST"])
+def api_copiloto_prefs():
+    """Persiste e restaura preferências da Patinha/Copiloto por autor_token sem depender só do cache do WebView."""
+    if request.method == "GET":
+        token = (request.args.get("autor_token") or "").strip()[:100]
+        if not token:
+            return jsonify({"ok": True, "prefs": None})
+        conn = get_db()
+        row = conn.execute(
+            "SELECT prefs_json FROM copiloto_prefs_dispositivo WHERE autor_token = ?",
+            (token,),
+        ).fetchone()
+        raw = (row["prefs_json"] if row else "") or ""
+        if not raw:
+            urow = conn.execute(
+                "SELECT copiloto_prefs_json FROM usuarios WHERE autor_token = ?",
+                (token,),
+            ).fetchone()
+            raw = (urow["copiloto_prefs_json"] if urow else "") or ""
+        conn.close()
+        if not raw:
+            return jsonify({"ok": True, "prefs": None})
+        try:
+            prefs = json.loads(raw)
+            return jsonify({"ok": True, "prefs": prefs if isinstance(prefs, dict) else None})
+        except Exception:
+            return jsonify({"ok": True, "prefs": None})
+
+    data = request.get_json(force=True, silent=True) or {}
+    token = (data.get("autor_token") or "").strip()[:100]
+    if not token:
+        return jsonify({"error": "autor_token ausente"}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    if data.get("limpar"):
+        cur.execute("DELETE FROM copiloto_prefs_dispositivo WHERE autor_token = ?", (token,))
+        cur.execute("UPDATE usuarios SET copiloto_prefs_json = '' WHERE autor_token = ?", (token,))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "prefs": None})
+
+    prefs = data.get("prefs")
+    if not isinstance(prefs, dict):
+        conn.close()
+        return jsonify({"error": "prefs inválidas"}), 400
+
+    raw = json.dumps(prefs, ensure_ascii=False)[:8192]
+    cur.execute(
+        """
+        INSERT INTO copiloto_prefs_dispositivo (autor_token, prefs_json, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(autor_token) DO UPDATE SET
+            prefs_json = excluded.prefs_json,
+            updated_at = excluded.updated_at
+        """,
+        (token, raw, agora),
+    )
+    cur.execute("UPDATE usuarios SET copiloto_prefs_json = ? WHERE autor_token = ?", (raw, token))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True})
 
 
 @app.route("/api/perfil/recuperar-google", methods=["POST"])

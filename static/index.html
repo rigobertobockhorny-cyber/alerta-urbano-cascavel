@@ -12495,7 +12495,7 @@ let meioAmbienteLayer = null;
           : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
       }
       atualizarCamadaBaseMapa();
-      try { if (typeof selecionarRitmoBusca === 'function' && typeof ritmoBuscaAtual !== 'undefined') selecionarRitmoBusca(ritmoBuscaAtual, false); } catch(_) {}
+      try { if (typeof selecionarRitmoBusca === 'function' && typeof ritmoBuscaAtual !== 'undefined' && __prefsCopilotoCarregadas) selecionarRitmoBusca(ritmoBuscaAtual, false, false); } catch(_) {}
       try {
         if (window.AndroidBridge && typeof window.AndroidBridge.atualizarCoresBarrasSistema === 'function') {
           if (tema === 'dark') {
@@ -21713,6 +21713,8 @@ let meioAmbienteLayer = null;
     });
 
     let __prefsCopilotoCarregadas = false;
+    let __prefsCopilotoAlteradasNestaSessao = false;
+    let __prefsCopilotoTimerNuvem = null;
 
     function selecionarVozCopiloto(genero, emitirSom = true, salvar = true) {
       if (genero !== 'masculina' && genero !== 'feminina') genero = 'feminina';
@@ -21752,12 +21754,7 @@ let meioAmbienteLayer = null;
       }
     }
 
-    let ritmoBuscaAtual = localStorage.getItem('au_copiloto_ritmo');
-    if (!ritmoBuscaAtual || !localStorage.getItem('au_copiloto_ritmo_v31312')) {
-      ritmoBuscaAtual = '12h';
-      localStorage.setItem('au_copiloto_ritmo', '12h');
-      localStorage.setItem('au_copiloto_ritmo_v31312', 'true');
-    }
+    let ritmoBuscaAtual = localStorage.getItem('au_copiloto_ritmo') || '12h';
 
     function selecionarRitmoBusca(ritmo, emitirToast = true, salvar = true) {
       if (ritmo === '6h') ritmo = '4h'; // Normalização para Janela de Ouro 4 Horas (Diretriz Suprema Rigo)
@@ -21981,10 +21978,69 @@ let meioAmbienteLayer = null;
       badge.textContent = count > 0 ? `${count} pet${count > 1 ? 's' : ''} ativo${count > 1 ? 's' : ''}` : 'Nenhum pet marcado';
     }
 
-    function carregarPrefsCopiloto() {
+    function _aplicarObjetoPrefsCopiloto(prefs) {
+      if (!prefs || typeof prefs !== 'object') return;
+      const somAnimalDedicado = localStorage.getItem('au_copiloto_som_animal');
+      const somAnimalAtivo = (typeof prefs.som_animal === 'boolean')
+        ? prefs.som_animal
+        : (somAnimalDedicado !== '0');
+
+      const vozSalva = prefs.voz || localStorage.getItem('au_copiloto_voz') || 'feminina';
+      vozCopilotoAtual = vozSalva;
+
+      const elPet = document.getElementById('pref-pet');
+      const elSeg = document.getElementById('pref-seg');
+      const elUti = document.getElementById('pref-uti');
+      const elSomAnimal = document.getElementById('pref-som-animal');
+      if (elPet) {
+        elPet.checked = prefs.pet !== false;
+        alternarAvisosPetCopiloto(elPet, true);
+      }
+      if (elSeg) elSeg.checked = prefs.seg !== false;
+      if (elUti) elUti.checked = prefs.uti !== false;
+      if (elSomAnimal) elSomAnimal.checked = somAnimalAtivo;
+
+      selecionarVozCopiloto(vozSalva, false, false);
+
+      const raioSalvo = prefs.raio_pet || localStorage.getItem('au_copiloto_raio_pet') || '1000';
+      selecionarRaioCopiloto(raioSalvo, false, false);
+
+      const ritmoSalvo = prefs.ritmo_busca || localStorage.getItem('au_copiloto_ritmo') || '12h';
+      selecionarRitmoBusca(ritmoSalvo, false, false);
+
+      if (Array.isArray(prefs.pets_personalizados)) {
+        const modos = obterModosBuscaPets();
+        prefs.pets_personalizados.forEach(item => {
+          if (item && item.id && item.ritmo && !localStorage.getItem('ritmo_pet_' + item.id)) {
+            localStorage.setItem('ritmo_pet_' + item.id, String(item.ritmo));
+            const rLow = String(item.ritmo).toLowerCase();
+            modos[item.id] = rLow.startsWith('intensiv') ? 'intensiva' : (rLow.startsWith('ativ') ? 'ativa' : 'padrao');
+          }
+        });
+        localStorage.setItem('au_modos_busca_pets', JSON.stringify(modos));
+      }
+      if (Array.isArray(prefs.pets_pausados)) {
+        const modos = obterModosBuscaPets();
+        prefs.pets_pausados.forEach(pid => {
+          if (pid && !localStorage.getItem('ritmo_pet_' + pid)) {
+            localStorage.setItem('ritmo_pet_' + pid, 'Desativar');
+            modos[pid] = 'pausado';
+          }
+        });
+        localStorage.setItem('au_modos_busca_pets', JSON.stringify(modos));
+      }
+
+      if (prefs.updated_ms) {
+        localStorage.setItem('au_copiloto_prefs_ms', String(prefs.updated_ms));
+      }
+      atualizarContadorPetsPersonalizados();
+    }
+
+    function carregarPrefsCopiloto(ignorarNuvem = false) {
+      let rawLocal = null;
+      let prefs = {};
       try {
-        let rawLocal = localStorage.getItem('au_copiloto_prefs');
-        let prefs = {};
+        rawLocal = localStorage.getItem('au_copiloto_prefs');
         try { prefs = rawLocal ? JSON.parse(rawLocal) : {}; } catch (_) { prefs = {}; }
 
         // Fallback/Resgate Nativo Android: se o WebView perdeu ou atrasou o flush do localStorage,
@@ -22010,47 +22066,40 @@ let meioAmbienteLayer = null;
           if (!prefs.ritmo_busca && prefsNativas.ritmo_busca) prefs.ritmo_busca = prefsNativas.ritmo_busca;
         }
 
-        const somAnimalDedicado = localStorage.getItem('au_copiloto_som_animal');
-        const somAnimalAtivo = (typeof prefs.som_animal === 'boolean')
-          ? prefs.som_animal
-          : (somAnimalDedicado !== '0');
-
-        const vozSalva = prefs.voz || localStorage.getItem('au_copiloto_voz') || 'feminina';
-        vozCopilotoAtual = vozSalva;
-
-        const elPet = document.getElementById('pref-pet');
-        const elSeg = document.getElementById('pref-seg');
-        const elUti = document.getElementById('pref-uti');
-        const elSomAnimal = document.getElementById('pref-som-animal');
-        if (elPet) {
-          elPet.checked = prefs.pet !== false;
-          alternarAvisosPetCopiloto(elPet, true);
-        }
-        if (elSeg) elSeg.checked = prefs.seg !== false;
-        if (elUti) elUti.checked = prefs.uti !== false;
-        if (elSomAnimal) elSomAnimal.checked = somAnimalAtivo;
-
-        selecionarVozCopiloto(vozSalva, false, false);
-
-        const raioSalvo = prefs.raio_pet || localStorage.getItem('au_copiloto_raio_pet') || '1000';
-        selecionarRaioCopiloto(raioSalvo, false, false);
-
-        const ritmoSalvo = prefs.ritmo_busca || localStorage.getItem('au_copiloto_ritmo') || '12h';
-        selecionarRitmoBusca(ritmoSalvo, false, false);
-        atualizarContadorPetsPersonalizados();
+        _aplicarObjetoPrefsCopiloto(prefs);
 
         __prefsCopilotoCarregadas = true;
-        // Garante sincronia única sem sobrescrever o estado restaurado com defaults do HTML
-        salvarPrefsCopilotoSilencioso(true);
+        // Garante sincronia local sem sobrescrever a nuvem antes de consultar o servidor
+        salvarPrefsCopilotoSilencioso(true, true);
       } catch (_) {
         __prefsCopilotoCarregadas = true;
         selecionarVozCopiloto(vozCopilotoAtual || 'feminina', false, false);
         selecionarRaioCopiloto('1000', false, false);
         selecionarRitmoBusca('12h', false, false);
       }
+
+      // Resgate na nuvem (essencial no Build 156 onde obterPreferenciasCopiloto() ainda não existe no APK
+      // e quando o WebView limpa cache/demora flush ao fechar o app!)
+      if (!ignorarNuvem && state && state.autorToken) {
+        const localTs = Number((prefs && prefs.updated_ms) || localStorage.getItem('au_copiloto_prefs_ms') || 0);
+        const tinhaLocalSalvo = Boolean(rawLocal && prefs && Object.keys(prefs).length > 0 && localTs > 0);
+        fetch(`/api/copiloto/prefs?autor_token=${encodeURIComponent(state.autorToken)}`)
+          .then(r => r.json())
+          .then(data => {
+            if (__prefsCopilotoAlteradasNestaSessao) return;
+            const servPrefs = data && data.prefs;
+            if (!servPrefs || typeof servPrefs !== 'object' || Object.keys(servPrefs).length === 0) return;
+            const servTs = Number(servPrefs.updated_ms || 0);
+            if (!tinhaLocalSalvo || servTs > localTs) {
+              _aplicarObjetoPrefsCopiloto(servPrefs);
+              salvarPrefsCopilotoSilencioso(true, true);
+            }
+          })
+          .catch(() => {});
+      }
     }
 
-    function salvarPrefsCopilotoSilencioso(forcar = false) {
+    function salvarPrefsCopilotoSilencioso(forcar = false, apenasLocal = false) {
       if (!__prefsCopilotoCarregadas && !forcar) return;
       const petsPersonalizados = [];
       const petsPausados = [];
@@ -22071,6 +22120,12 @@ let meioAmbienteLayer = null;
 
       const elSom = document.getElementById('pref-som-animal');
       const somAnimalChecked = elSom ? elSom.checked : (localStorage.getItem('au_copiloto_som_animal') !== '0');
+      const agoraMs = apenasLocal
+        ? Number(localStorage.getItem('au_copiloto_prefs_ms') || 0)
+        : Date.now();
+      if (!apenasLocal) {
+        __prefsCopilotoAlteradasNestaSessao = true;
+      }
 
       const prefs = {
         pet: document.getElementById('pref-pet') ? document.getElementById('pref-pet').checked : true,
@@ -22081,18 +22136,33 @@ let meioAmbienteLayer = null;
         voz: vozCopilotoAtual,
         ritmo_busca: ritmoBuscaAtual,
         pets_personalizados: petsPersonalizados,
-        pets_pausados: petsPausados
+        pets_pausados: petsPausados,
+        updated_ms: agoraMs
       };
       localStorage.setItem('au_copiloto_prefs', JSON.stringify(prefs));
       localStorage.setItem('au_copiloto_som_animal', somAnimalChecked ? '1' : '0');
       localStorage.setItem('au_copiloto_voz', vozCopilotoAtual || 'feminina');
       localStorage.setItem('au_copiloto_raio_pet', raioPetAtual);
       localStorage.setItem('au_copiloto_ritmo', ritmoBuscaAtual);
+      if (agoraMs > 0) {
+        localStorage.setItem('au_copiloto_prefs_ms', String(agoraMs));
+      }
       try {
         if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarPreferenciasCopiloto === 'function') {
           window.AndroidAlerta.salvarPreferenciasCopiloto(JSON.stringify(prefs));
         }
       } catch (_) {}
+
+      if (!apenasLocal && state && state.autorToken) {
+        try {
+          fetch('/api/copiloto/prefs', {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ autor_token: state.autorToken, prefs })
+          }).catch(() => {});
+        } catch (_) {}
+      }
     }
 
     function salvarPrefsCopiloto() {
@@ -22776,6 +22846,10 @@ let meioAmbienteLayer = null;
               const pNat = JSON.parse(natStr);
               if (pNat && pNat.cadastrado) {
                 state.perfil = Object.assign({}, pNat, state.perfil);
+                if (!salvo && pNat.autor_token) {
+                  state.autorToken = pNat.autor_token;
+                  localStorage.setItem('au_autor_token', pNat.autor_token);
+                }
               }
             } catch (_) {}
           }
@@ -24084,7 +24158,7 @@ let meioAmbienteLayer = null;
           if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarFotoPerfilNativa === 'function') {
             window.AndroidAlerta.salvarFotoPerfilNativa('');
           }
-          _limparEstadoLocalCopilotoERastro();
+          _limparEstadoLocalCopilotoERastro(true);
         } catch(e) {}
 
         _resetarAvataresUI();
@@ -24095,8 +24169,9 @@ let meioAmbienteLayer = null;
       }
     }
 
-    function _limparEstadoLocalCopilotoERastro() {
+    function _limparEstadoLocalCopilotoERastro(limparNuvem = false) {
       try {
+        __prefsCopilotoAlteradasNestaSessao = false;
         const remover = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
@@ -24115,9 +24190,17 @@ let meioAmbienteLayer = null;
           }
         }
         remover.forEach(k => localStorage.removeItem(k));
-        if (typeof carregarPrefsCopiloto === 'function') carregarPrefsCopiloto();
+        if (typeof carregarPrefsCopiloto === 'function') carregarPrefsCopiloto(true);
         if (window.AndroidAlerta && typeof window.AndroidAlerta.limparDadosCopilotoNativo === 'function') {
           window.AndroidAlerta.limparDadosCopilotoNativo();
+        }
+        if (limparNuvem && state && state.autorToken) {
+          fetch('/api/copiloto/prefs', {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ autor_token: state.autorToken, limpar: true })
+          }).catch(() => {});
         }
       } catch (_) {}
     }
@@ -24169,7 +24252,7 @@ let meioAmbienteLayer = null;
           if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarFotoPerfilNativa === 'function') {
             window.AndroidAlerta.salvarFotoPerfilNativa('');
           }
-          _limparEstadoLocalCopilotoERastro();
+          _limparEstadoLocalCopilotoERastro(true);
         } catch(e) {}
 
         _resetarAvataresUI();
@@ -26470,8 +26553,8 @@ let meioAmbienteLayer = null;
       }
 
       aplicarTema(state.theme);
-      carregarPrefsCopiloto();
       carregarPerfilUsuario();
+      carregarPrefsCopiloto();
       carregarDados();
       tentarReconectarGPS(false);
       iniciarCicloQuatroMovimentosPatinha();
