@@ -3544,6 +3544,8 @@ def api_perfil():
     token = (data.get("autor_token") or "").strip()[:100]
     if not token:
         return jsonify({"error": "Token do dispositivo ausente."}), 400
+    if token == "alerta_pet_brasil_oficial":
+        return jsonify({"error": "Perfil institucional protegido contra edição pública."}), 403
 
     nome = (data.get("nome") or "").strip()[:100]
     whatsapp = normalizar_telefone(data.get("whatsapp") or "")
@@ -3560,7 +3562,7 @@ def api_perfil():
     if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
         foto_url = ""
     tipo_perfil = (data.get("tipo_perfil") or "tutor").strip()[:30]
-    bio = (data.get("bio") or "").strip()[:600]
+    bio = (data.get("bio") or "").strip()[:300]
     instagram = (data.get("instagram") or "").strip()[:60]
     chave_pix = ""  # Diretriz Antifraude Rigo: ZERO Pix/dinheiro na plataforma
     email = (data.get("email") or "").strip().lower()[:150]
@@ -3662,6 +3664,8 @@ def api_perfil_atualizar_foto():
     foto_url = (data.get("foto_url") or "").strip()[:250000]
     if not token:
         return jsonify({"error": "Token do dispositivo ausente."}), 400
+    if token == "alerta_pet_brasil_oficial":
+        return jsonify({"error": "Perfil institucional protegido contra edição pública."}), 403
     if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
         foto_url = ""
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
