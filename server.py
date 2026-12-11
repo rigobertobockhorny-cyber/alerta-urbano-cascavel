@@ -4641,12 +4641,12 @@ _ESTEIRA_CAMPANHAS_OFICIAIS = [
     ("09_denuncia_falsa_e_crime", "Responsabilidade", "Denúncia falsa também é crime previsto em lei", "Cada alerta mobiliza voluntários reais na rua. Falsa comunicação atrapalha resgates urgentes."),
     ("465_08_maus_tratos_lei", "Lei Federal", "Maus-tratos ou abandono dá cadeia", "Lei Federal nº 14.064/20 prevê reclusão de 2 a 5 anos, multa e proibição da guarda."),
     ("13_castracao_e_vacinacao", "Saúde Pet", "Castração e vacinação em dia é amor", "Prevenir doenças, evitar crias indesejadas e reduzir fugas começa com cuidado dentro de casa."),
-    ("14_proibicao_venda_animais", "Regra Oficial", "Vida não se compra: adoção 100% solidária", "É estritamente proibida a venda ou cobrança por animais no Alerta Pet Brasil."),
+    ("14_proibicao_venda_animais", "Adoção Responsável", "Vida não se compra: adote com amor", "Um companheiro não é mercadoria. No Alerta Pet Brasil incentivamos a adoção responsável e gratuita."),
     ("465_09_identificacao_coleira", "Prevenção", "Identificação salva em minutos", "Mantenha a coleira com telefone atualizado e ficha pronta no aplicativo."),
     ("18_gatos_tela_e_cuidado", "Proteção Felina", "Tela na janela salva gatos de fugas e quedas", "Gatos curiosos exploram janelas e sacadas sem medo. Telar garante segurança e vida longa."),
     ("19_marque_onde_vi_rastro", "Colaboração", "Não passe direto: marque onde viu", "Mesmo sem conseguir resgatar na hora, registrar o ponto com foto cria o rastro exato para o tutor."),
     ("465_11_adote_pet_de_rua", "Adoção", "Adote um pet de rua e transforme uma vida", "Multiplicar amor começa dando uma chance real a quem espera por um lar."),
-    ("20_alerta_pet_amigo_do_seu_pet", "Alerta Pet Brasil", "O amigo do seu pet em cada cidade", "Busca solidária de perdidos, resgates, adoção responsável e proteção animal em um só lugar."),
+    ("20_alerta_pet_amigo_do_seu_pet", "Alerta Pet Brasil", "O amigo do seu pet em cada cidade", "Busca colaborativa de perdidos, resgates, adoção responsável e proteção animal em um só lugar."),
 ]
 
 _ESTEIRA_EPOCH_INICIO = 1796950000  # 2026-12-10 ~21:46 UTC (referência fixa da fila)
@@ -4705,7 +4705,16 @@ def _obter_esteira_oficial():
             "bairro": "",
             "foto_url": "/static/patinha_amarela_vazada.png",
             "verificado": 1,
-            "bio": "Carta Aberta aos Tutores, Protetores e Voluntários: O Alerta Pet Brasil nasceu com um propósito claro — transformar quem está na rua em uma rede viva de proteção e reencontro animal. Nossos princípios são o respeito absoluto à vida, transparência, combate firme aos maus-tratos e proibição total da venda de animais. Nossa meta é unir tutores, protetores independentes, ONGs e parceiros para encurtar o caminho de volta para casa e promover adoções responsáveis.",
+            "bio": (
+                "O Alerta Pet Brasil nasceu da convicção de que quem está nas ruas todos os dias pode transformar a angústia de um desaparecimento em esperança real de reencontro.\n\n"
+                "Um cão ou um gato não entende o mundo pela aparência nem pelo interesse; eles conhecem apenas a lealdade e o afeto. Quando um companheiro escapa ou fica sozinho na calçada, cada olhar atento na vizinhança faz diferença.\n\n"
+                "Nossos princípios são inegociáveis:\n"
+                "• Respeito absoluto à vida e combate firme contra maus-tratos e abandono.\n"
+                "• Defesa da adoção responsável, gratuita e consciente — somos a favor da adoção e do cuidado digno para cada animal.\n"
+                "• União entre tutores, protetores independentes, ONGs, veterinários, motoristas e comércios amigos.\n"
+                "• Informação segura, proteção contra golpes e uso responsável da tecnologia com a Patinha Atenta e o Mapa do Rastro.\n\n"
+                "Nosso propósito é encurtar distâncias, fortalecer quem protege quem não pode pedir ajuda sozinho e ajudar cada bichinho a voltar em segurança para sua família."
+            ),
         },
     }
 

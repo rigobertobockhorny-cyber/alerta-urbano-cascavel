@@ -16259,6 +16259,13 @@ let meioAmbienteLayer = null;
 
         const localLinhaTxt = (p.bairro || p.cidade) ? escapeHtml((p.bairro ? p.bairro + (p.cidade ? ' • ' : '') : '') + (p.cidade || '')) : '';
 
+        const bioTexto = String(p.bio || 'Participante da rede colaborativa Alerta Pet Brasil.');
+        const bioEhLonga = bioTexto.length > 210 || bioTexto.split('\n').length > 4;
+        const bioHtml = bioEhLonga
+          ? `<div id="protetor-bio-txt" style="font-size:13px; color:#334155; line-height:1.58; text-align:left; white-space:pre-line; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(bioTexto)}</div>
+             <div style="text-align:right; margin-top:6px;"><button type="button" id="btn-protetor-bio-mais" onclick="window.__alternarBioProtetor()" style="border:none; background:transparent; color:#15803D; font-size:12.5px; font-weight:900; padding:2px 4px; cursor:pointer;">Mais</button></div>`
+          : `<div style="font-size:13px; color:#334155; line-height:1.58; text-align:left; white-space:pre-line;">${escapeHtml(bioTexto)}</div>`;
+
         box.innerHTML = `
           <div style="background:#FFFFFF; border-radius:18px; box-shadow:0 3px 12px rgba(0,0,0,0.06); border:1px solid rgba(0,0,0,0.08); text-align:center; margin-bottom:16px; overflow:hidden;">
             ${capaHtml}
@@ -16267,8 +16274,8 @@ let meioAmbienteLayer = null;
               <div style="font-size:18px; font-weight:900; color:#18181B; margin-bottom:3px;">${escapeHtml(p.nome)}</div>
               <div style="font-size:12.5px; color:#15803D; font-weight:800; margin-bottom:${localLinhaTxt ? '4px' : '12px'};">${seloPerfilTxt}</div>
               ${localLinhaTxt ? `<div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:12px;">${localLinhaTxt}</div>` : ''}
-              <div style="font-size:13px; color:#334155; line-height:1.58; text-align:left; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; padding:13px; margin-bottom:${(btnWa || btnInsta) ? '14px' : '0'};">
-                ${escapeHtml(p.bio || 'Participante da rede colaborativa Alerta Pet Brasil.')}
+              <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; padding:13px; margin-bottom:${(btnWa || btnInsta) ? '14px' : '0'};">
+                ${bioHtml}
               </div>
               ${(btnWa || btnInsta) ? `<div style="display:flex; gap:8px;">${btnWa}${btnInsta}</div>` : ''}
             </div>
@@ -16276,6 +16283,24 @@ let meioAmbienteLayer = null;
           ${secaoOficialHtml}
           ${secaoAnimaisHtml}
         `;
+
+        window.__alternarBioProtetor = function() {
+          const el = document.getElementById('protetor-bio-txt');
+          const bt = document.getElementById('btn-protetor-bio-mais');
+          if (!el || !bt) return;
+          const recolhido = el.style.display === '-webkit-box';
+          if (recolhido) {
+            el.style.display = 'block';
+            el.style.webkitLineClamp = 'unset';
+            el.style.overflow = 'visible';
+            bt.textContent = 'Menos';
+          } else {
+            el.style.display = '-webkit-box';
+            el.style.webkitLineClamp = '4';
+            el.style.overflow = 'hidden';
+            bt.textContent = 'Mais';
+          }
+        };
 
         if (capas.length > 1) {
           let idxCapa = 0;
