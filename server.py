@@ -9757,6 +9757,7 @@ COMUNIDADE_CATEGORIAS = {
     "iluminacao": {"label": "Sem Iluminação", "horas": 72, "minutos": 4320, "cor": "#5B21B6", "raio_audio_m": 1500},
     "alagamento_via": {"label": "Problemas na Via", "horas": 24, "minutos": 1440, "cor": "#A21CAF", "raio_audio_m": 700},
     "lixo_dengue": {"label": "Acúmulo de Lixo", "horas": 72, "minutos": 4320, "cor": "#C026D3", "raio_audio_m": 1000},
+    "meio_ambiente": {"label": "Meio Ambiente", "horas": 72, "minutos": 4320, "cor": "#065F46", "raio_audio_m": 1200},
     "vazamento_bueiro": {"label": "Problemas na Via", "horas": 24, "minutos": 1440, "cor": "#A21CAF", "raio_audio_m": 700},
 }
 
@@ -9802,6 +9803,12 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
         "agua_parada_dengue": "Água parada / possível foco de dengue no lixo",
         "terreno_mato_lixo": "Terreno com mato alto e lixo",
         "lixeira_transbordando": "Lixeira ou contêiner transbordando",
+    },
+    "meio_ambiente": {
+        "descarte_entulho": "Descarte irregular de entulho ou resíduos",
+        "arvore_risco_poda": "Árvore caída ou risco de queda / poda urgente",
+        "esgoto_poluicao_corrego": "Poluição de córrego, nascente ou esgoto a céu aberto",
+        "queimada_fumaca": "Queimada urbana ou fumaça tóxica no bairro",
     },
 }
 
@@ -9966,7 +9973,7 @@ def api_comunidade_alertas():
         FROM alertas_comunidade
         WHERE ativo = 1 AND expira_em > datetime('now')
         ORDER BY id DESC
-        LIMIT 200
+        LIMIT 500
     """).fetchall()
     fotos_usuarios = {}
     try:
@@ -9981,7 +9988,7 @@ def api_comunidade_alertas():
     out = []
     for r in rows:
         d = dict(r)
-        if f_cid_norm and f_cid_norm not in _norm_cidade_rede(d.get("cidade") or "Cascavel"):
+        if f_cid_norm and _norm_cidade_rede(d.get("cidade") or "Cascavel") != f_cid_norm:
             continue
         if f_cat and f_cat != "todos" and d.get("categoria") != f_cat:
             continue

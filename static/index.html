@@ -8754,8 +8754,8 @@
             <span>Parceiros</span>
           </button>
 
-          <!-- 4. Alerta Urbano (Globinho • Visível em Cascavel-PR • Diretriz Rigo) -->
-          <button type="button" class="btn-sub-inclusao" id="btn-mapa-sub-comunidade" onclick="filtrarMapa('comunidade', this)" title="Ver Alerta Urbano no Mapa (Cascavel)" style="display:none;">
+          <!-- 4. Alerta Urbano (Globinho • Liberado para todas as cidades) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-mapa-sub-comunidade" onclick="filtrarMapa('comunidade', this)" title="Ver Alerta Urbano no Mapa" style="display:none;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9.5"></circle>
               <ellipse cx="12" cy="12" rx="4.2" ry="9.5"></ellipse>
@@ -8765,8 +8765,8 @@
             <span>Alerta Urbano</span>
           </button>
 
-          <!-- 5. Meio Ambiente (Coleta Seletiva, Coleta Comum, Ecopontos & Provopar • Cascavel-PR) -->
-          <button type="button" class="btn-sub-inclusao" id="btn-mapa-sub-meio_ambiente" onclick="filtrarMapa('meio_ambiente', this)" title="Coleta Seletiva, Comum, Ecopontos e Doações (Cascavel)" style="display:none;">
+          <!-- 5. Meio Ambiente (Coleta Seletiva, Coleta Comum, Ecopontos & Provopar • Exclusivo Cascavel-PR) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-mapa-sub-meio_ambiente" onclick="filtrarMapa('meio_ambiente', this)" title="Coleta Seletiva, Comum, Ecopontos e Doações (Exclusivo Cascavel-PR)" style="display:none;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
               <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
@@ -8785,6 +8785,7 @@
             <button type="button" class="com-map-chip" data-cat="iluminacao" onclick="filtrarMapaComunidade('iluminacao', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Sem Iluminação</button>
             <button type="button" class="com-map-chip" data-cat="alagamento_via" onclick="filtrarMapaComunidade('alagamento_via', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Problemas na Via</button>
             <button type="button" class="com-map-chip" data-cat="lixo_dengue" onclick="filtrarMapaComunidade('lixo_dengue', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Acúmulo de Lixo</button>
+            <button type="button" class="com-map-chip" data-cat="meio_ambiente" onclick="filtrarMapaComunidade('meio_ambiente', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Meio Ambiente</button>
           </div>
           <div id="mapa-comunidade-subtipo-bar" style="display:none; align-items:center; gap:5px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:4px 2px 2px; margin-top:3px; border-top:1px dashed #DCFCE7;"></div>
         </div>
@@ -12072,8 +12073,9 @@
               <div style="font-size:19px; font-weight:900; line-height:1.18;">Acúmulo de Lixo</div>
             </button>
           </div>
-          <button type="button" id="btn-urbano-meio-ambiente" onclick="abrirModalMeioAmbiente('descarte')" style="flex:1; min-height:76px; width:100%; border-radius:16px; border:none; background:linear-gradient(135deg,#065F46 0%,#064E3B 100%); color:#FFFFFF; padding:12px; display:flex; align-items:center; justify-content:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(6,95,70,0.34);">
+          <button type="button" id="btn-urbano-meio-ambiente" onclick="abrirMeioAmbienteContextual()" style="flex:1; min-height:76px; width:100%; border-radius:16px; border:none; background:linear-gradient(135deg,#065F46 0%,#064E3B 100%); color:#FFFFFF; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(6,95,70,0.34);">
             <span style="font-size:19px; font-weight:900; line-height:1.18; color:#FFFFFF;">Meio Ambiente</span>
+            <span id="urbano-meio-ambiente-sub" style="display:none; font-size:11px; font-weight:700; color:rgba(255,255,255,0.90); margin-top:2px;"></span>
           </button>
         </div>
 
@@ -12111,38 +12113,67 @@
 
       </div>
 
-      <!-- ABA 2: SERVIÇOS OFICIAIS DE CASCAVEL (TRANSPORTE COLETIVO, PROTEÇÃO ANIMAL E EMERGÊNCIAS) -->
+      <!-- ABA 2: SERVIÇOS LOCAIS (CASCAVEL-PR EXCLUSIVO) OU EMERGÊNCIAS NACIONAIS (DEMAIS CIDADES) -->
       <div id="com-painel-utilidades" style="display:none; flex-direction:column; gap:10px; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1; padding-bottom:16px;">
 
-        <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
-          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">TRANSPORTE COLETIVO • TRANSITAR</div>
-          <div style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Horários de Ônibus em Cascavel</div>
-          <p style="font-size:12px; color:#334155; line-height:1.45; margin:0 0 8px 0;">
-            Terminais Leste, Nordeste, Oeste, Sudoeste e Sul. Consulte linhas e horários em tempo real nos canais oficiais da Transitar / ValeSim.
-          </p>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
-            <a href="https://play.google.com/store/search?q=ValeSim+Cascavel&c=apps" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">App ValeSim</a>
-            <a href="https://www.transitarcascavel.com.br" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Portal Transitar</a>
+        <div id="com-servicos-cascavel-wrap" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="background:#ECFDF5; border:1px solid #A7F3D0; border-radius:12px; padding:9px 12px; font-size:11.5px; font-weight:800; color:#065F46;">
+            Serviços municipais exclusivos para Cascavel - PR (não replicados para outros municípios).
+          </div>
+
+          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
+            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">TRANSPORTE COLETIVO • TRANSITAR</div>
+            <div style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Horários de Ônibus em Cascavel</div>
+            <p style="font-size:12px; color:#334155; line-height:1.45; margin:0 0 8px 0;">
+              Terminais Leste, Nordeste, Oeste, Sudoeste e Sul. Consulte linhas e horários em tempo real nos canais oficiais da Transitar / ValeSim.
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+              <a href="https://play.google.com/store/search?q=ValeSim+Cascavel&c=apps" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">App ValeSim</a>
+              <a href="https://www.transitarcascavel.com.br" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Portal Transitar</a>
+            </div>
+          </div>
+
+          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
+            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">PROTEÇÃO ANIMAL • GRATUITO</div>
+            <div style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Castração Gratuita (Castramóvel • Cascavel)</div>
+            <p style="font-size:12px; color:#334155; line-height:1.45; margin:0;">
+              Programa municipal gratuito para cães e gatos de baixa renda, ONGs e protetores independentes. Triagem oficial: <strong>(45) 99146-7370</strong>.
+            </p>
+          </div>
+
+          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
+            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">EMERGÊNCIAS &amp; TELEFONES ÚTEIS</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+              <a href="tel:192" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">SAMU — 192</a>
+              <a href="tel:193" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Siate / Bombeiros — 193</a>
+              <a href="tel:199" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Defesa Civil — 199</a>
+              <a href="tel:156" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Ouvidoria — 156</a>
+              <a href="tel:08005100116" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Copel 0800 51 00 116</a>
+              <a href="tel:08002000115" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Sanepar 0800 200 0115</a>
+            </div>
           </div>
         </div>
 
-        <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
-          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">PROTEÇÃO ANIMAL • GRATUITO</div>
-          <div style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Castração Gratuita (Castramóvel • Cascavel)</div>
-          <p style="font-size:12px; color:#334155; line-height:1.45; margin:0;">
-            Programa municipal gratuito para cães e gatos de baixa renda, ONGs e protetores independentes. Triagem oficial: <strong>(45) 99146-7370</strong>.
-          </p>
-        </div>
+        <div id="com-servicos-nacional-wrap" style="display:none; flex-direction:column; gap:10px;">
+          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
+            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">ALERTA URBANO COLABORATIVO • BRASIL</div>
+            <div id="com-nacional-cidade-titulo" style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Sua cidade conectada em tempo real</div>
+            <p style="font-size:12px; color:#334155; line-height:1.45; margin:0;">
+              Os avisos colaborativos de energia, água, trânsito, iluminação, problemas na via, lixo e meio ambiente funcionam na sua cidade com detecção automática de bairro e rua pelo GPS.
+            </p>
+            <p style="font-size:11.5px; color:#475569; line-height:1.42; margin:8px 0 0 0;">
+              Guias municipais específicos (como transporte local, coleta seletiva porta a porta e mutirões públicos) estão disponíveis exclusivamente para Cascavel - PR.
+            </p>
+          </div>
 
-        <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
-          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">EMERGÊNCIAS &amp; TELEFONES ÚTEIS</div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
-            <a href="tel:192" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">SAMU — 192</a>
-            <a href="tel:193" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Siate / Bombeiros — 193</a>
-            <a href="tel:199" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Defesa Civil — 199</a>
-            <a href="tel:156" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Ouvidoria — 156</a>
-            <a href="tel:08005100116" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Copel 0800 51 00 116</a>
-            <a href="tel:08002000115" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Sanepar 0800 200 0115</a>
+          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
+            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px;">EMERGÊNCIAS NACIONAIS (TODO O BRASIL)</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+              <a href="tel:190" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Polícia Militar — 190</a>
+              <a href="tel:192" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">SAMU — 192</a>
+              <a href="tel:193" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Bombeiros — 193</a>
+              <a href="tel:199" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Defesa Civil — 199</a>
+            </div>
           </div>
         </div>
 
@@ -12203,7 +12234,10 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>Voltar</span>
       </button>
-      <div class="subtela-titulo-areia" style="flex:1; min-width:0; text-align:center;">Meio Ambiente</div>
+      <div class="subtela-titulo-areia" style="flex:1; min-width:0; text-align:center;">
+        <div>Meio Ambiente</div>
+        <div style="font-size:10px; font-weight:800; color:#065F46; line-height:1.1;">Coleta &amp; Ecopontos • Exclusivo Cascavel-PR</div>
+      </div>
       <div style="width:70px; flex-shrink:0;"></div>
     </div>
 
@@ -27411,6 +27445,7 @@ let meioAmbienteLayer = null;
       iluminacao: { label: 'Sem Iluminação', cor: '#5B21B6', grad: 'linear-gradient(135deg,#5B21B6 0%,#4C1D95 100%)', prazo: '72 horas' },
       alagamento_via: { label: 'Problemas na Via', cor: '#A21CAF', grad: 'linear-gradient(135deg,#A21CAF 0%,#701A75 100%)', prazo: '24 horas' },
       lixo_dengue: { label: 'Acúmulo de Lixo', cor: '#C026D3', grad: 'linear-gradient(135deg,#C026D3 0%,#9333EA 100%)', prazo: '72 horas' },
+      meio_ambiente: { label: 'Meio Ambiente', cor: '#065F46', grad: 'linear-gradient(135deg,#065F46 0%,#064E3B 100%)', prazo: '72 horas' },
       vazamento_bueiro: { label: 'Problemas na Via', cor: '#A21CAF', grad: 'linear-gradient(135deg,#A21CAF 0%,#701A75 100%)', prazo: '24 horas' }
     };
 
@@ -27450,6 +27485,12 @@ let meioAmbienteLayer = null;
         { id: 'agua_parada_dengue', label: 'Água parada / possível foco de dengue no lixo', frase: 'Água parada / possível foco de dengue no lixo' },
         { id: 'terreno_mato_lixo', label: 'Terreno com mato alto e lixo', frase: 'Terreno com mato alto e lixo' },
         { id: 'lixeira_transbordando', label: 'Lixeira ou contêiner transbordando', frase: 'Lixeira ou contêiner transbordando' }
+      ],
+      meio_ambiente: [
+        { id: 'descarte_entulho', label: 'Descarte irregular de entulho ou resíduos', frase: 'Descarte irregular de entulho ou resíduos' },
+        { id: 'arvore_risco_poda', label: 'Árvore caída ou risco de queda / poda urgente', frase: 'Árvore caída ou risco de queda / poda urgente' },
+        { id: 'esgoto_poluicao_corrego', label: 'Poluição de córrego, nascente ou esgoto a céu aberto', frase: 'Poluição de córrego, nascente ou esgoto a céu aberto' },
+        { id: 'queimada_fumaca', label: 'Queimada urbana ou fumaça tóxica no bairro', frase: 'Queimada urbana ou fumaça tóxica no bairro' }
       ]
     };
 
@@ -27476,7 +27517,7 @@ let meioAmbienteLayer = null;
       transito_congestionado: 'congestionamento_bloqueio'
     };
 
-    window.ehCidadeAlertaUrbanoAtivo = function() {
+    window.ehCidadeCascavelPr = function() {
       try {
         if (window.__espiandoPiloto) return true;
         const info = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
@@ -27488,16 +27529,55 @@ let meioAmbienteLayer = null;
       }
     };
 
+    // Alerta Urbano colaborativo liberado para todas as cidades (Opcao A); ferramentas municipais seguem exclusivas de Cascavel-PR
+    window.ehCidadeAlertaUrbanoAtivo = function() {
+      return true;
+    };
+
+    window.abrirMeioAmbienteContextual = function() {
+      if (ehCidadeCascavelPr()) {
+        abrirModalMeioAmbiente('descarte');
+      } else {
+        abrirEtapa2Urbano('meio_ambiente');
+      }
+    };
+
     window.sincronizarAlternadorCascavel = function() {
       const ativo = ehCidadeAlertaUrbanoAtivo();
+      const cascavelAtivo = ehCidadeCascavelPr();
+      const infoCid = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
+      const nomeCid = String(infoCid.cidade || 'Cascavel').trim() || 'Cascavel';
+      const ufCid = String(infoCid.uf || '').trim().toUpperCase();
+      const labelCid = ufCid ? `${nomeCid} - ${ufCid}` : nomeCid;
+
       const alt = document.getElementById('topbar-alternador-universo');
       if (alt) alt.style.display = ativo ? 'inline-flex' : 'none';
       const btnMapaUrb = document.getElementById('btn-mapa-sub-comunidade');
       const btnMapaMA = document.getElementById('btn-mapa-sub-meio_ambiente');
       const gridMapa = document.getElementById('mapa-submenu-grid');
       if (btnMapaUrb) btnMapaUrb.style.display = ativo ? '' : 'none';
-      if (btnMapaMA) btnMapaMA.style.display = ativo ? '' : 'none';
-      if (gridMapa) gridMapa.style.gridTemplateColumns = ativo ? 'repeat(5, 1fr)' : 'repeat(3, 1fr)';
+      if (btnMapaMA) btnMapaMA.style.display = cascavelAtivo ? '' : 'none';
+      if (gridMapa) gridMapa.style.gridTemplateColumns = cascavelAtivo ? 'repeat(5, 1fr)' : (ativo ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)');
+      if (!cascavelAtivo && state.mapaFilter === 'meio_ambiente' && typeof filtrarMapa === 'function') {
+        filtrarMapa('pet', document.getElementById('btn-mapa-sub-pet'));
+      }
+
+      const subCidEl = document.getElementById('com-cidade-sub');
+      if (subCidEl) subCidEl.textContent = labelCid;
+      const btnUtil = document.getElementById('btn-com-tab-utilidades');
+      if (btnUtil) btnUtil.textContent = cascavelAtivo ? 'Serviços de Cascavel' : 'Serviços & Emergências';
+      const wrapCasc = document.getElementById('com-servicos-cascavel-wrap');
+      const wrapNac = document.getElementById('com-servicos-nacional-wrap');
+      if (wrapCasc) wrapCasc.style.display = cascavelAtivo ? 'flex' : 'none';
+      if (wrapNac) wrapNac.style.display = cascavelAtivo ? 'none' : 'flex';
+      const nacTit = document.getElementById('com-nacional-cidade-titulo');
+      if (nacTit) nacTit.textContent = `${labelCid} conectada em tempo real`;
+      const maSub = document.getElementById('urbano-meio-ambiente-sub');
+      if (maSub) {
+        maSub.style.display = 'block';
+        maSub.textContent = cascavelAtivo ? 'Coleta, Ecopontos & Descarte (Cascavel)' : 'Ocorrências ambientais no bairro';
+      }
+
       if (!ativo) {
         const box = document.getElementById('home-comunidade-feed');
         if (box) { box.style.display = 'none'; box.innerHTML = ''; }
@@ -27761,7 +27841,9 @@ let meioAmbienteLayer = null;
 
         // Se o ponto exato nao retornou bairro, busca o bairro vizinho mais proximo (nunca perfil antigo nem 'Centro')
         if (!bairro) {
-          bairro = resolverBairroProximoCascavel(lat, lng) || await buscarBairroProximoOverpass(lat, lng);
+          bairro = (typeof ehCidadeCascavelPr === 'function' && ehCidadeCascavelPr())
+            ? (resolverBairroProximoCascavel(lat, lng) || await buscarBairroProximoOverpass(lat, lng))
+            : await buscarBairroProximoOverpass(lat, lng);
         }
       }
       if (bInp) bInp.value = bairro;
@@ -27824,7 +27906,9 @@ let meioAmbienteLayer = null;
         return;
       }
       try {
-        const resp = await fetch('/api/comunidade/alertas?cidade=Cascavel', { cache: 'no-store' });
+        const infoCid = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
+        const cidQuery = String(infoCid.cidade || 'Cascavel').trim() || 'Cascavel';
+        const resp = await fetch(`/api/comunidade/alertas?cidade=${encodeURIComponent(cidQuery)}`, { cache: 'no-store' });
         if (!resp.ok) return;
         const data = await resp.json();
         if (data && data.ok) {
@@ -27871,7 +27955,8 @@ let meioAmbienteLayer = null;
         const distTxt = (state.userLat && state.userLng && a.lat && a.lng && typeof calcularDistanciaM === 'function' && typeof formatarDistancia === 'function')
           ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, Number(a.lat), Number(a.lng))).replace(/^\s*•\s*/, '')
           : '';
-        const subLocal = [a.bairro, 'Cascavel', distTxt].filter(Boolean).join(' • ');
+        const cidCard = String(a.cidade || (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva().cidade : 'Cascavel') || 'Cascavel').trim();
+        const subLocal = [a.bairro, cidCard, distTxt].filter(Boolean).join(' • ');
         const rawLinhas = String(a.descricao || '').split('\n').map(s => s.trim()).filter(Boolean);
         let corpoHtml = '';
         const linhasLocalUrbano = ordenarLinhasLocalUrbano(rawLinhas.slice(2));
@@ -28014,7 +28099,7 @@ let meioAmbienteLayer = null;
         const m = L.marker([lat, lng], { icon: ic });
         const popupHtml = `
           <div style="font-family:inherit; min-width:205px; padding:2px;">
-            <div style="font-size:10px; font-weight:900; color:${meta.cor}; text-transform:uppercase;">${escapeHtml(meta.label)} • ${escapeHtml(a.bairro || 'Cascavel')}</div>
+            <div style="font-size:10px; font-weight:900; color:${meta.cor}; text-transform:uppercase;">${escapeHtml(meta.label)} • ${escapeHtml(a.bairro || a.cidade || 'Alerta Urbano')}</div>
             <div style="font-size:12.5px; font-weight:800; color:#15803D; margin:4px 0 6px 0; line-height:1.35;">${escapeHtml(a.descricao || meta.label)}</div>
             <div style="font-size:10.5px; font-weight:800; color:#15803D; margin-bottom:8px;">Confirmado por ${a.confirmacoes || 1} morador(es)</div>
             <div style="display:flex; gap:6px;">
@@ -28060,8 +28145,15 @@ let meioAmbienteLayer = null;
       }
       const lat = state.userLat || parseFloat(localStorage.getItem('au_last_lat') || '0') || 0;
       const lng = state.userLng || parseFloat(localStorage.getItem('au_last_lng') || '0') || 0;
+      const infoCid = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
+      const cidadeEnv = String(infoCid.cidade || 'Cascavel').trim() || 'Cascavel';
+      const estadoEnv = String(infoCid.uf || 'PR').trim().toUpperCase() || 'PR';
       let bairro = (document.getElementById('com-input-bairro')?.value || '').trim();
-      if (!bairro && lat && lng) bairro = resolverBairroProximoCascavel(lat, lng);
+      if (!bairro && lat && lng) {
+        bairro = (typeof ehCidadeCascavelPr === 'function' && ehCidadeCascavelPr())
+          ? (resolverBairroProximoCascavel(lat, lng) || await buscarBairroProximoOverpass(lat, lng))
+          : await buscarBairroProximoOverpass(lat, lng);
+      }
       const rua = (document.getElementById('com-input-rua')?.value || '').trim();
       const numero = (document.getElementById('com-input-numero')?.value || '').trim();
       const btn = document.getElementById('btn-enviar-comunidade');
@@ -28074,7 +28166,7 @@ let meioAmbienteLayer = null;
         const resp = await fetch('/api/comunidade/alertas', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ categoria: cat, subtipo, bairro, rua, numero, cidade: 'Cascavel', estado: 'PR', lat, lng, autor_nome: autorNome, autor_foto: autorFoto, autor_token: autorToken })
+          body: JSON.stringify({ categoria: cat, subtipo, bairro, rua, numero, cidade: cidadeEnv, estado: estadoEnv, lat, lng, autor_nome: autorNome, autor_foto: autorFoto, autor_token: autorToken })
         });
         const d = await resp.json();
         if (!resp.ok || !d.ok) {
@@ -28623,6 +28715,7 @@ let meioAmbienteLayer = null;
       if (!map || !meioAmbienteLayer) return;
       meioAmbienteLayer.clearLayers();
       window.__maPontoMarcador = null;
+      if (typeof ehCidadeCascavelPr === 'function' && !ehCidadeCascavelPr()) return;
       try {
         const dados = await carregarDadosMeioAmbiente();
         if (state.mapaFilter !== 'meio_ambiente') return;
@@ -28730,6 +28823,10 @@ let meioAmbienteLayer = null;
     };
 
     window.abrirMapaMeioAmbienteDireto = function() {
+      if (typeof ehCidadeCascavelPr === 'function' && !ehCidadeCascavelPr()) {
+        if (typeof mostrarToast === 'function') mostrarToast('O Mapa de Coleta Seletiva e Ecopontos é exclusivo de Cascavel - PR.');
+        return;
+      }
       const m = document.getElementById('modal-meio-ambiente');
       const mc = document.getElementById('modal-comunidade');
       const estavaNoMA = Boolean(m && m.style.display === 'flex');
@@ -28794,6 +28891,11 @@ let meioAmbienteLayer = null;
     };
 
     window.abrirModalMeioAmbiente = function(abaInicial, preservarEstado = false) {
+      if (typeof ehCidadeCascavelPr === 'function' && !ehCidadeCascavelPr()) {
+        if (typeof mostrarToast === 'function') mostrarToast('Coleta Seletiva e Ecopontos são exclusivos de Cascavel - PR. Use aqui para ocorrências ambientais no bairro.');
+        if (typeof abrirEtapa2Urbano === 'function') abrirEtapa2Urbano('meio_ambiente');
+        return;
+      }
       const m = document.getElementById('modal-meio-ambiente');
       if (!m) return;
       if (!preservarEstado) {
