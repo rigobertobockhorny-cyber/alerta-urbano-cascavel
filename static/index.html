@@ -9862,7 +9862,7 @@
       </button>
       <div style="text-align:center;">
         <div style="font-size:15px; font-weight:900; color:#111827;" id="protetor-fs-nome">Protetor de Animais</div>
-        <div style="font-size:10px; font-weight:800; color:#374151; letter-spacing:0.5px;">REDE DE PROTEÇÃO CASCAVEL</div>
+        <div id="protetor-fs-subtopo" style="font-size:10px; font-weight:800; color:#374151; letter-spacing:0.5px;">REDE DE PROTEÇÃO ANIMAL</div>
       </div>
       <div style="width:75px;"></div>
     </div>
@@ -14101,11 +14101,11 @@ let meioAmbienteLayer = null;
                   <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
                 </div>
                 <div style="min-width:0; flex:1;">
-                  <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                    <span style="font-size:14px; font-weight:900; color:#0F172A;">Alerta Pet Brasil</span>
-                    <span style="background:#DCFCE7; color:#15803D; font-size:9.5px; font-weight:900; padding:2px 7px; border-radius:999px;">✓ Oficial</span>
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span style="font-size:14.5px; font-weight:900; color:#0F172A;">Alerta Pet Brasil</span>
+                    <span style="background:#15803D; color:#FFFFFF; font-size:10px; font-weight:900; padding:2.5px 8px; border-radius:999px;">✓ Oficial</span>
                   </div>
-                  <div style="font-size:11px; color:#64748B; font-weight:600; margin-top:1px;">${escapeHtml(camp.categoria || 'Campanha Oficial')} • Brasil • ${escapeHtml(camp.tempo_label || 'Agora')}</div>
+                  <div style="font-size:11.5px; color:#475569; font-weight:700; margin-top:2px;">${escapeHtml(camp.categoria || 'Campanha Oficial')} • ${escapeHtml(camp.tempo_label || 'Agora')}</div>
                 </div>
                 <span style="font-size:11px; font-weight:800; color:#15803D; background:#F0FDF4; border:1px solid #BBF7D0; padding:4px 9px; border-radius:999px;">Ver Perfil ›</span>
               </div>
@@ -14116,7 +14116,7 @@ let meioAmbienteLayer = null;
                 <button type="button" onclick="abrirPerfilPublicoProtetor('alerta_pet_brasil_oficial')" style="flex:1; height:38px; border-radius:10px; border:1px solid #BBF7D0; background:#F0FDF4; color:#15803D; font-size:12px; font-weight:800; cursor:pointer;">
                   Perfil Oficial
                 </button>
-                <button type="button" onclick="compartilharAppGeral('${escapeAttr(camp.titulo || 'Alerta Pet Brasil')}', '${escapeAttr(camp.descricao || '')}', 'Brasil')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">
+                <button type="button" onclick="compartilharAppGeral('${escapeAttr(camp.titulo || 'Alerta Pet Brasil')}', '${escapeAttr(camp.descricao || '')}', '')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">
                   Compartilhar
                 </button>
               </div>
@@ -16132,6 +16132,15 @@ let meioAmbienteLayer = null;
         const ehOficial = p.autor_token === 'alerta_pet_brasil_oficial';
         const nomeEl = document.getElementById('protetor-fs-nome');
         if (nomeEl) nomeEl.textContent = p.nome;
+        const subTopoEl = document.getElementById('protetor-fs-subtopo');
+        if (subTopoEl) {
+          if (ehOficial) {
+            subTopoEl.style.display = 'none';
+          } else {
+            subTopoEl.style.display = 'block';
+            subTopoEl.textContent = p.cidade ? ('REDE DE PROTEÇÃO • ' + String(p.cidade).toUpperCase()) : 'REDE DE PROTEÇÃO ANIMAL';
+          }
+        }
 
         const box = document.getElementById('protetor-fs-conteudo');
         if (!box) return;
@@ -16193,21 +16202,20 @@ let meioAmbienteLayer = null;
 
         const campanhasOficiais = Array.isArray(p.campanhas_oficiais) ? p.campanhas_oficiais : [];
         const secaoOficialHtml = campanhasOficiais.length > 0 ? `
-          <div style="font-size:13px; font-weight:900; color:#15803D; margin:4px 0 10px; display:flex; align-items:center; justify-content:space-between;">
-            <span>Campanhas & Guias Oficiais (${campanhasOficiais.length})</span>
-            <span style="font-size:10.5px; color:#64748B; font-weight:700;">Ordem da Esteira</span>
+          <div style="font-size:14px; font-weight:900; color:#15803D; margin:4px 0 10px;">
+            <span>Campanhas &amp; Guias Oficiais</span>
           </div>
           <div>
             ${campanhasOficiais.map(c => `
               <div style="background:#FFFFFF; border-radius:16px; border:1px solid #BBF7D0; overflow:hidden; margin-bottom:14px; box-shadow:0 3px 10px rgba(21,128,61,0.08);">
-                <div style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between;">
-                  <span style="background:#DCFCE7; color:#15803D; font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px;">${escapeHtml(c.categoria || 'Oficial')}</span>
-                  <span style="font-size:10.5px; color:#64748B; font-weight:700;">${escapeHtml(c.tempo_label || '')}</span>
+                <div style="padding:10px 13px; display:flex; align-items:center; justify-content:space-between;">
+                  <span style="color:#15803D; font-size:12px; font-weight:900;">${escapeHtml(c.categoria || 'Campanha Oficial')}</span>
+                  <span style="font-size:11.5px; color:#64748B; font-weight:700;">${escapeHtml(c.tempo_label || '')}</span>
                 </div>
                 <img src="${escapeAttr(c.foto_url)}" loading="lazy" onclick="abrirFotoZoom('${escapeAttr(c.foto_url)}', '${escapeAttr(c.titulo)}')" style="width:100%; aspect-ratio:4/5; object-fit:cover; display:block; cursor:pointer;">
-                <div style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                  <div style="font-size:12.5px; font-weight:800; color:#0F172A; flex:1;">${escapeHtml(c.titulo)}</div>
-                  <button type="button" onclick="compartilharAppGeral('${escapeAttr(c.titulo)}', '${escapeAttr(c.descricao || '')}', 'Brasil')" style="background:#15803D; color:#FFFFFF; border:none; border-radius:8px; padding:6px 10px; font-size:11px; font-weight:800; cursor:pointer;">Compartilhar</button>
+                <div style="padding:11px 13px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <div style="font-size:13.5px; font-weight:800; color:#0F172A; flex:1; line-height:1.3;">${escapeHtml(c.titulo)}</div>
+                  <button type="button" onclick="compartilharAppGeral('${escapeAttr(c.titulo)}', '${escapeAttr(c.descricao || '')}', '')" style="background:#15803D; color:#FFFFFF; border:none; border-radius:8px; padding:7px 12px; font-size:11.5px; font-weight:800; cursor:pointer;">Compartilhar</button>
                 </div>
               </div>
             `).join('')}
@@ -16222,18 +16230,20 @@ let meioAmbienteLayer = null;
         ` : '';
 
         const seloPerfilTxt = ehOficial
-          ? '✓ Perfil Oficial Nacional • Alerta Pet Brasil'
+          ? '✓ Perfil Oficial do Alerta Pet Brasil'
           : (p.tipo_perfil === 'protetor' || p.verificado ? `✓ Protetor(a) Verificado(a) • ${escapeHtml(p.cidade || 'Brasil')}` : `Comunidade Alerta Pet • ${escapeHtml(p.cidade || 'Brasil')}`);
+
+        const localLinhaTxt = (p.bairro || p.cidade) ? escapeHtml((p.bairro ? p.bairro + (p.cidade ? ' • ' : '') : '') + (p.cidade || '')) : '';
 
         box.innerHTML = `
           <div style="background:#FFFFFF; border-radius:18px; box-shadow:0 3px 12px rgba(0,0,0,0.06); border:1px solid rgba(0,0,0,0.08); text-align:center; margin-bottom:16px; overflow:hidden;">
             ${capaHtml}
             <div style="padding:0 18px 18px; margin-top:-38px; position:relative; z-index:2;">
               <div style="display:flex; justify-content:center; margin-bottom:10px;">${avatar}</div>
-              <div style="font-size:17.5px; font-weight:900; color:#18181B; margin-bottom:2px;">${escapeHtml(p.nome)}</div>
-              <div style="font-size:12px; color:#16A34A; font-weight:800; margin-bottom:6px;">${seloPerfilTxt}</div>
-              <div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:12px;">${escapeHtml((p.bairro ? p.bairro + ' • ' : '') + (p.cidade || 'Brasil'))}</div>
-              <div style="font-size:12.5px; color:#3F3F46; line-height:1.55; text-align:left; background:#FBF8F3; border:1px solid rgba(21, 128, 61,0.18); border-radius:12px; padding:12px; margin-bottom:${(btnWa || btnInsta) ? '14px' : '0'};">
+              <div style="font-size:18px; font-weight:900; color:#18181B; margin-bottom:3px;">${escapeHtml(p.nome)}</div>
+              <div style="font-size:12.5px; color:#15803D; font-weight:800; margin-bottom:${localLinhaTxt ? '4px' : '12px'};">${seloPerfilTxt}</div>
+              ${localLinhaTxt ? `<div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:12px;">${localLinhaTxt}</div>` : ''}
+              <div style="font-size:13px; color:#334155; line-height:1.58; text-align:left; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; padding:13px; margin-bottom:${(btnWa || btnInsta) ? '14px' : '0'};">
                 ${escapeHtml(p.bio || 'Participante da rede colaborativa Alerta Pet Brasil.')}
               </div>
               ${(btnWa || btnInsta) ? `<div style="display:flex; gap:8px;">${btnWa}${btnInsta}</div>` : ''}
@@ -19310,7 +19320,7 @@ let meioAmbienteLayer = null;
       const bairro = (pet.bairro || 'Centro').trim();
       const cidade = pet.cidade || (state.perfil && state.perfil.cidade) || 'Cascavel';
       const uf = (pet.estado || pet.uf || (state.perfil && (state.perfil.estado || state.perfil.uf)) || 'PR').toUpperCase();
-      const linkPlayStore = 'https://play.google.com/store/apps/details?id=com.alertaurbano.cascavel';
+      const linkPlayStore = 'https://play.google.com/store/apps/details?id=com.alertaurbano.app';
       const jaTemBairro = bairro && nome.toLowerCase().includes(bairro.toLowerCase());
       const localSufixo = jaTemBairro ? `${cidade} - ${uf}` : `${bairro}, ${cidade} - ${uf}`;
 
@@ -25914,12 +25924,15 @@ let meioAmbienteLayer = null;
       const empresa = (nomeEmpresa || '').trim();
       const cat = (categoria || '').trim();
       const local = (bairro || '').trim();
-      const cidade = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : 'Cascavel') || 'Cascavel';
-      const urlApp = window.location.origin || 'https://alerta-urbano-cascavel.onrender.com';
+      const infoCid = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : null);
+      const cidade = (typeof infoCid === 'string' ? infoCid : (infoCid && infoCid.cidade ? infoCid.cidade : '')) || 'sua cidade';
+      const urlApp = 'https://play.google.com/store/apps/details?id=com.alertaurbano.app';
       const titulo = empresa ? `${empresa} • Alerta Pet Brasil` : 'Alerta Pet Brasil';
       const texto = empresa
-        ? `Confira ${empresa}${cat ? ' (' + cat + ')' : ''}${local ? ' — ' + local : ''} na Rede de Parceiros do Alerta Pet Brasil em ${cidade}: ${urlApp}`
-        : `Conheça o Alerta Pet Brasil — Rede de Proteção Animal em ${cidade}: ${urlApp}`;
+        ? (local
+            ? `Confira ${empresa}${cat ? ' — ' + cat : ''} (${local}) no Alerta Pet Brasil:\n${urlApp}`
+            : `${empresa}${cat ? '\n' + cat : ''}\n\nBaixe o Alerta Pet Brasil na Google Play:\n${urlApp}`)
+        : `Conheça o Alerta Pet Brasil em ${cidade} — Baixe na Google Play:\n${urlApp}`;
       try {
         if (navigator.share) {
           await navigator.share({ title: titulo, text: texto, url: urlApp });

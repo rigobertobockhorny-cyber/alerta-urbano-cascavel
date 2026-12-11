@@ -4616,9 +4616,9 @@ _ESTEIRA_CAPAS_OFICIAIS = [
 ]
 
 _ESTEIRA_CAMPANHAS_OFICIAIS = [
-    ("inst_02_incluir_ocorrencia", "Como Funciona", "Cadastre em segundos no botão Incluir", "Na aba Início escolha Perdidos, Resgate, Adoção (inclusive ninhada) ou Denúncia sigilosa."),
+    ("inst_02_incluir_ocorrencia", "Como Funciona", "Cadastre facilmente no botão Incluir", "Na aba Início escolha Perdidos, Resgate, Adoção (inclusive ninhada) ou Denúncia sigilosa."),
     ("01_esperanca_reencontro", "Campanha Oficial", "Esperança e Reencontro", "Cada avistamento marcado no Mapa do Rastro acende um novo caminho de volta para casa."),
-    ("inst_01_farejar_pet", "Como Funciona", "Encontre o pet certo com o Farejar Pet", "Filtre por espécie, porte, cor e bairro na aba Pets para localizar exatamente o animal perdido."),
+    ("inst_01_farejar_pet", "Como Funciona", "Encontre o pet com o Farejar Pet", "Filtre por espécie, porte, cor e bairro na aba Pets para localizar exatamente o animal perdido."),
     ("02_animal_comunitario_lei", "Proteção Animal", "Animal Comunitário tem lei que o protege", "Amparado pela Lei PR 17.422/12. Maus-tratos ou abandono são crimes com pena de 2 a 5 anos (Lei nº 14.064/20)."),
     ("05_escudo_antigolpe_pix", "Segurança", "Escudo Antigolpe: nunca faça Pix antecipado", "Exija foto ou chamada de vídeo em tempo real com o animal. Nunca envie dinheiro antes da entrega segura."),
     ("inst_03_marcar_onde_vi", "Como Funciona", "Viu na rua? Toque em Marcar Onde Vi", "Registre o avistamento com foto e GPS: cada ponto constrói o Mapa do Rastro até o tutor."),
@@ -4635,7 +4635,7 @@ _ESTEIRA_CAMPANHAS_OFICIAIS = [
     ("17_apoie_ongs_protetores", "Rede de Apoio", "Por trás de cada resgate há protetores", "Conheça protetores e ONGs locais, apoie com ração ou lar temporário e fortaleça a rede da sua cidade."),
     ("465_01_reencontro", "Campanha Oficial", "Quem ama nunca desiste do reencontro", "Cada aviso na rua aproxima o retorno de quem faz parte da família."),
     ("03_rede_colaborativa_nacional", "Rede Solidária", "Um olhar atento pode devolver um sorriso", "Tutores, voluntários e protetores unidos no Alerta Pet Brasil para buscar, resgatar e reunir vidas."),
-    ("04_patinha_atenta_transito", "Mobilidade", "Quem circula pela cidade vê mais longe", "Com a Patinha Atenta, quem roda pelas ruas ajuda a localizar animais desaparecidos em segundos."),
+    ("04_patinha_atenta_transito", "Mobilidade", "Quem circula pela cidade vê mais longe", "Com a Patinha Atenta, quem roda pelas ruas ajuda a localizar animais desaparecidos rapidamente."),
     ("465_07_entrega_segura", "Segurança", "Entrega segura em ponto público movimentado", "Prefira locais movimentados durante o dia para reconhecer e entregar o animal com tranquilidade."),
     ("06_chantagem_e_crime_190", "Lei Penal", "Exigir dinheiro para devolver pet é crime", "Extorsão e retenção indevida dão cadeia. Guarde mensagens, denuncie no app e acione o 190."),
     ("09_denuncia_falsa_e_crime", "Responsabilidade", "Denúncia falsa também é crime previsto em lei", "Cada alerta mobiliza voluntários reais na rua. Falsa comunicação atrapalha resgates urgentes."),
@@ -4643,7 +4643,7 @@ _ESTEIRA_CAMPANHAS_OFICIAIS = [
     ("13_castracao_e_vacinacao", "Saúde Pet", "Castração e vacinação em dia é amor", "Prevenir doenças, evitar crias indesejadas e reduzir fugas começa com cuidado dentro de casa."),
     ("14_proibicao_venda_animais", "Regra Oficial", "Vida não se compra: adoção 100% solidária", "É estritamente proibida a venda ou cobrança por animais no Alerta Pet Brasil."),
     ("465_09_identificacao_coleira", "Prevenção", "Identificação salva em minutos", "Mantenha a coleira com telefone atualizado e ficha pronta no aplicativo."),
-    ("18_gatos_tela_e_cuidado", "Proteção Felina", "Tela na janela salva gatos de fugas e quedas", "Gatos curiosos exploram tudo em segundos. Telar janelas e sacadas garante segurança."),
+    ("18_gatos_tela_e_cuidado", "Proteção Felina", "Tela na janela salva gatos de fugas e quedas", "Gatos curiosos exploram janelas e sacadas sem medo. Telar garante segurança e vida longa."),
     ("19_marque_onde_vi_rastro", "Colaboração", "Não passe direto: marque onde viu", "Mesmo sem conseguir resgatar na hora, registrar o ponto com foto cria o rastro exato para o tutor."),
     ("465_11_adote_pet_de_rua", "Adoção", "Adote um pet de rua e transforme uma vida", "Multiplicar amor começa dando uma chance real a quem espera por um lar."),
     ("20_alerta_pet_amigo_do_seu_pet", "Alerta Pet Brasil", "O amigo do seu pet em cada cidade", "Busca solidária de perdidos, resgates, adoção responsável e proteção animal em um só lugar."),
@@ -4701,11 +4701,11 @@ def _obter_esteira_oficial():
             "autor_token": "alerta_pet_brasil_oficial",
             "nome": "Alerta Pet Brasil",
             "tipo_perfil": "institucional",
-            "cidade": "Brasil",
-            "bairro": "Nacional",
+            "cidade": "",
+            "bairro": "",
             "foto_url": "/static/patinha_amarela_vazada.png",
             "verificado": 1,
-            "bio": "Perfil oficial permanente do Alerta Pet Brasil. Campanhas educativas, proteção animal, dicas das ferramentas e busca solidária em todo o Brasil.",
+            "bio": "Carta Aberta aos Tutores, Protetores e Voluntários: O Alerta Pet Brasil nasceu com um propósito claro — transformar quem está na rua em uma rede viva de proteção e reencontro animal. Nossos princípios são o respeito absoluto à vida, transparência, combate firme aos maus-tratos e proibição total da venda de animais. Nossa meta é unir tutores, protetores independentes, ONGs e parceiros para encurtar o caminho de volta para casa e promover adoções responsáveis.",
         },
     }
 
