@@ -9777,30 +9777,35 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
         "transformador_defeito": "Transformador com defeito ou estalo",
         "rompimento_rede": "Rompimento na rede ou fio caído",
         "acidente_poste": "Acidente com dano em poste",
+        "sem_energia_total": "Sem energia elétrica na rua ou quadra",
     },
     "falta_agua": {
         "sem_abastecimento": "Rede sem abastecimento de água",
         "pressao_baixa": "Pressão muito baixa na rede",
         "agua_turva": "Água saindo turva ou suja",
         "abastecimento_interrompido": "Abastecimento interrompido / manutenção",
+        "vazamento_rede_rua": "Vazamento visível na rede de água da rua",
     },
     "transito": {
         "acidente_colisao": "Acidente ou colisão na via",
         "congestionamento_bloqueio": "Congestionamento ou via bloqueada",
         "semaforo_defeito": "Semáforo apagado ou com defeito",
         "bloqueio_acesso": "Veículo bloqueando passagem ou garagem",
+        "obra_desvio_via": "Obra, interdição ou desvio no trânsito",
     },
     "iluminacao": {
         "poste_apagado": "Poste com lâmpada apagada",
         "rua_trecho_escuro": "Rua ou trecho inteiro no escuro",
         "ponto_onibus_escuro": "Ponto de ônibus sem iluminação",
         "praca_faixa_escura": "Praça ou faixa de pedestres no escuro",
+        "luz_piscando_intermitente": "Lâmpada piscando ou luz fraca no poste",
     },
     "alagamento_via": {
         "via_alagada": "Via alagada com acúmulo de água",
         "asfalto_cratera": "Asfalto danificado ou cratera na via",
         "bueiro_vazamento": "Bueiro entupido ou vazamento na via",
         "arvore_caida": "Árvore caída ou trecho interditado",
+        "calcada_ponte_danificada": "Calçada, guia ou passarela danificada",
     },
     "vazamento_bueiro": {
         "bueiro_vazamento": "Bueiro entupido ou vazamento na via",
@@ -9813,12 +9818,14 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
         "agua_parada_dengue": "Água parada / possível foco de dengue no lixo",
         "terreno_mato_lixo": "Terreno com mato alto e lixo",
         "lixeira_transbordando": "Lixeira ou contêiner transbordando",
+        "residuo_volumoso_entulho": "Móveis, galhos ou entulho acumulado na via",
     },
     "meio_ambiente": {
         "descarte_entulho": "Descarte irregular de entulho ou resíduos",
         "arvore_risco_poda": "Árvore caída ou risco de queda / poda urgente",
         "esgoto_poluicao_corrego": "Poluição de córrego, nascente ou esgoto a céu aberto",
         "queimada_fumaca": "Queimada urbana ou fumaça tóxica no bairro",
+        "area_verde_degradada": "Desmatamento, poda irregular ou área verde degradada",
     },
 }
 
