@@ -4602,6 +4602,122 @@ def listar_protetores():
     return jsonify({"protetores": protetores})
 
 
+_ESTEIRA_CAPAS_OFICIAIS = [
+    {"titulo": "Cão e Gato Laranja", "url": "/static/capas_oficiais/banner_01_cao_e_gato_laranja.webp"},
+    {"titulo": "Cães no Parque", "url": "/static/capas_oficiais/banner_02_caes_no_parque.webp"},
+    {"titulo": "Gatos ao Sol", "url": "/static/capas_oficiais/banner_03_gatos_laranja_ao_sol.webp"},
+    {"titulo": "Aquário & Peixes", "url": "/static/capas_oficiais/banner_04_aquario_peixes_coloridos.webp"},
+    {"titulo": "Aves & Pássaros", "url": "/static/capas_oficiais/banner_05_aves_passaros.webp"},
+    {"titulo": "Coelhos no Jardim", "url": "/static/capas_oficiais/banner_06_coelhos_jardim.webp"},
+    {"titulo": "Cavalos no Campo", "url": "/static/capas_oficiais/banner_07_cavalos_campo.webp"},
+    {"titulo": "Roedores & Hamsters", "url": "/static/capas_oficiais/banner_08_roedores_fofos.webp"},
+    {"titulo": "Répteis & Tartarugas", "url": "/static/capas_oficiais/banner_09_repteis_tartaruga.webp"},
+    {"titulo": "Capivaras no Lago", "url": "/static/capas_oficiais/banner_10_capivaras_lago.webp"},
+]
+
+_ESTEIRA_CAMPANHAS_OFICIAIS = [
+    ("inst_02_incluir_ocorrencia", "Como Funciona", "Cadastre em segundos no botão Incluir", "Na aba Início escolha Perdidos, Resgate, Adoção (inclusive ninhada) ou Denúncia sigilosa."),
+    ("01_esperanca_reencontro", "Campanha Oficial", "Esperança e Reencontro", "Cada avistamento marcado no Mapa do Rastro acende um novo caminho de volta para casa."),
+    ("inst_01_farejar_pet", "Como Funciona", "Encontre o pet certo com o Farejar Pet", "Filtre por espécie, porte, cor e bairro na aba Pets para localizar exatamente o animal perdido."),
+    ("02_animal_comunitario_lei", "Proteção Animal", "Animal Comunitário tem lei que o protege", "Amparado pela Lei PR 17.422/12. Maus-tratos ou abandono são crimes com pena de 2 a 5 anos (Lei nº 14.064/20)."),
+    ("05_escudo_antigolpe_pix", "Segurança", "Escudo Antigolpe: nunca faça Pix antecipado", "Exija foto ou chamada de vídeo em tempo real com o animal. Nunca envie dinheiro antes da entrega segura."),
+    ("inst_03_marcar_onde_vi", "Como Funciona", "Viu na rua? Toque em Marcar Onde Vi", "Registre o avistamento com foto e GPS: cada ponto constrói o Mapa do Rastro até o tutor."),
+    ("07_entrega_segura_local_publico", "Segurança", "Escolha sempre um local público", "Combine pontos movimentados durante o dia ou peça apoio de um protetor ou ONG local."),
+    ("15_coleira_identificacao", "Prevenção", "Plaquinha de identificação encurta a saudade", "Mantenha coleira com telefone atualizado, portões revisados e ficha pronta no Alerta Pet Brasil."),
+    ("inst_04_mapa_gps", "Como Funciona", "Acompanhe tudo no Mapa com GPS", "Alterne entre pinos de Pets perdidos ou resgatados, ONGs cadastradas e Empresas Parceiras."),
+    ("08_maus_tratos_cadeia_lei", "Lei Federal", "Maltratar ou abandonar animais é crime", "A Lei Federal nº 14.064/20 prevê reclusão de 2 a 5 anos, multa e perda da guarda."),
+    ("10_nao_abandone_nunca", "Conscientização", "Quem olha com lealdade nunca merece ficar para trás", "Mudanças ou imprevistos não justificam abandono. Busque apoio ou adoção responsável no app."),
+    ("inst_05_patinha_atenta", "Como Funciona", "Ative a Patinha Atenta com avisos por voz", "A patinha amarela flutua sobre a tela e avisa por voz se houver pet perdido próximo à sua rota."),
+    ("11_adote_sem_raca_definida", "Adoção", "Multiplique esse amor adotando um pet de rua", "Milhares de cães e gatos esperam apenas uma chance real de retribuir carinho em dobro."),
+    ("12_adote_transforme_uma_vida", "Adoção", "Adotar muda o mundo inteiro dele", "Descubra cães, gatos e ninhadas esperando um lar definitivo, seguro e responsável perto de você."),
+    ("inst_06_alerta_climatico", "Como Funciona", "Proteja seu companheiro com o Alerta Climático", "Receba alertas vermelhos e laranjas de chuva forte, calor extremo ou frio intenso no seu estado."),
+    ("16_alerta_climatico_protecao_pets", "Clima & Cuidados", "Sol forte, chuva ou frio intenso castigam", "Acompanhe os alertas climáticos estaduais no aplicativo e garanta água fresca, sombra e abrigo seco."),
+    ("17_apoie_ongs_protetores", "Rede de Apoio", "Por trás de cada resgate há protetores", "Conheça protetores e ONGs locais, apoie com ração ou lar temporário e fortaleça a rede da sua cidade."),
+    ("465_01_reencontro", "Campanha Oficial", "Quem ama nunca desiste do reencontro", "Cada aviso na rua aproxima o retorno de quem faz parte da família."),
+    ("03_rede_colaborativa_nacional", "Rede Solidária", "Um olhar atento pode devolver um sorriso", "Tutores, voluntários e protetores unidos no Alerta Pet Brasil para buscar, resgatar e reunir vidas."),
+    ("04_patinha_atenta_transito", "Mobilidade", "Quem circula pela cidade vê mais longe", "Com a Patinha Atenta, quem roda pelas ruas ajuda a localizar animais desaparecidos em segundos."),
+    ("465_07_entrega_segura", "Segurança", "Entrega segura em ponto público movimentado", "Prefira locais movimentados durante o dia para reconhecer e entregar o animal com tranquilidade."),
+    ("06_chantagem_e_crime_190", "Lei Penal", "Exigir dinheiro para devolver pet é crime", "Extorsão e retenção indevida dão cadeia. Guarde mensagens, denuncie no app e acione o 190."),
+    ("09_denuncia_falsa_e_crime", "Responsabilidade", "Denúncia falsa também é crime previsto em lei", "Cada alerta mobiliza voluntários reais na rua. Falsa comunicação atrapalha resgates urgentes."),
+    ("465_08_maus_tratos_lei", "Lei Federal", "Maus-tratos ou abandono dá cadeia", "Lei Federal nº 14.064/20 prevê reclusão de 2 a 5 anos, multa e proibição da guarda."),
+    ("13_castracao_e_vacinacao", "Saúde Pet", "Castração e vacinação em dia é amor", "Prevenir doenças, evitar crias indesejadas e reduzir fugas começa com cuidado dentro de casa."),
+    ("14_proibicao_venda_animais", "Regra Oficial", "Vida não se compra: adoção 100% solidária", "É estritamente proibida a venda ou cobrança por animais no Alerta Pet Brasil."),
+    ("465_09_identificacao_coleira", "Prevenção", "Identificação salva em minutos", "Mantenha a coleira com telefone atualizado e ficha pronta no aplicativo."),
+    ("18_gatos_tela_e_cuidado", "Proteção Felina", "Tela na janela salva gatos de fugas e quedas", "Gatos curiosos exploram tudo em segundos. Telar janelas e sacadas garante segurança."),
+    ("19_marque_onde_vi_rastro", "Colaboração", "Não passe direto: marque onde viu", "Mesmo sem conseguir resgatar na hora, registrar o ponto com foto cria o rastro exato para o tutor."),
+    ("465_11_adote_pet_de_rua", "Adoção", "Adote um pet de rua e transforme uma vida", "Multiplicar amor começa dando uma chance real a quem espera por um lar."),
+    ("20_alerta_pet_amigo_do_seu_pet", "Alerta Pet Brasil", "O amigo do seu pet em cada cidade", "Busca solidária de perdidos, resgates, adoção responsável e proteção animal em um só lugar."),
+]
+
+_ESTEIRA_EPOCH_INICIO = 1796950000  # 2026-12-10 ~21:46 UTC (referência fixa da fila)
+_ESTEIRA_INTERVALO_SEG = 7200       # 2 em 2 horas em fila circular sequencial
+
+
+def _obter_esteira_oficial():
+    agora = time.time()
+    decorrido = max(0.0, agora - _ESTEIRA_EPOCH_INICIO)
+    ciclo_atual = int(decorrido // _ESTEIRA_INTERVALO_SEG)
+    resto_ciclo = int(decorrido % _ESTEIRA_INTERVALO_SEG)
+    total = len(_ESTEIRA_CAMPANHAS_OFICIAIS)
+
+    def _item_formatado(pos_janela):
+        idx = (ciclo_atual - pos_janela) % total
+        slug, cat, titulo, desc = _ESTEIRA_CAMPANHAS_OFICIAIS[idx]
+        idade_seg = resto_ciclo if pos_janela == 0 else (resto_ciclo + pos_janela * _ESTEIRA_INTERVALO_SEG)
+        if idade_seg < 120:
+            tempo_lbl = "Agora"
+        elif idade_seg < 3600:
+            tempo_lbl = f"há {idade_seg // 60} min"
+        elif idade_seg < 86400:
+            tempo_lbl = f"há {idade_seg // 3600}h"
+        else:
+            tempo_lbl = f"há {idade_seg // 86400}d"
+        return {
+            "id": f"of_{idx + 1}_{slug}",
+            "ordem_fila": idx + 1,
+            "total_fila": total,
+            "categoria": cat,
+            "titulo": titulo,
+            "descricao": desc,
+            "foto_url": f"/static/campanhas_oficiais/{slug}.webp",
+            "autor_token": "alerta_pet_brasil_oficial",
+            "autor_nome": "Alerta Pet Brasil",
+            "tempo_label": tempo_lbl,
+            "eh_oficial": True,
+        }
+
+    feed_ativos = [_item_formatado(k) for k in range(min(12, total))]
+    catalogo_completo = [_item_formatado(k) for k in range(total)]
+    proximo_em_min = max(1, (_ESTEIRA_INTERVALO_SEG - resto_ciclo) // 60)
+    return {
+        "ok": True,
+        "intervalo_horas": 2,
+        "ciclo_atual": ciclo_atual,
+        "proximo_em_min": proximo_em_min,
+        "capas": _ESTEIRA_CAPAS_OFICIAIS,
+        "feed_ativos": feed_ativos,
+        "catalogo_completo": catalogo_completo,
+        "perfil": {
+            "autor_token": "alerta_pet_brasil_oficial",
+            "nome": "Alerta Pet Brasil",
+            "tipo_perfil": "institucional",
+            "cidade": "Brasil",
+            "bairro": "Nacional",
+            "foto_url": "/static/patinha_amarela_vazada.png",
+            "verificado": 1,
+            "bio": "Perfil oficial permanente do Alerta Pet Brasil. Campanhas educativas, proteção animal, dicas das ferramentas e busca solidária em todo o Brasil.",
+        },
+    }
+
+
+@app.route("/api/oficial/esteira", methods=["GET"])
+def api_oficial_esteira():
+    """Retorna a fila circular ordenada (2 em 2h) de folders oficiais + 10 capas de perfil."""
+    resp = make_response(jsonify(_obter_esteira_oficial()), 200)
+    resp.headers["Cache-Control"] = "public, max-age=120"
+    return resp
+
+
 @app.route("/api/protetor/<identificador>", methods=["GET"])
 def detalhe_protetor(identificador):
     """
@@ -4620,24 +4736,26 @@ def detalhe_protetor(identificador):
         cur.execute("""
             SELECT id, autor_token, autor_nome, contato, bairro, cidade, created_at
             FROM alertas
-            WHERE autor_token = ? OR id = ? OR autor_nome = ?
+            WHERE (autor_token = ? OR id = ? OR autor_nome = ?)
+              AND COALESCE(sigiloso, 0) = 0
+              AND COALESCE(tipo, '') != 'pet_denuncia_maustratos'
             ORDER BY id DESC LIMIT 1
         """, (identificador, int(identificador) if identificador.isdigit() else -1, identificador))
         alerta_row = cur.fetchone()
         if alerta_row:
             al_dict = dict(alerta_row)
-            t_nome = al_dict.get("autor_nome") or "Tutor em Cascavel"
+            t_nome = al_dict.get("autor_nome") or "Tutor"
             t_token = al_dict.get("autor_token") or identificador
             protetor = {
                 "id": al_dict.get("id"),
                 "autor_token": t_token,
                 "nome": t_nome,
-                "whatsapp": al_dict.get("contato") or "",
-                "bairro": al_dict.get("bairro") or "Cascavel",
+                "whatsapp": "",
+                "bairro": al_dict.get("bairro") or "",
                 "cidade": al_dict.get("cidade") or "Cascavel",
                 "foto_url": "",
                 "tipo_perfil": "tutor",
-                "bio": f"Tutor(a) e participante ativo da comunidade Alerta Pet Brasil em {al_dict.get('bairro', 'Cascavel')}.",
+                "bio": f"Participante ativo da comunidade Alerta Pet Brasil em {al_dict.get('cidade') or 'Cascavel'}.",
                 "instagram": "",
                 "chave_pix": "",
                 "total_resgates": 1,
@@ -4648,7 +4766,8 @@ def detalhe_protetor(identificador):
                 FROM alertas
                 WHERE (autor_token = ? OR autor_nome = ?) AND ativo = 1 AND pilar = 'pet'
                   AND pet_pai_id IS NULL
-                  AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+                  AND COALESCE(sigiloso, 0) = 0
+                  AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
                 ORDER BY id DESC
             """, (t_token, t_nome))
             protetor["animais"] = [dict(a) for a in cur.fetchall()]
@@ -4661,13 +4780,26 @@ def detalhe_protetor(identificador):
     
     protetor = dict(row)
     token = protetor["autor_token"]
+
+    if token == "alerta_pet_brasil_oficial":
+        est = _obter_esteira_oficial()
+        protetor["foto_url"] = "/static/patinha_amarela_vazada.png"
+        protetor["cidade"] = "Brasil"
+        protetor["bairro"] = "Nacional"
+        protetor["whatsapp"] = ""
+        protetor["chave_pix"] = ""
+        protetor["verificado"] = 1
+        protetor["bio"] = est["perfil"]["bio"]
+        protetor["capas_perfil"] = est["capas"]
+        protetor["campanhas_oficiais"] = est["catalogo_completo"]
     
     cur.execute("""
         SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at, lat, lng
         FROM alertas
         WHERE autor_token = ? AND ativo = 1 AND pilar = 'pet'
           AND pet_pai_id IS NULL
-          AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+          AND COALESCE(sigiloso, 0) = 0
+          AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
         ORDER BY id DESC
     """, (token,))
     protetor["animais"] = [dict(a) for a in cur.fetchall()]

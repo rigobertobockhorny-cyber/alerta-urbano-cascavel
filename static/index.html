@@ -9683,8 +9683,11 @@
           <div class="form-group" id="wrap-pet-denuncia-infrator" style="display:none; margin-bottom:14px; background:#F0FDF4; border:1.5px solid rgba(21, 128, 61, 0.25); border-radius:14px; padding:12px;">
             <label class="form-label" style="font-size:11px; font-weight:900; color:#000000; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Nome / Identificação de Quem Pratica Maus-Tratos (Opcional)</label>
             <input type="text" id="pet-infrator-nome" placeholder="Ex.: Nome do responsável, morador, placa ou referência" style="width:100%; height:42px; padding:0 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:13.5px; font-weight:700; color:#000000; box-sizing:border-box; margin-bottom:8px;">
-            <div style="font-size:11px; font-weight:600; color:#15803D; line-height:1.4;">
+            <div style="font-size:11px; font-weight:600; color:#15803D; line-height:1.45;">
               Sigilo absoluto para o público e para o denunciado. Seu nome e WhatsApp só ficam visíveis na Central se você marcar a autorização de contato abaixo (LGPD).
+              <div style="margin-top:6px; padding:7px 9px; background:#FEF2F2; border:1px solid #FCA5A5; border-radius:8px; color:#991B1B; font-weight:700;">
+                Aviso Legal: Falsa comunicação ou denunciação caluniosa também é crime (Art. 339 CP: 2 a 8 anos, +1/6 se anônima; Art. 340 CP: 1 a 6 meses ou multa). Envie apenas fatos reais.
+              </div>
             </div>
           </div>
 
@@ -10084,7 +10087,7 @@
     <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
       <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 8px rgba(17, 24, 39,0.06);">
         <div style="font-size:12.5px; color:#334155; line-height:1.45; margin-bottom:14px;">
-          Sua denúncia será enviada imediatamente à moderação para fiscalização.
+          Sua denúncia será enviada imediatamente à moderação para fiscalização. <strong style="color:#991B1B;">Comunicação falsa de crime ou denunciação caluniosa sujeita o autor às penas dos Arts. 339 e 340 do Código Penal.</strong>
         </div>
         <input type="hidden" id="denuncia-pet-id" value="">
         <div class="form-group" style="margin-bottom:16px;">
@@ -13586,14 +13589,15 @@ let meioAmbienteLayer = null;
       const qsCidadeRede = encodeURIComponent(cidadeRedeQuery);
       const tokApoio = encodeURIComponent(_obterTokenApoioRede());
 
-      const [resClima, _resCidStatus, resAlertas, resParceiros, resPat, resProt, resOngs] = await Promise.allSettled([
+      const [resClima, _resCidStatus, resAlertas, resParceiros, resPat, resProt, resOngs, resOficial] = await Promise.allSettled([
         fetch(urlClima, { cache: 'no-store' }),
         sincronizarStatusCidadeAtiva(false),
         fetch('/api/alertas?cidade=' + qsCidadeRede + '&autor_token=' + encodeURIComponent(state.autorToken || '')),
         fetch(`/api/parceiros?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }),
         fetch(`/api/patrocinadores/ativos?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }),
         fetch(`/api/protetores?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }),
-        fetch(`/api/ongs?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' })
+        fetch(`/api/ongs?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }),
+        fetch(`/api/oficial/esteira?_t=${Date.now()}`, { cache: 'no-store' })
       ]);
 
       try {
@@ -13639,6 +13643,14 @@ let meioAmbienteLayer = null;
           const oData = await resOngs.value.json();
           state.ongs = oData.ongs || [];
           try { localStorage.setItem('apb_cached_ongs_' + cidadeRedeQuery.toLowerCase(), JSON.stringify(state.ongs)); } catch(_) {}
+        }
+      } catch (_) {}
+
+      try {
+        if (resOficial && resOficial.status === 'fulfilled' && resOficial.value && resOficial.value.ok) {
+          const ofData = await resOficial.value.json();
+          state.esteiraOficial = Array.isArray(ofData.feed_ativos) ? ofData.feed_ativos : [];
+          state.capasOficiais = Array.isArray(ofData.capas) ? ofData.capas : [];
         }
       } catch (_) {}
 
@@ -14046,12 +14058,46 @@ let meioAmbienteLayer = null;
         const boxClimaFixo = document.getElementById('home-clima-card-feed');
         const boxComFixo = document.getElementById('home-comunidade-feed');
 
+        const gerarHtmlCardCampanhaOficial = (camp) => {
+          if (!camp || !camp.foto_url) return '';
+          return `
+            <article class="facebook-pet-post card-campanha-oficial" style="background:#FFFFFF; border:1px solid #BBF7D0; border-radius:18px; overflow:hidden; margin-bottom:14px; box-shadow:0 4px 14px rgba(21,128,61,0.08); font-family:'Plus Jakarta Sans',sans-serif;">
+              <div style="display:flex; align-items:center; padding:11px 14px; gap:10px; cursor:pointer;" onclick="abrirPerfilPublicoProtetor('alerta_pet_brasil_oficial')">
+                <div style="width:40px; height:40px; border-radius:50%; background:#063D1C; border:2px solid #FED700; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0; padding:4px; box-sizing:border-box;">
+                  <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
+                </div>
+                <div style="min-width:0; flex:1;">
+                  <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                    <span style="font-size:14px; font-weight:900; color:#0F172A;">Alerta Pet Brasil</span>
+                    <span style="background:#DCFCE7; color:#15803D; font-size:9.5px; font-weight:900; padding:2px 7px; border-radius:999px;">✓ Oficial</span>
+                  </div>
+                  <div style="font-size:11px; color:#64748B; font-weight:600; margin-top:1px;">${escapeHtml(camp.categoria || 'Campanha Oficial')} • Brasil • ${escapeHtml(camp.tempo_label || 'Agora')}</div>
+                </div>
+                <span style="font-size:11px; font-weight:800; color:#15803D; background:#F0FDF4; border:1px solid #BBF7D0; padding:4px 9px; border-radius:999px;">Ver Perfil ›</span>
+              </div>
+              <div onclick="abrirFotoZoom('${escapeAttr(camp.foto_url)}', '${escapeAttr(camp.titulo || 'Campanha Alerta Pet Brasil')}')" style="cursor:pointer; background:#063D1C;">
+                <img src="${escapeAttr(camp.foto_url)}" alt="${escapeAttr(camp.titulo || 'Campanha')}" loading="lazy" style="width:100%; aspect-ratio:4/5; object-fit:cover; display:block;">
+              </div>
+              <div style="display:flex; gap:8px; padding:10px 14px; background:#FFFFFF; border-top:1px solid #F1F5F9;">
+                <button type="button" onclick="abrirPerfilPublicoProtetor('alerta_pet_brasil_oficial')" style="flex:1; height:38px; border-radius:10px; border:1px solid #BBF7D0; background:#F0FDF4; color:#15803D; font-size:12px; font-weight:800; cursor:pointer;">
+                  Perfil Oficial
+                </button>
+                <button type="button" onclick="compartilharAppGeral('${escapeAttr(camp.titulo || 'Alerta Pet Brasil')}', '${escapeAttr(camp.descricao || '')}', 'Brasil')" style="flex:1; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">
+                  Compartilhar
+                </button>
+              </div>
+            </article>
+          `;
+        };
+        const campanhasOficiaisFeed = Array.isArray(state.esteiraOficial) ? state.esteiraOficial : [];
+
         if (!petsVisiveis.length && !rejuvVisiveis.length) {
           const trackBelt = document.getElementById('belt-pets-track');
           if (trackBelt) trackBelt.innerHTML = '';
           if (boxClimaFixo) { boxClimaFixo.style.display = climaHtml ? 'block' : 'none'; boxClimaFixo.innerHTML = climaHtml; }
           if (boxComFixo) { boxComFixo.style.display = comCards.length ? 'block' : 'none'; boxComFixo.innerHTML = comCards.join(''); }
-          feedContainer.innerHTML = gerarHtmlCardModoPioneiroVazio('inicio');
+          const esteiraHtmlVazio = campanhasOficiaisFeed.map(gerarHtmlCardCampanhaOficial).join('');
+          feedContainer.innerHTML = gerarHtmlCardModoPioneiroVazio('inicio') + esteiraHtmlVazio;
         } else {
           if (boxClimaFixo) { boxClimaFixo.style.display = 'none'; boxClimaFixo.innerHTML = ''; }
           if (boxComFixo) { boxComFixo.style.display = 'none'; boxComFixo.innerHTML = ''; }
@@ -14078,12 +14124,21 @@ let meioAmbienteLayer = null;
           let comIdx = 0;
           let climaInserido = ehAlertaClimaGrave;
           let rejuvIdx = 0;
+          let oficialIdx = 0;
+          const tentarInserirOficial = () => {
+            if (oficialIdx < campanhasOficiaisFeed.length) {
+              stream.push(gerarHtmlCardCampanhaOficial(campanhasOficiaisFeed[oficialIdx++]));
+            }
+          };
           const renderRejuvWrapper = (rp, posIdx) => gerarHtmlCardPet(rp, posIdx, false);
 
           petsVisiveis.forEach((p, idx) => {
             stream.push(gerarHtmlCardPet(p, idx, false));
             contadorOcorrencias++;
             tentarInserirPatrocinador();
+            if (idx === 0 || (idx > 0 && idx % 4 === 0)) {
+              tentarInserirOficial();
+            }
 
             if (rejuvIdx < rejuvVisiveis.length && (idx === 2 || idx === 6)) {
               stream.push(renderRejuvWrapper(rejuvVisiveis[rejuvIdx++], 900 + idx));
@@ -14111,6 +14166,9 @@ let meioAmbienteLayer = null;
           }
           while (comIdx < comCards.length) {
             stream.push(comCards[comIdx++]);
+          }
+          while (oficialIdx < Math.min(campanhasOficiaisFeed.length, 6)) {
+            tentarInserirOficial();
           }
           window.__streamInicioRestante = [];
           const limiteInicialFeed = 20;
@@ -15726,11 +15784,11 @@ let meioAmbienteLayer = null;
       const avisoBox = document.getElementById('protocolo-aviso-box');
       const btnConf = document.getElementById('btn-confirmar-adocao-wa');
 
-      if (ehAdocao) {
+        if (ehAdocao) {
         if (topoTit) topoTit.textContent = 'Quero Adotar';
         if (subAcao) subAcao.textContent = 'Manifestação de Interesse • Adoção';
         if (tagProt) tagProt.textContent = 'PROTOCOLO OFICIAL DE ADOÇÃO';
-        if (avisoBox) avisoBox.innerHTML = '<b>Soberania do Protetor / Tutor • Adoção 100% Gratuita:</b><br>O Alerta Pet Brasil <b>NÃO realiza doações diretas, NÃO cobra taxas e proíbe qualquer cobrança ou Pix antecipado</b>. Ao enviar seus dados, você formaliza seu <b>interesse de adoção responsável</b>. A decisão de entrega cabe 100% ao protetor/tutor — combine sempre em local público ou com apoio de uma ONG/Protetor.';
+        if (avisoBox) avisoBox.innerHTML = '<b>Soberania do Protetor / Tutor • Adoção 100% Gratuita:</b><br>O Alerta Pet Brasil <b>NÃO realiza doações diretas, NÃO cobra taxas e proíbe qualquer cobrança ou Pix antecipado</b>. Ao enviar seus dados, você formaliza seu <b>interesse de adoção responsável</b> vinculada à sua conta. <b>Abandonar ou maltratar animais é crime federal (Lei nº 14.064/2020: reclusão de 2 a 5 anos, multa e perda da guarda).</b> Combine entregas sempre em local público.';
         if (btnConf) btnConf.innerHTML = '<span>Enviar Interesse de Adoção</span>';
       } else {
         if (topoTit) topoTit.textContent = 'Quero Acolher';
@@ -16027,15 +16085,17 @@ let meioAmbienteLayer = null;
     // =========================================================================
     async function abrirPerfilPublicoProtetor(idOuToken) {
       try {
+        if (window.__timerCapaOficial) { clearInterval(window.__timerCapaOficial); window.__timerCapaOficial = null; }
         const resp = await fetch(`/api/protetor/${encodeURIComponent(idOuToken)}`);
         if (!resp.ok) {
-          mostrarToast('Protetor não encontrado.');
+          mostrarToast('Perfil não encontrado.');
           return;
         }
         const data = await resp.json();
         const p = data.protetor;
         if (!p) return;
 
+        const ehOficial = p.autor_token === 'alerta_pet_brasil_oficial';
         const nomeEl = document.getElementById('protetor-fs-nome');
         if (nomeEl) nomeEl.textContent = p.nome;
 
@@ -16043,10 +16103,25 @@ let meioAmbienteLayer = null;
         if (!box) return;
 
         const avatar = p.foto_url
-          ? `<img src="${escapeAttr(p.foto_url)}" style="width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid #16A34A; box-shadow:0 3px 10px rgba(0,0,0,0.12);" alt="${escapeAttr(p.nome)}">`
-          : `<div style="width:72px; height:72px; border-radius:50%; background:#16A34A; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:28px;">${escapeHtml(p.nome.charAt(0))}</div>`;
+          ? `<img src="${escapeAttr(p.foto_url)}" style="width:74px; height:74px; border-radius:50%; object-fit:${ehOficial ? 'contain' : 'cover'}; background:${ehOficial ? '#063D1C' : '#FFFFFF'}; padding:${ehOficial ? '10px' : '0'}; box-sizing:border-box; border:3px solid ${ehOficial ? '#FED700' : '#16A34A'}; box-shadow:0 4px 12px rgba(0,0,0,0.18);" alt="${escapeAttr(p.nome)}">`
+          : `<div style="width:74px; height:74px; border-radius:50%; background:#16A34A; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:28px; border:3px solid #FFFFFF; box-shadow:0 4px 12px rgba(0,0,0,0.18);">${escapeHtml((p.nome || 'A').charAt(0))}</div>`;
 
-        const waLimpo = (p.whatsapp || '').replace(/\D/g, '');
+        const capas = Array.isArray(p.capas_perfil) ? p.capas_perfil : [];
+        let capaHtml = `<div style="height:126px; background:linear-gradient(135deg, #063D1C 0%, #15803D 100%); position:relative; border-radius:16px 16px 0 0; overflow:hidden;"></div>`;
+        if (capas.length > 0) {
+          capaHtml = `
+            <div style="position:relative; width:100%; aspect-ratio:16/9; background:#063D1C; border-radius:16px 16px 0 0; overflow:hidden;">
+              <img id="perfil-capa-img-ativa" src="${escapeAttr(capas[0].url)}" alt="${escapeAttr(capas[0].titulo || 'Capa')}" style="width:100%; height:100%; object-fit:cover; display:block; transition:opacity 0.35s ease;">
+              <button type="button" onclick="window.__mudarCapaPerfilOficial(-1)" aria-label="Capa anterior" style="position:absolute; left:8px; top:50%; transform:translateY(-50%); width:30px; height:30px; border-radius:50%; border:none; background:rgba(6,61,28,0.72); color:#FED700; font-size:16px; font-weight:900; cursor:pointer;">‹</button>
+              <button type="button" onclick="window.__mudarCapaPerfilOficial(1)" aria-label="Próxima capa" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); width:30px; height:30px; border-radius:50%; border:none; background:rgba(6,61,28,0.72); color:#FED700; font-size:16px; font-weight:900; cursor:pointer;">›</button>
+              <div id="perfil-capa-dots" style="position:absolute; bottom:8px; left:50%; transform:translateX(-50%); display:flex; gap:5px; background:rgba(0,0,0,0.45); padding:4px 8px; border-radius:999px;">
+                ${capas.map((_, idxC) => `<span class="capa-dot-of" style="width:6px; height:6px; border-radius:50%; background:${idxC === 0 ? '#FED700' : 'rgba(255,255,255,0.45)'};"></span>`).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        const waLimpo = (!ehOficial && p.tipo_perfil !== 'tutor') ? (p.whatsapp || '').replace(/\D/g, '') : '';
         const btnWa = waLimpo
           ? `<a href="https://wa.me/55${waLimpo}?text=Ol%C3%A1%2C%20vi%20sua%20p%C3%A1gina%20de%20protetor%20no%20Alerta%20Pet%20Brasil!" target="_blank" style="flex:1; height:42px; background:#25D366; color:#FFFFFF; text-decoration:none; border-radius:10px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 2px 8px rgba(37,211,102,0.3);">
                <span>Falar no WhatsApp</span>
@@ -16062,66 +16137,115 @@ let meioAmbienteLayer = null;
 
         const listaAnimais = (p.animais || []).map(a => {
           const ehAdocao = a.tipo === 'pet_adocao' || a.status_pet === 'adocao';
-          const badgeText = ehAdocao ? 'Adoção Responsável' : 'História de Resgate';
-          const badgeCor = ehAdocao ? 'background:#16A34A;' : 'background:#16A34A;';
+          const badgeText = ehAdocao ? 'Adoção Responsável' : (a.tipo === 'pet_perdido' ? 'Pet Perdido' : 'História de Resgate');
           return `
             <div style="background:#FFFFFF; border-radius:14px; border:1px solid rgba(0,0,0,0.08); padding:12px; margin-bottom:10px; display:flex; gap:12px; align-items:center;">
-              <img src="${escapeAttr(a.foto_url || '/static/darkplanner_pets/cachorro_01_vira_lata.jpg')}" style="width:70px; height:70px; border-radius:10px; object-fit:cover; flex-shrink:0;">
+              <img src="${escapeAttr(a.foto_url || '/static/darkplanner_pets/cachorro_01_labrador.jpg')}" style="width:70px; height:70px; border-radius:10px; object-fit:cover; flex-shrink:0;" onerror="this.onerror=null;this.src='/static/patinha_amarela_vazada.png'">
               <div style="flex:1; min-width:0;">
-                <span style="${badgeCor} color:#FFFFFF; font-size:8.5px; font-weight:800; padding:2px 7px; border-radius:6px;">${badgeText}</span>
+                <span style="background:#16A34A; color:#FFFFFF; font-size:8.5px; font-weight:800; padding:2px 7px; border-radius:6px;">${badgeText}</span>
                 <div style="font-size:14px; font-weight:900; color:#18181B; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(a.titulo)}</div>
-                <div style="font-size:11px; color:#52525B; font-weight:600;">${escapeHtml(a.bairro || 'Cascavel')}</div>
+                <div style="font-size:11px; color:#52525B; font-weight:600;">${escapeHtml(a.bairro || p.cidade || 'Brasil')}</div>
                 <div style="margin-top:6px; display:flex; gap:6px;">
                   ${ehAdocao 
                     ? `<button type="button" onclick="abrirProtocoloAdocao(${a.id})" style="background:#16A34A; color:#FFFFFF; border:none; border-radius:6px; padding:4px 10px; font-size:10.5px; font-weight:800; cursor:pointer;">Quero Adotar</button>
                        <button type="button" onclick="imprimirTermoAdocao(${a.id})" style="background:#DCFCE7; color:#15803D; border:1px solid rgba(21, 128, 61,0.25); border-radius:6px; padding:4px 8px; font-size:10px; font-weight:800; cursor:pointer;">Termo PDF</button>`
-                    : `<button type="button" onclick="abrirDetalheById(${a.id})" style="background:#DCFCE7; color:#15803D; border:none; border-radius:6px; padding:4px 10px; font-size:10.5px; font-weight:800; cursor:pointer;">Ver História</button>`
+                    : `<button type="button" onclick="abrirDetalheById(${a.id})" style="background:#DCFCE7; color:#15803D; border:none; border-radius:6px; padding:4px 10px; font-size:10.5px; font-weight:800; cursor:pointer;">Ver Publicação</button>`
                   }
                 </div>
               </div>
             </div>
           `;
-        }).join('') || '<div style="text-align:center; padding:20px; color:#71717A; font-size:12px;">Nenhum animal listado no momento.</div>';
+        }).join('');
+
+        const campanhasOficiais = Array.isArray(p.campanhas_oficiais) ? p.campanhas_oficiais : [];
+        const secaoOficialHtml = campanhasOficiais.length > 0 ? `
+          <div style="font-size:13px; font-weight:900; color:#15803D; margin:4px 0 10px; display:flex; align-items:center; justify-content:space-between;">
+            <span>Campanhas & Guias Oficiais (${campanhasOficiais.length})</span>
+            <span style="font-size:10.5px; color:#64748B; font-weight:700;">Ordem da Esteira</span>
+          </div>
+          <div>
+            ${campanhasOficiais.map(c => `
+              <div style="background:#FFFFFF; border-radius:16px; border:1px solid #BBF7D0; overflow:hidden; margin-bottom:14px; box-shadow:0 3px 10px rgba(21,128,61,0.08);">
+                <div style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between;">
+                  <span style="background:#DCFCE7; color:#15803D; font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px;">${escapeHtml(c.categoria || 'Oficial')}</span>
+                  <span style="font-size:10.5px; color:#64748B; font-weight:700;">${escapeHtml(c.tempo_label || '')}</span>
+                </div>
+                <img src="${escapeAttr(c.foto_url)}" loading="lazy" onclick="abrirFotoZoom('${escapeAttr(c.foto_url)}', '${escapeAttr(c.titulo)}')" style="width:100%; aspect-ratio:4/5; object-fit:cover; display:block; cursor:pointer;">
+                <div style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <div style="font-size:12.5px; font-weight:800; color:#0F172A; flex:1;">${escapeHtml(c.titulo)}</div>
+                  <button type="button" onclick="compartilharAppGeral('${escapeAttr(c.titulo)}', '${escapeAttr(c.descricao || '')}', 'Brasil')" style="background:#15803D; color:#FFFFFF; border:none; border-radius:8px; padding:6px 10px; font-size:11px; font-weight:800; cursor:pointer;">Compartilhar</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        const secaoAnimaisHtml = (!ehOficial || listaAnimais) ? `
+          <div style="font-size:13px; font-weight:900; color:#15803D; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+            <span>${ehOficial ? 'Histórico de Apoios' : 'Publicações & Animais'}</span>
+          </div>
+          <div>${listaAnimais || '<div style="text-align:center; padding:20px; color:#71717A; font-size:12px;">Nenhuma publicação listada no momento.</div>'}</div>
+        ` : '';
+
+        const seloPerfilTxt = ehOficial
+          ? '✓ Perfil Oficial Nacional • Alerta Pet Brasil'
+          : (p.tipo_perfil === 'protetor' || p.verificado ? `✓ Protetor(a) Verificado(a) • ${escapeHtml(p.cidade || 'Brasil')}` : `Comunidade Alerta Pet • ${escapeHtml(p.cidade || 'Brasil')}`);
 
         box.innerHTML = `
-          <!-- Hero do Protetor -->
-          <div style="background:#FFFFFF; border-radius:18px; padding:18px; box-shadow:0 3px 12px rgba(0,0,0,0.06); border:1px solid rgba(0,0,0,0.08); text-align:center; margin-bottom:16px;">
-            <div style="display:flex; justify-content:center; margin-bottom:10px;">${avatar}</div>
-            <div style="font-size:17px; font-weight:900; color:#18181B; margin-bottom:2px;">${escapeHtml(p.nome)}</div>
-            <div style="font-size:12px; color:#16A34A; font-weight:800; margin-bottom:6px;">✓ Protetor(a) Verificado(a) em Cascavel</div>
-            <div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:12px;">Atuação Comunitária: ${escapeHtml(p.bairro || 'Cascavel')}</div>
-
-            <!-- Bio / Causa da Proteção -->
-            <div style="font-size:12.5px; color:#3F3F46; line-height:1.55; text-align:left; background:#FBF8F3; border:1px solid rgba(21, 128, 61,0.18); border-radius:12px; padding:12px; margin-bottom:14px;">
-              ${escapeHtml(p.bio || 'Dedicado(a) ao resgate e bem-estar animal em Cascavel.')}
-            </div>
-
-            <!-- Botões de Ação Institucional (Sem disputa / Sem Pix) -->
-            <div style="display:flex; gap:8px;">
-              ${btnWa}
-              ${btnInsta}
+          <div style="background:#FFFFFF; border-radius:18px; box-shadow:0 3px 12px rgba(0,0,0,0.06); border:1px solid rgba(0,0,0,0.08); text-align:center; margin-bottom:16px; overflow:hidden;">
+            ${capaHtml}
+            <div style="padding:0 18px 18px; margin-top:-38px; position:relative; z-index:2;">
+              <div style="display:flex; justify-content:center; margin-bottom:10px;">${avatar}</div>
+              <div style="font-size:17.5px; font-weight:900; color:#18181B; margin-bottom:2px;">${escapeHtml(p.nome)}</div>
+              <div style="font-size:12px; color:#16A34A; font-weight:800; margin-bottom:6px;">${seloPerfilTxt}</div>
+              <div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:12px;">${escapeHtml((p.bairro ? p.bairro + ' • ' : '') + (p.cidade || 'Brasil'))}</div>
+              <div style="font-size:12.5px; color:#3F3F46; line-height:1.55; text-align:left; background:#FBF8F3; border:1px solid rgba(21, 128, 61,0.18); border-radius:12px; padding:12px; margin-bottom:${(btnWa || btnInsta) ? '14px' : '0'};">
+                ${escapeHtml(p.bio || 'Participante da rede colaborativa Alerta Pet Brasil.')}
+              </div>
+              ${(btnWa || btnInsta) ? `<div style="display:flex; gap:8px;">${btnWa}${btnInsta}</div>` : ''}
             </div>
           </div>
-
-          <!-- Galeria de Animais -->
-          <div style="font-size:13px; font-weight:900; color:#15803D; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
-            <span>Animais Sob Cuidados & Adoção Responsável</span>
-          </div>
-          <div>${listaAnimais}</div>
+          ${secaoOficialHtml}
+          ${secaoAnimaisHtml}
         `;
+
+        if (capas.length > 1) {
+          let idxCapa = 0;
+          const atualizarCapa = () => {
+            const imgEl = document.getElementById('perfil-capa-img-ativa');
+            if (imgEl && capas[idxCapa]) imgEl.src = capas[idxCapa].url;
+            document.querySelectorAll('#perfil-capa-dots .capa-dot-of').forEach((d, iD) => {
+              d.style.background = (iD === idxCapa) ? '#FED700' : 'rgba(255,255,255,0.45)';
+            });
+          };
+          window.__mudarCapaPerfilOficial = function(delta) {
+            idxCapa = (idxCapa + delta + capas.length) % capas.length;
+            atualizarCapa();
+          };
+          window.__timerCapaOficial = setInterval(() => {
+            if (!document.getElementById('perfil-capa-img-ativa')) {
+              clearInterval(window.__timerCapaOficial);
+              window.__timerCapaOficial = null;
+              return;
+            }
+            window.__mudarCapaPerfilOficial(1);
+          }, 4500);
+        }
 
         const modal = document.getElementById('modal-perfil-protetor');
         if (modal) {
           modal.style.display = 'flex';
           modal.classList.add('open');
+          try { history.pushState({ modal: 'perfil-protetor' }, ''); } catch(_) {}
         }
       } catch (err) {
         console.error(err);
-        mostrarToast('Erro ao abrir perfil do protetor.');
+        mostrarToast('Erro ao abrir perfil.');
       }
     }
 
     function fecharPerfilPublicoProtetor() {
+      if (window.__timerCapaOficial) { clearInterval(window.__timerCapaOficial); window.__timerCapaOficial = null; }
       const modal = document.getElementById('modal-perfil-protetor');
       if (modal) {
         modal.classList.remove('open');
