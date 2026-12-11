@@ -4783,9 +4783,10 @@ def detalhe_protetor(identificador):
 
     if token == "alerta_pet_brasil_oficial":
         est = _obter_esteira_oficial()
+        protetor["nome"] = est["perfil"]["nome"]
         protetor["foto_url"] = "/static/patinha_amarela_vazada.png"
-        protetor["cidade"] = "Brasil"
-        protetor["bairro"] = "Nacional"
+        protetor["cidade"] = est["perfil"]["cidade"]
+        protetor["bairro"] = est["perfil"]["bairro"]
         protetor["whatsapp"] = ""
         protetor["chave_pix"] = ""
         protetor["verificado"] = 1
