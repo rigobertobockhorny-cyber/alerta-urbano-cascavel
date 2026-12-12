@@ -9972,8 +9972,8 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
         "via_alagada": "Via alagada com acúmulo de água",
         "asfalto_cratera": "Asfalto danificado ou cratera na via",
         "bueiro_vazamento": "Bueiro entupido ou vazamento na via",
-        "arvore_caida": "Árvore caída ou trecho interditado",
-        "calcada_ponte_danificada": "Calçada, guia ou passarela danificada",
+        "arvore_caida": "Árvore caída bloqueando a pista",
+        "calcada_ponte_danificada": "Calçada, meio-fio ou passarela danificada",
     },
     "vazamento_bueiro": {
         "bueiro_vazamento": "Bueiro entupido ou vazamento na via",
@@ -9982,18 +9982,18 @@ COMUNIDADE_SUBTIPOS_OFICIAIS = {
         "boca_lobo_quebrada": "Boca de lobo danificada ou sem tampa",
     },
     "lixo_dengue": {
-        "descarte_irregular": "Descarte ilegal e irregular de lixo",
-        "agua_parada_dengue": "Água parada / possível foco de dengue no lixo",
-        "terreno_mato_lixo": "Terreno com mato alto e lixo",
+        "descarte_irregular": "Sacos e lixo doméstico acumulados na rua",
+        "agua_parada_dengue": "Água parada / possível foco de dengue",
+        "terreno_mato_lixo": "Terreno baldio com mato alto e lixo",
         "lixeira_transbordando": "Lixeira ou contêiner transbordando",
-        "residuo_volumoso_entulho": "Móveis, galhos ou entulho acumulado na via",
+        "residuo_volumoso_entulho": "Móveis, restos de obra ou entulho na calçada",
     },
     "meio_ambiente": {
-        "descarte_entulho": "Descarte irregular de entulho ou resíduos",
-        "arvore_risco_poda": "Árvore caída ou risco de queda / poda urgente",
-        "esgoto_poluicao_corrego": "Poluição de córrego, nascente ou esgoto a céu aberto",
         "queimada_fumaca": "Queimada urbana ou fumaça tóxica no bairro",
-        "area_verde_degradada": "Desmatamento, poda irregular ou área verde degradada",
+        "esgoto_poluicao_corrego": "Poluição de córrego, rio ou nascente",
+        "desmatamento_area_verde": "Desmatamento, corte ilegal ou invasão de área verde",
+        "contaminacao_odor_quimico": "Despejo de óleo, produto químico ou mau cheiro",
+        "fauna_silvestre_risco": "Animal silvestre ferido ou em área urbana",
     },
 }
 
@@ -10018,6 +10018,9 @@ _SUBTIPO_URBANO_LEGADO = {
     "veiculo_calcada": "bloqueio_acesso",
     "via_bloqueada_garagem": "bloqueio_acesso",
     "transito_congestionado": "congestionamento_bloqueio",
+    "descarte_entulho": "residuo_volumoso_entulho",
+    "arvore_risco_poda": "desmatamento_area_verde",
+    "area_verde_degradada": "desmatamento_area_verde",
 }
 
 _COMUNIDADE_BLOQUEIO_RE = re.compile(
