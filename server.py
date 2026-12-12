@@ -2290,6 +2290,20 @@ def _ensure_patrocinadores_table(cur):
     cols_pat = {r[1] for r in cur.execute("PRAGMA table_info(patrocinadores_campanhas)").fetchall()}
     if "endereco" not in cols_pat:
         cur.execute("ALTER TABLE patrocinadores_campanhas ADD COLUMN endereco TEXT DEFAULT ''")
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS patrocinadores_eventos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            patrocinador_id INTEGER NOT NULL,
+            tipo TEXT NOT NULL,
+            acao TEXT DEFAULT '',
+            origem TEXT DEFAULT '',
+            duracao_seg INTEGER DEFAULT 0,
+            usuario_token TEXT DEFAULT '',
+            cidade TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_pat_ev_pat_data ON patrocinadores_eventos(patrocinador_id, created_at)")
 
 
 @app.after_request
@@ -4368,14 +4382,164 @@ def api_patrocinadores_ativos():
 def api_patrocinador_metrica(pat_id):
     data = request.get_json(silent=True) or {}
     tipo = (data.get("tipo") or "view").strip().lower()
-    col = "cliques" if tipo == "click" else "visualizacoes"
+    if tipo not in ("view", "click", "dwell"):
+        tipo = "view"
+    acao = re.sub(r"[^a-z0-9_]", "", (data.get("acao") or "").strip().lower())[:40]
+    origem = re.sub(r"[^a-z0-9_]", "", (data.get("origem") or "").strip().lower())[:40]
+    usuario_token = (data.get("usuario_token") or "").strip()[:80]
+    cidade = (data.get("cidade") or "").strip()[:80]
+    try:
+        duracao_seg = max(0, min(600, int(data.get("duracao_seg") or 0)))
+    except Exception:
+        duracao_seg = 0
+
     conn = get_db()
     cur = conn.cursor()
     _ensure_patrocinadores_table(cur)
-    cur.execute(f"UPDATE patrocinadores_campanhas SET {col} = COALESCE({col}, 0) + 1 WHERE id = ?", (pat_id,))
+    if tipo == "click":
+        cur.execute("UPDATE patrocinadores_campanhas SET cliques = COALESCE(cliques, 0) + 1 WHERE id = ?", (pat_id,))
+    elif tipo == "view":
+        cur.execute("UPDATE patrocinadores_campanhas SET visualizacoes = COALESCE(visualizacoes, 0) + 1 WHERE id = ?", (pat_id,))
+    if tipo != "dwell" or duracao_seg > 0:
+        cur.execute(
+            """
+            INSERT INTO patrocinadores_eventos (
+                patrocinador_id, tipo, acao, origem, duracao_seg, usuario_token, cidade
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (pat_id, tipo, acao, origem, duracao_seg, usuario_token, cidade),
+        )
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
+
+
+@app.route("/api/mesa/patrocinadores/relatorio", methods=["GET"])
+def api_mesa_patrocinadores_relatorio():
+    """Relatório analítico filtrado por patrocinador e período para prestação de contas ao cliente."""
+    pat_param = (request.args.get("patrocinador_id") or "todos").strip().lower()
+    periodo = (request.args.get("periodo") or "tudo").strip().lower()
+    pat_id_alvo = int(pat_param) if pat_param.isdigit() else None
+
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_patrocinadores_table(cur)
+
+    if pat_id_alvo is not None:
+        camp_rows = cur.execute("SELECT * FROM patrocinadores_campanhas WHERE id = ?", (pat_id_alvo,)).fetchall()
+    else:
+        camp_rows = cur.execute("SELECT * FROM patrocinadores_campanhas ORDER BY ativo DESC, ordem ASC, id DESC").fetchall()
+
+    campanhas = [dict(r) for r in camp_rows]
+    hist_views = sum(int(c.get("visualizacoes") or 0) for c in campanhas)
+    hist_cliques = sum(int(c.get("cliques") or 0) for c in campanhas)
+
+    conds = []
+    params = []
+    if pat_id_alvo is not None:
+        conds.append("patrocinador_id = ?")
+        params.append(pat_id_alvo)
+    if periodo == "hoje":
+        conds.append("DATE(created_at, '-3 hours') = DATE('now', '-3 hours')")
+    elif periodo == "7d":
+        conds.append("created_at >= datetime('now', '-7 days')")
+    elif periodo == "30d":
+        conds.append("created_at >= datetime('now', '-30 days')")
+
+    where_sql = ("WHERE " + " AND ".join(conds)) if conds else ""
+    ev_rows = cur.execute(
+        f"SELECT patrocinador_id, tipo, acao, origem, duracao_seg, usuario_token, cidade, DATE(created_at, '-3 hours') as dia FROM patrocinadores_eventos {where_sql}",
+        tuple(params),
+    ).fetchall()
+    conn.close()
+
+    ev_views = 0
+    ev_cliques = 0
+    tokens_unicos = set()
+    dwell_durs = []
+    acoes = {
+        "detalhe_aberto": 0,
+        "whatsapp": 0,
+        "navegar_gps": 0,
+        "mapa": 0,
+        "site": 0,
+        "compartilhar": 0,
+    }
+    origens = {
+        "esteira_topo": 0,
+        "feed_inicio": 0,
+        "aba_rede": 0,
+        "modal_parceiro": 0,
+    }
+    cidades_map = {}
+    serie_map = {}
+
+    for r in ev_rows:
+        tp = (r["tipo"] or "").strip()
+        ac = (r["acao"] or "").strip()
+        og = (r["origem"] or "").strip()
+        tk = (r["usuario_token"] or "").strip()
+        cid = (r["cidade"] or "").strip()
+        dia = (r["dia"] or "").strip()
+        dur = int(r["duracao_seg"] or 0)
+
+        if tk:
+            tokens_unicos.add(tk)
+        if tp == "view":
+            ev_views += 1
+            if cid:
+                cidades_map[cid] = cidades_map.get(cid, 0) + 1
+            if dia:
+                slot = serie_map.setdefault(dia, {"dia": dia, "views": 0, "cliques": 0})
+                slot["views"] += 1
+            if og in origens:
+                origens[og] += 1
+        elif tp == "click":
+            ev_cliques += 1
+            if ac in acoes:
+                acoes[ac] += 1
+            if og in origens:
+                origens[og] += 1
+            if dia:
+                slot = serie_map.setdefault(dia, {"dia": dia, "views": 0, "cliques": 0})
+                slot["cliques"] += 1
+        elif tp == "dwell" and dur > 0:
+            dwell_durs.append(dur)
+
+    views_totais = max(ev_views, hist_views) if periodo == "tudo" else ev_views
+    cliques_totais = max(ev_cliques, hist_cliques) if periodo == "tudo" else ev_cliques
+    ctr_percent = round((cliques_totais / views_totais) * 100, 2) if views_totais > 0 else 0.0
+    tempo_total_seg = sum(dwell_durs)
+    tempo_medio_seg = round(tempo_total_seg / len(dwell_durs), 1) if dwell_durs else 0.0
+
+    cidades_alcancadas = [
+        {"cidade": k, "views": v}
+        for k, v in sorted(cidades_map.items(), key=lambda x: (-x[1], x[0]))[:10]
+    ]
+    serie_diaria = [serie_map[k] for k in sorted(serie_map.keys())[-14:]]
+
+    return jsonify({
+        "ok": True,
+        "filtro": {"patrocinador_id": pat_id_alvo or "todos", "periodo": periodo},
+        "cliente": campanhas[0] if (pat_id_alvo is not None and campanhas) else None,
+        "resumo": {
+            "total_clientes": len(campanhas),
+            "visualizacoes": views_totais,
+            "cliques": cliques_totais,
+            "ctr_percent": ctr_percent,
+            "alcance_unico": len(tokens_unicos),
+            "tempo_medio_seg": tempo_medio_seg,
+            "tempo_total_seg": tempo_total_seg,
+            "amostras_tempo": len(dwell_durs),
+            "eventos_registrados_views": ev_views,
+            "eventos_registrados_cliques": ev_cliques,
+            "tem_historico_legado": bool(periodo == "tudo" and hist_views > ev_views),
+            "acoes": acoes,
+            "origens": origens,
+            "cidades_alcancadas": cidades_alcancadas,
+            "serie_diaria": serie_diaria,
+        },
+    })
 
 
 @app.route("/api/mesa/patrocinadores", methods=["GET", "POST"])

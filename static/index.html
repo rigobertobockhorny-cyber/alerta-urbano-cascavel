@@ -14101,8 +14101,11 @@ let meioAmbienteLayer = null;
             if (stepMini > 0 && ((idxP + 1) % stepMini === 0)) {
               const pat = patsMini[patMiniIdx % patsMini.length];
               patMiniIdx++;
+              if (typeof registrarMetricaPatrocinador === 'function') {
+                setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view', { acao: 'minicard_view', origem: 'esteira_topo' }), 250);
+              }
               itemsBelt.push(`
-                <div class="stories-reel-card" onclick="abrirDetalhePatrocinador(${pat.id})" style="background:#FFFFFF; border:1.5px solid #CBD5E1; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:10px 8px; box-sizing:border-box;">
+                <div class="stories-reel-card" onclick="abrirDetalhePatrocinador(${pat.id}, 'esteira_topo')" style="background:#FFFFFF; border:1.5px solid #CBD5E1; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:10px 8px; box-sizing:border-box;">
                   <div style="flex:1; display:flex; align-items:center; justify-content:center; width:100%; overflow:hidden; padding:4px 2px;">
                     ${pat.logo_data
                       ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="max-width:86px; max-height:92px; object-fit:contain; border-radius:8px;">`
@@ -26083,7 +26086,23 @@ let meioAmbienteLayer = null;
       }
     }
 
+    window._finalizarDwellPatrocinador = function() {
+      const d = window.__patModalDwellAtivo;
+      window.__patModalDwellAtivo = null;
+      if (!d || !d.patId || !d.inicioMs) return;
+      const seg = Math.round((Date.now() - d.inicioMs) / 1000);
+      if (seg >= 1 && typeof registrarMetricaPatrocinador === 'function') {
+        registrarMetricaPatrocinador(d.patId, 'dwell', {
+          acao: 'tempo_tela',
+          origem: 'modal_parceiro',
+          duracao_seg: Math.min(600, seg),
+          useBeacon: true
+        });
+      }
+    };
+
     function fecharModalParceiro() {
+      window._finalizarDwellPatrocinador();
       const modal = document.getElementById('modal-parceiro');
       if (modal) {
         modal.classList.remove('open');
@@ -26101,13 +26120,16 @@ let meioAmbienteLayer = null;
         (nomeNorm && String(x.nome || '').trim().toLowerCase() === nomeNorm)
       ) || {};
       const matchPat = listaPats.find(x =>
-        nomeNorm && String(x.nome || '').trim().toLowerCase() === nomeNorm
+        (raw.id && String(x.id) === String(raw.id) && Number(raw.mostrar_ocorrencias !== undefined || raw.titulo_campanha !== undefined || raw.tag_selo !== undefined)) ||
+        (nomeNorm && String(x.nome || '').trim().toLowerCase() === nomeNorm)
       ) || {};
+      const patIdMetrica = Number(raw.patrocinador_id_metrica || matchPat.id || 0) || null;
 
       return {
         ...matchPat,
         ...matchParc,
         ...raw,
+        patrocinador_id_metrica: patIdMetrica,
         nome: raw.nome || matchParc.nome || matchPat.nome || 'Empresa Parceira',
         subtitulo: raw.subtitulo || matchParc.subtitulo || raw.titulo_campanha || matchPat.titulo_campanha || '',
         descricao: raw.descricao || matchParc.descricao || raw.bio || matchPat.descricao || '',
@@ -26244,29 +26266,35 @@ let meioAmbienteLayer = null;
             ${produtosHtml}
 
             <!-- Ações Completas da Empresa -->
-            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:14px;">
-              ${temCoords ? `
-                <button type="button" onclick="abrirGpsNativo(${p.lat}, ${p.lng}, '${escapeAttr(p.nome)}')" style="height:42px; background:#15803D; color:#FFFFFF; border:none; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(21,128,61,0.22);">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-                  <span>Navegar (GPS)</span>
-                </button>
-                <button type="button" onclick="verParceiroNoMapa('${escapeAttr(p.id)}', ${p.lat}, ${p.lng})" style="height:42px; background:#DCFCE7; color:#15803D; border:1.5px solid #15803D; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-                  <span>Ver no Mapa</span>
-                </button>
-              ` : ''}
-              <button type="button" onclick="compartilharAppGeral('${escapeAttr(p.nome)}', '${escapeAttr(p.subtitulo || p.categoria || '')}', '${escapeAttr(p.bairro || '')}')" style="height:42px; background:#F8FAFC; color:#0F172A; border:1px solid #CBD5E1; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; ${!temCoords ? 'grid-column:span 2;' : ''}">
-                <span>Compartilhar</span>
-              </button>
-              ${temZap ? `
-                <button type="button" onclick="abrirWhatsappParceiroById('${escapeAttr(p.id)}')" style="height:42px; background:#16A34A; color:#FFFFFF; border:none; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(0,155,58,0.25);">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                  <span>WhatsApp</span>
-                </button>
-              ` : ''}
-            </div>
-            ${p.site_url ? `
-              <a href="${escapeAttr(p.site_url)}" target="_blank" style="margin-top:8px; display:flex; align-items:center; justify-content:center; height:40px; border-radius:12px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; text-decoration:none; font-size:12.5px; font-weight:800;">Acessar Página Oficial</a>
-            ` : ''}
+            ${(() => {
+              const _pm = p.patrocinador_id_metrica ? Number(p.patrocinador_id_metrica) : 0;
+              const _trk = (ac) => _pm ? `registrarMetricaPatrocinador(${_pm}, 'click', { acao: '${ac}', origem: 'modal_parceiro' }); ` : '';
+              return `
+                <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:14px;">
+                  ${temCoords ? `
+                    <button type="button" onclick="${_trk('navegar_gps')}abrirGpsNativo(${p.lat}, ${p.lng}, '${escapeAttr(p.nome)}')" style="height:42px; background:#15803D; color:#FFFFFF; border:none; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(21,128,61,0.22);">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                      <span>Navegar (GPS)</span>
+                    </button>
+                    <button type="button" onclick="${_trk('mapa')}verParceiroNoMapa('${escapeAttr(p.id)}', ${p.lat}, ${p.lng})" style="height:42px; background:#DCFCE7; color:#15803D; border:1.5px solid #15803D; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                      <span>Ver no Mapa</span>
+                    </button>
+                  ` : ''}
+                  <button type="button" onclick="${_trk('compartilhar')}compartilharAppGeral('${escapeAttr(p.nome)}', '${escapeAttr(p.subtitulo || p.categoria || '')}', '${escapeAttr(p.bairro || '')}')" style="height:42px; background:#F8FAFC; color:#0F172A; border:1px solid #CBD5E1; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; ${!temCoords ? 'grid-column:span 2;' : ''}">
+                    <span>Compartilhar</span>
+                  </button>
+                  ${temZap ? `
+                    <button type="button" onclick="${_trk('whatsapp')}abrirWhatsappParceiroById('${escapeAttr(p.id)}')" style="height:42px; background:#16A34A; color:#FFFFFF; border:none; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(0,155,58,0.25);">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                      <span>WhatsApp</span>
+                    </button>
+                  ` : ''}
+                </div>
+                ${p.site_url ? `
+                  <a href="${escapeAttr(p.site_url)}" target="_blank" onclick="${_trk('site')}" style="margin-top:8px; display:flex; align-items:center; justify-content:center; height:40px; border-radius:12px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; text-decoration:none; font-size:12.5px; font-weight:800;">Acessar Página Oficial</a>
+                ` : ''}
+              `;
+            })()}
           </div>
         </div>
       `;
@@ -26309,7 +26337,13 @@ let meioAmbienteLayer = null;
       const box = document.getElementById('parceiro-conteudo');
       if (!modal || !box) return;
 
-      box.innerHTML = gerarHtmlCardParceiro(parc);
+      const pComp = _resolverParceiroCompleto(parc);
+      if (pComp && pComp.patrocinador_id_metrica) {
+        window.__patModalDwellAtivo = { patId: Number(pComp.patrocinador_id_metrica), inicioMs: Date.now() };
+      } else {
+        window.__patModalDwellAtivo = null;
+      }
+      box.innerHTML = gerarHtmlCardParceiro(pComp || parc);
       modal.style.display = 'flex';
       modal.classList.add('open');
     }
@@ -26324,6 +26358,9 @@ let meioAmbienteLayer = null;
     }
 
     function fecharModal(id) {
+      if (id === 'modal-parceiro' && typeof window._finalizarDwellPatrocinador === 'function') {
+        window._finalizarDwellPatrocinador();
+      }
       const el = document.getElementById(id);
       if (el) {
         el.classList.remove('open');
@@ -28356,19 +28393,47 @@ let meioAmbienteLayer = null;
        ===================================================================== */
     window.__patViewsPinged = window.__patViewsPinged || new Set();
 
-    window.registrarMetricaPatrocinador = function(patId, tipo) {
+    window.registrarMetricaPatrocinador = function(patId, tipo, extras = {}) {
       if (!patId) return;
-      if (tipo === 'view') {
-        const key = String(patId);
+      const tp = (tipo || 'view').toLowerCase();
+      const origem = String(extras.origem || (tp === 'view' ? 'feed_inicio' : 'modal_parceiro'));
+      if (tp === 'view') {
+        const key = `${patId}_${origem}`;
         if (window.__patViewsPinged.has(key)) return;
         window.__patViewsPinged.add(key);
       }
-      fetch(`/api/patrocinadores/${patId}/metrica`, {
+      const infoCid = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' };
+      const usuarioToken = (typeof obterTokenAutor === 'function') ? obterTokenAutor() : (localStorage.getItem('au_autor_token') || '');
+      const payload = {
+        tipo: tp,
+        acao: extras.acao || (tp === 'view' ? 'feed_view' : ''),
+        origem,
+        duracao_seg: Number(extras.duracao_seg || 0) || 0,
+        usuario_token: usuarioToken || '',
+        cidade: String((infoCid && infoCid.cidade) || '').trim()
+      };
+      const url = `/api/patrocinadores/${patId}/metrica`;
+      const bodyStr = JSON.stringify(payload);
+      if (extras.useBeacon && navigator.sendBeacon) {
+        try {
+          const blob = new Blob([bodyStr], { type: 'application/json' });
+          if (navigator.sendBeacon(url, blob)) return;
+        } catch (_) {}
+      }
+      fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tipo: tipo || 'view' })
+        body: bodyStr,
+        keepalive: Boolean(extras.useBeacon)
       }).catch(() => {});
     };
+
+    if (!window.__patPageHideHooked) {
+      window.__patPageHideHooked = true;
+      window.addEventListener('pagehide', () => {
+        if (typeof window._finalizarDwellPatrocinador === 'function') window._finalizarDwellPatrocinador();
+      });
+    }
 
     function _formatarZapPatrocinador(raw) {
       const d0 = String(raw || '').replace(/\D/g, '');
@@ -28393,7 +28458,7 @@ let meioAmbienteLayer = null;
 
     window.gerarHtmlCardPatrocinadorOcorrencia = function(pat) {
       if (!pat) return '';
-      setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view'), 200);
+      setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view', { acao: 'feed_view', origem: 'feed_inicio' }), 200);
       const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
       const temZap = zapDigits.length >= 10;
       const zapFormatado = temZap ? _formatarZapPatrocinador(zapDigits) : '';
@@ -28434,26 +28499,26 @@ let meioAmbienteLayer = null;
 
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:8px; padding:8px 12px 12px; border-top:1px solid #F1F5F9; background:#FFFFFF;">
             ${temZap ? `
-              <a href="${waHref}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click')" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; text-decoration:none; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;">Falar no WhatsApp</a>
+              <a href="${waHref}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click', { acao: 'whatsapp', origem: 'feed_inicio' })" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; text-decoration:none; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;">Falar no WhatsApp</a>
             ` : ''}
             ${siteHref ? `
-              <a href="${escapeAttr(siteHref)}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click')" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; text-decoration:none; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;">Saiba mais</a>
+              <a href="${escapeAttr(siteHref)}" target="_blank" onclick="registrarMetricaPatrocinador(${pat.id}, 'click', { acao: 'site', origem: 'feed_inicio' })" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; text-decoration:none; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;">Saiba mais</a>
             ` : ''}
             ${temCoords ? `
-              <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click'); focarPontoNoMapa(${Number(pat.lat)}, ${Number(pat.lng)}, 'parceiros')" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Ver Mapa</button>
+              <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click', { acao: 'mapa', origem: 'feed_inicio' }); focarPontoNoMapa(${Number(pat.lat)}, ${Number(pat.lng)}, 'parceiros')" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Ver Mapa</button>
             ` : ''}
-            <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click'); compartilharAppGeral('${escapeAttr(pat.nome)}', '${escapeAttr(fraseCamp || descCamp || pat.nome)}', '${escapeAttr(endCompleto)}')" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Compartilhar</button>
+            <button type="button" onclick="registrarMetricaPatrocinador(${pat.id}, 'click', { acao: 'compartilhar', origem: 'feed_inicio' }); compartilharAppGeral('${escapeAttr(pat.nome)}', '${escapeAttr(fraseCamp || descCamp || pat.nome)}', '${escapeAttr(endCompleto)}')" style="height:40px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Compartilhar</button>
           </div>
         </article>
       `;
     };
 
-    window.abrirDetalhePatrocinador = function(id) {
+    window.abrirDetalhePatrocinador = function(id, origem) {
       const pat = (state.patrocinadores || []).find(x => Number(x.id) === Number(id));
       if (!pat) return;
-      registrarMetricaPatrocinador(pat.id, 'click');
+      registrarMetricaPatrocinador(pat.id, 'click', { acao: 'detalhe_aberto', origem: origem || 'feed_inicio' });
       if (typeof abrirFolderParceiro === 'function') {
-        abrirFolderParceiro(pat);
+        abrirFolderParceiro({ ...pat, patrocinador_id_metrica: pat.id });
         return;
       }
       const modal = document.getElementById('modal-patrocinador-detalhe');

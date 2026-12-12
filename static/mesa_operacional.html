@@ -2707,6 +2707,65 @@
         Regra de Escassez de Mercado: carregando faixa de usuários...
       </div>
 
+      <!-- Painel Analítico Filtrado & Relatório Oficial por Patrocinador -->
+      <div id="pat-relatorio-cliente-box" style="background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:12px; box-shadow:0 2px 10px rgba(15,23,42,0.04);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #E2E8F0; padding-bottom:10px;">
+          <div>
+            <strong style="font-size:14.5px; color:#0F172A;">Desempenho &amp; Relatório para Cliente (Conversão de Marca)</strong>
+            <div style="font-size:11.5px; color:#64748B;">Filtre por patrocinador e período para acompanhar alcance, cliques e gerar relatório em PDF/CSV</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="pat-rel-cliente" class="form-select" style="min-width:210px;" onchange="carregarRelatorioPatrocinadorMesa()">
+              <option value="todos">Todos os Patrocinadores</option>
+            </select>
+            <select id="pat-rel-periodo" class="form-select" style="width:155px;" onchange="carregarRelatorioPatrocinadorMesa()">
+              <option value="tudo">Todo o período</option>
+              <option value="30d" selected>Últimos 30 dias</option>
+              <option value="7d">Últimos 7 dias</option>
+              <option value="hoje">Hoje</option>
+            </select>
+            <button type="button" class="btn-excel-tool" onclick="carregarRelatorioPatrocinadorMesa()">Atualizar</button>
+            <button type="button" class="btn-excel-tool" onclick="exportarRelatorioPatrocinadorCSV()">Exportar CSV</button>
+            <button type="button" class="btn-excel-tool primary" onclick="imprimirRelatorioPatrocinadorCliente()">Gerar Relatório PDF</button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;">
+          <div class="kpi-office-card">
+            <span class="kpi-title">Impressões (Views)</span>
+            <span class="kpi-num" id="pat-rel-views" style="color:#7C3AED;">0</span>
+            <span class="kpi-sub" id="pat-rel-views-orig">Feed + Esteira Mini-Cards</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Pessoas Únicas</span>
+            <span class="kpi-num" id="pat-rel-alcance" style="color:#0284C7;">0</span>
+            <span class="kpi-sub">Dispositivos/tutores alcançados</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Cliques &amp; CTR</span>
+            <span class="kpi-num" id="pat-rel-cliques" style="color:#D97706;">0</span>
+            <span class="kpi-sub" id="pat-rel-ctr">Taxa de conversão (CTR): 0%</span>
+          </div>
+          <div class="kpi-office-card">
+            <span class="kpi-title">Tempo Médio na Marca</span>
+            <span class="kpi-num" id="pat-rel-tempo" style="color:#16A34A;">0s</span>
+            <span class="kpi-sub" id="pat-rel-tempo-sub">Permanência na página da empresa</span>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:minmax(260px, 1.3fr) minmax(240px, 1fr); gap:12px; align-items:stretch;">
+          <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:12px;">
+            <div style="font-size:11.5px; font-weight:900; color:#0F172A; margin-bottom:8px;">Detalhamento de Cliques &amp; Ações de Conversão</div>
+            <div id="pat-rel-acoes-grid" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;"></div>
+          </div>
+          <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:12px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="font-size:11.5px; font-weight:900; color:#0F172A; margin-bottom:6px;">Cidades Alcançadas &amp; Tendência Recente</div>
+            <div id="pat-rel-cidades-e-serie" style="font-size:11.5px; color:#334155;">Carregando dados detalhados...</div>
+          </div>
+        </div>
+        <div id="pat-rel-nota-legado" style="display:none; font-size:11px; color:#475569; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:6px; padding:7px 10px;"></div>
+      </div>
+
       <!-- Criador / Editor Bonito (Formulário à esquerda + Prévia Ao Vivo no Celular à direita) -->
       <div style="display:grid; grid-template-columns:minmax(320px, 1.35fr) minmax(290px, 1fr); gap:16px; align-items:start;">
         <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:12px; box-shadow:0 2px 10px rgba(15,23,42,0.04);">
@@ -9194,6 +9253,8 @@
 
         renderizarTabelaPatrocinadoresMesa();
         atualizarPreviewPatrocinadorMesa();
+        popularSelectRelatorioPatrocinadores(lista);
+        carregarRelatorioPatrocinadorMesa();
       } catch (e) {
         if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px; color:#DC2626;">Erro ao carregar patrocinadores.</td></tr>';
       }
@@ -9236,6 +9297,7 @@
           </td>
           <td>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="btn-excel-tool" style="padding:4px 8px; font-size:11px; background:#F0FDF4; color:#15803D; border-color:#86EFAC;" onclick="verRelatorioPatrocinadorMesa(${p.id})">Relatório</button>
               <button type="button" class="btn-excel-tool" style="padding:4px 8px; font-size:11px;" onclick="editarPatrocinadorMesa(${p.id})">Editar</button>
               <button type="button" class="btn-excel-tool" style="padding:4px 8px; font-size:11px;" onclick="alternarPatrocinadorMesa(${p.id})">${Number(p.ativo) === 1 ? 'Pausar' : 'Ativar'}</button>
               <button type="button" class="btn-excel-tool" style="padding:4px 8px; font-size:11px; color:#DC2626;" onclick="excluirPatrocinadorMesa(${p.id})">Excluir</button>
@@ -9326,6 +9388,188 @@
       if (!confirm('Remover este patrocinador e parar a exibição no celular?')) return;
       await fetch(`/api/mesa/patrocinadores/${id}`, { method: 'DELETE' });
       carregarPatrocinadoresMesa();
+    };
+
+    window.popularSelectRelatorioPatrocinadores = function(lista) {
+      const sel = document.getElementById('pat-rel-cliente');
+      if (!sel) return;
+      const atual = sel.value || 'todos';
+      sel.innerHTML = '<option value="todos">Todos os Patrocinadores</option>' + (lista || []).map(p =>
+        `<option value="${p.id}">${_escMesa(p.nome)} (${_escMesa(p.cidade || 'Cascavel')}-${_escMesa(p.estado || 'PR')})</option>`
+      ).join('');
+      if ([...sel.options].some(o => o.value === atual)) sel.value = atual;
+    };
+
+    window.verRelatorioPatrocinadorMesa = function(id) {
+      const sel = document.getElementById('pat-rel-cliente');
+      if (sel) sel.value = String(id);
+      carregarRelatorioPatrocinadorMesa();
+      document.getElementById('pat-relatorio-cliente-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.carregarRelatorioPatrocinadorMesa = async function() {
+      const patId = document.getElementById('pat-rel-cliente')?.value || 'todos';
+      const periodo = document.getElementById('pat-rel-periodo')?.value || '30d';
+      try {
+        const resp = await fetch(`/api/mesa/patrocinadores/relatorio?patrocinador_id=${encodeURIComponent(patId)}&periodo=${encodeURIComponent(periodo)}`, { cache: 'no-store' });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) return;
+        window.__patRelatorioAtual = data;
+        const r = data.resumo || {};
+        const ac = r.acoes || {};
+        const og = r.origens || {};
+
+        if (document.getElementById('pat-rel-views')) document.getElementById('pat-rel-views').textContent = String(r.visualizacoes || 0);
+        if (document.getElementById('pat-rel-views-orig')) {
+          document.getElementById('pat-rel-views-orig').textContent = `Feed: ${og.feed_inicio || 0} • Mini-cards: ${og.esteira_topo || 0}`;
+        }
+        if (document.getElementById('pat-rel-alcance')) document.getElementById('pat-rel-alcance').textContent = String(r.alcance_unico || 0);
+        if (document.getElementById('pat-rel-cliques')) document.getElementById('pat-rel-cliques').textContent = String(r.cliques || 0);
+        if (document.getElementById('pat-rel-ctr')) {
+          document.getElementById('pat-rel-ctr').textContent = `Taxa de conversão (CTR): ${Number(r.ctr_percent || 0).toFixed(2).replace('.', ',')}%`;
+        }
+        if (document.getElementById('pat-rel-tempo')) document.getElementById('pat-rel-tempo').textContent = `${r.tempo_medio_seg || 0}s`;
+        if (document.getElementById('pat-rel-tempo-sub')) {
+          document.getElementById('pat-rel-tempo-sub').textContent = `Total: ${r.tempo_total_seg || 0}s (${r.amostras_tempo || 0} leituras)`;
+        }
+
+        const acoesGrid = document.getElementById('pat-rel-acoes-grid');
+        if (acoesGrid) {
+          const cards = [
+            { label: 'Abriu Página', val: ac.detalhe_aberto || 0, cor: '#0F172A' },
+            { label: 'WhatsApp', val: ac.whatsapp || 0, cor: '#16A34A' },
+            { label: 'Rota GPS', val: ac.navegar_gps || 0, cor: '#15803D' },
+            { label: 'Ver no Mapa', val: ac.mapa || 0, cor: '#0284C7' },
+            { label: 'Acessou Site', val: ac.site || 0, cor: '#7C3AED' },
+            { label: 'Compartilhou', val: ac.compartilhar || 0, cor: '#D97706' }
+          ];
+          acoesGrid.innerHTML = cards.map(c => `
+            <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:6px; padding:7px 9px;">
+              <div style="font-size:10px; font-weight:800; color:#64748B;">${c.label}</div>
+              <div style="font-size:17px; font-weight:900; color:${c.cor};">${c.val}</div>
+            </div>
+          `).join('');
+        }
+
+        const cidBox = document.getElementById('pat-rel-cidades-e-serie');
+        if (cidBox) {
+          const cids = Array.isArray(r.cidades_alcancadas) ? r.cidades_alcancadas : [];
+          const serie = Array.isArray(r.serie_diaria) ? r.serie_diaria : [];
+          const cidHtml = cids.length
+            ? cids.map(c => `<span style="display:inline-block; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:999px; padding:2px 8px; font-size:10.5px; font-weight:800; margin:2px 4px 2px 0;">${_escMesa(c.cidade)}: ${c.views}</span>`).join('')
+            : '<span style="color:#64748B;">Aguardando novas visualizações georreferenciadas neste período.</span>';
+          const maxV = Math.max(1, ...serie.map(s => Number(s.views || 0)));
+          const serieHtml = serie.length
+            ? `<div style="display:flex; align-items:flex-end; gap:4px; height:42px; margin-top:8px; padding-top:4px; border-top:1px dashed #CBD5E1;">
+                ${serie.map(s => {
+                  const h = Math.max(4, Math.round((Number(s.views || 0) / maxV) * 34));
+                  return `<div title="${_escMesa(s.dia)}: ${s.views} views, ${s.cliques} cliques" style="flex:1; background:#7C3AED; border-radius:3px 3px 0 0; height:${h}px; position:relative;"></div>`;
+                }).join('')}
+              </div><div style="font-size:10px; color:#64748B; margin-top:3px;">Últimos ${serie.length} dia(s) com atividade</div>`
+            : '';
+          cidBox.innerHTML = `<div>${cidHtml}</div>${serieHtml}`;
+        }
+
+        const nota = document.getElementById('pat-rel-nota-legado');
+        if (nota) {
+          if (r.tem_historico_legado) {
+            nota.style.display = 'block';
+            nota.textContent = `Nota de transparência: O histórico acumulado (${r.visualizacoes} views / ${r.cliques} cliques totais) foi preservado. Alcance único, tempo médio na tela e detalhamento por botão (WhatsApp, GPS, Mapa, Site) passam a acumular automaticamente a partir desta atualização.`;
+          } else {
+            nota.style.display = 'none';
+          }
+        }
+      } catch (_) {}
+    };
+
+    window.exportarRelatorioPatrocinadorCSV = function() {
+      const d = window.__patRelatorioAtual;
+      if (!d || !d.resumo) { alert('Carregue o relatório primeiro.'); return; }
+      const r = d.resumo;
+      const ac = r.acoes || {};
+      const og = r.origens || {};
+      const nomeCli = (d.cliente && d.cliente.nome) ? d.cliente.nome : 'Todos_os_Patrocinadores';
+      const linhas = [
+        ['Cliente', 'Periodo', 'Visualizacoes', 'Alcance_Unico', 'Cliques_Totais', 'CTR_%', 'Tempo_Medio_Seg', 'Tempo_Total_Seg', 'Feed_Views', 'Minicard_Views', 'Abriu_Pagina', 'WhatsApp', 'Rota_GPS', 'Ver_Mapa', 'Site', 'Compartilhar'],
+        [nomeCli, d.filtro?.periodo || '', r.visualizacoes, r.alcance_unico, r.cliques, r.ctr_percent, r.tempo_medio_seg, r.tempo_total_seg, og.feed_inicio || 0, og.esteira_topo || 0, ac.detalhe_aberto || 0, ac.whatsapp || 0, ac.navegar_gps || 0, ac.mapa || 0, ac.site || 0, ac.compartilhar || 0]
+      ];
+      const csv = '\uFEFF' + linhas.map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `relatorio_patrocinador_${nomeCli.replace(/[^a-zA-Z0-9_-]+/g, '_')}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    window.imprimirRelatorioPatrocinadorCliente = function() {
+      const d = window.__patRelatorioAtual;
+      if (!d || !d.resumo) { alert('Carregue o relatório primeiro.'); return; }
+      const r = d.resumo;
+      const ac = r.acoes || {};
+      const og = r.origens || {};
+      const cli = d.cliente;
+      const nomeCli = cli ? cli.nome : 'Consolidado de Patrocinadores Ativos';
+      const subCli = cli ? `${cli.cidade || 'Cascavel'} - ${cli.estado || 'PR'} • ${cli.segmento || ''}` : `Base consolidada (${r.total_clientes || 0} marcas)`;
+      const mapPer = { hoje: 'Hoje', '7d': 'Últimos 7 dias', '30d': 'Últimos 30 dias', tudo: 'Todo o período' };
+      const perTxt = mapPer[d.filtro?.periodo] || d.filtro?.periodo || 'Período completo';
+      const agoraStr = new Date().toLocaleString('pt-BR');
+
+      const w = window.open('', '_blank', 'width=860,height=780');
+      if (!w) { alert('Permita pop-ups para visualizar o relatório em PDF.'); return; }
+      w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de Desempenho — ${_escMesa(nomeCli)}</title>
+      <style>
+        body { font-family: Arial, sans-serif; color:#0F172A; margin:28px; }
+        .top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #15803D; padding-bottom:14px; margin-bottom:20px; }
+        .brand { font-size:20px; font-weight:900; color:#15803D; }
+        .sub { font-size:12px; color:#475569; margin-top:4px; }
+        .cli { background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:14px 16px; margin-bottom:18px; }
+        .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:18px; }
+        .card { border:1px solid #CBD5E1; border-radius:8px; padding:12px; }
+        .k-lbl { font-size:11px; color:#64748B; font-weight:700; text-transform:uppercase; }
+        .k-val { font-size:24px; font-weight:900; color:#0F172A; margin:4px 0; }
+        table { width:100%; border-collapse:collapse; margin-top:8px; }
+        th, td { border:1px solid #E2E8F0; padding:8px 10px; font-size:13px; text-align:left; }
+        th { background:#F8FAFC; font-weight:800; }
+        .btn { padding:10px 18px; background:#15803D; color:#FFF; border:none; border-radius:8px; font-weight:800; cursor:pointer; margin-bottom:16px; }
+        @media print { .btn { display:none; } }
+      </style></head><body>
+      <button class="btn" onclick="window.print()">Imprimir / Salvar em PDF</button>
+      <div class="top">
+        <div>
+          <div class="brand">Alerta Pet Brasil — Relatório de Patrocínio</div>
+          <div class="sub">Prestação oficial de resultados de visibilidade e conversão no aplicativo</div>
+        </div>
+        <div style="text-align:right; font-size:12px; color:#475569;">
+          <div><strong>Período:</strong> ${_escMesa(perTxt)}</div>
+          <div><strong>Emitido em:</strong> ${_escMesa(agoraStr)}</div>
+        </div>
+      </div>
+      <div class="cli">
+        <div style="font-size:18px; font-weight:900; color:#15803D;">${_escMesa(nomeCli)}</div>
+        <div style="font-size:13px; color:#334155; margin-top:3px;">${_escMesa(subCli)}</div>
+      </div>
+      <div class="kpis">
+        <div class="card"><div class="k-lbl">Impressões Totais</div><div class="k-val">${r.visualizacoes || 0}</div><div style="font-size:11px;color:#475569;">Feed: ${og.feed_inicio || 0} | Mini-card: ${og.esteira_topo || 0}</div></div>
+        <div class="card"><div class="k-lbl">Pessoas Únicas</div><div class="k-val">${r.alcance_unico || 0}</div><div style="font-size:11px;color:#475569;">Alcance distinto registrado</div></div>
+        <div class="card"><div class="k-lbl">Cliques Totais</div><div class="k-val">${r.cliques || 0}</div><div style="font-size:11px;color:#15803D;font-weight:700;">CTR: ${Number(r.ctr_percent || 0).toFixed(2).replace('.', ',')}%</div></div>
+        <div class="card"><div class="k-lbl">Tempo Médio na Marca</div><div class="k-val">${r.tempo_medio_seg || 0}s</div><div style="font-size:11px;color:#475569;">Total acumulado: ${r.tempo_total_seg || 0}s</div></div>
+      </div>
+      <h3 style="font-size:14px; margin:14px 0 6px;">Detalhamento de Ações &amp; Conversões</h3>
+      <table>
+        <thead><tr><th>Ação do Usuário no App</th><th>Quantidade</th></tr></thead>
+        <tbody>
+          <tr><td>Abertura da página completa da empresa</td><td><strong>${ac.detalhe_aberto || 0}</strong></td></tr>
+          <tr><td>Cliques para falar no WhatsApp</td><td><strong>${ac.whatsapp || 0}</strong></td></tr>
+          <tr><td>Cliques para Navegar via GPS até a loja/clínica</td><td><strong>${ac.navegar_gps || 0}</strong></td></tr>
+          <tr><td>Cliques para localizar no Mapa Interativo</td><td><strong>${ac.mapa || 0}</strong></td></tr>
+          <tr><td>Acessos ao Site / Página Oficial</td><td><strong>${ac.site || 0}</strong></td></tr>
+          <tr><td>Compartilhamentos da empresa</td><td><strong>${ac.compartilhar || 0}</strong></td></tr>
+        </tbody>
+      </table>
+      </body></html>`);
+      w.document.close();
     };
   </script>
 </body>
