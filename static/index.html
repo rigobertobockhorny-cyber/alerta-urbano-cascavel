@@ -11813,6 +11813,10 @@
         <input type="hidden" id="meu-pet-cor" value="">
         <input type="hidden" id="meu-pet-idade" value="">
 
+        <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; padding:10px 12px; font-size:11.5px; color:#15803D; font-weight:700; line-height:1.45;">
+          Controle particular do tutor: seus dados de saúde, vacinas, medicação, clínica e rotina nunca ficam públicos no Passeio. Quando precisar, você poderá compartilhar a ficha completa direto com um veterinário ou clínica.
+        </div>
+
         <!-- Motor unificado de Ficha Estruturada em Meus Pets -->
         <div id="meu-pet-ficha-dinamica-host"></div>
 
@@ -20459,6 +20463,9 @@ let meioAmbienteLayer = null;
             <span class="pet-ficha-sec-badge">${secOpen('saude') ? '▲ Recolher' : '▼ Preencher'}</span>
           </div>
           <div style="display:${secOpen('saude') ? 'block' : 'none'}; margin-top:4px;">
+            <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:8px 10px; font-size:11px; color:#15803D; font-weight:700; line-height:1.4; margin-bottom:8px;">
+              Apenas para o seu controle particular (nunca vai para o público). Quando precisar, você pode compartilhar a ficha completa com seu veterinário ou clínica.
+            </div>
             ${cardCast}${cardVacStatus}${cardVacLista}${cardExames}${cardParasitas}${cardSangue}${cardCondicoes}
           </div>
         </div>
@@ -20760,13 +20767,34 @@ let meioAmbienteLayer = null;
 
       if (ehSeguroEsp) {
         const cidadeSegTxt = [p.cidade].filter(Boolean).join('');
+        if (!Boolean(p._ehPrivadoCarteiraTutor)) {
+          return `
+            <div class="pet-espelho-wrap">
+              ${cardSec('Identificação & Aparência', b1)}
+              ${cidadeSegTxt ? cardSec('Localidade', item('Cidade', cidadeSegTxt, true)) : ''}
+            </div>
+          `;
+        }
+        const vacDonoLista = Array.isArray(f.vacinas_lista) ? f.vacinas_lista.join(', ') : '';
+        const vacDonoTxt = [f.vacinado_status ? ({ em_dia: 'Em dia', parcial: 'Parcial / Atrasada', nao: 'Não vacinado', nao_sei: 'Não sei informar' }[f.vacinado_status] || f.vacinado_status) : (Number(p.vacinado) === 1 ? 'Sim' : ''), vacDonoLista, f.vacina_data].filter(Boolean).join(' • ');
+        const condDonoTxt = [Array.isArray(f.condicoes_medicas) ? f.condicoes_medicas.join(', ') : '', f.medicacao_detalhe].filter(Boolean).join(' — ');
+        const medosDonoTxt = Array.isArray(f.medos) ? f.medos.join(', ') : '';
+        const rotDonoTxt = Array.isArray(f.rotina_habitos) ? f.rotina_habitos.join(', ') : '';
+        const saudeDonoHtml = [
+          item('Castrado(a)', f.castrado_status === 'sim' ? 'Sim' : (Number(p.castrado) === 1 ? 'Sim' : (f.castrado_status === 'nao' ? 'Não' : ''))),
+          item('Vacinação', vacDonoTxt, true),
+          item('Vermífugo / Antipulgas', [f.parasitas, f.parasitas_produto].filter(Boolean).join(' • '), true),
+          item('Exames / Tipo Sanguíneo', [resOutro(f.teste_viral, f.exame_outro), f.tipo_sanguineo].filter(Boolean).join(' • '), true),
+          item('Medicação / Saúde', condDonoTxt, true),
+          item('Clínica / Vet Habitual', [f.clinica_vet_nome, f.clinica_vet_tel].filter(Boolean).join(' • '), true),
+          item('Pet Shop / Banho e Tosa', f.pet_shop_nome, true),
+          item('Alimentação / Medos / Rotina', [f.alimentacao, f.alimentacao_detalhe, medosDonoTxt, rotDonoTxt].filter(Boolean).join(' • '), true)
+        ].join('');
         return `
           <div class="pet-espelho-wrap">
             ${cardSec('Identificação & Aparência', b1)}
+            ${cardSec('Ficha Privada do Tutor (Saúde & Veterinário)', saudeDonoHtml)}
             ${cidadeSegTxt ? cardSec('Localidade', item('Cidade', cidadeSegTxt, true)) : ''}
-            <div style="margin-top:8px; padding:9px 11px; border-radius:10px; background:#F0FDF4; border:1px solid #BBF7D0; font-size:11px; font-weight:700; color:#15803D; line-height:1.4;">
-              Por segurança e privacidade (LGPD), dados de saúde, vacinas, comportamento, rotina e endereço ficam protegidos apenas para o tutor e co-tutores em <b>Editar Dados</b> (Meus Pets).
-            </div>
           </div>
         `;
       }
@@ -20852,11 +20880,6 @@ let meioAmbienteLayer = null;
           ${cardSec(ehPerdidoPublicoEsp ? 'Segurança na Abordagem' : 'Comportamento & Convívio', b4)}
           ${cardSec('Bairro, Ocorrência & História', b5)}
           ${cardSec('Clínica Veterinária & Pet Shop', b6)}
-          ${ehPerdidoPublicoEsp ? `
-            <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:#F0FDF4; border:1px solid #BBF7D0; font-size:10.5px; font-weight:700; color:#15803D; line-height:1.38;">
-              LGPD: carteira de vacinas, rotina, medos e endereço exato ficam protegidos fora do anúncio público.
-            </div>
-          ` : ''}
         </div>
       `;
     };
@@ -20876,6 +20899,7 @@ let meioAmbienteLayer = null;
         _ehSeguroEmCasa: !ehMemMp,
         _ehMemorialCarteiraSomente: ehMemMp,
         _ehMinhaCarteiraDono: ehDonoMinhaCart,
+        _ehPrivadoCarteiraTutor: Boolean(ehMinhaCarteira),
         _meuPetId: mp.id,
         pilar: 'pet',
         tipo: ehMemMp ? 'pet_memorial' : 'meu_pet_seguro',
@@ -21101,6 +21125,9 @@ let meioAmbienteLayer = null;
       } else if (ehSeguro) {
         actionButtonsHtml = (ehDono && p._meuPetId) ? `
           <div class="pet-card-action-btns" style="grid-template-columns:1fr; gap:8px;">
+            <button type="button" class="btn-pet-cta-secondary" style="width:100%; border-color:#0F766E; background:#F0FDFA; color:#0F766E; font-weight:900;" onclick="compartilharFichaVeterinariaMeuPet(${Number(p._meuPetId)})">
+              <span style="color:#0F766E !important;">Compartilhar Ficha com Veterinário / Clínica</span>
+            </button>
             <button type="button" class="btn-pet-cta-primary" style="width:100%; background:#DC2626; border-color:#DC2626; font-weight:900;" onclick="fecharModal('modal-detalhe'); abrirModalConfirmarSumicoMeuPet(${Number(p._meuPetId)})">
               <span>Sumiu! Ativar Alerta de Perdido</span>
             </button>
@@ -29389,6 +29416,43 @@ let meioAmbienteLayer = null;
       } catch (_) {}
     }
 
+    window.compartilharFichaVeterinariaMeuPet = function(petId) {
+      const mp = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(petId));
+      if (!mp) { mostrarToast('Abra Meus Pets para carregar a ficha completa.'); return; }
+      const fm = (mp.ficha_pet && typeof mp.ficha_pet === 'object') ? mp.ficha_pet : _parseFichaObj(mp.ficha_pet_json);
+      const linhas = [
+        `*FICHA VETERINÁRIA — ALERTA PET BRASIL*`,
+        `*Animal:* ${mp.nome || 'Pet'}`,
+        `*Espécie / Raça:* ${[mp.especie, mp.raca].filter(Boolean).join(' • ') || '-'}`,
+        `*Sexo / Porte / Idade / Peso:* ${[mp.sexo, mp.porte, mp.idade_texto || fm.idade_exata || fm.idade_faixa, fm.peso_aprox].filter(Boolean).join(' • ') || '-'}`,
+        `*Pelagem / Cor:* ${[mp.cor || fm.cor, fm.pelagem].filter(Boolean).join(' • ') || '-'}`,
+        `*Castração:* ${(fm.castrado_status === 'sim' || Number(mp.castrado) === 1) ? 'Sim' : (fm.castrado_status || 'Não informado')}`,
+        `*Vacinas:* ${[fm.vacinado_status || (Number(mp.vacinado) === 1 ? 'Em dia' : ''), Array.isArray(fm.vacinas_lista) ? fm.vacinas_lista.join(', ') : '', fm.vacina_data].filter(Boolean).join(' • ') || 'Não informado'}`,
+        `*Vermífugo / Antipulgas:* ${[fm.parasitas, fm.parasitas_produto].filter(Boolean).join(' • ') || 'Não informado'}`,
+        (fm.teste_viral || fm.tipo_sanguineo) ? `*Exames / Tipo Sanguíneo:* ${[fm.teste_viral, fm.exame_outro, fm.tipo_sanguineo].filter(Boolean).join(' • ')}` : '',
+        (Array.isArray(fm.condicoes_medicas) && fm.condicoes_medicas.length) || fm.medicacao_detalhe ? `*Condições Médicas / Medicação:* ${[Array.isArray(fm.condicoes_medicas) ? fm.condicoes_medicas.join(', ') : '', fm.medicacao_detalhe].filter(Boolean).join(' — ')}` : '',
+        (fm.alimentacao || fm.alimentacao_detalhe) ? `*Alimentação:* ${[fm.alimentacao, fm.alimentacao_detalhe].filter(Boolean).join(' • ')}` : '',
+        (fm.abordagem || (Array.isArray(fm.medos) && fm.medos.length)) ? `*Comportamento / Abordagem:* ${[fm.abordagem, Array.isArray(fm.medos) ? 'Medos: ' + fm.medos.join(', ') : ''].filter(Boolean).join(' • ')}` : '',
+        (fm.clinica_vet_nome || fm.clinica_vet_tel) ? `*Clínica / Vet Habitual:* ${[fm.clinica_vet_nome, fm.clinica_vet_tel].filter(Boolean).join(' • ')}` : '',
+        mp.observacoes ? `*Observações do Tutor:* ${mp.observacoes}` : '',
+        `*Tutor Responsável:* ${(state.perfil && state.perfil.nome) || mp.tutor_responsavel_nome || 'Tutor'}${state.perfil && state.perfil.whatsapp ? ' (' + state.perfil.whatsapp + ')' : ''}`
+      ].filter(Boolean);
+      const textoFicha = linhas.join('\n');
+      try {
+        if (navigator.share) {
+          navigator.share({ title: `Ficha Veterinária • ${mp.nome || 'Pet'}`, text: textoFicha }).catch(() => {});
+          return;
+        }
+      } catch (_) {}
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textoFicha).catch(() => {});
+        }
+      } catch (_) {}
+      window.open('https://wa.me/?text=' + encodeURIComponent(textoFicha), '_blank');
+      mostrarToast('Ficha veterinária preparada para enviar à clínica!');
+    };
+
     function _rotuloCicloMeuPet(statusCiclo) {
       const s = String(statusCiclo || 'seguro').toLowerCase();
       if (s === 'perdido') return { label: 'Perdido • Alerta Ativo', bg: '#FEE2E2', border: '#EF4444', fg: '#B91C1C' };
@@ -29642,7 +29706,10 @@ let meioAmbienteLayer = null;
                 <div style="font-size:10.5px; font-weight:900; color:#475569; text-transform:uppercase; letter-spacing:0.4px;">Chave de Ciclo (1 Toque):</div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">${botoesCiclo}</div>
                 <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:2px; flex-wrap:wrap;">
-                  <button type="button" onclick="${acaoEspelhoMp}" style="background:#F0FDF4; color:#15803D; border:1px solid #BBF7D0; border-radius:8px; padding:5px 12px; font-size:11.5px; font-weight:900; cursor:pointer;">+ sobre o pet</button>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" onclick="${acaoEspelhoMp}" style="background:#F0FDF4; color:#15803D; border:1px solid #BBF7D0; border-radius:8px; padding:5px 11px; font-size:11.5px; font-weight:900; cursor:pointer;">+ sobre o pet</button>
+                    <button type="button" onclick="compartilharFichaVeterinariaMeuPet(${p.id})" style="background:#F0FDFA; color:#0F766E; border:1px solid #99F6E4; border-radius:8px; padding:5px 11px; font-size:11.5px; font-weight:900; cursor:pointer;">Compartilhar p/ Vet</button>
+                  </div>
                   <div style="display:flex; gap:8px;">
                     <button type="button" onclick="abrirFormMeuPet(${p.id})" style="background:#DCFCE7; color:#15803D; border:1px solid #15803D; border-radius:8px; padding:5px 12px; font-size:11.5px; font-weight:800; cursor:pointer;">Editar Dados</button>
                     <button type="button" onclick="excluirMeuPetCarteira(${p.id})" style="background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; border-radius:8px; padding:5px 12px; font-size:11.5px; font-weight:800; cursor:pointer;">Excluir</button>
