@@ -867,6 +867,27 @@
       color: #FFFFFF !important; /* Padrão limpo único nos mini-cards */
       font-weight: 900 !important;
     }
+    .stories-reel-card-comemoracao {
+      border: 2.5px solid #16A34A !important;
+      box-shadow: 0 3px 12px rgba(22, 163, 74, 0.36) !important;
+    }
+    .stories-reel-status.status-txt-encontrado {
+      color: #86EFAC !important;
+    }
+    .stories-reel-selo-retorno {
+      display: inline-block;
+      width: fit-content;
+      margin-top: 2px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: #15803D;
+      color: #FFFFFF;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
     .stories-reel-sub {
       display: none !important;
     }
@@ -11562,7 +11583,12 @@
           <textarea id="meu-pet-obs" rows="3" maxlength="600" placeholder="Conte apenas detalhes extras não cobertos pelos botões acima..." style="width:100%; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:600; box-sizing:border-box; resize:vertical;"></textarea>
         </div>
 
-        <button type="button" id="btn-salvar-meu-pet" onclick="salvarMeuPetCarteira()" style="width:100%; height:46px; border:none; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; margin-top:4px;">
+        <button type="button" id="btn-atalho-sumiu-meu-pet" onclick="atalhoSumiuDentroFormMeuPet()" style="display:none; width:100%; height:44px; min-height:44px; flex-shrink:0; border:none; border-radius:12px; background:#DC2626; color:#FFFFFF; font-size:13.5px; font-weight:900; cursor:pointer;">
+          Meu Pet Sumiu! Ativar Alerta de Perdido
+        </button>
+      </div>
+      <div style="padding:12px 16px; background:#FFFFFF; border-top:1px solid #E2E8F0; flex-shrink:0;">
+        <button type="button" id="btn-salvar-meu-pet" onclick="salvarMeuPetCarteira()" style="width:100%; height:48px; min-height:48px; flex-shrink:0; border:none; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:14.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(21,128,61,0.24);">
           Salvar em Meus Pets
         </button>
       </div>
@@ -11570,16 +11596,38 @@
   </div>
 
   <!-- MODAL CONFIRMAR LOCAL AO GIRAR CHAVINHA PARA "PERDIDO" -->
-  <div id="modal-ciclo-perdido-meu-pet" onclick="if(event.target===this) fecharModalSumicoMeuPet()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.72); backdrop-filter:blur(4px); z-index:4350; align-items:center; justify-content:center; padding:14px;">
-    <div style="width:100%; max-width:430px; background:#FFFFFF; border:2px solid #DC2626; border-radius:20px; overflow:hidden; box-shadow:0 24px 56px rgba(0,0,0,0.38);">
-      <div style="padding:14px 16px; background:#FEF2F2; border-bottom:1px solid #FECACA; display:flex; align-items:center; justify-content:space-between;">
+  <div id="modal-ciclo-perdido-meu-pet" onclick="if(event.target===this) fecharModalSumicoMeuPet()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.72); backdrop-filter:blur(4px); z-index:4350; align-items:center; justify-content:center; padding:12px;">
+    <div style="width:100%; max-width:440px; max-height:92dvh; background:#FFFFFF; border:2px solid #DC2626; border-radius:20px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 56px rgba(0,0,0,0.38);">
+      <div style="padding:14px 16px; background:#FEF2F2; border-bottom:1px solid #FECACA; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
         <div style="font-size:15px; font-weight:900; color:#B91C1C;">Ativar Alerta de Pet Perdido</div>
         <button type="button" onclick="fecharModalSumicoMeuPet()" style="width:30px; height:30px; border-radius:9px; border:1px solid #FECACA; background:#FFFFFF; color:#B91C1C; font-weight:900; cursor:pointer;">✕</button>
       </div>
-      <div style="padding:16px; display:flex; flex-direction:column; gap:10px;">
+      <div style="padding:15px 16px; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1; display:flex; flex-direction:column; gap:10px;">
         <input type="hidden" id="ciclo-perdido-pet-id" value="">
-        <div id="ciclo-perdido-pet-resumo" style="display:flex; align-items:center; gap:10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:10px;"></div>
-        <div style="font-size:12px; color:#475569; line-height:1.4;">Os dados e a foto já estão salvos! Confirme apenas onde o pet foi visto pela última vez:</div>
+        <div id="ciclo-perdido-pet-resumo" style="display:flex; align-items:center; gap:10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:10px; flex-shrink:0;"></div>
+        <div style="font-size:12px; color:#334155; font-weight:700; line-height:1.4;">Os dados e a foto já estão salvos! Marque onde o pet foi visto pela última vez:</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; flex-shrink:0;">
+          <button type="button" id="ciclo-loc-tipo-gps" onclick="trocarModoLocCicloPerdido('gps')" style="height:38px; border-radius:10px; font-size:12px; font-weight:900; cursor:pointer; background:#15803D; color:#FFFFFF; border:1.5px solid #15803D; display:flex; align-items:center; justify-content:center; gap:4px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
+            <span>Meu GPS</span>
+          </button>
+          <button type="button" id="ciclo-loc-tipo-mapa" onclick="trocarModoLocCicloPerdido('mapa')" style="height:38px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21,128,61,0.32); display:flex; align-items:center; justify-content:center; gap:4px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <span>Alfinete</span>
+          </button>
+          <button type="button" id="ciclo-loc-tipo-end" onclick="trocarModoLocCicloPerdido('endereco')" style="height:38px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21,128,61,0.32); display:flex; align-items:center; justify-content:center; gap:4px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+            <span>Digitar</span>
+          </button>
+        </div>
+        <div id="ciclo-painel-loc-gps" style="display:block; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:8px 10px; font-size:11.5px; font-weight:700; color:#15803D;">
+          <span id="ciclo-gps-status-txt">Capturando localização atual do GPS...</span>
+        </div>
+        <div id="ciclo-painel-loc-mapa" style="display:none;">
+          <div style="font-size:11.5px; color:#334155; margin-bottom:5px; font-weight:700;">Toque no mapa ou arraste o alfinete até o ponto do sumiço:</div>
+          <div id="ciclo-perdido-mini-mapa" style="width:100%; height:190px; border-radius:12px; overflow:hidden; border:1.5px solid rgba(21,128,61,0.35); background:#ECE8DF; margin-bottom:5px;"></div>
+          <div id="ciclo-mapa-coords-txt" style="font-size:11px; font-weight:800; color:#15803D; background:#F0FDF4; padding:5px 9px; border-radius:8px; border:1px solid #BBF7D0;">Toque no mapa para fixar o alfinete</div>
+        </div>
         <div style="display:grid; grid-template-columns:1fr 78px; gap:8px;">
           <div>
             <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:3px;">CIDADE</label>
@@ -11592,13 +11640,16 @@
         </div>
         <div>
           <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:3px;">BAIRRO ONDE SUMIU *</label>
-          <input type="text" id="ciclo-perdido-bairro" placeholder="Ex: Centro, Coqueiral, Copacabana..." style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box;">
+          <input type="text" id="ciclo-perdido-bairro" placeholder="Ex: Centro, Coqueiral, Floresta..." style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box;">
         </div>
         <div>
-          <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:3px;">RUA OU PONTO DE REFERÊNCIA (OPCIONAL)</label>
-          <input type="text" id="ciclo-perdido-rua" placeholder="Ex: Próximo à praça ou rua X" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box;">
+          <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:3px;">PONTO DE REFERÊNCIA (OPCIONAL • NÃO EXIBE RUA/Nº)</label>
+          <input type="text" id="ciclo-perdido-rua" placeholder="Só o Bairro aparece no card público" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box;">
         </div>
-        <button type="button" id="btn-confirmar-ciclo-perdido" onclick="confirmarAtivarPerdidoMeuPet()" style="width:100%; height:46px; border:none; border-radius:12px; background:#DC2626; color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; margin-top:4px; box-shadow:0 4px 12px rgba(220,38,38,0.28);">
+        <div style="font-size:10.5px; font-weight:700; color:#15803D; line-height:1.35;">Privacidade: nos cards abertos exibimos apenas o <b>Bairro</b> e a cidade (nunca endereço residencial).</div>
+      </div>
+      <div style="padding:12px 16px; background:#FFFFFF; border-top:1px solid #FECACA; flex-shrink:0;">
+        <button type="button" id="btn-confirmar-ciclo-perdido" onclick="confirmarAtivarPerdidoMeuPet()" style="width:100%; height:48px; min-height:48px; flex-shrink:0; border:none; border-radius:12px; background:#DC2626; color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(220,38,38,0.28);">
           Ativar Alerta no Passeio e Mapa Agora
         </button>
       </div>
@@ -13576,6 +13627,7 @@ let meioAmbienteLayer = null;
           const tpM = String(p.tipo || '').toLowerCase();
           const stM = String(p.status_pet || '').toLowerCase();
           if (tpM === 'pet_adocao' || stM === 'adocao' || tpM === 'doacao_equipamento' || stM === 'doacao' || stM === 'doado') return false;
+          if (['encontrado', 'reencontrado', 'reencontro', 'adotado'].includes(stM) || ['pet_reencontro', 'pet_reencontrado', 'pet_encontrado', 'pet_adotado'].includes(tpM)) return false;
           return true;
         });
         petsParaMarcar.forEach(p => {
@@ -14741,13 +14793,16 @@ let meioAmbienteLayer = null;
         return true;
       });
 
-      // DIRETRIZ RIGO: Ordem Cronológica estilo Facebook (mais recente sempre em 1º lugar na hora + avistamento recente sobe pro topo)
+      // DIRETRIZ RIGO: Ordem Cronológica estilo Facebook (mais recente sempre em 1º lugar na hora + avistamento recente + reencontro 24h sobe pro topo)
       const obterTimestampAtividadePet = (item) => {
         const tCria = new Date((item.created_at || '').replace(' ', 'T')).getTime() || 0;
         const tAv = (item.ultimo_avistamento_at)
           ? (new Date(String(item.ultimo_avistamento_at).replace(' ', 'T')).getTime() || 0)
           : 0;
-        return Math.max(tCria, tAv);
+        const tReenc = (item.data_reencontro)
+          ? (new Date(String(item.data_reencontro).replace(' ', 'T')).getTime() || 0)
+          : 0;
+        return Math.max(tCria, tAv, tReenc);
       };
       const petsCronologicos = [...todosPets].sort((a, b) => {
         const diff = obterTimestampAtividadePet(b) - obterTimestampAtividadePet(a);
@@ -14825,18 +14880,21 @@ let meioAmbienteLayer = null;
             }
             const fotoUrl = p.foto_url || '/static/darkplanner_pets/cachorra_02_caramelo.jpg';
             const rawTitulo = p.titulo || (ehDoacaoBelt ? 'Item para Doação' : 'Pet');
-            let nomeAnimal = rawTitulo.split('•')[0].trim();
+            let nomeAnimal = rawTitulo.split(/[•—]/)[0].trim();
             let subTexto = ehDoacaoBelt
               ? (p.bairro || fBelt.categoria_item || 'Doação Solidária')
               : (p.bairro || p.raca || 'Cascavel');
 
+            const ehComemoracaoBelt = ehEnc || ehAdot;
+            const labelRetornoBelt = ehAdot ? 'Novo Lar' : 'Voltou p/ Casa';
             itemsBelt.push(`
-              <div class="stories-reel-card" onclick="abrirDetalheById(${p.id})">
+              <div class="stories-reel-card ${ehComemoracaoBelt ? 'stories-reel-card-comemoracao' : ''}" onclick="abrirDetalheById(${p.id})">
                 <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
                 <div class="stories-reel-grad">
                   <div class="stories-reel-nome">${escapeHtml(nomeAnimal)}</div>
                   <div class="stories-reel-bairro">${escapeHtml(subTexto)}</div>
                   <div class="stories-reel-status ${statusClass}">${statusText}</div>
+                  ${ehComemoracaoBelt ? `<div class="stories-reel-selo-retorno">${labelRetornoBelt}</div>` : ''}
                 </div>
               </div>
             `);
@@ -17325,39 +17383,45 @@ let meioAmbienteLayer = null;
           </div>
         ` : '';
 
-        const meusPetsLista = Array.isArray(p.meus_pets) ? p.meus_pets : [];
+        const meusPetsListaRaw = Array.isArray(p.meus_pets) ? p.meus_pets : [];
+        const alertasPublicadosIds = new Set((p.animais || []).map(a => Number(a.id)));
         window.__meusPetsPublicosMap = window.__meusPetsPublicosMap || {};
-        meusPetsLista.forEach(itemMp => { if (itemMp && itemMp.id) window.__meusPetsPublicosMap[itemMp.id] = itemMp; });
-        const _badgeCicloPublico = (st) => {
-          const s = String(st || 'seguro').toLowerCase();
-          if (s === 'perdido') return { txt: 'Perdido • Alerta Ativo', bg: '#DC2626', fg: '#FFFFFF' };
-          if (s === 'adocao') return { txt: 'Para Adoção', bg: '#0284C7', fg: '#FFFFFF' };
-          if (s === 'resgatado') return { txt: 'Resgatado', bg: '#D97706', fg: '#FFFFFF' };
-          if (s === 'memorial') return { txt: 'Memorial • Homenagem', bg: '#6D28D9', fg: '#FFFFFF' };
-          return { txt: 'Em Casa • Seguro', bg: '#16A34A', fg: '#FFFFFF' };
-        };
-        const meusPetsCardsHtml = meusPetsLista.map(mp => {
-          const stInfo = _badgeCicloPublico(mp.status_ciclo);
-          const fotoPet = mp.foto_url || '/static/patinha_amarela_vazada.png';
-          const fmp = (mp.ficha_pet && typeof mp.ficha_pet === 'object') ? mp.ficha_pet : {};
-          const specs = [mp.especie, mp.raca, mp.porte, mp.cor || fmp.cor, mp.idade_texto || fmp.idade_exata || fmp.idade_faixa].filter(Boolean).map(x => escapeHtml(String(x))).join(' • ');
+        meusPetsListaRaw.forEach(itemMp => {
+          if (itemMp && itemMp.id) {
+            itemMp.autor_nome = itemMp.autor_nome || p.nome || 'Tutor';
+            window.__meusPetsPublicosMap[itemMp.id] = itemMp;
+          }
+        });
+        const meusPetsLista = meusPetsListaRaw.filter(mp => !mp.alerta_ativo_id || !alertasPublicadosIds.has(Number(mp.alerta_ativo_id)));
+        const ehPerfilVerifPub = Boolean(ehOficial || ehOngOuProtVerif || Number(p.verificado) === 1 || p.verificado === true || Number(p.verificado_ong) === 1);
+        const meusPetsCardsHtml = meusPetsLista.map((mp, idxMp) => {
+          const ehMemorialMp = String(mp.status_ciclo || '').toLowerCase() === 'memorial';
+          const cardMpObj = {
+            id: Number(mp.alerta_ativo_id || mp.id),
+            _meuPetId: Number(mp.id),
+            _ehSeguroEmCasa: !mp.alerta_ativo_id,
+            pilar: 'pet',
+            tipo: ehMemorialMp ? 'meu_pet_seguro' : (mp.alerta_ativo_id ? 'pet_perdido' : 'meu_pet_seguro'),
+            status_pet: mp.status_ciclo || 'seguro',
+            titulo: mp.nome || 'Pet',
+            especie: mp.especie || 'cachorro',
+            raca: mp.raca || '',
+            cor: mp.cor || '',
+            porte: mp.porte || '',
+            sexo: mp.sexo || 'indefinido',
+            foto_url: mp.foto_url || '/static/patinha_amarela_vazada.png',
+            cidade: mp.cidade || p.cidade || 'Brasil',
+            bairro: mp.cidade || p.cidade || 'Brasil',
+            descricao: ehMemorialMp ? 'Homenagem • Memorial no perfil do tutor.' : '',
+            autor_token: mp.autor_token || p.autor_token || '',
+            autor_nome: mp.autor_nome || p.nome || 'Tutor',
+            autor_verificado: ehPerfilVerifPub,
+            created_at: mp.created_at || mp.updated_at || ''
+          };
           const acaoCardMp = mp.alerta_ativo_id
             ? `abrirDetalheById(${Number(mp.alerta_ativo_id)})`
-            : `abrirDetalheMeuPetSeguro(${Number(mp.id)}, false)`;
-          return `
-            <div onclick="${acaoCardMp}" style="background:#FFFFFF; border-radius:14px; border:1px solid rgba(21,128,61,0.16); padding:12px; margin-bottom:10px; display:flex; gap:12px; align-items:flex-start; box-shadow:0 2px 6px rgba(0,0,0,0.04); cursor:pointer;">
-              <img src="${escapeAttr(fotoPet)}" onclick="event.stopPropagation(); abrirFotoZoom('${escapeAttr(fotoPet)}', '${escapeAttr(mp.nome)}')" style="width:74px; height:74px; border-radius:12px; object-fit:cover; flex-shrink:0; cursor:pointer; background:#F1F5F9;" onerror="this.onerror=null;this.src='/static/patinha_amarela_vazada.png'">
-              <div style="flex:1; min-width:0;">
-                <span style="display:inline-block; background:${stInfo.bg}; color:${stInfo.fg}; font-size:9px; font-weight:900; padding:3px 8px; border-radius:6px; letter-spacing:0.2px;">${stInfo.txt}</span>
-                <div style="font-size:15px; font-weight:900; color:#18181B; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(mp.nome)}</div>
-                ${specs ? `<div style="font-size:11px; color:#52525B; font-weight:700; margin-top:2px;">${specs}</div>` : ''}
-                ${mp.observacoes ? `<div style="font-size:11.5px; color:#334155; margin-top:4px; line-height:1.35;">${escapeHtml(mp.observacoes)}</div>` : ''}
-                <div style="margin-top:7px; display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" onclick="event.stopPropagation(); ${acaoCardMp}" style="background:#DCFCE7; color:#15803D; border:1px solid #BBF7D0; border-radius:7px; padding:5px 10px; font-size:10.5px; font-weight:900; cursor:pointer;">+ sobre o pet</button>
-                </div>
-              </div>
-            </div>
-          `;
+            : `abrirDetalheMeuPetSeguro(${Number(mp.id)}, false, '${escapeAttr(p.nome || '')}', ${ehPerfilVerifPub})`;
+          return gerarHtmlCardPet(cardMpObj, idxMp, false, { ocultarAutorPerfil: true, acaoDetalheMeuPet: acaoCardMp });
         }).join('');
 
         const secaoMeusPetsHtml = (!ehOficial && meusPetsLista.length > 0) ? `
@@ -18199,13 +18263,17 @@ let meioAmbienteLayer = null;
       const espExib = ehDoacaoEquip
         ? [catDoacaoExib, fCardP.estado_item].filter(Boolean).join(' • ')
         : (espCurta ? (espCurta.charAt(0).toUpperCase() + espCurta.slice(1)) : 'Pet');
-      const metaCurta = [espExib, localBairro].filter(Boolean).join(' • ');
+      const racaCardCurta = (p.raca && p.raca !== 'Outros') ? p.raca : '';
+      const metaCurta = ehSeguro
+        ? [espExib, racaCardCurta, p.cidade || localBairro].filter(Boolean).join(' • ')
+        : [espExib, localBairro].filter(Boolean).join(' • ');
       const textoBotaoDetalheCard = ehDoacaoEquip ? '+ Ver detalhes do item' : '+ Mais sobre o pet';
+      const acaoBotaoDetalheCard = (opcoes && opcoes.acaoDetalheMeuPet) ? opcoes.acaoDetalheMeuPet : `abrirDetalheById(${p.id})`;
 
       const ocultarAutorPerfil = Boolean(opcoes && opcoes.ocultarAutorPerfil);
       const headerEsquerdaHtml = ocultarAutorPerfil
         ? `<div class="pet-card-author">
-             <div style="font-size:12px; font-weight:800; color:#475569;">${escapeHtml(autorSub)}</div>
+             <div style="font-size:12px; font-weight:800; color:#475569;">${escapeHtml(ehSeguro ? (p.cidade || localBairro) : autorSub)}</div>
            </div>`
         : `<div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
              <div class="pet-card-author-avatar" style="flex-shrink:0;">${autorLetra}</div>
@@ -18215,6 +18283,12 @@ let meioAmbienteLayer = null;
              </div>
            </div>`;
 
+      const faixaComemoracaoCardHtml = (!isModal && (ehEncontrado || ehAdotado)) ? `
+        <div style="margin:6px 0 4px; background:#DCFCE7; border:1px solid #86EFAC; border-radius:10px; padding:8px 10px; font-size:11.5px; font-weight:800; color:#15803D; text-align:center;">
+          ${ehEncontrado ? 'Reencontro confirmado! Voltou para casa em segurança.' : 'Adoção concluída! Ganhou um novo lar responsável.'}
+        </div>
+      ` : '';
+
       return `
         <div class="pet-card ${temaInfo.tema}" id="pet-card-${p.id}">
           <!-- Camada de Fundo: Patas Oficiais Grandes Sem Margem -->
@@ -18223,7 +18297,7 @@ let meioAmbienteLayer = null;
           <!-- Header do Card com Autor (Clicável para Perfil Público) e Opções -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
             ${headerEsquerdaHtml}
-            ${ehDoacaoEquip ? '' : `
+            ${(ehDoacaoEquip || ehSeguro) ? '' : `
             <button type="button" class="pet-card-dots-btn" aria-label="Opções" onclick="abrirMenuPetCard(${p.id}, event)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="5" r="2"></circle>
@@ -18242,16 +18316,18 @@ let meioAmbienteLayer = null;
               <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
-            <div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:6px;">${escapeHtml(descLimpa)}</div>
+            ${ehSeguro ? (descLimpa && p.status_pet === 'memorial' ? `<div class="pet-card-desc" style="margin-bottom:6px;">${escapeHtml(descLimpa)}</div>` : '') : `<div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:6px;">${escapeHtml(descLimpa)}</div>`}
             <div style="font-size:11.5px; color:#475569; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(metaCurta)}</div>
-            ${(isModal || ehDoado || ehEncontrado || ehAdotado) ? '' : `
-              <button type="button" onclick="event.stopPropagation(); abrirDetalheById(${p.id})" style="width:100%; height:38px; margin-top:8px; border-radius:10px; border:1.5px solid #16A34A; background:#F0FDF4; color:#15803D; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-                <span>${textoBotaoDetalheCard}</span>
+            ${faixaComemoracaoCardHtml}
+            ${(isModal || ehDoado) ? '' : `
+              <button type="button" onclick="event.stopPropagation(); ${acaoBotaoDetalheCard}" style="width:100%; height:38px; margin-top:8px; border-radius:10px; border:1.5px solid #16A34A; background:#F0FDF4; color:#15803D; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+                <span>${(ehEncontrado || ehAdotado) ? (ehEncontrado ? 'Animal Encontrado • Ver Detalhes' : 'Animal Adotado • Ver Detalhes') : textoBotaoDetalheCard}</span>
               </button>
             `}
           </div>
 
-          <!-- Linha Social (3 botões oficiais) -->
+          <!-- Linha Social (3 botões oficiais — omitida em pet seguro em casa no perfil público) -->
+          ${ehSeguro ? '' : `
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-${p.id} ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
@@ -18290,6 +18366,7 @@ let meioAmbienteLayer = null;
             </div>
             ` : '<div></div>'}
           </div>
+          `}
         </div>
       `;
     }
@@ -19553,6 +19630,11 @@ let meioAmbienteLayer = null;
       const peloStr = [resOutro(f.pelagem, f.pelagem_outro), cfg.mostrarTosa ? f.recem_tosado : ''].filter(Boolean).join(' • ');
       const marcasStr = [Array.isArray(f.marcas) ? f.marcas.join(', ') : '', f.marcas_detalhe].filter(Boolean).join(' — ');
 
+      const ehSeguroEsp = Boolean(p._ehSeguroEmCasa) || String(p.status_pet || '').toLowerCase() === 'seguro' || tipoEspRaw === 'meu_pet_seguro';
+      const ehAdocaoOuResgEsp = !ehSeguroEsp && (tipoEspRaw === 'pet_adocao' || p.status_pet === 'adocao' || tipoEspRaw === 'pet_resgatado' || p.status_pet === 'resgatado');
+      const ehComunitarioEsp = !ehSeguroEsp && (tipoEspRaw === 'animal_comunitario' || p.status_pet === 'comunitario');
+      const ehPerdidoPublicoEsp = !ehSeguroEsp && !ehAdocaoOuResgEsp && !ehComunitarioEsp;
+
       const b1 = [
         item('Espécie', especieStr),
         item('Raça', racaResolvida),
@@ -19560,7 +19642,7 @@ let meioAmbienteLayer = null;
         item(cfg.lblAgua || 'Estrutura', cfg.lblAgua ? f.estrutura : ''),
         item('Peso', pesoStr),
         item('Sexo', sexoStr),
-        item('Fase', cfg.mostrarReprodutivo ? resOutro(f.estado_reprodutivo, f.fase_outro) : ''),
+        item('Fase', (!ehSeguroEsp && cfg.mostrarReprodutivo) ? resOutro(f.estado_reprodutivo, f.fase_outro) : ''),
         item('Idade', idadeStr),
         item('Cor / Padrão', corCompStr, Boolean(f.cor_secundaria)),
         item(cfg.lblPelagem || 'Pelagem', peloStr),
@@ -19570,59 +19652,62 @@ let meioAmbienteLayer = null;
         item('Marcas / Sinais', marcasStr, true)
       ].join('');
 
-      const chipTxtMap = { sim: 'Sim (Microchipado)', nao: 'Não tem', nao_sei: 'Não informado' };
-      const chipResumo = f.microchip_status
-        ? [chipTxtMap[f.microchip_status] || f.microchip_status, f.microchip_numero ? `Nº ${f.microchip_numero}` : '', f.microchip_registro].filter(Boolean).join(' • ')
-        : '';
-      const chipTel = f.microchip_tel_atualizado === 'sim' ? 'Telefone atualizado' : (f.microchip_tel_atualizado === 'nao' ? 'Verificar atualização' : '');
+      if (ehSeguroEsp) {
+        const cidadeSegTxt = [p.cidade].filter(Boolean).join('');
+        return `
+          <div class="pet-espelho-wrap">
+            ${cardSec('Identificação & Aparência', b1)}
+            ${cidadeSegTxt ? cardSec('Localidade', item('Cidade', cidadeSegTxt, true)) : ''}
+            <div style="margin-top:8px; padding:9px 11px; border-radius:10px; background:#F0FDF4; border:1px solid #BBF7D0; font-size:11px; font-weight:700; color:#15803D; line-height:1.4;">
+              Por segurança e privacidade (LGPD), dados de saúde, vacinas, nº do microchip, comportamento, rotina e endereço ficam protegidos apenas para o tutor e co-tutores em <b>Editar Dados</b> (Meus Pets).
+            </div>
+          </div>
+        `;
+      }
+
       const acessorioResumo = [f.acessorio, f.acessorio_cor].filter(Boolean).join(' • ');
       const medalhinhaResumo = [f.medalhinha, f.medalhinha_texto].filter(Boolean).join(' • ');
+      const chipPublicoTxt = f.microchip_status === 'sim'
+        ? 'Sim — Microchipado (nº protegido c/ o tutor)'
+        : (f.microchip_status === 'nao' ? 'Não tem' : '');
 
       const lblAcess = (cfg.modoId === 'ave') ? 'Anilha' : ((cfg.modoId === 'cavalo') ? 'Cabresto / Sela' : 'Coleira / Acessório');
-      const lblReg = (cfg.modoId === 'ave') ? 'Sispass / IBAMA' : ((cfg.modoId === 'cavalo') ? 'Passaporte / Ferra' : ((cfg.modoId === 'reptil') ? 'Registro IBAMA / NF' : 'RGA / SinPatinhas'));
       const titSecId = (cfg.modoId === 'ave')
-        ? 'Anilha, Microchip & Sispass'
-        : ((cfg.modoId === 'cavalo') ? 'Cabresto, Microchip & Registro' : ((cfg.modoId === 'reptil') ? 'Microchip & Registro IBAMA' : 'Coleira, Medalhinha, Microchip & RGA'));
+        ? 'Anilha & Identificação'
+        : ((cfg.modoId === 'cavalo') ? 'Cabresto & Marca' : 'Coleira, Peitoral & Medalhinha');
 
       const b2 = cfg.mostrarBlocoId ? [
         item(lblAcess, acessorioResumo, true),
         item('Medalhinha / Placa', cfg.modoId === 'padrao' ? medalhinhaResumo : '', true),
-        item('Microchip', chipResumo, true),
-        item('Cadastro do Chip', chipTel),
-        item(lblReg, f.rga_sinpatinhas)
+        item('Microchip', chipPublicoTxt, true)
       ].join('') : '';
 
       const castMap = { sim: 'Sim', nao: 'Não', nao_sei: 'Não informado' };
       const vacMap = { em_dia: 'Em dia', parcial: 'Parcial / Atrasada', nao: 'Não vacinado', nao_sei: 'Não informado' };
       const castradoVal = cfg.mostrarCastrado ? (f.castrado_status ? (castMap[f.castrado_status] || f.castrado_status) : (Number(p.castrado) === 1 ? 'Sim' : '')) : '';
       const vacinadoBase = cfg.mostrarVacinas ? (f.vacinado_status ? (vacMap[f.vacinado_status] || f.vacinado_status) : (Number(p.vacinado) === 1 ? 'Sim' : '')) : '';
-      const vacinadoVal = [vacinadoBase, Array.isArray(f.vacinas_lista) && f.vacinas_lista.length ? f.vacinas_lista.join(', ') : '', f.vacina_data].filter(Boolean).join(' • ');
-      const parasitasVal = cfg.mostrarParasitas ? [f.parasitas, f.parasitas_produto].filter(Boolean).join(' • ') : '';
       const medAlertas = [Array.isArray(f.condicoes_medicas) ? f.condicoes_medicas.join(', ') : '', f.medicacao_detalhe].filter(Boolean).join(' — ');
 
-      const b3 = [
+      // Em PERDIDO: mostra apenas Castrado e Alertas Médicos urgentes (não expõe datas de vacina/vermífugo/exames).
+      const b3 = ehPerdidoPublicoEsp ? [
         item('Castrado(a)', castradoVal),
-        item('Tipo sanguíneo', cfg.mostrarTipoSangue ? f.tipo_sanguineo : ''),
-        item('Vacinas', vacinadoVal, Boolean(f.vacinas_lista && f.vacinas_lista.length)),
-        item('Exames', cfg.mostrarExames ? resOutro(f.teste_viral, f.exame_outro) : ''),
-        item('Vermífugo / Antipulgas', parasitasVal, Boolean(f.parasitas_produto)),
+        item('Alerta Médico / Cuidado Urgente', medAlertas, true, Boolean(medAlertas))
+      ].join('') : [
+        item('Castrado(a)', castradoVal),
+        item('Vacinas', vacinadoBase),
         item(cfg.mostrarVacinas ? 'Alertas médicos / Medicação' : 'Estado de saúde / Cuidados', medAlertas, true, Boolean(medAlertas))
       ].join('');
 
-      const medosStr = cfg.mostrarMedos && Array.isArray(f.medos) ? f.medos.join(', ') : '';
       const convStr = Array.isArray(f.convive_com) ? f.convive_com.join(', ') : '';
-      const rotStr = Array.isArray(f.rotina_habitos) ? f.rotina_habitos.join(', ') : '';
-      const alimStr = [f.alimentacao, f.alimentacao_detalhe].filter(Boolean).join(' • ');
       const abordResolvida = resOutro(f.abordagem, f.abordagem_outro);
 
-      const b4 = [
-        item('Atende pelo nome', cfg.mostrarAtendeNome ? f.atende_nome : '', true),
+      // Em PERDIDO: mostra apenas Abordagem de segurança (não entrega rotina, medos específicos nem alimentação a terceiros).
+      const b4 = ehPerdidoPublicoEsp ? [
+        item(cfg.lblAbordagem || 'Abordagem Segura', abordResolvida, true, Boolean(abordResolvida && abordResolvida.includes('NÃO')))
+      ].join('') : [
         item(cfg.lblAbordagem || 'Abordagem', abordResolvida, true, Boolean(abordResolvida && abordResolvida.includes('NÃO'))),
-        item('Medos específicos', medosStr, true),
         item('Energia', cfg.mostrarEnergia ? f.energia : ''),
-        item('Convive bem com', convStr, Boolean(convStr)),
-        item('Rotina & Ambiente', rotStr, true),
-        item('Alimentação', alimStr, true)
+        item('Convive bem com', convStr, Boolean(convStr))
       ].join('');
 
       // Privacidade Rigo: exibe SOMENTE Bairro e Cidade — NUNCA rua, número ou CEP!
@@ -19643,11 +19728,11 @@ let meioAmbienteLayer = null;
         item('História / Observações', descLimpa, true)
       ].join('');
 
-      const vetNomeTel = [f.clinica_vet_nome, f.clinica_vet_tel].filter(Boolean).join(' • ');
-      const b6 = [
+      const vetNomeTel = f.mostrar_vet_no_alerta ? [f.clinica_vet_nome, f.clinica_vet_tel].filter(Boolean).join(' • ') : '';
+      const b6 = f.mostrar_vet_no_alerta ? [
         item('Clínica / Veterinário', vetNomeTel, true),
         item('Pet Shop / Banho e Tosa', f.pet_shop_nome, true)
-      ].join('');
+      ].join('') : '';
       const bCom = (tipoEspRaw === 'animal_comunitario' || p.status_pet === 'comunitario') ? [
         item('Referência Comunitária', f.ponto_cuidado, true),
         item('Castração', f.cuidado_castrado),
@@ -19661,30 +19746,41 @@ let meioAmbienteLayer = null;
           ${cardSec('Animal Comunitário • Cuidado Coletivo', bCom)}
           ${cardSec('Identificação & Aparência', b1)}
           ${cardSec(titSecId, b2)}
-          ${cardSec(cfg.mostrarVacinas ? 'Saúde, Vacinas & Alerta Médico' : 'Saúde & Cuidados Específicos', b3)}
-          ${cardSec('Comportamento, Convívio & Rotina', b4)}
+          ${cardSec(ehPerdidoPublicoEsp ? 'Cuidados Médicos Essenciais' : (cfg.mostrarVacinas ? 'Saúde & Cuidados' : 'Saúde & Cuidados Específicos'), b3)}
+          ${cardSec(ehPerdidoPublicoEsp ? 'Segurança na Abordagem' : 'Comportamento & Convívio', b4)}
           ${cardSec('Bairro, Ocorrência & História', b5)}
           ${cardSec('Clínica Veterinária & Pet Shop', b6)}
+          ${ehPerdidoPublicoEsp ? `
+            <div style="margin-top:8px; padding:8px 10px; border-radius:10px; background:#F0FDF4; border:1px solid #BBF7D0; font-size:10.5px; font-weight:700; color:#15803D; line-height:1.38;">
+              LGPD: nº do microchip, carteira de vacinas, rotina, medos e endereço exato ficam protegidos fora do anúncio público.
+            </div>
+          ` : ''}
         </div>
       `;
     };
 
-    window.abrirDetalheMeuPetSeguro = function(petId, ehMinhaCarteira) {
+    window.abrirDetalheMeuPetSeguro = function(petId, ehMinhaCarteira, autorNomePub, autorVerifPub) {
       const lista = ehMinhaCarteira ? (window.__meusPetsCache || []) : null;
       const mp = lista
         ? lista.find(x => Number(x.id) === Number(petId))
         : (window.__meusPetsPublicosMap ? window.__meusPetsPublicosMap[petId] : null);
       if (!mp) return;
+      const ehDonoMinhaCart = Boolean(ehMinhaCarteira || (mp.autor_token && state.autorToken && mp.autor_token === state.autorToken));
+      const nomeAutorSeguro = ehDonoMinhaCart
+        ? ((state.perfil && state.perfil.nome && state.perfil.nome !== 'Tutor Pet') ? state.perfil.nome : (autorNomePub || mp.autor_nome || mp.tutor_responsavel_nome || 'Tutor'))
+        : (autorNomePub || mp.autor_nome || mp.tutor_responsavel_nome || 'Tutor');
       const obj = Object.assign({}, mp, {
         _ehSeguroEmCasa: true,
+        _ehMinhaCarteiraDono: ehDonoMinhaCart,
         _meuPetId: mp.id,
         pilar: 'pet',
         tipo: 'meu_pet_seguro',
         status_pet: mp.status_ciclo || 'seguro',
         titulo: mp.nome,
         descricao: mp.observacoes || '',
-        autor_token: ehMinhaCarteira ? state.autorToken : mp.autor_token,
-        autor_nome: ehMinhaCarteira ? ((state.perfil && state.perfil.nome) || 'Tutor') : (mp.autor_nome || 'Tutor')
+        autor_token: mp.autor_token || state.autorToken,
+        autor_nome: nomeAutorSeguro,
+        autor_verificado: Boolean(autorVerifPub || mp.autor_verificado || (ehDonoMinhaCart && state.perfil && (state.perfil.verificado || state.perfil.verificado_ong)))
       });
       abrirDetalhe(obj);
     };
@@ -19715,7 +19811,7 @@ let meioAmbienteLayer = null;
       const distTxt = distTxtRaw ? (temAvCoord ? `Visto a ${distTxtRaw}` : `a ${distTxtRaw}`) : '';
       const isLiked = curtidos.includes(p.id) || Boolean(p.na_busca_por_mim);
 
-      const ehDono = (p.autor_token && p.autor_token === state.autorToken) || 
+      const ehDono = Boolean(p._ehMinhaCarteiraDono) || (p.autor_token && p.autor_token === state.autorToken) || 
                      (state.perfilUsuario && state.perfilUsuario.id && (p.usuario_id === state.perfilUsuario.id || p.autor_id === state.perfilUsuario.id));
 
       // Autor e Subtítulo com Rua real e Nome do Tutor (sem duplicar bairro)
@@ -19868,27 +19964,17 @@ let meioAmbienteLayer = null;
         `;
       }
 
-      // Ações do Dono DENTRO DO DETALHE (Doação fica gerenciada exclusivamente em Meu Perfil -> Meus Pets, Pegadas & Doações)
-      let acoesDonoHtml = '';
-      if (ehDono && !ehSeguro && !ehEncontrado && !ehAdotado && !ehResgate && !ehDoacaoEquip && !av) {
-        const rotuloDesfecho = rotuloDesfechoPet(p, ehAdocao);
-        acoesDonoHtml = `
-          <div style="margin:0 14px 10px; display:flex; flex-direction:column; gap:6px; position:relative; z-index:2;">
-            <button type="button" class="btn-full" style="background:#16A34A; color:#FFFFFF; font-weight:800; border:none; height:42px; border-radius:12px; font-size:13px; box-shadow:0 3px 10px rgba(16,185,129,0.3); cursor:pointer;" onclick="encerrarMeuPet(${p.id})">
-              <span>${rotuloDesfecho}</span>
-            </button>
-            <button type="button" class="btn-full" style="background:#DCFCE7; color:#15803D; font-weight:800; border:1px solid #15803D; height:36px; border-radius:12px; font-size:12px;" onclick="renovarMeuPet(${p.id})">
-              <span>Renovar por +48h</span>
-            </button>
-          </div>
-        `;
-      }
+      // Gestão do dono centralizada exclusivamente em Meu Perfil -> Meus Pets, Pegadas & Doações (sem poluir o detalhe público)
+      const acoesDonoHtml = '';
 
       // Botões de Ação (ZERO Ver História e ZERO Ver no Mapa em Adoção/Resgate • Botão Único 100% de fora a fora • Diretriz Rigo)
       let actionButtonsHtml = '';
       if (ehSeguro) {
         actionButtonsHtml = (ehDono && p._meuPetId) ? `
-          <div class="pet-card-action-btns com-1-botao">
+          <div class="pet-card-action-btns" style="grid-template-columns:1fr; gap:8px;">
+            <button type="button" class="btn-pet-cta-primary" style="width:100%; background:#DC2626; border-color:#DC2626; font-weight:900;" onclick="fecharModal('modal-detalhe'); abrirModalConfirmarSumicoMeuPet(${Number(p._meuPetId)})">
+              <span>Sumiu! Ativar Alerta de Perdido</span>
+            </button>
             <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="fecharModal('modal-detalhe'); abrirFormMeuPet(${Number(p._meuPetId)})">
               <span>Editar Dados em Meus Pets</span>
             </button>
@@ -19975,14 +20061,14 @@ let meioAmbienteLayer = null;
 
           <!-- Header do Super Card com Autor e Opções -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
-            <div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
+            <div class="pet-card-author" onclick="${ehSeguro ? `abrirPerfilPublicoProtetor('${escapeAttr(p.autor_token || state.autorToken || '')}')` : `abrirPerfilDoTutorDoPet(${p.id}, event)`}" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
               <div class="pet-card-author-avatar" style="flex-shrink:0;">${autorLetra}</div>
               <div style="min-width:0; flex:1;">
                 <div class="pet-card-author-name" style="text-decoration:none; display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">${(p.autor_verificado || p.verificado || p.verificado_ong || p.autor_token === 'alerta_pet_brasil_oficial') ? gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true) : ''}<span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(autorNome)}</span></div>
-                <div class="pet-card-author-sub">${escapeHtml(autorSub)}</div>
+                <div class="pet-card-author-sub">${escapeHtml(ehSeguro ? (p.cidade || localBairro) : autorSub)}</div>
               </div>
             </div>
-            ${ehDoacaoEquip ? '' : `
+            ${(ehDoacaoEquip || ehSeguro) ? '' : `
             <button type="button" class="pet-card-dots-btn" aria-label="Opções" onclick="abrirMenuPetCard(${p.id}, event)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="5" r="2"></circle>
@@ -20001,7 +20087,7 @@ let meioAmbienteLayer = null;
               <div class="pet-card-pet-name" style="font-size:18px; font-weight:900;">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
-            <div class="pet-card-desc">${escapeHtml(descLimpa)}</div>
+            ${(ehSeguro && p.status_pet !== 'memorial') ? '' : `<div class="pet-card-desc">${escapeHtml(descLimpa)}</div>`}
             ${(ehAdocao && Array.isArray(p.ninhada_itens) && p.ninhada_itens.length > 0 && typeof gerarBlocoNinhadaCardHtml === 'function')
               ? gerarBlocoNinhadaCardHtml(p, Boolean(ehDono && !ehAdotado && !ehEncontrado), false)
               : ''}
@@ -22442,7 +22528,7 @@ let meioAmbienteLayer = null;
               </div>
               <div style="background:${corItemAnamnese}; padding:8px 10px; border-radius:10px; border:1px solid ${corBordaAnamnese}; grid-column:span 2;">
                 <div style="font-size:9px; font-weight:800; color:${corSubAnamnese}; text-transform:uppercase;">Local / Bairro / Referência</div>
-                <div style="font-size:12px; font-weight:900; color:${corTextoAnamnese}; margin-top:2px;">${escapeHtml(a.rua ? `${a.rua} • ${a.bairro}` : (a.bairro || 'Cascavel'))}</div>
+                <div style="font-size:12px; font-weight:900; color:#15803D; margin-top:2px;">${escapeHtml(a.bairro || a.cidade || 'Cascavel')}</div>
               </div>
             </div>
 
@@ -22461,21 +22547,6 @@ let meioAmbienteLayer = null;
         `;
 
         let acoesExtrasHtml = '';
-        if (ehDono) {
-          const ehDoacaoPetDet = (a.tipo === 'doacao_equipamento') || (a.status_pet === 'doacao') || (a.status_pet === 'doado');
-          const ehAdocaoPet = !ehDoacaoPetDet && ((a.tipo === 'pet_adocao') || (a.status_pet === 'adocao'));
-          const ehResgatePet = (a.tipo === 'pet_resgatado') || (a.status_pet === 'resgatado') || (a.tipo === 'pet_avistado') || (a.status_pet === 'avistado');
-          const ehJaResolvido = (a.status_pet === 'encontrado') || (a.status_pet === 'reencontrado') || (a.status_pet === 'adotado') || (a.status_pet === 'doado') || (a.tipo === 'pet_reencontro');
-          if (!ehJaResolvido && !ehResgatePet && !ehDoacaoPetDet) {
-            const rotuloDesfecho = rotuloDesfechoPet(a, ehAdocaoPet);
-            acoesExtrasHtml += `
-              <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
-                <button type="button" class="btn-full" style="background:#16A34A; color:#FFFFFF; font-weight:800; border:none; height:44px; border-radius:12px; font-size:13px; box-shadow:0 3px 10px rgba(16,185,129,0.3); cursor:pointer;" onclick="encerrarMeuPet(${a.id})">${rotuloDesfecho}</button>
-                <button type="button" class="btn-full" style="background:#DCFCE7; color:#15803D; font-weight:800; border:1px solid #15803D; height:38px; border-radius:12px; font-size:12px;" onclick="renovarMeuPet(${a.id})">Renovar por +48h</button>
-              </div>
-            `;
-          }
-        }
 
         const timelineSlot = (ehPet && !ehAvistado)
           ? `<div id="detalhe-timeline-slot" class="timeline-box" style="display:none; margin-top:12px;"></div>`
@@ -27947,8 +28018,9 @@ let meioAmbienteLayer = null;
           return;
         }
         box.innerHTML = meus.map(p => {
-          const ehAtivo = p.ativo !== 0;
           const status = (p.status_pet || 'ativo').toLowerCase();
+          const ehJaRes = ['encontrado', 'reencontrado', 'reencontro', 'adotado', 'doado', 'memorial'].includes(status);
+          const ehAtivo = (p.ativo !== 0) && !ehJaRes;
           const ehAdocao = (p.tipo || '').includes('adocao');
           return `
             <div class="perfil-card-box" style="margin-bottom:0; padding:12px; display:flex; flex-direction:column; gap:8px; background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:14px;">
@@ -27979,8 +28051,8 @@ let meioAmbienteLayer = null;
 
     async function alterarStatusMeuPet(alertaId, acao) {
       const cfg = {
-        encontrado: ['Confirmar reencontro?', 'Confirmar que o animal foi reencontrado e celebrar Final Feliz?', 'Foi Reencontrado', 'Parabéns! Reencontro concluído com sucesso.'],
-        adotado: ['Confirmar adoção?', 'Confirmar que o animal foi adotado e encerrar a publicação como Final Feliz?', 'Foi Adotado', 'Parabéns pela adoção responsável!'],
+        encontrado: ['Voltou para casa seguro?', 'Ao confirmar, o alerta muda para ENCONTRADO e permanece em destaque por 24h no Passeio e no Rastro de Hoje para todos saberem da novidade!', 'Sim, voltou para casa!', '✓ Voltou para casa! O aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje.'],
+        adotado: ['Confirmar adoção?', 'Confirmar que o animal foi adotado e celebrar Final Feliz por 24h no Passeio e no Rastro de Hoje?', 'Foi Adotado', 'Parabéns pela adoção responsável!'],
         doado: ['Confirmar doação entregue?', 'Confirmar que o item/equipamento já foi doado e entregue?', 'Já foi doado', 'Doação solidária concluída!'],
         adocao: ['Colocar para Adoção?', 'Este animal resgatado passará a aparecer disponível para Adoção Responsável no Passeio e no Mapa.', 'Colocar para Adoção', 'Publicado para Adoção Responsável!'],
         memorial: ['Mover para Memorial?', 'O alerta público será encerrado e o registro permanecerá guardado com carinho em seu perfil.', 'Confirmar Memorial', 'Registro movido para Memorial.'],
@@ -28089,14 +28161,15 @@ let meioAmbienteLayer = null;
           return;
         }
         box.innerHTML = lista.map(p => {
-          const ehAtivo = p.ativo !== 0;
           const st = String(p.status_pet || 'ativo').toLowerCase();
+          const ehJaResolvidoCart = ['encontrado', 'reencontrado', 'reencontro', 'adotado', 'doado', 'memorial'].includes(st);
+          const ehAtivo = (p.ativo !== 0) && !ehJaResolvidoCart;
           const ehDoacaoItem = (p.tipo === 'doacao_equipamento' || st === 'doacao' || st === 'doado');
           const ehComunitario = (p.tipo === 'animal_comunitario' || st === 'comunitario');
           const ehAdocao = !ehDoacaoItem && (p.tipo === 'pet_adocao' || st === 'adocao');
           const ehResgate = (p.tipo === 'pet_resgatado' || st === 'resgatado');
           const badgeSt = !ehAtivo
-            ? (st === 'doado' ? 'DOADO • ENTREGUE' : (st === 'memorial' ? 'MEMORIAL' : (st === 'adotado' ? 'ADOTADO • FINAL FELIZ' : (st === 'encontrado' || st === 'reencontrado' ? 'ENCONTRADO • FINAL FELIZ' : 'CONCLUÍDO'))))
+            ? (st === 'doado' ? 'DOADO • ENTREGUE' : (st === 'memorial' ? 'MEMORIAL' : (st === 'adotado' ? 'ADOTADO • FINAL FELIZ' : (st === 'encontrado' || st === 'reencontrado' ? 'VOLTOU P/ CASA • ENCONTRADO' : 'CONCLUÍDO'))))
             : (ehDoacaoItem ? 'DOAÇÃO' : (ehComunitario ? 'ANIMAL COMUNITÁRIO' : (ehAdocao ? 'PARA ADOÇÃO' : (ehResgate ? 'RESGATADO' : 'PERDIDO'))));
           const btnsCart = [];
           if (ehAtivo && ehDoacaoItem) {
@@ -28111,9 +28184,9 @@ let meioAmbienteLayer = null;
               : { label: 'Adotado (Final Feliz)', onclick: `alterarStatusMeuPet(${p.id}, 'adotado')`, estilo: 'background:#15803D; color:#FFFFFF; border:1px solid #15803D; font-weight:900;' });
           }
           if (ehAtivo && !ehAdocao && !ehResgate && !ehDoacaoItem && !ehComunitario) {
-            btnsCart.push({ label: 'Encontrei meu Pet', onclick: `alterarStatusMeuPet(${p.id}, 'encontrado')`, estilo: 'background:#15803D; color:#FFFFFF; border:1px solid #15803D; font-weight:900;' });
+            btnsCart.push({ label: 'Voltou para Casa (Encontrado)', onclick: `alterarStatusMeuPet(${p.id}, 'encontrado')`, estilo: 'background:#15803D; color:#FFFFFF; border:1px solid #15803D; font-weight:900;' });
           }
-          if (ehAtivo) {
+          if (ehAtivo && ehDoacaoItem) {
             btnsCart.push({ label: 'Renovar +48h', onclick: `renovarMeuPet(${p.id})`, estilo: 'background:#F0FDF4; color:#15803D; border:1px solid #16A34A; font-weight:800;' });
           }
           btnsCart.push({ label: 'Editar', onclick: `abrirEditarPet(${p.id})`, estilo: 'background:#FFFFFF; color:#15803D; border:1px solid #86EFAC; font-weight:800;' });
@@ -28355,7 +28428,18 @@ let meioAmbienteLayer = null;
       if (typeof renderizarFichaPetForm === 'function') {
         renderizarFichaPetForm('mp', pet || { porte: 'medio', sexo: 'indefinido' }, 'meus_pets');
       }
+      const btnAtSumiu = document.getElementById('btn-atalho-sumiu-meu-pet');
+      if (btnAtSumiu) {
+        const stMpEdit = pet ? String(pet.status_ciclo || 'seguro').toLowerCase() : '';
+        btnAtSumiu.style.display = (pet && stMpEdit === 'seguro') ? 'block' : 'none';
+      }
       m.style.display = 'flex';
+    }
+
+    function atalhoSumiuDentroFormMeuPet() {
+      const idStr = document.getElementById('meu-pet-id')?.value || '';
+      fecharFormMeuPet();
+      if (idStr) abrirModalConfirmarSumicoMeuPet(Number(idStr));
     }
 
     function fecharFormMeuPet() {
@@ -28438,6 +28522,106 @@ let meioAmbienteLayer = null;
       }
     }
 
+    window.__cicloPerdidoModoLoc = 'gps';
+    window.__cicloPerdidoLat = null;
+    window.__cicloPerdidoLng = null;
+    let __cicloPerdidoMiniMap = null;
+    let __cicloPerdidoMarker = null;
+
+    function trocarModoLocCicloPerdido(modo) {
+      window.__cicloPerdidoModoLoc = modo;
+      const bGps = document.getElementById('ciclo-loc-tipo-gps');
+      const bMapa = document.getElementById('ciclo-loc-tipo-mapa');
+      const bEnd = document.getElementById('ciclo-loc-tipo-end');
+      const pGps = document.getElementById('ciclo-painel-loc-gps');
+      const pMapa = document.getElementById('ciclo-painel-loc-mapa');
+      [bGps, bMapa, bEnd].forEach(b => {
+        if (!b) return;
+        b.style.background = '#FFFFFF';
+        b.style.color = '#15803D';
+        b.style.border = '1.5px solid rgba(21,128,61,0.32)';
+      });
+      if (modo === 'gps') {
+        if (bGps) { bGps.style.background = '#15803D'; bGps.style.color = '#FFFFFF'; bGps.style.border = '1.5px solid #15803D'; }
+        if (pGps) pGps.style.display = 'block';
+        if (pMapa) pMapa.style.display = 'none';
+        capturarGpsCicloPerdido();
+      } else if (modo === 'mapa') {
+        if (bMapa) { bMapa.style.background = '#15803D'; bMapa.style.color = '#FFFFFF'; bMapa.style.border = '1.5px solid #15803D'; }
+        if (pGps) pGps.style.display = 'none';
+        if (pMapa) pMapa.style.display = 'block';
+        initMiniMapCicloPerdido();
+      } else {
+        if (bEnd) { bEnd.style.background = '#15803D'; bEnd.style.color = '#FFFFFF'; bEnd.style.border = '1.5px solid #15803D'; }
+        if (pGps) pGps.style.display = 'none';
+        if (pMapa) pMapa.style.display = 'none';
+        document.getElementById('ciclo-perdido-bairro')?.focus();
+      }
+    }
+
+    function capturarGpsCicloPerdido() {
+      const txtEl = document.getElementById('ciclo-gps-status-txt');
+      const aplicar = (lat, lng) => {
+        window.__cicloPerdidoLat = lat;
+        window.__cicloPerdidoLng = lng;
+        state.userLat = lat;
+        state.userLng = lng;
+        const bAprox = (typeof encontrarBairroMaisProximo === 'function') ? encontrarBairroMaisProximo(lat, lng) : '';
+        const bInp = document.getElementById('ciclo-perdido-bairro');
+        if (bInp && !bInp.value && bAprox) bInp.value = bAprox;
+        if (txtEl) txtEl.textContent = `✓ GPS capturado (${lat.toFixed(5)}, ${lng.toFixed(5)})${bAprox ? ' • Bairro aprox.: ' + bAprox : ''}`;
+      };
+      if (navigator.geolocation) {
+        if (txtEl) txtEl.textContent = 'Capturando localização atual do GPS...';
+        navigator.geolocation.getCurrentPosition(
+          (pos) => aplicar(pos.coords.latitude, pos.coords.longitude),
+          () => {
+            if (state.userLat && state.userLng) aplicar(state.userLat, state.userLng);
+            else if (txtEl) txtEl.textContent = 'Não foi possível ler o GPS agora. Use o Alfinete ou digite o bairro.';
+          },
+          { enableHighAccuracy: true, timeout: 7000, maximumAge: 30000 }
+        );
+      } else if (state.userLat && state.userLng) {
+        aplicar(state.userLat, state.userLng);
+      }
+    }
+
+    function initMiniMapCicloPerdido() {
+      const container = document.getElementById('ciclo-perdido-mini-mapa');
+      if (!container || typeof L === 'undefined') return;
+      const defLat = (typeof CASCAVEL_CENTER !== 'undefined' && CASCAVEL_CENTER[0]) ? CASCAVEL_CENTER[0] : -24.9555;
+      const defLng = (typeof CASCAVEL_CENTER !== 'undefined' && CASCAVEL_CENTER[1]) ? CASCAVEL_CENTER[1] : -53.4552;
+      const cLat = (typeof window.__cicloPerdidoLat === 'number' && !isNaN(window.__cicloPerdidoLat)) ? window.__cicloPerdidoLat : (state.userLat || defLat);
+      const cLng = (typeof window.__cicloPerdidoLng === 'number' && !isNaN(window.__cicloPerdidoLng)) ? window.__cicloPerdidoLng : (state.userLng || defLng);
+      const atualizarPinInfo = (lat, lng) => {
+        window.__cicloPerdidoLat = lat;
+        window.__cicloPerdidoLng = lng;
+        const bAprox = (typeof encontrarBairroMaisProximo === 'function') ? encontrarBairroMaisProximo(lat, lng) : '';
+        const bInp = document.getElementById('ciclo-perdido-bairro');
+        if (bInp && bAprox) bInp.value = bAprox;
+        const t = document.getElementById('ciclo-mapa-coords-txt');
+        if (t) t.textContent = `Alfinete fixado: ${lat.toFixed(5)}, ${lng.toFixed(5)}${bAprox ? ' • ' + bAprox : ''}`;
+      };
+      if (!__cicloPerdidoMiniMap) {
+        __cicloPerdidoMiniMap = L.map('ciclo-perdido-mini-mapa', { zoomControl: true, attributionControl: false }).setView([cLat, cLng], 15);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, crossOrigin: true }).addTo(__cicloPerdidoMiniMap);
+        const pinSvgIcon = L.divIcon({
+          className: 'ciclo-perdido-pin-icon',
+          html: '<div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><svg width="26" height="26" viewBox="0 0 24 24" fill="#DC2626" stroke="#FFFFFF" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3" fill="#FFFFFF"/></svg></div>',
+          iconSize: [28, 28],
+          iconAnchor: [14, 27]
+        });
+        __cicloPerdidoMarker = L.marker([cLat, cLng], { draggable: true, icon: pinSvgIcon }).addTo(__cicloPerdidoMiniMap);
+        __cicloPerdidoMarker.on('dragend', () => { const ll = __cicloPerdidoMarker.getLatLng(); atualizarPinInfo(ll.lat, ll.lng); });
+        __cicloPerdidoMiniMap.on('click', (e) => { if (__cicloPerdidoMarker) __cicloPerdidoMarker.setLatLng(e.latlng); atualizarPinInfo(e.latlng.lat, e.latlng.lng); });
+      } else {
+        __cicloPerdidoMiniMap.setView([cLat, cLng], 15);
+        if (__cicloPerdidoMarker) __cicloPerdidoMarker.setLatLng([cLat, cLng]);
+      }
+      atualizarPinInfo(cLat, cLng);
+      setTimeout(() => { if (__cicloPerdidoMiniMap) __cicloPerdidoMiniMap.invalidateSize(); }, 180);
+    }
+
     function abrirModalConfirmarSumicoMeuPet(petId) {
       const pet = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(petId));
       const m = document.getElementById('modal-ciclo-perdido-meu-pet');
@@ -28455,7 +28639,10 @@ let meioAmbienteLayer = null;
       document.getElementById('ciclo-perdido-estado').value = pet.estado || perf.estado || perf.uf || localStorage.getItem('au_uf_ativa') || 'PR';
       document.getElementById('ciclo-perdido-bairro').value = pet.bairro || perf.bairro || '';
       document.getElementById('ciclo-perdido-rua').value = '';
+      window.__cicloPerdidoLat = state.userLat || null;
+      window.__cicloPerdidoLng = state.userLng || null;
       m.style.display = 'flex';
+      trocarModoLocCicloPerdido('gps');
     }
 
     function fecharModalSumicoMeuPet() {
@@ -28482,9 +28669,8 @@ let meioAmbienteLayer = null;
           estado,
           bairro,
           rua,
-          lat: state.userLat || null,
-          lng: state.userLng || null,
-          observacao_local: rua ? `${bairro} (${rua})` : bairro,
+          lat: window.__cicloPerdidoLat || state.userLat || null,
+          lng: window.__cicloPerdidoLng || state.userLng || null,
         }, true);
         fecharModalSumicoMeuPet();
       } finally {
@@ -28493,9 +28679,17 @@ let meioAmbienteLayer = null;
     }
 
     async function alterarCicloMeuPet(petId, novoStatus, extra = {}, semConfirmacao = false) {
+      const petCache = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(petId));
+      const tinhaAlertaAtivo = Boolean(petCache && (petCache.status_ciclo === 'perdido' || petCache.status_ciclo === 'adocao' || petCache.alerta_ativo_id));
       if (!semConfirmacao) {
         const msgs = {
-          seguro: ['Voltou para casa?', 'Marcar este pet como Em Casa • Seguro encerrará automaticamente qualquer alerta público ativo dele, mantendo a ficha salva aqui em Meus Pets.', 'Sim, está seguro'],
+          seguro: [
+            'Voltou para casa seguro?',
+            tinhaAlertaAtivo
+              ? 'Ao confirmar, este pet volta para Em Casa • Seguro na sua carteira e o aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje para todos saberem da novidade!'
+              : 'Marcar este pet como Em Casa • Seguro na sua carteira Meus Pets.',
+            'Sim, está seguro'
+          ],
           adocao: ['Colocar para Adoção?', 'Será criada uma publicação pública de adoção responsável no Passeio e no Mapa usando os dados e foto já salvos deste pet.', 'Publicar Adoção'],
           memorial: ['Registrar Homenagem / Memorial?', 'O pet permanecerá em seu perfil como Memorial e qualquer alerta ativo será encerrado com cuidado e respeito.', 'Confirmar Memorial'],
         };
@@ -28513,15 +28707,18 @@ let meioAmbienteLayer = null;
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { mostrarToast(j.error || 'Erro ao alterar ciclo do pet.'); return; }
+        const nomePetToast = (petCache && petCache.nome) ? petCache.nome : 'Seu pet';
         const feedbacks = {
           perdido: 'Alerta de Pet Perdido ativado no Passeio e no Mapa!',
           adocao: 'Publicação de Adoção ativada com sucesso!',
-          seguro: '✓ Status atualizado: Em Casa • Seguro!',
+          seguro: tinhaAlertaAtivo
+            ? `✓ ${nomePetToast} voltou para casa! O aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje.`
+            : '✓ Status atualizado: Em Casa • Seguro!',
           memorial: 'Homenagem Memorial registrada com carinho.',
         };
         mostrarToast(feedbacks[novoStatus] || '✓ Status atualizado.');
         await carregarMeusPetsCarteira();
-        if (typeof carregarDados === 'function') carregarDados();
+        if (typeof carregarDados === 'function') await carregarDados();
       } catch (_) {
         mostrarToast('Erro de conexão ao atualizar status.');
       }

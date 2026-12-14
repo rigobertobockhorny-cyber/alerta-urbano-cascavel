@@ -5300,6 +5300,8 @@ def detalhe_protetor(identificador):
             protetor["meus_pets"] = []
             for mp_row in cur.fetchall():
                 d_mp = dict(mp_row)
+                d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
+                d_mp["autor_verificado"] = int(bool(protetor.get("verificado")))
                 d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
                 protetor["meus_pets"].append(d_mp)
             protetor["total_adocao"] = tot_ado
@@ -5376,6 +5378,8 @@ def detalhe_protetor(identificador):
         cyc_mp = str(d_mp.get("status_ciclo") or "seguro").strip().lower()
         if vis_mp == "discreto" and cyc_mp == "seguro" and not eh_autorizado_discreto:
             continue
+        d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
+        d_mp["autor_verificado"] = int(bool(int(protetor.get("verificado") or 0) == 1 or int(protetor.get("verificado_ong") or 0) == 1 or token == "alerta_pet_brasil_oficial"))
         d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
         protetor["meus_pets"].append(d_mp)
 
@@ -5525,11 +5529,11 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             or (old_al and old_al["tipo"] == "pet_adocao" and novo_status != "adocao")
         )
         if old_al and precisa_fechar:
-            if novo_status in ("seguro", "resgatado"):
+            if novo_status == "seguro" and old_al["tipo"] in ("pet_perdido", "pet_adocao"):
                 status_final = "adotado" if old_al["tipo"] == "pet_adocao" else "reencontrado"
                 cur.execute("""
                     UPDATE alertas
-                    SET ativo = 0, status_pet = ?, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                    SET ativo = 1, status_pet = ?, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
                         contato = '', contato_avistador = ''
                     WHERE id = ? OR pet_pai_id = ?
                 """, (status_final, agora_iso, alerta_ativo_id, alerta_ativo_id))
@@ -5568,12 +5572,10 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             obs_extra = (data.get("descricao") or pet_d.get("observacoes") or "").strip()
             if obs_extra:
                 detalhes_partes.append(obs_extra)
-            if obs_local:
-                detalhes_partes.append(f"Local/Contexto: {obs_local}")
             desc_final = " • ".join(detalhes_partes)[:580] or (
-                f"{pet_d['nome']} sumiu nas proximidades de {bairro_ev}." if novo_status == "perdido" else f"{pet_d['nome']} está disponível para adoção responsável em {cidade_ev}."
+                f"{pet_d['nome']} sumiu nas proximidades do bairro {bairro_ev}." if novo_status == "perdido" else f"{pet_d['nome']} está disponível para adoção responsável em {cidade_ev}."
             )
-            titulo_final = (f"{pet_d['nome']} — Perdido" if novo_status == "perdido" else f"{pet_d['nome']} — Adoção")[:120]
+            titulo_final = (pet_d.get("nome") or "Animal")[:120]
 
             ficha_mp_json = (pet_d.get("ficha_pet_json") or "").strip()
             if data.get("ficha_pet") is not None:
@@ -6684,7 +6686,7 @@ _FICHA_PET_STR_KEYS = (
     "ponto_cuidado", "casinha_local", "cuidado_castrado", "cuidado_vacinado",
 )
 _FICHA_PET_LIST_KEYS = ("marcas", "vacinas_lista", "condicoes_medicas", "medos", "convive_com", "rotina_habitos", "para_especies_lista")
-_FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome")
+_FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome", "microchip_numero", "microchip_registro", "rga_sinpatinhas")
 
 
 def _sanitizar_ficha_pet(raw_val):
@@ -9018,10 +9020,21 @@ def api_alterar_status_minha_postagem():
         conn.close()
         return jsonify({"error": "Você só pode alterar suas próprias postagens."}), 403
 
+    agora_iso = datetime.now().isoformat()
     if acao == "encontrado":
-        cur.execute("UPDATE alertas SET status_pet = 'encontrado', ativo = 0 WHERE id = ?", (alerta_id,))
+        cur.execute("""
+            UPDATE alertas
+            SET status_pet = 'reencontrado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                contato = '', contato_avistador = ''
+            WHERE id = ? OR pet_pai_id = ?
+        """, (agora_iso, alerta_id, alerta_id))
     elif acao == "adotado":
-        cur.execute("UPDATE alertas SET status_pet = 'adotado', ativo = 0 WHERE id = ?", (alerta_id,))
+        cur.execute("""
+            UPDATE alertas
+            SET status_pet = 'adotado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                contato = '', contato_avistador = ''
+            WHERE id = ? OR pet_pai_id = ?
+        """, (agora_iso, alerta_id, alerta_id))
     elif acao == "doado":
         cur.execute("UPDATE alertas SET status_pet = 'doado', ativo = 0 WHERE id = ?", (alerta_id,))
     elif acao == "adocao":
