@@ -11060,9 +11060,9 @@
 
           <!-- Nome, Localização e Status AO LADO (como no Facebook) -->
           <div class="perfil-texto-fb">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <div id="perfil-display-nome" class="perfil-nome-fb">Rigoberto Bockhorny</div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:nowrap; min-width:0;">
               <span id="perfil-selo-patinha-inline" style="display:none; align-items:center; flex-shrink:0;"></span>
+              <div id="perfil-display-nome" class="perfil-nome-fb" style="min-width:0;">Rigoberto Bockhorny</div>
             </div>
             <div id="perfil-display-sub" class="perfil-sub-fb">Cascavel, PR</div>
             <div class="perfil-status-badges-fb" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
@@ -14474,9 +14474,9 @@ let meioAmbienteLayer = null;
       ativarEsteiraArrastavel(el, pxPorSegundo, resumeDelayMs);
     }
 
-    /** Selo Oficial & Conta Validada — Patinha Amarela Pura (#FED700, zero contorno preto, zero círculo verde; tick verde opcional). */
+    /** Selo Oficial & Conta Verificada — Patinha Amarela Pura (#FED700, zero contorno preto; tique verde). Fixo antes do nome para nunca quebrar linha. */
     function gerarSeloPatinhaValidadaHtml(tituloSelo, mostrarTickVerde) {
-      const titulo = tituloSelo || 'Perfil Validado • Alerta Pet Brasil';
+      const titulo = tituloSelo || 'Perfil Verificado • Alerta Pet Brasil';
       const padraoPaths = [
         'M115.2 359.3 L109.4 379.5 L110.4 409.3 L117.1 425.6 L124.8 436.2 L137.3 447.7 L144.0 450.6 L198.8 450.6 L217.1 444.9 L244.9 439.1 L270.9 440.1 L309.3 450.6 L365.1 450.6 L378.5 442.9 L389.1 432.4 L397.8 417.9 L401.6 402.6 L401.6 382.4 L399.7 371.8 L393.0 353.6 L386.2 342.0 L371.8 323.8 L348.7 301.7 L341.1 292.0 L305.5 238.2 L288.2 223.8 L274.7 218.0 L264.2 216.1 L244.0 216.1 L235.3 218.0 L223.8 223.8 L214.2 231.5 L199.8 247.8 L162.3 300.7 L138.3 323.8 L129.6 334.3 Z',
         'M78.7 170.0 L64.3 178.6 L53.7 195.0 L49.8 211.3 L49.8 224.8 L54.6 244.9 L66.2 266.1 L78.7 278.6 L95.0 287.2 L101.7 289.2 L113.3 289.2 L129.6 281.5 L136.3 274.7 L142.1 264.2 L146.9 244.0 L146.9 235.3 L143.1 216.1 L135.4 198.8 L119.0 179.6 L103.7 170.9 L96.9 169.0 Z',
@@ -14489,7 +14489,7 @@ let meioAmbienteLayer = null;
       const tickSvg = mostrarTickVerde
         ? `<svg viewBox="0 0 16 16" width="11" height="11" style="margin-left:-3px; margin-bottom:-2px; flex-shrink:0;" aria-hidden="true"><path d="M2.5 8.5 L6.2 12 L13.5 4" fill="none" stroke="#15803D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
         : '';
-      return `<span class="selo-patinha-amarela-oficial" title="${escapeAttr(titulo)}" aria-label="${escapeAttr(titulo)}" style="display:inline-flex; align-items:center; vertical-align:middle; flex-shrink:0; margin-left:4px;"><svg viewBox="0 0 512 512" width="18" height="18" style="display:block; filter:drop-shadow(0 1px 1px rgba(161,98,7,0.35));" aria-hidden="true">${pathsSvg}</svg>${tickSvg}</span>`;
+      return `<span class="selo-patinha-amarela-oficial" title="${escapeAttr(titulo)}" aria-label="${escapeAttr(titulo)}" style="display:inline-flex; align-items:center; vertical-align:middle; flex-shrink:0; margin-right:2px;"><svg viewBox="0 0 512 512" width="18" height="18" style="display:block; filter:drop-shadow(0 1px 1px rgba(161,98,7,0.35));" aria-hidden="true">${pathsSvg}</svg>${tickSvg}</span>`;
     }
 
     window.sincronizarGrupoChipsInput = function(inputId, valor) {
@@ -14899,8 +14899,9 @@ let meioAmbienteLayer = null;
                   <img src="/static/patinha_amarela_vazada.png" alt="Alerta Pet Brasil" style="width:100%; height:100%; object-fit:contain;">
                 </div>
                 <div style="min-width:0; flex:1;">
-                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                    <span style="font-size:14.5px; font-weight:900; color:#0F172A; display:inline-flex; align-items:center;">Alerta Pet Brasil${gerarSeloPatinhaValidadaHtml('Perfil Oficial • Alerta Pet Brasil', true)}</span>
+                  <div style="display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">
+                    ${gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true)}
+                    <span style="font-size:14.5px; font-weight:900; color:#0F172A; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Alerta Pet Brasil</span>
                   </div>
                   <div style="font-size:11.5px; color:#475569; font-weight:700; margin-top:2px;">${escapeHtml(camp.categoria || 'Campanha Oficial')} • ${escapeHtml(camp.tempo_label || 'Agora')}</div>
                 </div>
@@ -17408,7 +17409,7 @@ let meioAmbienteLayer = null;
             ${capaHtml}
             <div style="padding:0 16px 18px; margin-top:-38px; position:relative; z-index:2;">
               <div style="display:flex; justify-content:center; margin-bottom:10px;">${avatar}</div>
-              <div style="font-size:18px; font-weight:900; color:#18181B; margin-bottom:3px; display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap;"><span>${escapeHtml(p.nome)}</span>${(ehOficial || ehOngOuProtVerif || Number(p.verificado) === 1 || p.verificado === true || Number(p.verificado_ong) === 1) ? gerarSeloPatinhaValidadaHtml(ehOficial ? 'Perfil Oficial do Alerta Pet Brasil' : 'Perfil Validado • Alerta Pet Brasil', true) : ''}</div>
+              <div style="font-size:18px; font-weight:900; color:#18181B; margin-bottom:3px; display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:nowrap; min-width:0;">${(ehOficial || ehOngOuProtVerif || Number(p.verificado) === 1 || p.verificado === true || Number(p.verificado_ong) === 1) ? gerarSeloPatinhaValidadaHtml(ehOficial ? 'Perfil Oficial Verificado • Alerta Pet Brasil' : 'Perfil Verificado • Alerta Pet Brasil', true) : ''}<span style="min-width:0;">${escapeHtml(p.nome)}</span></div>
               <div style="font-size:12.5px; color:#15803D; font-weight:800; margin-bottom:${localLinhaTxt ? '4px' : '10px'};">${seloPerfilTxt}</div>
               ${localLinhaTxt ? `<div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:10px;">${localLinhaTxt}</div>` : ''}
               ${btnSeguirHtml}
@@ -18206,10 +18207,10 @@ let meioAmbienteLayer = null;
         ? `<div class="pet-card-author">
              <div style="font-size:12px; font-weight:800; color:#475569;">${escapeHtml(autorSub)}</div>
            </div>`
-        : `<div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer;" title="Ver perfil de ${escapeHtml(autorNome)}">
-             <div class="pet-card-author-avatar">${autorLetra}</div>
-             <div>
-               <div class="pet-card-author-name" style="text-decoration:none; display:flex; align-items:center; gap:3px; flex-wrap:wrap;"><span>${escapeHtml(autorNome)}</span>${(p.autor_verificado || p.verificado || p.verificado_ong || p.autor_token === 'alerta_pet_brasil_oficial') ? gerarSeloPatinhaValidadaHtml('Perfil Validado • Alerta Pet Brasil', true) : ''}</div>
+        : `<div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
+             <div class="pet-card-author-avatar" style="flex-shrink:0;">${autorLetra}</div>
+             <div style="min-width:0; flex:1;">
+               <div class="pet-card-author-name" style="text-decoration:none; display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">${(p.autor_verificado || p.verificado || p.verificado_ong || p.autor_token === 'alerta_pet_brasil_oficial') ? gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true) : ''}<span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(autorNome)}</span></div>
                <div class="pet-card-author-sub">${escapeHtml(autorSub)}</div>
              </div>
            </div>`;
@@ -19974,10 +19975,10 @@ let meioAmbienteLayer = null;
 
           <!-- Header do Super Card com Autor e Opções -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
-            <div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer;" title="Ver perfil de ${escapeHtml(autorNome)}">
-              <div class="pet-card-author-avatar">${autorLetra}</div>
-              <div>
-                <div class="pet-card-author-name">${escapeHtml(autorNome)}</div>
+            <div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
+              <div class="pet-card-author-avatar" style="flex-shrink:0;">${autorLetra}</div>
+              <div style="min-width:0; flex:1;">
+                <div class="pet-card-author-name" style="text-decoration:none; display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">${(p.autor_verificado || p.verificado || p.verificado_ong || p.autor_token === 'alerta_pet_brasil_oficial') ? gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true) : ''}<span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(autorNome)}</span></div>
                 <div class="pet-card-author-sub">${escapeHtml(autorSub)}</div>
               </div>
             </div>
@@ -20128,14 +20129,14 @@ let meioAmbienteLayer = null;
 
           <!-- Header com Avatar, Nome e Selo Oficial -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
-            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
               ${avatarHtml}
-              <div style="min-width:0;">
-                <div style="font-size:16px; font-weight:900; color:#15803D; display:flex; align-items:center; gap:4px; min-width:0;"><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</span>${(p.verificado || p.verificado_ong || p.ong_validada || Number(p.verificado) === 1 || String(p.tipo_perfil || '').toLowerCase() === 'ong') ? gerarSeloPatinhaValidadaHtml('Protetor Validado • Alerta Pet Brasil', true) : ''}</div>
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:16px; font-weight:900; color:#15803D; display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">${(p.verificado || p.verificado_ong || p.ong_validada || Number(p.verificado) === 1 || String(p.tipo_perfil || '').toLowerCase() === 'ong') ? gerarSeloPatinhaValidadaHtml('Protetor Verificado • Alerta Pet Brasil', true) : ''}<span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</span></div>
                 <div style="font-size:11.5px; font-weight:700; color:#15803D;">${escapeHtml(localidade)}</div>
               </div>
             </div>
-            <span style="background:#EDE3D5; color:#15803D; font-size:10.5px; font-weight:900; padding:5px 9px; border-radius:8px; border:1px solid #FFFFFF; white-space:nowrap;">
+            <span style="background:#EDE3D5; color:#15803D; font-size:10.5px; font-weight:900; padding:5px 9px; border-radius:8px; border:1px solid #FFFFFF; white-space:nowrap; flex-shrink:0;">
               ${seloTexto}
             </span>
           </div>
@@ -20263,14 +20264,14 @@ let meioAmbienteLayer = null;
 
           <!-- Header da ONG com Logo, Nome e Selo Oficial -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
-            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
               ${logoHtml}
-              <div style="min-width:0;">
-                <div style="font-size:16px; font-weight:900; color:#000000; display:flex; align-items:center; gap:4px; min-width:0;"><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</span>${gerarSeloPatinhaValidadaHtml('ONG Oficial Homologada • Alerta Pet Brasil', true)}</div>
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:15.5px; font-weight:900; color:#000000; display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">${gerarSeloPatinhaValidadaHtml('ONG Verificada • Alerta Pet Brasil', true)}<span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</span></div>
                 <div style="font-size:11.5px; font-weight:700; color:#000000;">${escapeHtml(localidade)}</div>
               </div>
             </div>
-            <span style="background:#EDE3D5; color:#000000; font-size:10.5px; font-weight:900; padding:5px 9px; border-radius:8px; border:1px solid #FFFFFF; white-space:nowrap;">
+            <span style="background:#EDE3D5; color:#000000; font-size:10.5px; font-weight:900; padding:5px 9px; border-radius:8px; border:1px solid #FFFFFF; white-space:nowrap; flex-shrink:0;">
               ONG OFICIAL
             </span>
           </div>
@@ -26547,7 +26548,7 @@ let meioAmbienteLayer = null;
           (tipoPAtual === 'protetor' && p.ong_nome && Number(p.verificado_ong) === 1)
         );
         if (ehValPerf && typeof gerarSeloPatinhaValidadaHtml === 'function') {
-          seloPerfInline.innerHTML = gerarSeloPatinhaValidadaHtml('Perfil Validado • Alerta Pet Brasil', true);
+          seloPerfInline.innerHTML = gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true);
           seloPerfInline.style.display = 'inline-flex';
         } else {
           seloPerfInline.innerHTML = '';
