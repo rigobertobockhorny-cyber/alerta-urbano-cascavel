@@ -757,7 +757,7 @@ def servir_upload_persistente(filename):
 # Governança rígida de tipos por pilar (v3.0)
 TIPOS_PET = {
     "pet", "pet_perdido", "pet_avistado", "pet_encontrado",
-    "pet_resgatado", "pet_adocao", "pet_reencontrado", "pet_sos_rua",
+    "pet_resgatado", "pet_adocao", "pet_reencontrado", "pet_memorial", "pet_sos_rua",
     "pet_denuncia_maustratos", "animal_comunitario", "doacao_equipamento",
 }
 TIPOS_SEGURANCA = {"seguranca", "assalto", "furto", "suspeito"}
@@ -5523,12 +5523,30 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
 
     if alerta_ativo_id:
         old_al = cur.execute("SELECT id, tipo, status_pet, ativo FROM alertas WHERE id = ?", (alerta_ativo_id,)).fetchone()
+        eh_edicao_memorial_existente = bool(old_al and novo_status == "memorial" and old_al["tipo"] == "pet_memorial")
         precisa_fechar = (
-            novo_status in ("seguro", "resgatado", "memorial")
-            or (old_al and old_al["tipo"] == "pet_perdido" and novo_status != "perdido")
-            or (old_al and old_al["tipo"] == "pet_adocao" and novo_status != "adocao")
+            not eh_edicao_memorial_existente
+            and (
+                novo_status in ("seguro", "resgatado", "memorial")
+                or (old_al and old_al["tipo"] == "pet_perdido" and novo_status != "perdido")
+                or (old_al and old_al["tipo"] == "pet_adocao" and novo_status != "adocao")
+            )
         )
-        if old_al and precisa_fechar:
+        if eh_edicao_memorial_existente:
+            obs_mem_ed = (data.get("observacoes") or data.get("descricao") or pet_d.get("observacoes") or "").strip()[:600]
+            if not obs_mem_ed:
+                obs_mem_ed = f"Em memória de {pet_d['nome']}. Sempre lembrado com amor pela família."
+            foto_mem_ed = (data.get("foto_url") or pet_d.get("foto_url") or "").strip()[:350000]
+            cur.execute("""
+                UPDATE alertas
+                SET ativo = 1, status_pet = 'memorial', tipo = 'pet_memorial', descricao = ?,
+                    foto_url = CASE WHEN ? != '' THEN ? ELSE foto_url END,
+                    data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                    contato = '', contato_avistador = ''
+                WHERE id = ?
+            """, (obs_mem_ed, foto_mem_ed, foto_mem_ed, agora_iso, alerta_ativo_id))
+            alerta_criado_id = alerta_ativo_id
+        elif old_al and precisa_fechar:
             if novo_status == "seguro" and old_al["tipo"] in ("pet_perdido", "pet_adocao"):
                 status_final = "adotado" if old_al["tipo"] == "pet_adocao" else "reencontrado"
                 cur.execute("""
@@ -5545,36 +5563,40 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
                 """, (alerta_ativo_id, alerta_ativo_id))
             alerta_ativo_id = None
 
-    if novo_status in ("perdido", "adocao"):
-        tipo_alerta = "pet_perdido" if novo_status == "perdido" else "pet_adocao"
-        status_pet_al = "desaparecido" if novo_status == "perdido" else "adocao"
+    if novo_status in ("perdido", "adocao", "memorial"):
+        tipo_alerta = "pet_memorial" if novo_status == "memorial" else ("pet_perdido" if novo_status == "perdido" else "pet_adocao")
+        status_pet_al = "memorial" if novo_status == "memorial" else ("desaparecido" if novo_status == "perdido" else "adocao")
         ja_existe_ativo = False
         if alerta_ativo_id:
             chk_al = cur.execute("SELECT id, ativo, tipo FROM alertas WHERE id = ?", (alerta_ativo_id,)).fetchone()
             if chk_al and chk_al["ativo"] == 1 and chk_al["tipo"] == tipo_alerta:
                 ja_existe_ativo = True
 
-        if not ja_existe_ativo:
+        if not ja_existe_ativo and (novo_status != "memorial" or data.get("divulgar_no_feed", True)):
             u_row = cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (pet_d["autor_token"],)).fetchone()
             autor_nome = (data.get("autor_nome") or (u_row["nome"] if u_row and u_row["nome"] else "") or "Tutor")[:100]
-            consent_cont = 1 if data.get("consentimento_contato", True) else 0
+            consent_cont = 0 if novo_status == "memorial" else (1 if data.get("consentimento_contato", True) else 0)
             contato_bruto = (data.get("contato") or (u_row["whatsapp"] if u_row and u_row["whatsapp"] else "")).strip()
             contato_wa = normalizar_telefone(contato_bruto) if consent_cont else ""
             lat_f, lng_f = _resolver_coord_pet_ciclo(data.get("lat"), data.get("lng"), cidade_ev, estado_ev)
 
-            detalhes_partes = []
-            if pet_d.get("raca"):
-                detalhes_partes.append(f"Raça: {pet_d['raca']}")
-            if pet_d.get("cor"):
-                detalhes_partes.append(f"Cor: {pet_d['cor']}")
-            if pet_d.get("idade_texto"):
-                detalhes_partes.append(f"Idade: {pet_d['idade_texto']}")
-            obs_extra = (data.get("descricao") or pet_d.get("observacoes") or "").strip()
-            if obs_extra:
-                detalhes_partes.append(obs_extra)
-            desc_final = " • ".join(detalhes_partes)[:580] or (
-                f"{pet_d['nome']} sumiu nas proximidades do bairro {bairro_ev}." if novo_status == "perdido" else f"{pet_d['nome']} está disponível para adoção responsável em {cidade_ev}."
-            )
+            if novo_status == "memorial":
+                obs_mem_novo = (data.get("observacoes") or data.get("descricao") or pet_d.get("observacoes") or "").strip()[:600]
+                desc_final = obs_mem_novo or f"Em memória de {pet_d['nome']}. Sempre lembrado com amor pela família."
+            else:
+                detalhes_partes = []
+                if pet_d.get("raca"):
+                    detalhes_partes.append(f"Raça: {pet_d['raca']}")
+                if pet_d.get("cor"):
+                    detalhes_partes.append(f"Cor: {pet_d['cor']}")
+                if pet_d.get("idade_texto"):
+                    detalhes_partes.append(f"Idade: {pet_d['idade_texto']}")
+                obs_extra = (data.get("descricao") or pet_d.get("observacoes") or "").strip()
+                if obs_extra:
+                    detalhes_partes.append(obs_extra)
+                desc_final = " • ".join(detalhes_partes)[:580] or (
+                    f"{pet_d['nome']} sumiu nas proximidades do bairro {bairro_ev}." if novo_status == "perdido" else f"{pet_d['nome']} está disponível para adoção responsável em {cidade_ev}."
+                )
             titulo_final = (pet_d.get("nome") or "Animal")[:120]
 
             ficha_mp_json = (pet_d.get("ficha_pet_json") or "").strip()
@@ -5599,6 +5621,11 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             ))
             alerta_criado_id = cur.lastrowid
             alerta_ativo_id = alerta_criado_id
+            if novo_status == "memorial":
+                cur.execute(
+                    "UPDATE alertas SET data_reencontro = ?, origem_reencontro = 'app_alerta_pet' WHERE id = ?",
+                    (agora_iso, alerta_criado_id),
+                )
 
             cur.execute("INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, 'alerta_pet_brasil_oficial', 'normal')", (alerta_criado_id,))
             cur.execute("INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, ?, 'normal')", (alerta_criado_id, pet_d["autor_token"]))
@@ -5834,11 +5861,19 @@ def api_ciclo_meu_pet(pet_id):
     if ok_ibge:
         estado_ev = uf_ibge
 
+    obs_ciclo = data.get("observacoes") if "observacoes" in data else data.get("descricao")
+    obs_ciclo_val = (obs_ciclo or "").strip()[:600] if obs_ciclo is not None else (pet_d.get("observacoes") or "")
+    foto_ciclo_raw = (data.get("foto_url") or "").strip()[:350000]
+    if foto_ciclo_raw and not (foto_ciclo_raw.startswith("/static/") or foto_ciclo_raw.startswith("http") or foto_ciclo_raw.startswith("data:image/")):
+        foto_ciclo_raw = ""
+    foto_ciclo_val = foto_ciclo_raw or (pet_d.get("foto_url") or "")
+
     cur.execute("""
         UPDATE meus_pets
-        SET status_ciclo = ?, alerta_ativo_id = ?, bairro = ?, cidade = ?, estado = ?, updated_at = ?
+        SET status_ciclo = ?, alerta_ativo_id = ?, bairro = ?, cidade = ?, estado = ?,
+            observacoes = ?, foto_url = ?, updated_at = ?
         WHERE id = ?
-    """, (novo_status, alerta_ativo_id, bairro_ev, cidade_ev, estado_ev, agora, pet_id))
+    """, (novo_status, alerta_ativo_id, bairro_ev, cidade_ev, estado_ev, obs_ciclo_val, foto_ciclo_val, agora, pet_id))
 
     fcm_familia = _notificar_familia_sync(
         cur,
@@ -6827,9 +6862,13 @@ def listar_alertas():
           AND pet_pai_id IS NULL
           AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
           AND NOT (
-            COALESCE(status_pet, '') IN ('reencontrado', 'encontrado', 'adotado') 
-            AND COALESCE(data_reencontro, '') != '' 
+            COALESCE(status_pet, '') IN ('reencontrado', 'encontrado', 'adotado', 'memorial')
+            AND COALESCE(data_reencontro, '') != ''
             AND datetime(data_reencontro) < datetime('now', '-24 hours')
+          )
+          AND NOT (
+            COALESCE(status_pet, '') = 'memorial'
+            AND COALESCE(data_reencontro, '') = ''
           )
           {sigiloso_clause}
         ORDER BY created_at DESC
@@ -9042,7 +9081,18 @@ def api_alterar_status_minha_postagem():
     elif acao == "resgatado":
         cur.execute("UPDATE alertas SET tipo = 'pet_resgatado', status_pet = 'resgatado', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
     elif acao == "memorial":
-        cur.execute("UPDATE alertas SET status_pet = 'memorial', ativo = 0, contato = '', contato_avistador = '' WHERE id = ?", (alerta_id,))
+        desc_mem = (data.get("descricao") or data.get("observacoes") or "").strip()[:600]
+        foto_mem = (data.get("foto_url") or "").strip()[:350000]
+        if foto_mem and not (foto_mem.startswith("/static/") or foto_mem.startswith("http") or foto_mem.startswith("data:image/")):
+            foto_mem = ""
+        cur.execute("""
+            UPDATE alertas
+            SET tipo = 'pet_memorial', status_pet = 'memorial', ativo = 1, data_reencontro = ?,
+                origem_reencontro = 'app_alerta_pet', contato = '', contato_avistador = '',
+                descricao = CASE WHEN ? != '' THEN ? ELSE descricao END,
+                foto_url = CASE WHEN ? != '' THEN ? ELSE foto_url END
+            WHERE id = ?
+        """, (agora_iso, desc_mem, desc_mem, foto_mem, foto_mem, alerta_id))
     elif acao == "excluir":
         cur.execute("UPDATE alertas SET ativo = 0 WHERE id = ?", (alerta_id,))
     elif acao == "reativar":
@@ -9052,12 +9102,19 @@ def api_alterar_status_minha_postagem():
         return jsonify({"error": "Ação inválida."}), 400
 
     if acao == "memorial":
+        desc_mem_sync = (data.get("descricao") or data.get("observacoes") or "").strip()[:600]
+        foto_mem_sync = (data.get("foto_url") or "").strip()[:350000]
+        if foto_mem_sync and not (foto_mem_sync.startswith("/static/") or foto_mem_sync.startswith("http") or foto_mem_sync.startswith("data:image/")):
+            foto_mem_sync = ""
         try:
             cur.execute("""
                 UPDATE meus_pets
-                SET status_ciclo = 'memorial', alerta_ativo_id = NULL, updated_at = CURRENT_TIMESTAMP
+                SET status_ciclo = 'memorial', alerta_ativo_id = ?,
+                    observacoes = CASE WHEN ? != '' THEN ? ELSE observacoes END,
+                    foto_url = CASE WHEN ? != '' THEN ? ELSE foto_url END,
+                    updated_at = CURRENT_TIMESTAMP
                 WHERE alerta_ativo_id = ?
-            """, (alerta_id,))
+            """, (alerta_id, desc_mem_sync, desc_mem_sync, foto_mem_sync, foto_mem_sync, alerta_id))
         except Exception:
             pass
     elif acao in ("encontrado", "adotado", "excluir"):

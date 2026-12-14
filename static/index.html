@@ -888,6 +888,28 @@
       text-transform: uppercase;
       white-space: nowrap;
     }
+    .stories-reel-card-memorial {
+      border: 2.5px solid #7C3AED !important;
+      box-shadow: 0 3px 12px rgba(124, 58, 237, 0.34) !important;
+    }
+    .stories-reel-status.status-txt-memorial {
+      color: #DDD6FE !important;
+      font-weight: 900 !important;
+    }
+    .stories-reel-selo-memorial {
+      display: inline-block;
+      width: fit-content;
+      margin-top: 2px;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: #6D28D9;
+      color: #FFFFFF;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
     .stories-reel-sub {
       display: none !important;
     }
@@ -8247,6 +8269,12 @@
       font-weight: 900 !important;
       letter-spacing: 0.45px !important;
     }
+    .pet-card-status-text.status-txt-memorial {
+      color: #6D28D9 !important;
+      font-size: 13.5px !important;
+      font-weight: 900 !important;
+      letter-spacing: 0.45px !important;
+    }
     .pet-card-specs-body {
       position: relative;
       z-index: 2;
@@ -11488,7 +11516,7 @@
       <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:16px; padding:13px; margin-bottom:14px;">
         <div style="font-size:13.5px; font-weight:900; color:#15803D; margin-bottom:4px;">Carteira de Meus Pets</div>
         <div style="font-size:12px; color:#334155; line-height:1.45; margin-bottom:10px;">
-          Animais marcados como <b>Em Casa • Seguro</b> ou <b>Memorial</b> ficam só no seu perfil, sem aparecer no Passeio nem no Mapa. Se precisar, ative alerta perdido ou para adoção em 1 toque.
+          Animais marcados como <b>Em Casa • Seguro</b> ficam só no seu perfil. Se sumir, ative o alerta em 1 toque. No modo <b>Memorial</b>, você escreve uma homenagem que aparece por 24h no Passeio e no Rastros de Hoje e fica guardada no seu perfil.
         </div>
         <button type="button" onclick="abrirFormMeuPet()" style="width:100%; height:42px; border:none; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; cursor:pointer; box-shadow:0 3px 10px rgba(21,128,61,0.25);">
           + Cadastrar Pet em Meus Pets
@@ -11651,6 +11679,42 @@
       <div style="padding:12px 16px; background:#FFFFFF; border-top:1px solid #FECACA; flex-shrink:0;">
         <button type="button" id="btn-confirmar-ciclo-perdido" onclick="confirmarAtivarPerdidoMeuPet()" style="width:100%; height:48px; min-height:48px; flex-shrink:0; border:none; border-radius:12px; background:#DC2626; color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(220,38,38,0.28);">
           Ativar Alerta no Passeio e Mapa Agora
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HOMENAGEM / MEMORIAL (FOTO + HISTÓRIA + DESTAQUE 24H NO PASSEIO E RASTROS DE HOJE) -->
+  <div id="modal-homenagem-memorial" onclick="if(event.target===this) fecharModalMemorial()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.72); backdrop-filter:blur(4px); z-index:4360; align-items:center; justify-content:center; padding:12px;">
+    <div style="width:100%; max-width:440px; max-height:92dvh; background:#FFFFFF; border:2px solid #7C3AED; border-radius:20px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 56px rgba(0,0,0,0.38);">
+      <div style="padding:14px 16px; background:#F5F3FF; border-bottom:1px solid #DDD6FE; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+        <div id="memorial-modal-titulo" style="font-size:15px; font-weight:900; color:#5B21B6;">Memorial • Homenagem</div>
+        <button type="button" onclick="fecharModalMemorial()" style="width:30px; height:30px; border-radius:9px; border:1px solid #DDD6FE; background:#FFFFFF; color:#5B21B6; font-weight:900; cursor:pointer;">✕</button>
+      </div>
+      <div style="padding:16px; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1; display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="memorial-alvo-tipo" value="meu_pet">
+        <input type="hidden" id="memorial-alvo-id" value="">
+        <div style="display:flex; align-items:center; gap:12px; background:#F5F3FF; border:1.5px dashed #A78BFA; border-radius:14px; padding:11px; cursor:pointer;" onclick="document.getElementById('memorial-foto-input').click()">
+          <img id="memorial-foto-preview" src="/static/patinha_amarela_vazada.png" alt="Foto do Memorial" style="width:74px; height:74px; border-radius:12px; object-fit:cover; flex-shrink:0; background:#EDE9FE; border:1.5px solid #C4B5FD;">
+          <div style="flex:1; min-width:0;">
+            <div id="memorial-pet-nome-lbl" style="font-size:15px; font-weight:900; color:#4C1D95;">Pet</div>
+            <div id="memorial-foto-hint" style="font-size:11.5px; color:#5B21B6; font-weight:700; margin-top:2px;">Toque aqui para escolher outra foto especial da galeria</div>
+          </div>
+          <input type="file" id="memorial-foto-input" accept="image/*" style="display:none;" onchange="previewFotoMemorialModal(this)">
+        </div>
+
+        <div>
+          <label for="memorial-texto-homenagem" style="display:block; font-size:11.5px; font-weight:900; color:#5B21B6; margin-bottom:5px; text-transform:uppercase; letter-spacing:0.4px;">Mensagem de Homenagem / História *</label>
+          <textarea id="memorial-texto-homenagem" rows="4" maxlength="600" placeholder="Escreva uma homenagem especial, lembranças, como marcou a família ou o que você gostaria de dizer..." style="width:100%; padding:10px 12px; border-radius:12px; border:1.5px solid #C4B5FD; background:#FAF5FF; font-size:13.5px; font-weight:600; color:#1E1B4B; box-sizing:border-box; resize:vertical; line-height:1.45;"></textarea>
+        </div>
+
+        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:11px; padding:10px 12px; font-size:11.5px; color:#475569; line-height:1.45;">
+          Esta homenagem ficará visível por <b>24 horas</b> no <b>Passeio</b> e no <b>Rastros de Hoje</b> para receber mensagens de carinho, e permanecerá guardada para sempre no seu <b>Perfil Público</b> (nunca exibe seu telefone ou endereço).
+        </div>
+      </div>
+      <div style="padding:12px 16px; background:#FFFFFF; border-top:1px solid #DDD6FE; flex-shrink:0;">
+        <button type="button" id="btn-confirmar-memorial" onclick="confirmarPublicarMemorial()" style="width:100%; height:48px; min-height:48px; flex-shrink:0; border:none; border-radius:12px; background:linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%); color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(109,40,217,0.28);">
+          Publicar Homenagem / Memorial
         </button>
       </div>
     </div>
@@ -13627,7 +13691,7 @@ let meioAmbienteLayer = null;
           const tpM = String(p.tipo || '').toLowerCase();
           const stM = String(p.status_pet || '').toLowerCase();
           if (tpM === 'pet_adocao' || stM === 'adocao' || tpM === 'doacao_equipamento' || stM === 'doacao' || stM === 'doado') return false;
-          if (['encontrado', 'reencontrado', 'reencontro', 'adotado'].includes(stM) || ['pet_reencontro', 'pet_reencontrado', 'pet_encontrado', 'pet_adotado'].includes(tpM)) return false;
+          if (['encontrado', 'reencontrado', 'reencontro', 'adotado', 'memorial'].includes(stM) || ['pet_reencontro', 'pet_reencontrado', 'pet_encontrado', 'pet_adotado', 'pet_memorial'].includes(tpM)) return false;
           return true;
         });
         petsParaMarcar.forEach(p => {
@@ -14773,14 +14837,15 @@ let meioAmbienteLayer = null;
         if (a.fonte_tipo === 'imprensa') return false;
         if (a.sigiloso || a.tipo === 'pet_denuncia_maustratos') return false;
         const stP = String(a.status_pet || '').toLowerCase();
-        if (stP === 'seguro' || stP === 'memorial') return false;
+        if (stP === 'seguro') return false;
         const cidItem = normCidHome(a.cidade || 'Cascavel');
         if (cidAtivaNorm && cidItem && cidItem !== cidAtivaNorm) return false;
 
-        // DIRETRIZ SUPREMA RIGO: Animal encontrado/adotado só fica até 24 horas (1 dia) na Aba Início
+        // DIRETRIZ SUPREMA RIGO: Animal encontrado, adotado ou memorial fica 24 horas (1 dia) em destaque na Aba Início
         const ehResolvido = a.status_pet === 'reencontro' || a.status_pet === 'reencontrado' || 
                             a.status_pet === 'encontrado' || a.tipo === 'pet_reencontro' || 
-                            a.status_pet === 'adotado' || a.tipo === 'pet_adotado';
+                            a.status_pet === 'adotado' || a.tipo === 'pet_adotado' ||
+                            a.status_pet === 'memorial' || a.tipo === 'pet_memorial';
         if (ehResolvido) {
           const dataResolucao = a.data_reencontro || a.updated_at || a.created_at;
           if (dataResolucao) {
@@ -14814,7 +14879,7 @@ let meioAmbienteLayer = null;
       const basePool = petsCronologicos.slice(0, 40);
       const candidatosAntigos = basePool.filter((p, idx) => {
         const horasIdade = (agoraMsRejuv - obterTimestampAtividadePet(p)) / 3600000;
-        const ehResolvidoP = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || p.status_pet === 'adotado';
+        const ehResolvidoP = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || p.status_pet === 'adotado' || p.status_pet === 'memorial' || p.tipo === 'pet_memorial';
         return !ehResolvidoP && (horasIdade >= 48 || idx >= 5);
       });
       const slotHora = Math.floor(agoraMsRejuv / 3600000);
@@ -14855,8 +14920,12 @@ let meioAmbienteLayer = null;
             const ehEnc = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || 
                           p.status_pet === 'reencontro' || p.tipo === 'pet_reencontro' || p.tipo === 'pet_reencontrado';
             const ehAdot = p.status_pet === 'adotado' || p.tipo === 'pet_adotado';
+            const ehMem = p.status_pet === 'memorial' || p.tipo === 'pet_memorial';
 
-            if (ehDoadoBelt) {
+            if (ehMem) {
+              statusText = 'Memorial';
+              statusClass = 'status-txt-memorial';
+            } else if (ehDoadoBelt) {
               statusText = 'Doado';
               statusClass = 'status-txt-encontrado';
             } else if (ehDoacaoBelt) {
@@ -14883,18 +14952,22 @@ let meioAmbienteLayer = null;
             let nomeAnimal = rawTitulo.split(/[•—]/)[0].trim();
             let subTexto = ehDoacaoBelt
               ? (p.bairro || fBelt.categoria_item || 'Doação Solidária')
-              : (p.bairro || p.raca || 'Cascavel');
+              : (ehMem ? (p.cidade || p.bairro || 'Cascavel') : (p.bairro || p.raca || 'Cascavel'));
 
             const ehComemoracaoBelt = ehEnc || ehAdot;
             const labelRetornoBelt = ehAdot ? 'Novo Lar' : 'Voltou p/ Casa';
+            const cardClasseBelt = ehMem ? 'stories-reel-card-memorial' : (ehComemoracaoBelt ? 'stories-reel-card-comemoracao' : '');
+            const seloExtraBelt = ehMem
+              ? '<div class="stories-reel-selo-memorial">Homenagem</div>'
+              : (ehComemoracaoBelt ? `<div class="stories-reel-selo-retorno">${labelRetornoBelt}</div>` : '');
             itemsBelt.push(`
-              <div class="stories-reel-card ${ehComemoracaoBelt ? 'stories-reel-card-comemoracao' : ''}" onclick="abrirDetalheById(${p.id})">
+              <div class="stories-reel-card ${cardClasseBelt}" onclick="abrirDetalheById(${p.id})">
                 <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
                 <div class="stories-reel-grad">
                   <div class="stories-reel-nome">${escapeHtml(nomeAnimal)}</div>
                   <div class="stories-reel-bairro">${escapeHtml(subTexto)}</div>
                   <div class="stories-reel-status ${statusClass}">${statusText}</div>
-                  ${ehComemoracaoBelt ? `<div class="stories-reel-selo-retorno">${labelRetornoBelt}</div>` : ''}
+                  ${seloExtraBelt}
                 </div>
               </div>
             `);
@@ -17399,9 +17472,10 @@ let meioAmbienteLayer = null;
           const cardMpObj = {
             id: Number(mp.alerta_ativo_id || mp.id),
             _meuPetId: Number(mp.id),
-            _ehSeguroEmCasa: !mp.alerta_ativo_id,
+            _ehSeguroEmCasa: !ehMemorialMp && !mp.alerta_ativo_id,
+            _ehMemorialCarteiraSomente: Boolean(ehMemorialMp && !mp.alerta_ativo_id),
             pilar: 'pet',
-            tipo: ehMemorialMp ? 'meu_pet_seguro' : (mp.alerta_ativo_id ? 'pet_perdido' : 'meu_pet_seguro'),
+            tipo: ehMemorialMp ? 'pet_memorial' : (mp.alerta_ativo_id ? 'pet_perdido' : 'meu_pet_seguro'),
             status_pet: mp.status_ciclo || 'seguro',
             titulo: mp.nome || 'Pet',
             especie: mp.especie || 'cachorro',
@@ -17412,7 +17486,7 @@ let meioAmbienteLayer = null;
             foto_url: mp.foto_url || '/static/patinha_amarela_vazada.png',
             cidade: mp.cidade || p.cidade || 'Brasil',
             bairro: mp.cidade || p.cidade || 'Brasil',
-            descricao: ehMemorialMp ? 'Homenagem • Memorial no perfil do tutor.' : '',
+            descricao: ehMemorialMp ? (mp.observacoes || 'Em memória. Sempre lembrado com amor pela família.') : '',
             autor_token: mp.autor_token || p.autor_token || '',
             autor_nome: mp.autor_nome || p.nome || 'Tutor',
             autor_verificado: ehPerfilVerifPub,
@@ -18002,7 +18076,8 @@ let meioAmbienteLayer = null;
       if (!p) return '';
       const tipoRaw = String(p.tipo || '').toLowerCase();
       const stRaw = String(p.status_pet || '').toLowerCase();
-      const ehSeguro = Boolean(p._ehSeguroEmCasa) || stRaw === 'seguro' || tipoRaw === 'meu_pet_seguro';
+      const ehMemorial = tipoRaw === 'pet_memorial' || stRaw === 'memorial';
+      const ehSeguro = !ehMemorial && (Boolean(p._ehSeguroEmCasa) || stRaw === 'seguro' || tipoRaw === 'meu_pet_seguro');
       const ehEncontrado = stRaw === 'encontrado' || stRaw === 'reencontrado' || stRaw === 'reencontro' || tipoRaw === 'pet_reencontro' || tipoRaw === 'pet_reencontrado';
       const ehAdotado = stRaw === 'adotado' || tipoRaw === 'pet_adotado';
       const ehDoado = stRaw === 'doado';
@@ -18011,6 +18086,15 @@ let meioAmbienteLayer = null;
       const ehAdocao = !ehDoacaoEquip && (tipoRaw === 'pet_adocao' || stRaw === 'adocao');
       const ehPeixeAdocao = ehAdocao && String(p.especie || '').toLowerCase().includes('peixe');
       const ehResgate = tipoRaw === 'pet_resgatado' || stRaw === 'resgatado' || tipoRaw === 'pet_avistado' || stRaw === 'avistado';
+
+      if (ehMemorial) {
+        return `
+          <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0; padding-top:1px;">
+            <span class="pet-card-status-text status-txt-memorial">MEMORIAL</span>
+            <span style="font-size:10px; font-weight:800; color:#6D28D9; margin-top:2px;">Homenagem</span>
+          </div>
+        `;
+      }
 
       if (ehSeguro) {
         return `
@@ -18069,16 +18153,17 @@ let meioAmbienteLayer = null;
       let curtidos = [];
       try { curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]'); } catch(e) {}
 
-      const ehSeguro = Boolean(p._ehSeguroEmCasa) || (p.status_pet === 'seguro') || (p.tipo === 'meu_pet_seguro');
+      const ehMemorial = (p.tipo === 'pet_memorial') || (String(p.status_pet || '').toLowerCase() === 'memorial');
+      const ehSeguro = !ehMemorial && (Boolean(p._ehSeguroEmCasa) || (p.status_pet === 'seguro') || (p.tipo === 'meu_pet_seguro'));
       const ehDoado = p.status_pet === 'doado';
-      const ehDoacaoEquip = !ehSeguro && ((p.tipo === 'doacao_equipamento') || (p.status_pet === 'doacao') || ehDoado);
-      const ehComunitario = !ehSeguro && ((p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario'));
-      const ehAdocao = !ehSeguro && !ehDoacaoEquip && ((p.tipo === 'pet_adocao') || (p.status_pet === 'adocao'));
-      const ehResgate = !ehSeguro && ((p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado'));
-      const ehEncontrado = !ehSeguro && ((p.status_pet === 'encontrado') || (p.status_pet === 'reencontrado') || (p.status_pet === 'reencontro') || (p.tipo === 'pet_reencontro') || (p.tipo === 'pet_reencontrado'));
-      const ehAdotado = !ehSeguro && ((p.status_pet === 'adotado') || (p.tipo === 'pet_adotado'));
-      const av = !ehSeguro && (p.status_pet === 'avistado' || p.tipo === 'pet_avistado');
-      const ehPerdido = !ehSeguro && !ehDoacaoEquip && !ehComunitario && !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
+      const ehDoacaoEquip = !ehSeguro && !ehMemorial && ((p.tipo === 'doacao_equipamento') || (p.status_pet === 'doacao') || ehDoado);
+      const ehComunitario = !ehSeguro && !ehMemorial && ((p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario'));
+      const ehAdocao = !ehSeguro && !ehMemorial && !ehDoacaoEquip && ((p.tipo === 'pet_adocao') || (p.status_pet === 'adocao'));
+      const ehResgate = !ehSeguro && !ehMemorial && ((p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado'));
+      const ehEncontrado = !ehSeguro && !ehMemorial && ((p.status_pet === 'encontrado') || (p.status_pet === 'reencontrado') || (p.status_pet === 'reencontro') || (p.tipo === 'pet_reencontro') || (p.tipo === 'pet_reencontrado'));
+      const ehAdotado = !ehSeguro && !ehMemorial && ((p.status_pet === 'adotado') || (p.tipo === 'pet_adotado'));
+      const av = !ehSeguro && !ehMemorial && (p.status_pet === 'avistado' || p.tipo === 'pet_avistado');
+      const ehPerdido = !ehSeguro && !ehMemorial && !ehDoacaoEquip && !ehComunitario && !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
       const temAvCoord = ehPerdido && Number(p.ultimo_avistamento_lat) && Number(p.ultimo_avistamento_lng);
       const refDistLat = temAvCoord ? Number(p.ultimo_avistamento_lat) : p.lat;
@@ -18144,7 +18229,10 @@ let meioAmbienteLayer = null;
       // Palavra de status (Diretriz Rigo: apenas PERDIDO, ADOÇÃO, RESGATADO + substatus Avistado embaixo de PERDIDO)
       let statusWordLabel = 'PERDIDO';
       let statusWordClass = 'status-txt-perdido';
-      if (ehEncontrado) {
+      if (ehMemorial) {
+        statusWordLabel = 'MEMORIAL';
+        statusWordClass = 'status-txt-memorial';
+      } else if (ehEncontrado) {
         statusWordLabel = 'ENCONTRADO';
         statusWordClass = 'status-txt-encontrado';
       } else if (ehAdotado) {
@@ -18158,7 +18246,7 @@ let meioAmbienteLayer = null;
         statusWordClass = 'status-txt-resgatado';
       }
       const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
-      const podeCompartilharPet = !ehSeguro && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
+      const podeCompartilharPet = !ehSeguro && !ehMemorial && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
       // Foto limpa estilo Instagram/Campanha: toque abre zoom da foto (detalhes completos somente pelo botão abaixo, zero redundância)
       const mediaHtml = p.foto_url
@@ -18264,7 +18352,7 @@ let meioAmbienteLayer = null;
         ? [catDoacaoExib, fCardP.estado_item].filter(Boolean).join(' • ')
         : (espCurta ? (espCurta.charAt(0).toUpperCase() + espCurta.slice(1)) : 'Pet');
       const racaCardCurta = (p.raca && p.raca !== 'Outros') ? p.raca : '';
-      const metaCurta = ehSeguro
+      const metaCurta = (ehSeguro || ehMemorial)
         ? [espExib, racaCardCurta, p.cidade || localBairro].filter(Boolean).join(' • ')
         : [espExib, localBairro].filter(Boolean).join(' • ');
       const textoBotaoDetalheCard = ehDoacaoEquip ? '+ Ver detalhes do item' : '+ Mais sobre o pet';
@@ -18273,7 +18361,7 @@ let meioAmbienteLayer = null;
       const ocultarAutorPerfil = Boolean(opcoes && opcoes.ocultarAutorPerfil);
       const headerEsquerdaHtml = ocultarAutorPerfil
         ? `<div class="pet-card-author">
-             <div style="font-size:12px; font-weight:800; color:#475569;">${escapeHtml(ehSeguro ? (p.cidade || localBairro) : autorSub)}</div>
+             <div style="font-size:12px; font-weight:800; color:#475569;">${escapeHtml((ehSeguro || ehMemorial) ? (p.cidade || localBairro) : autorSub)}</div>
            </div>`
         : `<div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
              <div class="pet-card-author-avatar" style="flex-shrink:0;">${autorLetra}</div>
@@ -18283,11 +18371,17 @@ let meioAmbienteLayer = null;
              </div>
            </div>`;
 
-      const faixaComemoracaoCardHtml = (!isModal && (ehEncontrado || ehAdotado)) ? `
+      const faixaComemoracaoCardHtml = (!isModal && ehMemorial) ? `
+        <div style="margin:6px 0 4px; background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:9px 11px; font-size:12px; font-weight:600; color:#4C1D95; line-height:1.45; white-space:pre-line;">
+          ${escapeHtml(descLimpa)}
+        </div>
+      ` : ((!isModal && (ehEncontrado || ehAdotado)) ? `
         <div style="margin:6px 0 4px; background:#DCFCE7; border:1px solid #86EFAC; border-radius:10px; padding:8px 10px; font-size:11.5px; font-weight:800; color:#15803D; text-align:center;">
           ${ehEncontrado ? 'Reencontro confirmado! Voltou para casa em segurança.' : 'Adoção concluída! Ganhou um novo lar responsável.'}
         </div>
-      ` : '';
+      ` : '');
+
+      const ocultarDotsSocialCard = ehSeguro || Boolean(p._ehMemorialCarteiraSomente);
 
       return `
         <div class="pet-card ${temaInfo.tema}" id="pet-card-${p.id}">
@@ -18297,7 +18391,7 @@ let meioAmbienteLayer = null;
           <!-- Header do Card com Autor (Clicável para Perfil Público) e Opções -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
             ${headerEsquerdaHtml}
-            ${(ehDoacaoEquip || ehSeguro) ? '' : `
+            ${(ehDoacaoEquip || ocultarDotsSocialCard) ? '' : `
             <button type="button" class="pet-card-dots-btn" aria-label="Opções" onclick="abrirMenuPetCard(${p.id}, event)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="5" r="2"></circle>
@@ -18316,18 +18410,18 @@ let meioAmbienteLayer = null;
               <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
-            ${ehSeguro ? (descLimpa && p.status_pet === 'memorial' ? `<div class="pet-card-desc" style="margin-bottom:6px;">${escapeHtml(descLimpa)}</div>` : '') : `<div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:6px;">${escapeHtml(descLimpa)}</div>`}
+            ${(ehSeguro || ehMemorial) ? '' : `<div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:6px;">${escapeHtml(descLimpa)}</div>`}
             <div style="font-size:11.5px; color:#475569; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(metaCurta)}</div>
             ${faixaComemoracaoCardHtml}
             ${(isModal || ehDoado) ? '' : `
-              <button type="button" onclick="event.stopPropagation(); ${acaoBotaoDetalheCard}" style="width:100%; height:38px; margin-top:8px; border-radius:10px; border:1.5px solid #16A34A; background:#F0FDF4; color:#15803D; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-                <span>${(ehEncontrado || ehAdotado) ? (ehEncontrado ? 'Animal Encontrado • Ver Detalhes' : 'Animal Adotado • Ver Detalhes') : textoBotaoDetalheCard}</span>
+              <button type="button" onclick="event.stopPropagation(); ${acaoBotaoDetalheCard}" style="width:100%; height:38px; margin-top:8px; border-radius:10px; border:1.5px solid ${ehMemorial ? '#7C3AED' : '#16A34A'}; background:${ehMemorial ? '#F5F3FF' : '#F0FDF4'}; color:${ehMemorial ? '#5B21B6' : '#15803D'}; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+                <span>${ehMemorial ? 'Memorial • Ler Homenagem' : ((ehEncontrado || ehAdotado) ? (ehEncontrado ? 'Animal Encontrado • Ver Detalhes' : 'Animal Adotado • Ver Detalhes') : textoBotaoDetalheCard)}</span>
               </button>
             `}
           </div>
 
-          <!-- Linha Social (3 botões oficiais — omitida em pet seguro em casa no perfil público) -->
-          ${ehSeguro ? '' : `
+          <!-- Linha Social (3 botões oficiais — omitida em pet seguro ou arquivo de perfil sem alerta ativo) -->
+          ${ocultarDotsSocialCard ? '' : `
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-${p.id} ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
@@ -19630,10 +19724,23 @@ let meioAmbienteLayer = null;
       const peloStr = [resOutro(f.pelagem, f.pelagem_outro), cfg.mostrarTosa ? f.recem_tosado : ''].filter(Boolean).join(' • ');
       const marcasStr = [Array.isArray(f.marcas) ? f.marcas.join(', ') : '', f.marcas_detalhe].filter(Boolean).join(' — ');
 
-      const ehSeguroEsp = Boolean(p._ehSeguroEmCasa) || String(p.status_pet || '').toLowerCase() === 'seguro' || tipoEspRaw === 'meu_pet_seguro';
-      const ehAdocaoOuResgEsp = !ehSeguroEsp && (tipoEspRaw === 'pet_adocao' || p.status_pet === 'adocao' || tipoEspRaw === 'pet_resgatado' || p.status_pet === 'resgatado');
-      const ehComunitarioEsp = !ehSeguroEsp && (tipoEspRaw === 'animal_comunitario' || p.status_pet === 'comunitario');
-      const ehPerdidoPublicoEsp = !ehSeguroEsp && !ehAdocaoOuResgEsp && !ehComunitarioEsp;
+      const ehMemorialEsp = (tipoEspRaw === 'pet_memorial') || String(p.status_pet || '').toLowerCase() === 'memorial';
+      const ehSeguroEsp = !ehMemorialEsp && (Boolean(p._ehSeguroEmCasa) || String(p.status_pet || '').toLowerCase() === 'seguro' || tipoEspRaw === 'meu_pet_seguro');
+      const ehAdocaoOuResgEsp = !ehSeguroEsp && !ehMemorialEsp && (tipoEspRaw === 'pet_adocao' || p.status_pet === 'adocao' || tipoEspRaw === 'pet_resgatado' || p.status_pet === 'resgatado');
+      const ehComunitarioEsp = !ehSeguroEsp && !ehMemorialEsp && (tipoEspRaw === 'animal_comunitario' || p.status_pet === 'comunitario');
+      const ehPerdidoPublicoEsp = !ehSeguroEsp && !ehMemorialEsp && !ehAdocaoOuResgEsp && !ehComunitarioEsp;
+
+      if (ehMemorialEsp) {
+        const descMemTxt = String(p.descricao || p.observacoes || '').trim();
+        const localMemTxt = [p.cidade, p.bairro].filter((v, idx, arr) => v && arr.indexOf(v) === idx).join(' • ');
+        const bMem = [
+          item('Animal', (p.titulo || 'Pet').split(/[•—]/)[0].trim(), true),
+          item('Aparência', [especieStr, racaResolvida, corCompStr].filter(Boolean).join(' • '), true),
+          item('Mensagem de Homenagem', descMemTxt || 'Sempre lembrado com carinho e amor pela família.', true),
+          item('Localidade', localMemTxt, true)
+        ].join('');
+        return `<div class="pet-espelho-wrap">${cardSec('Memorial • Homenagem Eterna', bMem)}</div>`;
+      }
 
       const b1 = [
         item('Espécie', especieStr),
@@ -19766,15 +19873,17 @@ let meioAmbienteLayer = null;
         : (window.__meusPetsPublicosMap ? window.__meusPetsPublicosMap[petId] : null);
       if (!mp) return;
       const ehDonoMinhaCart = Boolean(ehMinhaCarteira || (mp.autor_token && state.autorToken && mp.autor_token === state.autorToken));
+      const ehMemMp = String(mp.status_ciclo || '').toLowerCase() === 'memorial';
       const nomeAutorSeguro = ehDonoMinhaCart
         ? ((state.perfil && state.perfil.nome && state.perfil.nome !== 'Tutor Pet') ? state.perfil.nome : (autorNomePub || mp.autor_nome || mp.tutor_responsavel_nome || 'Tutor'))
         : (autorNomePub || mp.autor_nome || mp.tutor_responsavel_nome || 'Tutor');
       const obj = Object.assign({}, mp, {
-        _ehSeguroEmCasa: true,
+        _ehSeguroEmCasa: !ehMemMp,
+        _ehMemorialCarteiraSomente: ehMemMp,
         _ehMinhaCarteiraDono: ehDonoMinhaCart,
         _meuPetId: mp.id,
         pilar: 'pet',
-        tipo: 'meu_pet_seguro',
+        tipo: ehMemMp ? 'pet_memorial' : 'meu_pet_seguro',
         status_pet: mp.status_ciclo || 'seguro',
         titulo: mp.nome,
         descricao: mp.observacoes || '',
@@ -19793,16 +19902,17 @@ let meioAmbienteLayer = null;
       if (!isModal) return gerarHtmlCardPet(p, idx, false);
       try { curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]'); } catch(e) {}
 
-      const ehSeguro = Boolean(p._ehSeguroEmCasa) || (p.status_pet === 'seguro') || (p.tipo === 'meu_pet_seguro');
+      const ehMemorial = (p.tipo === 'pet_memorial') || (String(p.status_pet || '').toLowerCase() === 'memorial');
+      const ehSeguro = !ehMemorial && (Boolean(p._ehSeguroEmCasa) || (p.status_pet === 'seguro') || (p.tipo === 'meu_pet_seguro'));
       const ehDoado = p.status_pet === 'doado';
-      const ehDoacaoEquip = !ehSeguro && ((p.tipo === 'doacao_equipamento') || (p.status_pet === 'doacao') || ehDoado);
-      const ehComunitario = !ehSeguro && ((p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario'));
-      const ehAdocao = !ehSeguro && !ehDoacaoEquip && ((p.tipo === 'pet_adocao') || (p.status_pet === 'adocao'));
-      const ehResgate = !ehSeguro && ((p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado'));
-      const ehEncontrado = !ehSeguro && ((p.status_pet === 'encontrado') || (p.status_pet === 'reencontrado') || (p.status_pet === 'reencontro') || (p.tipo === 'pet_reencontro') || (p.tipo === 'pet_reencontrado'));
-      const ehAdotado = !ehSeguro && ((p.status_pet === 'adotado') || (p.tipo === 'pet_adotado'));
-      const av = !ehSeguro && (p.status_pet === 'avistado' || p.tipo === 'pet_avistado');
-      const ehPerdido = !ehSeguro && !ehDoacaoEquip && !ehComunitario && !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
+      const ehDoacaoEquip = !ehSeguro && !ehMemorial && ((p.tipo === 'doacao_equipamento') || (p.status_pet === 'doacao') || ehDoado);
+      const ehComunitario = !ehSeguro && !ehMemorial && ((p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario'));
+      const ehAdocao = !ehSeguro && !ehMemorial && !ehDoacaoEquip && ((p.tipo === 'pet_adocao') || (p.status_pet === 'adocao'));
+      const ehResgate = !ehSeguro && !ehMemorial && ((p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado'));
+      const ehEncontrado = !ehSeguro && !ehMemorial && ((p.status_pet === 'encontrado') || (p.status_pet === 'reencontrado') || (p.status_pet === 'reencontro') || (p.tipo === 'pet_reencontro') || (p.tipo === 'pet_reencontrado'));
+      const ehAdotado = !ehSeguro && !ehMemorial && ((p.status_pet === 'adotado') || (p.tipo === 'pet_adotado'));
+      const av = !ehSeguro && !ehMemorial && (p.status_pet === 'avistado' || p.tipo === 'pet_avistado');
+      const ehPerdido = !ehSeguro && !ehMemorial && !ehDoacaoEquip && !ehComunitario && !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
       const temAvCoord = ehPerdido && Number(p.ultimo_avistamento_lat) && Number(p.ultimo_avistamento_lng);
       const refDistLat = temAvCoord ? Number(p.ultimo_avistamento_lat) : p.lat;
@@ -19872,7 +19982,10 @@ let meioAmbienteLayer = null;
       // Palavra de status (Diretriz Rigo: apenas PERDIDO, ADOÇÃO, RESGATADO + substatus Avistado embaixo de PERDIDO)
       let statusWordLabel = 'PERDIDO';
       let statusWordClass = 'status-txt-perdido';
-      if (ehEncontrado) {
+      if (ehMemorial) {
+        statusWordLabel = 'MEMORIAL';
+        statusWordClass = 'status-txt-memorial';
+      } else if (ehEncontrado) {
         statusWordLabel = 'ENCONTRADO';
         statusWordClass = 'status-txt-encontrado';
       } else if (ehAdotado) {
@@ -19886,7 +19999,7 @@ let meioAmbienteLayer = null;
         statusWordClass = 'status-txt-resgatado';
       }
       const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
-      const podeCompartilharPet = !ehSeguro && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
+      const podeCompartilharPet = !ehSeguro && !ehMemorial && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
       // Imagem cinematográfica de 270px limpa sem pílula de distância sobreposta
       const mediaHtml = p.foto_url
@@ -19969,7 +20082,17 @@ let meioAmbienteLayer = null;
 
       // Botões de Ação (ZERO Ver História e ZERO Ver no Mapa em Adoção/Resgate • Botão Único 100% de fora a fora • Diretriz Rigo)
       let actionButtonsHtml = '';
-      if (ehSeguro) {
+      if (ehMemorial) {
+        const alvoTipoMem = p._meuPetId ? 'meu_pet' : 'alerta';
+        const alvoIdMem = Number(p._meuPetId || p.id || 0);
+        actionButtonsHtml = (ehDono && alvoIdMem) ? `
+          <div class="pet-card-action-btns com-1-botao">
+            <button type="button" class="btn-pet-cta-secondary" style="width:100%; border-color:#7C3AED; background:#F5F3FF; color:#5B21B6; font-weight:900;" onclick="fecharModal('modal-detalhe'); abrirModalMemorial('${alvoTipoMem}', ${alvoIdMem})">
+              <span>Editar Homenagem / Foto</span>
+            </button>
+          </div>
+        ` : '';
+      } else if (ehSeguro) {
         actionButtonsHtml = (ehDono && p._meuPetId) ? `
           <div class="pet-card-action-btns" style="grid-template-columns:1fr; gap:8px;">
             <button type="button" class="btn-pet-cta-primary" style="width:100%; background:#DC2626; border-color:#DC2626; font-weight:900;" onclick="fecharModal('modal-detalhe'); abrirModalConfirmarSumicoMeuPet(${Number(p._meuPetId)})">
@@ -20061,14 +20184,14 @@ let meioAmbienteLayer = null;
 
           <!-- Header do Super Card com Autor e Opções -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
-            <div class="pet-card-author" onclick="${ehSeguro ? `abrirPerfilPublicoProtetor('${escapeAttr(p.autor_token || state.autorToken || '')}')` : `abrirPerfilDoTutorDoPet(${p.id}, event)`}" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
+            <div class="pet-card-author" onclick="${(ehSeguro || p._ehMemorialCarteiraSomente) ? `abrirPerfilPublicoProtetor('${escapeAttr(p.autor_token || state.autorToken || '')}')` : `abrirPerfilDoTutorDoPet(${p.id}, event)`}" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
               <div class="pet-card-author-avatar" style="flex-shrink:0;">${autorLetra}</div>
               <div style="min-width:0; flex:1;">
                 <div class="pet-card-author-name" style="text-decoration:none; display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">${(p.autor_verificado || p.verificado || p.verificado_ong || p.autor_token === 'alerta_pet_brasil_oficial') ? gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true) : ''}<span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(autorNome)}</span></div>
-                <div class="pet-card-author-sub">${escapeHtml(ehSeguro ? (p.cidade || localBairro) : autorSub)}</div>
+                <div class="pet-card-author-sub">${escapeHtml((ehSeguro || ehMemorial) ? (p.cidade || localBairro) : autorSub)}</div>
               </div>
             </div>
-            ${(ehDoacaoEquip || ehSeguro) ? '' : `
+            ${(ehDoacaoEquip || ehSeguro || p._ehMemorialCarteiraSomente) ? '' : `
             <button type="button" class="pet-card-dots-btn" aria-label="Opções" onclick="abrirMenuPetCard(${p.id}, event)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="5" r="2"></circle>
@@ -20087,7 +20210,7 @@ let meioAmbienteLayer = null;
               <div class="pet-card-pet-name" style="font-size:18px; font-weight:900;">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
-            ${(ehSeguro && p.status_pet !== 'memorial') ? '' : `<div class="pet-card-desc">${escapeHtml(descLimpa)}</div>`}
+            ${(ehSeguro && p.status_pet !== 'memorial') ? '' : (ehMemorial ? `<div style="background:#F5F3FF; border:1px solid #DDD6FE; border-radius:10px; padding:10px 12px; font-size:13px; font-weight:600; color:#4C1D95; line-height:1.5; white-space:pre-line;">${escapeHtml(descLimpa)}</div>` : `<div class="pet-card-desc">${escapeHtml(descLimpa)}</div>`)}
             ${(ehAdocao && Array.isArray(p.ninhada_itens) && p.ninhada_itens.length > 0 && typeof gerarBlocoNinhadaCardHtml === 'function')
               ? gerarBlocoNinhadaCardHtml(p, Boolean(ehDono && !ehAdotado && !ehEncontrado), false)
               : ''}
@@ -20099,7 +20222,7 @@ let meioAmbienteLayer = null;
           </div>
 
           <!-- Linha Social -->
-          ${p._ehSeguroEmCasa ? '' : `
+          ${(p._ehSeguroEmCasa || p._ehMemorialCarteiraSomente) ? '' : `
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-${p.id} ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
@@ -21077,11 +21200,13 @@ let meioAmbienteLayer = null;
       const ehResgatado = (tipoRaw === 'pet_resgatado') || (stRaw === 'resgatado') || (tipoRaw === 'pet_avistado') || (stRaw === 'avistado');
       const ehEncontrado = (stRaw === 'encontrado') || (stRaw === 'reencontrado') || (stRaw === 'reencontro') || (tipoRaw === 'pet_reencontro') || (tipoRaw === 'pet_encontrado');
       const ehAdotado = (stRaw === 'adotado') || (tipoRaw === 'pet_adotado');
-      const ehPerdidoMenu = !ehAdocao && !ehDoacaoEquip && !ehComunitario && !ehResgatado && !ehEncontrado && !ehAdotado;
-      const podeCompartilharOpcao = !ehComunitario && !ehDoado && !ehEncontrado && !ehAdotado && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
+      const ehMemorialMenu = (stRaw === 'memorial') || (tipoRaw === 'pet_memorial');
+      const ehPerdidoMenu = !ehAdocao && !ehDoacaoEquip && !ehComunitario && !ehResgatado && !ehEncontrado && !ehAdotado && !ehMemorialMenu;
+      const podeCompartilharOpcao = !ehComunitario && !ehDoado && !ehEncontrado && !ehAdotado && !ehMemorialMenu && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
 
       let statusPalavra = 'Perdido';
-      if (ehDoado) statusPalavra = 'Já foi doado';
+      if (ehMemorialMenu) statusPalavra = 'Memorial • Homenagem';
+      else if (ehDoado) statusPalavra = 'Já foi doado';
       else if (ehDoacaoEquip) statusPalavra = 'Doação';
       else if (ehComunitario) statusPalavra = 'Animal Comunitário • Protegido por lei';
       else if (ehAdotado) statusPalavra = 'Adotado';
@@ -21555,14 +21680,17 @@ let meioAmbienteLayer = null;
       if (!p) return false;
       const st = String(p.status_pet || '').toLowerCase();
       const tp = String(p.tipo || '').toLowerCase();
-      if (['encontrado', 'reencontrado', 'reencontro', 'adotado', 'doado', 'comunitario', 'doacao'].includes(st) ||
-          ['pet_encontrado', 'pet_reencontrado', 'pet_reencontro', 'pet_adotado', 'pet_adocao', 'pet_resgatado', 'pet_avistado', 'animal_comunitario', 'doacao_equipamento'].includes(tp)) {
+      if (['encontrado', 'reencontrado', 'reencontro', 'adotado', 'doado', 'comunitario', 'doacao', 'memorial'].includes(st) ||
+          ['pet_encontrado', 'pet_reencontrado', 'pet_reencontro', 'pet_adotado', 'pet_adocao', 'pet_resgatado', 'pet_avistado', 'animal_comunitario', 'doacao_equipamento', 'pet_memorial'].includes(tp)) {
         return false;
       }
       return tp === 'pet_perdido' || st === 'perdido' || (!tp && !st);
     }
 
     function _obterRotuloApoioPet(p) {
+      if (p && (p.tipo === 'pet_memorial' || p.status_pet === 'memorial')) {
+        return 'Homenagear';
+      }
       if (p && (p.tipo === 'animal_comunitario' || p.status_pet === 'comunitario')) {
         return 'Eu também cuido';
       }
@@ -28191,7 +28319,7 @@ let meioAmbienteLayer = null;
           }
           btnsCart.push({ label: 'Editar', onclick: `abrirEditarPet(${p.id})`, estilo: 'background:#FFFFFF; color:#15803D; border:1px solid #86EFAC; font-weight:800;' });
           if (ehAtivo && !ehDoacaoItem) {
-            btnsCart.push({ label: 'Memorial', onclick: `alterarStatusMeuPet(${p.id}, 'memorial')`, estilo: 'background:#EDE9FE; color:#5B21B6; border:1px solid #C4B5FD; font-weight:800;' });
+            btnsCart.push({ label: 'Memorial', onclick: `abrirModalMemorial('alerta', ${p.id})`, estilo: 'background:#EDE9FE; color:#5B21B6; border:1px solid #C4B5FD; font-weight:800;' });
           }
           btnsCart.push({ label: 'Excluir', onclick: `excluirMeuPetDefinitivo(${p.id})`, estilo: 'background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-weight:800;' });
           const gradeCarteiraHtml = btnsCart.map((b, idxB) => {
@@ -28359,13 +28487,14 @@ let meioAmbienteLayer = null;
             `;
           } else if (s === 'memorial') {
             botoesCiclo = `
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="height:36px; padding:0 12px; border:1px solid #16A34A; border-radius:9px; background:#DCFCE7; color:#15803D; font-size:11.5px; font-weight:800; cursor:pointer;">Voltar para Em Casa</button>
+              <button type="button" onclick="abrirModalMemorial('meu_pet', ${p.id})" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#6D28D9; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Editar Homenagem / Foto</button>
+              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="height:36px; padding:0 11px; border:1px solid #CBD5E1; border-radius:9px; background:#F8FAFC; color:#475569; font-size:11px; font-weight:800; cursor:pointer;">Restaurar p/ Em Casa</button>
             `;
           } else {
             botoesCiclo = `
               <button type="button" onclick="abrirModalConfirmarSumicoMeuPet(${p.id})" style="flex:1; min-width:140px; height:36px; border:none; border-radius:9px; background:#DC2626; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Sumiu! Ativar Alerta</button>
               <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'adocao')" style="height:36px; padding:0 11px; border:1px solid #0284C7; border-radius:9px; background:#E0F2FE; color:#0369A1; font-size:11.5px; font-weight:800; cursor:pointer;">Para Adoção</button>
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'memorial')" style="height:36px; padding:0 10px; border:1px solid #7C3AED; border-radius:9px; background:#EDE9FE; color:#5B21B6; font-size:11.5px; font-weight:800; cursor:pointer;">Memorial</button>
+              <button type="button" onclick="abrirModalMemorial('meu_pet', ${p.id})" style="height:36px; padding:0 10px; border:1px solid #7C3AED; border-radius:9px; background:#EDE9FE; color:#5B21B6; font-size:11.5px; font-weight:800; cursor:pointer;">Memorial</button>
             `;
           }
 
@@ -28678,20 +28807,126 @@ let meioAmbienteLayer = null;
       }
     }
 
+    window.__memorialFotoUrl = '';
+
+    function abrirModalMemorial(tipoAlvo, idAlvo) {
+      const m = document.getElementById('modal-homenagem-memorial');
+      if (!m) return;
+      const tipo = (tipoAlvo === 'alerta') ? 'alerta' : 'meu_pet';
+      const item = (tipo === 'meu_pet')
+        ? (window.__meusPetsCache || []).find(x => Number(x.id) === Number(idAlvo))
+        : _obterAlertaPorIdLocal(idAlvo);
+      const nome = item ? String(item.nome || item.titulo || 'Pet').split(/[•—]/)[0].trim() : 'Pet';
+      const fotoAtual = (item && item.foto_url) ? item.foto_url : '';
+      const descBruta = item ? String(item.observacoes || item.descricao || '').replace(/^(?:\s*\[(?:Raça|Cor):[^\]]+\]\s*)+/gi, '').trim() : '';
+
+      document.getElementById('memorial-alvo-tipo').value = tipo;
+      document.getElementById('memorial-alvo-id').value = String(idAlvo);
+      document.getElementById('memorial-modal-titulo').textContent = `Memorial • ${nome}`;
+      document.getElementById('memorial-pet-nome-lbl').textContent = nome;
+      window.__memorialFotoUrl = fotoAtual;
+      document.getElementById('memorial-foto-preview').src = fotoAtual || '/static/patinha_amarela_vazada.png';
+      document.getElementById('memorial-foto-hint').textContent = fotoAtual
+        ? 'Foto atual (toque aqui para trocar pela galeria)'
+        : 'Toque aqui para escolher uma foto especial da galeria';
+      const txtEl = document.getElementById('memorial-texto-homenagem');
+      if (txtEl) txtEl.value = descBruta;
+      m.style.display = 'flex';
+    }
+
+    function fecharModalMemorial() {
+      const m = document.getElementById('modal-homenagem-memorial');
+      if (m) m.style.display = 'none';
+    }
+
+    async function previewFotoMemorialModal(input) {
+      const fileRaw = input && input.files && input.files[0];
+      if (!fileRaw) return;
+      const prev = document.getElementById('memorial-foto-preview');
+      const hint = document.getElementById('memorial-foto-hint');
+      if (prev) prev.src = URL.createObjectURL(fileRaw);
+      if (hint) hint.textContent = 'Otimizando foto para homenagem...';
+      try {
+        const file = (typeof comprimirImagemClientSide === 'function') ? await comprimirImagemClientSide(fileRaw, 1080, 0.80) : fileRaw;
+        if (hint) hint.textContent = 'Enviando foto...';
+        const fd = new FormData();
+        fd.append('foto', file);
+        const resp = await fetch('/api/upload', { method: 'POST', body: fd });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.url) {
+          window.__memorialFotoUrl = data.url;
+          if (hint) hint.textContent = '✓ Nova foto pronta para a homenagem!';
+        } else {
+          mostrarToast(data.error || 'Falha ao enviar foto.');
+          if (hint) hint.textContent = 'Erro ao enviar. Tente outra foto.';
+        }
+      } catch (_) {
+        mostrarToast('Erro de conexão ao enviar foto.');
+      }
+    }
+
+    async function confirmarPublicarMemorial() {
+      const tipo = document.getElementById('memorial-alvo-tipo')?.value || 'meu_pet';
+      const id = Number(document.getElementById('memorial-alvo-id')?.value || 0);
+      const texto = (document.getElementById('memorial-texto-homenagem')?.value || '').trim();
+      if (!texto) {
+        mostrarToast('Escreva uma mensagem de homenagem para o Memorial.');
+        document.getElementById('memorial-texto-homenagem')?.focus();
+        return;
+      }
+      const btn = document.getElementById('btn-confirmar-memorial');
+      if (btn) { btn.disabled = true; btn.textContent = 'Publicando homenagem...'; }
+      try {
+        if (tipo === 'alerta') {
+          const r = await fetch('/api/perfil/postagem/status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              autor_token: state.autorToken,
+              alerta_id: id,
+              acao: 'memorial',
+              descricao: texto,
+              foto_url: window.__memorialFotoUrl || ''
+            })
+          });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) { mostrarToast(j.error || 'Não foi possível salvar a homenagem.'); return; }
+        } else {
+          await alterarCicloMeuPet(id, 'memorial', {
+            observacoes: texto,
+            foto_url: window.__memorialFotoUrl || '',
+            divulgar_no_feed: true
+          }, true);
+        }
+        fecharModalMemorial();
+        if (tipo === 'alerta') {
+          mostrarToast('✓ Homenagem Memorial publicada! Ficará por 24h no Passeio e Rastros de Hoje.');
+          if (typeof carregarDados === 'function') await carregarDados();
+          if (typeof carregarMeusPetsCarteira === 'function') await carregarMeusPetsCarteira();
+          if (typeof renderizarResgatesAdocoesCarteira === 'function') renderizarResgatesAdocoesCarteira();
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Publicar Homenagem / Memorial'; }
+      }
+    }
+
     async function alterarCicloMeuPet(petId, novoStatus, extra = {}, semConfirmacao = false) {
       const petCache = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(petId));
-      const tinhaAlertaAtivo = Boolean(petCache && (petCache.status_ciclo === 'perdido' || petCache.status_ciclo === 'adocao' || petCache.alerta_ativo_id));
+      const veioDeMemorial = Boolean(petCache && petCache.status_ciclo === 'memorial');
+      const tinhaAlertaAtivo = Boolean(petCache && (petCache.status_ciclo === 'perdido' || petCache.status_ciclo === 'adocao' || (petCache.alerta_ativo_id && !veioDeMemorial)));
       if (!semConfirmacao) {
         const msgs = {
-          seguro: [
-            'Voltou para casa seguro?',
-            tinhaAlertaAtivo
-              ? 'Ao confirmar, este pet volta para Em Casa • Seguro na sua carteira e o aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje para todos saberem da novidade!'
-              : 'Marcar este pet como Em Casa • Seguro na sua carteira Meus Pets.',
-            'Sim, está seguro'
-          ],
+          seguro: veioDeMemorial
+            ? ['Restaurar para Em Casa?', 'Use esta opção apenas se você marcou Memorial por engano. A homenagem pública será encerrada.', 'Sim, restaurar']
+            : [
+                'Voltou para casa seguro?',
+                tinhaAlertaAtivo
+                  ? 'Ao confirmar, este pet volta para Em Casa • Seguro na sua carteira e o aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje para todos saberem da novidade!'
+                  : 'Marcar este pet como Em Casa • Seguro na sua carteira Meus Pets.',
+                'Sim, está seguro'
+              ],
           adocao: ['Colocar para Adoção?', 'Será criada uma publicação pública de adoção responsável no Passeio e no Mapa usando os dados e foto já salvos deste pet.', 'Publicar Adoção'],
-          memorial: ['Registrar Homenagem / Memorial?', 'O pet permanecerá em seu perfil como Memorial e qualquer alerta ativo será encerrado com cuidado e respeito.', 'Confirmar Memorial'],
+          memorial: ['Registrar Homenagem / Memorial?', 'A homenagem será exibida por 24h no Passeio e Rastros de Hoje e permanecerá salva em seu perfil.', 'Confirmar Memorial'],
         };
         const mInfo = msgs[novoStatus];
         if (mInfo) {
@@ -28711,10 +28946,12 @@ let meioAmbienteLayer = null;
         const feedbacks = {
           perdido: 'Alerta de Pet Perdido ativado no Passeio e no Mapa!',
           adocao: 'Publicação de Adoção ativada com sucesso!',
-          seguro: tinhaAlertaAtivo
-            ? `✓ ${nomePetToast} voltou para casa! O aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje.`
-            : '✓ Status atualizado: Em Casa • Seguro!',
-          memorial: 'Homenagem Memorial registrada com carinho.',
+          seguro: veioDeMemorial
+            ? '✓ Registro restaurado para Em Casa.'
+            : (tinhaAlertaAtivo
+                ? `✓ ${nomePetToast} voltou para casa! O aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje.`
+                : '✓ Status atualizado: Em Casa • Seguro!'),
+          memorial: `Homenagem para ${nomePetToast} publicada por 24h no Passeio e Rastros de Hoje.`,
         };
         mostrarToast(feedbacks[novoStatus] || '✓ Status atualizado.');
         await carregarMeusPetsCarteira();
@@ -30555,6 +30792,11 @@ let meioAmbienteLayer = null;
         return;
       }
 
+      const modalMemorial = document.getElementById('modal-homenagem-memorial');
+      if (modalMemorial && modalMemorial.style.display === 'flex') {
+        modalMemorial.style.display = 'none';
+        return;
+      }
       const modalCicloPerd = document.getElementById('modal-ciclo-perdido-meu-pet');
       if (modalCicloPerd && modalCicloPerd.style.display === 'flex') {
         modalCicloPerd.style.display = 'none';
