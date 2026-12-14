@@ -8995,6 +8995,7 @@
             <button type="button" class="rede-ctx-chip-emp active" data-seg="" onclick="selecionarSubfiltroRedeEmpresa('', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid #15803D; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer;">Todos</button>
             <button type="button" class="rede-ctx-chip-emp" data-seg="veterin" onclick="selecionarSubfiltroRedeEmpresa('veterin', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Veterinária / 24h</button>
             <button type="button" class="rede-ctx-chip-emp" data-seg="pet shop" onclick="selecionarSubfiltroRedeEmpresa('pet shop', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Pet Shop</button>
+            <button type="button" class="rede-ctx-chip-emp" data-seg="aquarismo" onclick="selecionarSubfiltroRedeEmpresa('aquarismo', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Aquarismo</button>
             <button type="button" class="rede-ctx-chip-emp" data-seg="banho" onclick="selecionarSubfiltroRedeEmpresa('banho', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Banho &amp; Tosa</button>
             <button type="button" class="rede-ctx-chip-emp" data-seg="racao" onclick="selecionarSubfiltroRedeEmpresa('racao', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Ração / Agro</button>
             <button type="button" class="rede-ctx-chip-emp" data-seg="hotel" onclick="selecionarSubfiltroRedeEmpresa('hotel', this)" style="flex-shrink:0; padding:6px 11px; border-radius:9px; border:1px solid rgba(17,24,39,0.22); background:#FFFFFF; color:#111827; font-size:11px; font-weight:800; cursor:pointer;">Hotel / Creche</button>
@@ -9038,6 +9039,10 @@
 
     <!-- 1.6 AVISOS DE UTILIDADE PÚBLICA DA COMUNIDADE -->
     <div id="home-comunidade-feed" style="display:none; padding:0 12px 6px 12px;"></div>
+
+    <!-- 1.8 FILTRO GERAL POR BAIRRO & PANORAMA NO PASSEIO (ONDA 2) -->
+    <div id="home-filtro-bairro-bar" style="padding:0 12px 6px 12px;"></div>
+    <div id="home-panorama-bairro" style="display:none; padding:0 12px 8px 12px;"></div>
 
     <!-- 2. PASSEIO DE PEGADAS -->
     <div id="home-passeio-titulo" style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; padding:2px 12px 6px;">Passeio</div>
@@ -9133,6 +9138,7 @@
       <button type="button" id="btn-pets-filtro-limpar-bar" onclick="resetarPetsParaTodos()" style="background:#DCFCE7; color:#15803D; border:1px solid #DCFCE7; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0;">Limpar</button>
     </div>
     <div class="pets-grid" id="pets-full-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+    <div id="pets-compativeis-farejar-box" style="display:none; margin-top:14px;"></div>
   </div>
 
 
@@ -9752,7 +9758,7 @@
 
     <div class="fs-content" style="flex:1; overflow-y:auto; padding:12px 16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; background:#F8FAFC; -webkit-overflow-scrolling:touch;">
 
-      <!-- SELETOR UNIFICADO NO TOPO: MEU PET • RESGATE • ADOÇÃO • DENÚNCIA -->
+      <!-- SELETOR UNIFICADO NO TOPO: MEU PET • RESGATE • ADOÇÃO/DOAR • ANIMAL COMUNITÁRIO • DENÚNCIA -->
       <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:10px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
         <div id="grid-seletor-tipo-pet-modal" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
           <button type="button" class="btn-tipo-ocorrencia-pet active" data-modo="meu_pet" onclick="selecionarModoPet('meu_pet')" style="height:40px; border-radius:11px; border:1.5px solid #16A34A; background:linear-gradient(135deg,#16A34A 0%,#16A34A 100%); color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
@@ -9762,12 +9768,29 @@
             <span>Resgate</span>
           </button>
           <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="pet_adocao" onclick="selecionarModoPet('pet_adocao')" style="height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span>Adoção</span>
+            <span>Adoção / Doar</span>
           </button>
-          <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="pet_denuncia_maustratos" onclick="selecionarModoPet('pet_denuncia_maustratos')" style="height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span>Denúncia</span>
+          <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="animal_comunitario" onclick="selecionarModoPet('animal_comunitario')" style="height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+            <span>Animal Comunitário</span>
+          </button>
+          <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="pet_denuncia_maustratos" onclick="selecionarModoPet('pet_denuncia_maustratos')" style="grid-column:span 2; height:38px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+            <span>Denúncia Sigilosa de Maus-Tratos</span>
           </button>
         </div>
+      </div>
+
+      <!-- ESCOLHA INTERNA DE ADOÇÃO / DOAR: ANIMAL/PEIXE vs EQUIPAMENTO/ACESSÓRIO/PLANTA -->
+      <div id="wrap-adocao-ou-equipamento" style="display:none; background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:15px; padding:11px 12px; margin-bottom:12px;">
+        <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">O que você deseja disponibilizar gratuitamente?</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" id="btn-submodo-adocao-animal" onclick="selecionarSubModoAdocaoOuItem('pet_adocao')" style="min-height:44px; padding:7px 8px; border-radius:11px; border:2px solid #16A34A; background:#DCFCE7; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer; line-height:1.2;">
+            Animal / Peixe para Adoção
+          </button>
+          <button type="button" id="btn-submodo-doacao-item" onclick="selecionarSubModoAdocaoOuItem('doacao_equipamento')" style="min-height:44px; padding:7px 8px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.2;">
+            Equipamento / Planta para Doação
+          </button>
+        </div>
+        <div style="font-size:10.5px; color:#15803D; font-weight:700; margin-top:7px; line-height:1.35;">100% Doação Gratuita Solidária — proibido anunciar vendas, taxas ou valores em dinheiro.</div>
       </div>
 
       <!-- ESCOLHA INTERNA DO MODO MEU PET: EM CASA / SEGURO vs SUMIU / PERDIDO AGORA -->
@@ -9825,7 +9848,7 @@
           </div>
 
           <!-- Espécie e Raça (Com atalho SRD sem digitar) -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+          <div id="wrap-pet-especie-raca" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
             <div class="form-group">
               <label class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Espécie *</label>
               <select class="form-select" id="pet-especie" required onchange="alternarCampoEspecieOutro(this.value)" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
@@ -9861,6 +9884,48 @@
           <div id="wrap-pet-especie-outro" style="display:none; margin-bottom:12px;">
             <label class="form-label" for="pet-especie-outro" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Qual é a espécie do animal? *</label>
             <input type="text" class="form-input" id="pet-especie-outro" maxlength="60" placeholder="Ex.: Cabra, Porquinho-da-índia, Calopsita, Jabuti..." style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+          </div>
+
+          <!-- BLOCO DEDICADO: DOAÇÃO DE EQUIPAMENTO, ACESSÓRIO OU PLANTA AQUÁTICA (ONDA 2) -->
+          <div id="wrap-doacao-equipamento-campos" style="display:none; background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:14px; padding:12px; margin-bottom:12px;">
+            <div style="font-size:12px; font-weight:900; color:#15803D; margin-bottom:8px;">Detalhes do Item para Doação Gratuita</div>
+            <div class="form-group" style="margin-bottom:10px;">
+              <label class="form-label" for="pet-item-categoria" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Categoria do Item *</label>
+              <select class="form-select" id="pet-item-categoria" style="width:100%; height:42px; padding:6px 10px; border-radius:10px; border:1.5px solid rgba(21,128,61,0.35); background:#FFFFFF; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+                <option value="Aquário, Filtro & Equip. Aquarismo">Aquário, Filtro &amp; Equip. Aquarismo</option>
+                <option value="Plantas Aquáticas & Substratos">Plantas Aquáticas &amp; Substratos</option>
+                <option value="Casinha, Caminha & Caixa de Transporte">Casinha, Caminha &amp; Caixa de Transporte</option>
+                <option value="Potes de Água/Ração, Coleiras & Acessórios">Potes de Água/Ração, Coleiras &amp; Acessórios</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="pet-item-estado" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Estado de Conservação</label>
+              <select class="form-select" id="pet-item-estado" style="width:100%; height:42px; padding:6px 10px; border-radius:10px; border:1.5px solid rgba(21,128,61,0.35); background:#FFFFFF; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+                <option value="Usado (bom estado)">Usado (bom estado)</option>
+                <option value="Novo / Sem uso">Novo / Sem uso</option>
+                <option value="Precisa de limpeza/reparo">Precisa de limpeza / pequeno reparo</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- BLOCO DEDICADO: ANIMAL COMUNITÁRIO PROTEGIDO POR LEI (ONDA 2) -->
+          <div id="wrap-comunitario-campos" style="display:none; background:#F0FDF4; border:1.5px solid #16A34A; border-radius:14px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+              <span style="font-size:12px; font-weight:900; color:#15803D;">Animal Comunitário (Protegido por Lei)</span>
+              <button type="button" onclick="abrirModalSaibaMaisComunitario()" style="border:1px solid #16A34A; background:#FFFFFF; color:#15803D; border-radius:8px; padding:4px 9px; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap;">Saiba mais</button>
+            </div>
+            <div style="font-size:11.5px; color:#334155; line-height:1.4; margin-bottom:9px;">
+              Evite que confundam este animal com um pet perdido: informe onde ele vive na rua/praça/posto e os cuidados já realizados pela vizinhança. <b>Nunca dispara áudio na Patinha do carro.</b>
+            </div>
+            <div style="margin-bottom:9px;">
+              <label class="form-label" for="pet-comunitario-ponto" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Ponto de Referência / Local onde Vive *</label>
+              <input type="text" id="pet-comunitario-ponto" maxlength="100" placeholder="Ex.: Praça do bairro, Posto da esquina, Mercado" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid rgba(21,128,61,0.35); background:#FFFFFF; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:12px; font-weight:700; color:#15803D;">
+              <label style="display:flex; align-items:center; gap:7px; cursor:pointer;"><input type="checkbox" id="chk-comunitario-castrado" style="accent-color:#15803D;"> Já é castrado(a)</label>
+              <label style="display:flex; align-items:center; gap:7px; cursor:pointer;"><input type="checkbox" id="chk-comunitario-vacinado" style="accent-color:#15803D;"> Vacinação em dia</label>
+              <label style="display:flex; align-items:center; gap:7px; cursor:pointer;"><input type="checkbox" id="chk-comunitario-casinha" style="accent-color:#15803D;"> Tem ponto de água / ração ou casinha no local</label>
+            </div>
           </div>
 
           <!-- Motor unificado de Ficha Estruturada (Botões tocáveis = Espelho 1:1 com a Pegada) -->
@@ -10634,18 +10699,22 @@
           <div id="cadastro-bloco-passo1" style="padding:0 4px 12px;">
             <div style="background:#DCFCE7; border:1.5px solid #15803D; border-radius:16px; padding:13px 14px;">
               <label class="form-label" style="font-size:11px; font-weight:900; margin-bottom:8px; display:block; color:#15803D; letter-spacing:0.3px;">PASSO 1 (OBRIGATÓRIO): COMO VOCÊ ATUA NA PROTEÇÃO ANIMAL?</label>
-              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-                <button type="button" id="btn-tipo-tutor" onclick="selecionarTipoPerfilCadastro('tutor')" class="btn-tipo-perfil" style="min-height:56px; padding:6px 4px; border-radius:10px; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21, 128, 61,0.32); transition:all 0.15s ease; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <button type="button" id="btn-tipo-tutor" onclick="selecionarTipoPerfilCadastro('tutor')" class="btn-tipo-perfil" style="min-height:54px; padding:6px 6px; border-radius:10px; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21, 128, 61,0.32); transition:all 0.15s ease; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;">
                   <span style="font-size:12.5px; font-weight:900; line-height:1.15;">Tutor</span>
                   <span style="font-size:9.5px; font-weight:700; line-height:1.15; opacity:0.85;">Dono de animal</span>
                 </button>
-                <button type="button" id="btn-tipo-voluntario" onclick="selecionarTipoPerfilCadastro('voluntario')" class="btn-tipo-perfil" style="min-height:56px; padding:6px 4px; border-radius:10px; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21, 128, 61,0.32); transition:all 0.15s ease; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;">
+                <button type="button" id="btn-tipo-voluntario" onclick="selecionarTipoPerfilCadastro('voluntario')" class="btn-tipo-perfil" style="min-height:54px; padding:6px 6px; border-radius:10px; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21, 128, 61,0.32); transition:all 0.15s ease; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;">
                   <span style="font-size:12.5px; font-weight:900; line-height:1.15;">Voluntário</span>
                   <span style="font-size:9.5px; font-weight:700; line-height:1.15; opacity:0.85;">Apoio à sociedade</span>
                 </button>
-                <button type="button" id="btn-tipo-protetor" onclick="selecionarTipoPerfilCadastro('protetor')" class="btn-tipo-perfil" style="min-height:56px; padding:6px 4px; border-radius:10px; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21, 128, 61,0.32); transition:all 0.15s ease; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;">
+                <button type="button" id="btn-tipo-protetor" onclick="selecionarTipoPerfilCadastro('protetor')" class="btn-tipo-perfil" style="min-height:54px; padding:6px 6px; border-radius:10px; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21, 128, 61,0.32); transition:all 0.15s ease; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;">
                   <span style="font-size:12.5px; font-weight:900; line-height:1.15;">Protetor</span>
                   <span style="font-size:9.5px; font-weight:700; line-height:1.15; opacity:0.85;">Ligado a uma ONG</span>
+                </button>
+                <button type="button" id="btn-tipo-aquarista" onclick="selecionarTipoPerfilCadastro('aquarista')" class="btn-tipo-perfil" style="min-height:54px; padding:6px 6px; border-radius:10px; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid rgba(21, 128, 61,0.32); transition:all 0.15s ease; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;">
+                  <span style="font-size:12.5px; font-weight:900; line-height:1.15;">Aquarista</span>
+                  <span style="font-size:9.5px; font-weight:700; line-height:1.15; opacity:0.85;">Peixes e doações</span>
                 </button>
               </div>
               <div id="cadastro-desc-tipo-perfil" style="font-size:11px; font-weight:700; color:#15803D; margin-top:8px; line-height:1.4;">
@@ -11310,6 +11379,19 @@
         </button>
       </div>
 
+      <!-- CO-TUTOR / FAMÍLIA (2 CONTAS GOOGLE SEPARADAS + ANIMAIS SINCRONIZADOS • ONDA 2) -->
+      <div id="card-cotutor-familia-meus-pets" style="background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:16px; padding:13px; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+        <div style="font-size:13px; font-weight:900; color:#15803D; margin-bottom:3px;">Co-Tutor / Família (2 Celulares Sincronizados)</div>
+        <div style="font-size:11.5px; color:#475569; line-height:1.4; margin-bottom:9px;">
+          Convide seu cônjuge ou familiar pelo e-mail Google da conta dela. Cada celular mantém seu próprio login e radar GPS, e os animais de <b>Meus Pets</b> sincronizam automaticamente nos dois aparelhos.
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="email" id="input-cotutor-email" placeholder="E-mail Google do familiar/cônjuge" style="flex:1; min-width:0; height:40px; padding:6px 10px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:12.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+          <button type="button" onclick="convidarCoTutorFamilia()" style="height:40px; padding:0 13px; border:none; border-radius:10px; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0;">Convidar</button>
+        </div>
+        <div id="lista-cotutores-familia" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
       <div style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Meus Pets</div>
       <div id="lista-carteira-meus-pets" style="display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
         <!-- Preenchido dinamicamente via JS -->
@@ -11376,6 +11458,15 @@
 
         <!-- Motor unificado de Ficha Estruturada em Meus Pets -->
         <div id="meu-pet-ficha-dinamica-host"></div>
+
+        <div>
+          <label style="display:block; font-size:11.5px; font-weight:800; color:#15803D; margin-bottom:4px;">PRIVACIDADE NO PERFIL (QUANDO EM CASA)</label>
+          <select id="meu-pet-visibilidade" style="width:100%; height:42px; padding:6px 10px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:12.5px; font-weight:700; background:#FFFFFF; color:#0F172A; box-sizing:border-box;">
+            <option value="publico">Visível no meu Perfil Público (sem WhatsApp/endereço)</option>
+            <option value="discreto">Modo Discreto (só família e seguidores veem em casa)</option>
+          </select>
+          <div style="font-size:10.5px; color:#64748B; margin-top:3px; line-height:1.35;">Se um dia ativar <b>Perdido</b>, o alerta abre automaticamente no Passeio e no Mapa para ajudar a encontrar.</div>
+        </div>
 
         <div>
           <label style="display:block; font-size:11.5px; font-weight:800; color:#15803D; margin-bottom:4px;">HISTÓRIA / OBSERVAÇÕES EXTRAS (OPCIONAL)</label>
@@ -11659,6 +11750,7 @@
             <option value="Clínica Veterinária">Clínica Veterinária</option>
             <option value="Hospital Veterinário 24h">Hospital Veterinário 24h</option>
             <option value="Pet Shop">Pet Shop</option>
+            <option value="Aquarismo">Aquarismo &amp; Peixes</option>
             <option value="Banho e Tosa">Banho &amp; Tosa</option>
             <option value="Agropecuária e Ração">Ração / Agropecuária</option>
             <option value="Hotel e Creche Pet">Hotel / Creche Pet</option>
@@ -12098,6 +12190,8 @@
           <button type="button" class="btn-filtro-fs-chip" data-cat="desaparecidos" onclick="selecionarFiltroFs('categoria', 'desaparecidos', this)">Perdidos</button>
           <button type="button" class="btn-filtro-fs-chip" data-cat="adocao" onclick="selecionarFiltroFs('categoria', 'adocao', this)">Adoção</button>
           <button type="button" class="btn-filtro-fs-chip" data-cat="resgatados" onclick="selecionarFiltroFs('categoria', 'resgatados', this)">Resgates</button>
+          <button type="button" class="btn-filtro-fs-chip" data-cat="comunitario" onclick="selecionarFiltroFs('categoria', 'comunitario', this)">Comunitários</button>
+          <button type="button" class="btn-filtro-fs-chip" data-cat="aquarismo_doacoes" onclick="selecionarFiltroFs('categoria', 'aquarismo_doacoes', this)">Aquarismo &amp; Doações</button>
         </div>
       </div>
 
@@ -12250,6 +12344,7 @@
           <button type="button" class="btn-filtro-fs-chip active" data-val="" onclick="selecionarFiltroRedeFs('segmento', '', this)" style="grid-column: span 2;">Todos os Segmentos</button>
           <button type="button" class="btn-filtro-fs-chip" data-val="veterin" onclick="selecionarFiltroRedeFs('segmento', 'veterin', this)">Veterinária / 24h</button>
           <button type="button" class="btn-filtro-fs-chip" data-val="pet shop" onclick="selecionarFiltroRedeFs('segmento', 'pet shop', this)">Pet Shop</button>
+          <button type="button" class="btn-filtro-fs-chip" data-val="aquarismo" onclick="selecionarFiltroRedeFs('segmento', 'aquarismo', this)">Aquarismo</button>
           <button type="button" class="btn-filtro-fs-chip" data-val="banho" onclick="selecionarFiltroRedeFs('segmento', 'banho', this)">Banho &amp; Tosa</button>
           <button type="button" class="btn-filtro-fs-chip" data-val="racao" onclick="selecionarFiltroRedeFs('segmento', 'racao', this)">Ração / Agro</button>
           <button type="button" class="btn-filtro-fs-chip" data-val="hotel" onclick="selecionarFiltroRedeFs('segmento', 'hotel', this)">Hotel / Creche</button>
@@ -12655,6 +12750,51 @@
       </div>
 
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== TELA CHEIA LEGAL: SAIBA MAIS SOBRE ANIMAL COMUNITÁRIO (ONDA 2) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-saiba-mais-comunitario" style="display:none; z-index:4200; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModalSaibaMaisComunitario()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia">Animal Comunitário</div>
+      <div style="width:68px;"></div>
+    </div>
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 32px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <div style="background:#FFFFFF; border:1.5px solid #16A34A; border-radius:18px; padding:16px; margin-bottom:14px;">
+        <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">PROTEÇÃO LEGAL &amp; CONVIVÊNCIA</div>
+        <div style="font-size:17px; font-weight:900; color:#0F172A; line-height:1.3; margin-bottom:8px;">O que é um Animal Comunitário?</div>
+        <div style="font-size:13px; color:#334155; line-height:1.55;">
+          É o cão ou gato que vive em uma rua, praça, terminal ou comércio e estabelece laços de afeto, alimentação e cuidado com moradores ou trabalhadores do local — mesmo sem um único tutor dentro de casa.
+          <b>Ele não está abandonado nem sem proteção:</b> tem cuidadores na região e amparo direto na lei.
+        </div>
+      </div>
+
+      <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:16px; padding:14px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:900; color:#15803D; margin-bottom:6px;">Lei Estadual do Paraná nº 17.422/2012 (Art. 8º)</div>
+        <div style="font-size:12.5px; color:#1E293B; line-height:1.5;">
+          Reconhece oficialmente o <b>animal comunitário</b> e a figura do <b>cuidador comunitário</b>, determinando castração, identificação, atendimento veterinário e devolução à comunidade de origem — vedando extermínio ou remoção arbitrária.
+        </div>
+      </div>
+
+      <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:16px; padding:14px; margin-bottom:12px;">
+        <div style="font-size:13px; font-weight:900; color:#0F172A; margin-bottom:6px;">Legislação Federal (Leis 13.426/2017 e Decreto 12.439/2025)</div>
+        <div style="font-size:12.5px; color:#334155; line-height:1.5;">
+          Garante atendimento e prioridade em campanhas públicas de esterilização/castração e vacinação junto com os cuidadores locais.
+        </div>
+      </div>
+
+      <div style="background:#FEF2F2; border:1.5px solid #FCA5A5; border-radius:16px; padding:14px; margin-bottom:16px;">
+        <div style="font-size:13px; font-weight:900; color:#B91C1C; margin-bottom:6px;">Crime de Maus-Tratos (Lei 9.605/98 Art. 32 + Lei 14.064/2020)</div>
+        <div style="font-size:12.5px; color:#7F1D1D; line-height:1.5;">
+          Agredir, envenenar, ferir, praticar crueldade ou remover violentamente um cão ou gato — seja domiciliado ou <b>Animal Comunitário</b> — é crime com pena de <b>2 a 5 anos de reclusão</b>, multa e proibição da guarda (pena aumentada de 1/6 a 1/3 em caso de morte).
+        </div>
+      </div>
+
+      <button type="button" onclick="fecharModalSaibaMaisComunitario()" style="width:100%; height:46px; border:none; border-radius:12px; background:#15803D; color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer;">Entendi • Voltar</button>
     </div>
   </div>
 <script src="/static/vendor/leaflet.js"></script>
@@ -13282,8 +13422,10 @@ let meioAmbienteLayer = null;
         if (elAvPet) elAvPet.style.display = 'none';
         const petsParaMarcar = filtrados.filter(p => {
           if (p.pilar !== 'pet') return false;
-          // Todos os pets ativos da cidade aparecem no mapa
-          return p.tipo !== 'pet_adocao' && p.status_pet !== 'adocao';
+          const tpM = String(p.tipo || '').toLowerCase();
+          const stM = String(p.status_pet || '').toLowerCase();
+          if (tpM === 'pet_adocao' || stM === 'adocao' || tpM === 'doacao_equipamento' || stM === 'doacao' || stM === 'doado') return false;
+          return true;
         });
         petsParaMarcar.forEach(p => {
           if (!p.lat || !p.lng) return;
@@ -13291,8 +13433,10 @@ let meioAmbienteLayer = null;
 
           const tipoPetRaw = String(p.tipo || '').toLowerCase();
           const stPetRaw = String(p.status_pet || '').toLowerCase();
-          const ehResgatePin = tipoPetRaw === 'pet_resgatado' || stPetRaw === 'resgatado' || tipoPetRaw === 'pet_avistado' || stPetRaw === 'avistado';
-          const pinStatusClass = ehResgatePin ? 'pin-pet-resgatado resgatado' : 'pin-pet-perdido perdido';
+          const ehComunitarioPin = tipoPetRaw === 'animal_comunitario' || stPetRaw === 'comunitario';
+          const ehResgatePin = !ehComunitarioPin && (tipoPetRaw === 'pet_resgatado' || stPetRaw === 'resgatado' || tipoPetRaw === 'pet_avistado' || stPetRaw === 'avistado');
+          const pinStatusClass = ehComunitarioPin ? 'pin-pet-comunitario' : (ehResgatePin ? 'pin-pet-resgatado resgatado' : 'pin-pet-perdido perdido');
+          const styleComPin = ehComunitarioPin ? ' style="border:3px solid #0D9488; background:#0D9488; border-radius:50%; overflow:hidden;"' : '';
 
           const thumb = p.foto_url;
           const innerHtml = thumb
@@ -13301,7 +13445,7 @@ let meioAmbienteLayer = null;
 
           const customIcon = L.divIcon({
             className: 'custom-leaflet-pet-pin',
-            html: `<div class="pin-pet-black-border ${pinStatusClass}">${innerHtml}</div>`,
+            html: `<div class="pin-pet-black-border ${pinStatusClass}"${styleComPin}>${innerHtml}</div>`,
             iconSize: [44, 44],
             iconAnchor: [22, 22]
           });
@@ -14179,6 +14323,106 @@ let meioAmbienteLayer = null;
       ativarEsteiraArrastavel(el, pxPorSegundo, resumeDelayMs);
     }
 
+    window.__homeFiltro = window.__homeFiltro || { bairro: '', tipo: 'tudo' };
+
+    window.definirFiltroBairroHome = function(bairro) {
+      window.__homeFiltro = window.__homeFiltro || { bairro: '', tipo: 'tudo' };
+      window.__homeFiltro.bairro = String(bairro || '').trim();
+      renderizarDashboard();
+    };
+
+    window.definirTipoFiltroHome = function(tipo) {
+      window.__homeFiltro = window.__homeFiltro || { bairro: '', tipo: 'tudo' };
+      const t = String(tipo || 'tudo').trim().toLowerCase();
+      window.__homeFiltro.tipo = (window.__homeFiltro.tipo === t && t !== 'tudo') ? 'tudo' : t;
+      renderizarDashboard();
+    };
+
+    window.limparFiltroHome = function() {
+      window.__homeFiltro = { bairro: '', tipo: 'tudo' };
+      renderizarDashboard();
+    };
+
+    function _renderizarBarraFiltroBairroHome(petsCidade, comCidade, cidInfoHome) {
+      const bar = document.getElementById('home-filtro-bairro-bar');
+      const pano = document.getElementById('home-panorama-bairro');
+      if (!bar) return;
+      const hf = window.__homeFiltro || { bairro: '', tipo: 'tudo' };
+      const bAtivo = String(hf.bairro || '').trim();
+      const bAtivoNorm = (typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(bAtivo) : bAtivo.toLowerCase();
+      const tipoAtivo = hf.tipo || 'tudo';
+      const cidNome = (cidInfoHome && cidInfoHome.cidade) ? cidInfoHome.cidade : 'Cascavel';
+
+      const mapaBairros = new Map();
+      const addB = (rawB) => {
+        const limpo = (typeof extrairNomeBairroLimpoPet === 'function') ? extrairNomeBairroLimpoPet(rawB) : String(rawB || '').trim();
+        if (!limpo) return;
+        const k = (typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(limpo) : limpo.toLowerCase();
+        if (!mapaBairros.has(k)) mapaBairros.set(k, limpo);
+      };
+      (petsCidade || []).forEach(p => addB(p.bairro));
+      (comCidade || []).forEach(a => addB(a.bairro));
+      const meuBairroPerf = String((state.perfil && state.perfil.bairro) || '').trim();
+      if (meuBairroPerf) addB(meuBairroPerf);
+      if (String(cidNome).toLowerCase() === 'cascavel' && typeof BAIRRO_COORDS === 'object') {
+        Object.keys(BAIRRO_COORDS).forEach(addB);
+      }
+      const listaB = Array.from(mapaBairros.values()).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const meuBNorm = (typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(meuBairroPerf) : meuBairroPerf.toLowerCase();
+      const ehMeuBairro = Boolean(meuBNorm && bAtivoNorm === meuBNorm);
+
+      const chipTipo = (val, lbl) => {
+        const at = tipoAtivo === val;
+        return `<button type="button" onclick="definirTipoFiltroHome('${val}')" style="flex-shrink:0; height:32px; padding:0 11px; border-radius:999px; border:${at ? '1.5px solid #15803D' : '1px solid #CBD5E1'}; background:${at ? '#15803D' : '#FFFFFF'}; color:${at ? '#FFFFFF' : '#1E293B'}; font-size:11.5px; font-weight:${at ? '900' : '800'}; cursor:pointer; white-space:nowrap;">${lbl}</button>`;
+      };
+
+      bar.innerHTML = `
+        <div style="background:#FFFFFF; border:1px solid #DCFCE7; border-radius:14px; padding:8px 10px; box-shadow:0 2px 6px rgba(15,23,42,0.03); display:flex; flex-direction:column; gap:7px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <select id="home-select-bairro" onchange="definirFiltroBairroHome(this.value)" aria-label="Filtrar por bairro" style="flex:1; min-width:0; height:36px; border-radius:10px; border:1.5px solid #CBD5E1; background:#F8FAFC; padding:0 9px; font-size:12.5px; font-weight:800; color:#0F172A; box-sizing:border-box;">
+              <option value="">Todos os bairros (${escapeHtml(cidNome)})</option>
+              ${listaB.map(b => `<option value="${escapeAttr(b)}" ${((typeof normalizarBairroFiltroPet === 'function' ? normalizarBairroFiltroPet(b) : b.toLowerCase()) === bAtivoNorm) ? 'selected' : ''}>Bairro: ${escapeHtml(b)}</option>`).join('')}
+            </select>
+            ${meuBairroPerf ? `<button type="button" id="btn-home-meu-bairro" onclick="definirFiltroBairroHome(ehBairroIgual ? '' : '${escapeAttr(meuBairroPerf)}')" style="height:36px; padding:0 10px; border-radius:10px; border:${ehMeuBairro ? '1.5px solid #15803D' : '1px solid #BBF7D0'}; background:${ehMeuBairro ? '#15803D' : '#F0FDF4'}; color:${ehMeuBairro ? '#FFFFFF' : '#15803D'}; font-size:11.5px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0;">Meu Bairro</button>` : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none;">
+            ${chipTipo('tudo', 'Tudo')}
+            ${chipTipo('pets', 'Pets')}
+            ${chipTipo('urbano', 'Alerta Urbano')}
+            ${chipTipo('aquarismo', 'Aquarismo &amp; Doações')}
+          </div>
+        </div>
+      `.replace("ehBairroIgual ? '' :", ehMeuBairro ? "'' ?" : "'_n' ?");
+      // Fix clean toggle handler when Meu Bairro is already active
+      const btnMb = document.getElementById('btn-home-meu-bairro');
+      if (btnMb) {
+        btnMb.onclick = () => definirFiltroBairroHome(ehMeuBairro ? '' : meuBairroPerf);
+      }
+
+      if (pano) {
+        if (!bAtivoNorm) {
+          pano.style.display = 'none';
+          pano.innerHTML = '';
+        } else {
+          const bateB = (raw) => ((typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(raw) : String(raw || '').toLowerCase()) === bAtivoNorm;
+          const petsB = (petsCidade || []).filter(p => bateB(p.bairro) || bateB(p.ultimo_avistamento_bairro));
+          const comB = (comCidade || []).filter(c => bateB(c.bairro));
+          const nPerd = petsB.filter(p => _ehPetPerdidoParaBusca(p)).length;
+          const nAdoc = petsB.filter(p => p.tipo === 'pet_adocao' || p.status_pet === 'adocao' || p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao').length;
+          pano.style.display = 'block';
+          pano.innerHTML = `
+            <div style="background:#F0FDF4; border:1.5px solid #16A34A; border-radius:14px; padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="min-width:0;">
+                <div style="font-size:12.5px; font-weight:900; color:#15803D;">Panorama do bairro ${escapeHtml(bAtivo)}</div>
+                <div style="font-size:11px; font-weight:700; color:#334155; margin-top:2px;">${nPerd} perdido(s) • ${nAdoc} adoções/doações • ${comB.length} alerta(s) urbano(s)</div>
+              </div>
+              <button type="button" onclick="limparFiltroHome()" style="border:1px solid #15803D; background:#FFFFFF; color:#15803D; border-radius:9px; padding:6px 10px; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0;">Ver toda a cidade</button>
+            </div>
+          `;
+        }
+      }
+    }
+
     function renderizarDashboard() {
       if (window.__renderizandoDashboard) return;
       window.__renderizandoDashboard = true;
@@ -14388,13 +14632,36 @@ let meioAmbienteLayer = null;
         let autoresBloqueados = [];
         try { autoresBloqueados = JSON.parse(localStorage.getItem('alerta_autores_bloqueados') || '[]'); } catch(e){}
 
-        const petsVisiveis = pets.filter(p => !postsOcultos.includes(p.id) && !autoresBloqueados.includes(p.autor_nome || p.autor));
-        const rejuvVisiveis = rejuvSelecionados.filter(p => !postsOcultos.includes(p.id) && !autoresBloqueados.includes(p.autor_nome || p.autor));
+        let petsVisiveis = pets.filter(p => !postsOcultos.includes(p.id) && !autoresBloqueados.includes(p.autor_nome || p.autor));
+        let rejuvVisiveis = rejuvSelecionados.filter(p => !postsOcultos.includes(p.id) && !autoresBloqueados.includes(p.autor_nome || p.autor));
         const climaHtml = (typeof gerarHtmlCardClimaFeed === 'function' && state.clima) ? gerarHtmlCardClimaFeed(state.clima) : '';
         const nivelClima = String((state.clima && state.clima.nivel_alerta) || 'normal').toLowerCase();
         const ehAlertaClimaGrave = ['laranja', 'vermelho'].includes(nivelClima) || Boolean(state.clima && state.clima.tempestade_proxima_3h);
-        const comCards = (typeof ehCidadeAlertaUrbanoAtivo === 'function' && ehCidadeAlertaUrbanoAtivo() && typeof gerarHtmlCardsComunidade === 'function')
-          ? gerarHtmlCardsComunidade().slice(0, 6)
+        const hfHome = window.__homeFiltro || { bairro: '', tipo: 'tudo' };
+        const bairroHomeAtivo = String(hfHome.bairro || '').trim();
+        const tipoHomeAtivo = String(hfHome.tipo || 'tudo').toLowerCase();
+        _renderizarBarraFiltroBairroHome(petsCronologicos, state.comunidadeAlertas || [], cidInfoHome);
+
+        if (bairroHomeAtivo) {
+          const bNormH = (typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(bairroHomeAtivo) : bairroHomeAtivo.toLowerCase();
+          const bateBHome = (p) => ((typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(p.bairro) : String(p.bairro || '').toLowerCase()) === bNormH ||
+            (p.ultimo_avistamento_bairro && ((typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(p.ultimo_avistamento_bairro) : String(p.ultimo_avistamento_bairro || '').toLowerCase()) === bNormH);
+          petsVisiveis = petsVisiveis.filter(bateBHome);
+          rejuvVisiveis = [];
+        }
+        if (tipoHomeAtivo === 'urbano') {
+          petsVisiveis = [];
+          rejuvVisiveis = [];
+        } else if (tipoHomeAtivo === 'aquarismo') {
+          petsVisiveis = petsVisiveis.filter(p => {
+            const espH = String(p.especie || '').toLowerCase();
+            return (espH.includes('peixe') || p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao') && p.status_pet !== 'doado';
+          });
+          rejuvVisiveis = [];
+        }
+
+        const comCards = (tipoHomeAtivo !== 'pets' && tipoHomeAtivo !== 'aquarismo' && typeof ehCidadeAlertaUrbanoAtivo === 'function' && ehCidadeAlertaUrbanoAtivo() && typeof gerarHtmlCardsComunidade === 'function')
+          ? gerarHtmlCardsComunidade(bairroHomeAtivo).slice(0, 6)
           : [];
 
         const storiesSec = document.querySelector('.stories-reel-section');
@@ -14438,11 +14705,21 @@ let meioAmbienteLayer = null;
 
         if (!petsVisiveis.length && !rejuvVisiveis.length) {
           const trackBelt = document.getElementById('belt-pets-track');
-          if (trackBelt) trackBelt.innerHTML = '';
-          if (boxClimaFixo) { boxClimaFixo.style.display = climaHtml ? 'block' : 'none'; boxClimaFixo.innerHTML = climaHtml; }
+          if (trackBelt && !bairroHomeAtivo && tipoHomeAtivo === 'tudo') trackBelt.innerHTML = '';
+          if (boxClimaFixo) { boxClimaFixo.style.display = (climaHtml && tipoHomeAtivo === 'tudo') ? 'block' : 'none'; boxClimaFixo.innerHTML = climaHtml; }
           if (boxComFixo) { boxComFixo.style.display = comCards.length ? 'block' : 'none'; boxComFixo.innerHTML = comCards.join(''); }
-          const esteiraHtmlVazio = campanhasOficiaisFeed.map(gerarHtmlCardCampanhaOficial).join('');
-          feedContainer.innerHTML = gerarHtmlCardModoPioneiroVazio('inicio') + esteiraHtmlVazio;
+          if (bairroHomeAtivo || tipoHomeAtivo !== 'tudo') {
+            feedContainer.innerHTML = comCards.length
+              ? ''
+              : `<div class="empty-box" style="padding:26px 16px; text-align:center; background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:18px; margin-bottom:14px;">
+                   <div style="font-size:14.5px; font-weight:900; color:#15803D; margin-bottom:5px;">Nenhum registro neste filtro no momento</div>
+                   <div style="font-size:12px; color:#475569; margin-bottom:14px;">Toque abaixo para voltar a ver todo o Passeio da cidade.</div>
+                   <button type="button" onclick="limparFiltroHome()" style="height:40px; padding:0 18px; border-radius:10px; border:none; background:#15803D; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">Ver toda a cidade</button>
+                 </div>`;
+          } else {
+            const esteiraHtmlVazio = campanhasOficiaisFeed.map(gerarHtmlCardCampanhaOficial).join('');
+            feedContainer.innerHTML = gerarHtmlCardModoPioneiroVazio('inicio') + esteiraHtmlVazio;
+          }
         } else {
           if (boxClimaFixo) { boxClimaFixo.style.display = 'none'; boxClimaFixo.innerHTML = ''; }
           if (boxComFixo) { boxComFixo.style.display = 'none'; boxComFixo.innerHTML = ''; }
@@ -15675,18 +15952,26 @@ let meioAmbienteLayer = null;
       if (pilarAtivo === 'final_feliz' || pilarAtivo === 'reencontro') {
         pets = obterPetsFinalFeliz();
       } else if (pilarAtivo === 'todos') {
-        pets = basePetsValidos.filter(p => !ehPetFinalFeliz(p));
+        pets = basePetsValidos.filter(p => !ehPetFinalFeliz(p) && p.status_pet !== 'doado');
       } else if (pilarAtivo === 'desaparecidos') {
         pets = basePetsValidos.filter(p => {
           if (ehPetFinalFeliz(p)) return false;
           if (p.tipo === 'pet_adocao' || p.status_pet === 'adocao') return false;
           if (p.tipo === 'pet_resgatado' || p.status_pet === 'resgatado') return false;
+          if (p.tipo === 'animal_comunitario' || p.status_pet === 'comunitario') return false;
+          if (p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao' || p.status_pet === 'doado') return false;
           return true;
         });
       } else if (pilarAtivo === 'resgatados') {
         pets = basePetsValidos.filter(p => !ehPetFinalFeliz(p) && (p.status_pet === 'resgatado' || p.tipo === 'pet_resgatado'));
       } else if (pilarAtivo === 'adocao') {
         pets = basePetsValidos.filter(p => !ehPetFinalFeliz(p) && (p.tipo === 'pet_adocao' || p.status_pet === 'adocao'));
+      } else if (pilarAtivo === 'comunitario') {
+        pets = basePetsValidos.filter(p => !ehPetFinalFeliz(p) && (p.tipo === 'animal_comunitario' || p.status_pet === 'comunitario'));
+      } else if (pilarAtivo === 'aquarismo_doacoes') {
+        pets = basePetsValidos.filter(p => !ehPetFinalFeliz(p) && p.status_pet !== 'doado' && (
+          String(p.especie || '').toLowerCase().includes('peixe') || p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao'
+        ));
       }
 
       const fBairro = normalizarBairroFiltroPet(f.bairro);
@@ -16025,8 +16310,10 @@ let meioAmbienteLayer = null;
 
       const catNome = novaCat === 'desaparecidos' ? (qtdFiltrados === 1 ? 'perdido' : 'perdidos')
         : (novaCat === 'adocao' ? 'para adoção'
+        : (novaCat === 'comunitario' ? (qtdFiltrados === 1 ? 'comunitário' : 'comunitários')
+        : (novaCat === 'aquarismo_doacoes' ? 'aquarismo/doações'
         : (novaCat === 'resgatados' ? (qtdFiltrados === 1 ? 'resgatado' : 'resgatados')
-        : (qtdFiltrados === 1 ? 'animal' : 'animais')));
+        : (qtdFiltrados === 1 ? 'animal' : 'animais')))));
 
       const LABELS_FILTRO = {
         cao: 'Cão', gato: 'Gato', ave: 'Ave', peixe: 'Peixe', coelho: 'Coelho', outro: 'Outros',
@@ -16129,14 +16416,21 @@ let meioAmbienteLayer = null;
       if (!pet) return;
       petIdAdocaoAtual = petId;
 
-      const ehAdocao = (pet.tipo === 'pet_adocao') || (pet.status_pet === 'adocao');
+      const ehDoacaoEquip = (pet.tipo === 'doacao_equipamento') || (pet.status_pet === 'doacao');
+      const ehAdocao = !ehDoacaoEquip && ((pet.tipo === 'pet_adocao') || (pet.status_pet === 'adocao'));
       const topoTit = document.getElementById('protocolo-topo-titulo');
       const subAcao = document.getElementById('protocolo-subtitulo-acao');
       const tagProt = document.getElementById('protocolo-protocolo-tag');
       const avisoBox = document.getElementById('protocolo-aviso-box');
       const btnConf = document.getElementById('btn-confirmar-adocao-wa');
 
-        if (ehAdocao) {
+      if (ehDoacaoEquip) {
+        if (topoTit) topoTit.textContent = 'Tenho Interesse';
+        if (subAcao) subAcao.textContent = 'Doação Gratuita de Item / Equipamento';
+        if (tagProt) tagProt.textContent = 'DOAÇÃO SOLIDÁRIA • PROIBIDO VENDA';
+        if (avisoBox) avisoBox.innerHTML = '<b>Doação 100% Gratuita (Zero Venda):</b><br>O Alerta Pet Brasil <b>proíbe cobrar dinheiro, taxa, frete antecipado ou Pix</b> pelos equipamentos, aquários, plantas ou acessórios doados. Combine a retirada sempre em local público ou horário diurno com o doador.';
+        if (btnConf) btnConf.innerHTML = '<span>Enviar Interesse na Doação</span>';
+      } else if (ehAdocao) {
         if (topoTit) topoTit.textContent = 'Quero Adotar';
         if (subAcao) subAcao.textContent = 'Manifestação de Interesse • Adoção';
         if (tagProt) tagProt.textContent = 'PROTOCOLO OFICIAL DE ADOÇÃO';
@@ -16495,7 +16789,7 @@ let meioAmbienteLayer = null;
     async function abrirPerfilPublicoProtetor(idOuToken) {
       try {
         if (window.__timerCapaOficial) { clearInterval(window.__timerCapaOficial); window.__timerCapaOficial = null; }
-        const resp = await fetch(`/api/protetor/${encodeURIComponent(idOuToken)}?offset=0&limit=12`);
+        const resp = await fetch(`/api/protetor/${encodeURIComponent(idOuToken)}?offset=0&limit=12&viewer_token=${encodeURIComponent(state.autorToken || '')}`);
         if (!resp.ok) {
           mostrarToast('Perfil não encontrado.');
           return;
@@ -16643,12 +16937,22 @@ let meioAmbienteLayer = null;
           </div>
         ` : '';
 
-        const badgeRealTxt = escapeHtml(p.badge_perfil || (tipoPerfPub === 'ong' ? 'ONG' : (ehOngOuProtVerif ? 'Protetor' : (tipoPerfPub === 'voluntario' ? 'Voluntário' : 'Tutor'))));
+        const badgeRealTxt = escapeHtml(p.badge_perfil || (tipoPerfPub === 'ong' ? 'ONG' : (ehOngOuProtVerif ? 'Protetor' : (tipoPerfPub === 'aquarista' ? 'Aquarista' : (tipoPerfPub === 'voluntario' ? 'Voluntário' : 'Tutor')))));
         const seloPerfilTxt = ehOficial
           ? '✓ Perfil Oficial do Alerta Pet Brasil'
           : (p.eh_fundador
               ? `★ Idealizador • ${badgeRealTxt} • ${escapeHtml(p.cidade || 'Cascavel')}`
               : `${ehOngOuProtVerif ? '✓ ' : ''}${badgeRealTxt} • ${escapeHtml(p.cidade || 'Brasil')}`);
+
+        const ehProprioPerfil = Boolean(state.autorToken && p.autor_token && state.autorToken === p.autor_token);
+        const segCount = Number(p.seguidores_count || 0);
+        const euSigoAt = Boolean(p.eu_sigo);
+        const btnSeguirHtml = (!ehOficial && !ehProprioPerfil && p.autor_token)
+          ? `<div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:10px;">
+               <span id="perfil-pub-seg-count" style="font-size:11.5px; font-weight:800; color:#475569;">${segCount} ${segCount === 1 ? 'seguidor' : 'seguidores'}</span>
+               <button type="button" id="btn-perfil-pub-seguir" onclick="toggleSeguirPerfilPublico('${escapeAttr(p.autor_token)}', this)" style="height:32px; padding:0 14px; border-radius:999px; border:${euSigoAt ? '1.5px solid #15803D' : 'none'}; background:${euSigoAt ? '#DCFCE7' : '#15803D'}; color:${euSigoAt ? '#15803D' : '#FFFFFF'}; font-size:12px; font-weight:900; cursor:pointer;">${euSigoAt ? '✓ Seguindo' : '+ Seguir'}</button>
+             </div>`
+          : (!ehOficial && segCount > 0 ? `<div style="font-size:11.5px; font-weight:800; color:#475569; margin-bottom:10px;">${segCount} ${segCount === 1 ? 'seguidor' : 'seguidores'}</div>` : '');
 
         const localLinhaTxt = (p.bairro || p.cidade) ? escapeHtml((p.bairro ? p.bairro + (p.cidade ? ' • ' : '') : '') + (p.cidade || '')) : '';
 
@@ -16665,8 +16969,9 @@ let meioAmbienteLayer = null;
             <div style="padding:0 16px 18px; margin-top:-38px; position:relative; z-index:2;">
               <div style="display:flex; justify-content:center; margin-bottom:10px;">${avatar}</div>
               <div style="font-size:18px; font-weight:900; color:#18181B; margin-bottom:3px;">${escapeHtml(p.nome)}</div>
-              <div style="font-size:12.5px; color:#15803D; font-weight:800; margin-bottom:${localLinhaTxt ? '4px' : '12px'};">${seloPerfilTxt}</div>
-              ${localLinhaTxt ? `<div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:12px;">${localLinhaTxt}</div>` : ''}
+              <div style="font-size:12.5px; color:#15803D; font-weight:800; margin-bottom:${localLinhaTxt ? '4px' : '10px'};">${seloPerfilTxt}</div>
+              ${localLinhaTxt ? `<div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:10px;">${localLinhaTxt}</div>` : ''}
+              ${btnSeguirHtml}
               <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:12px; padding:13px; margin-bottom:${(btnWa || btnInsta) ? '14px' : '0'};">
                 ${bioHtml}
               </div>
@@ -16740,10 +17045,41 @@ let meioAmbienteLayer = null;
       }
     }
 
+    window.toggleSeguirPerfilPublico = async function(targetToken, btnEl) {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('seguir perfis da comunidade')) return;
+      if (!targetToken || !state.autorToken) return;
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const r = await fetch(`/api/perfil/${encodeURIComponent(targetToken)}/seguir`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(d.error || 'Não foi possível seguir este perfil.'); return; }
+        const s = Boolean(d.seguindo);
+        const cnt = Number(d.seguidores_count || 0);
+        const cntEl = document.getElementById('perfil-pub-seg-count');
+        if (cntEl) cntEl.textContent = `${cnt} ${cnt === 1 ? 'seguidor' : 'seguidores'}`;
+        if (btnEl) {
+          btnEl.textContent = s ? '✓ Seguindo' : '+ Seguir';
+          btnEl.style.background = s ? '#DCFCE7' : '#15803D';
+          btnEl.style.color = s ? '#15803D' : '#FFFFFF';
+          btnEl.style.border = s ? '1.5px solid #15803D' : 'none';
+        }
+        mostrarToast(s ? '✓ Você agora está seguindo este perfil.' : 'Você deixou de seguir este perfil.');
+      } catch (_) {
+        mostrarToast('Erro de conexão ao seguir perfil.');
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    };
+
     function selecionarTipoPerfilCadastro(tipo) {
       const btnTutor = document.getElementById('btn-tipo-tutor');
       const btnVoluntario = document.getElementById('btn-tipo-voluntario');
       const btnProt = document.getElementById('btn-tipo-protetor');
+      const btnAquar = document.getElementById('btn-tipo-aquarista');
       const inputTipo = document.getElementById('cadastro-input-tipo-perfil');
       const descEl = document.getElementById('cadastro-desc-tipo-perfil');
       const wrapVoluntario = document.getElementById('wrap-campos-voluntario');
@@ -16752,7 +17088,7 @@ let meioAmbienteLayer = null;
       const tipoNorm = (tipo || '').trim().toLowerCase();
       if (inputTipo) inputTipo.value = tipoNorm;
 
-      [btnTutor, btnVoluntario, btnProt].forEach(b => {
+      [btnTutor, btnVoluntario, btnProt, btnAquar].forEach(b => {
         if (b) {
           b.classList.remove('active');
           b.style.background = '#FFFFFF';
@@ -16785,6 +17121,15 @@ let meioAmbienteLayer = null;
         }
         if (wrapProt) wrapProt.style.display = 'block';
         if (descEl) descEl.textContent = 'Protetor / ONG: publique resgates e adoções, vincule-se a uma ONG ou cadastre sua instituição.';
+      } else if (tipoNorm === 'aquarista') {
+        if (btnAquar) {
+          btnAquar.classList.add('active');
+          btnAquar.style.background = '#15803D';
+          btnAquar.style.color = '#FFFFFF';
+          btnAquar.style.border = '1.5px solid #15803D';
+          btnAquar.style.fontWeight = '900';
+        }
+        if (descEl) descEl.textContent = 'Aquarista: divulgue peixes, plantas aquáticas e equipamentos gratuitos para doação na cidade.';
       } else if (tipoNorm === 'tutor') {
         if (btnTutor) {
           btnTutor.classList.add('active');
@@ -16938,6 +17283,124 @@ let meioAmbienteLayer = null;
       abrirFinalFelizDiretoDoFiltroPets();
     }
 
+    window.__farejarReqSeq = 0;
+
+    async function buscarCompativeisMeusPetsFarejar(f) {
+      const box = document.getElementById('pets-compativeis-farejar-box');
+      if (!box) return;
+      if (!f || !f.especie || (!f.porte && !f.cor && !f.raca)) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+      const reqId = ++window.__farejarReqSeq;
+      const cidInfo = window.__espiandoPiloto
+        ? { cidade: 'Cascavel' }
+        : ((typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' });
+      const qs = new URLSearchParams({
+        cidade: cidInfo.cidade || 'Cascavel',
+        especie: f.especie || '',
+        porte: f.porte || '',
+        sexo: f.sexo || '',
+        cor: f.cor || '',
+        raca: f.raca || ''
+      });
+      try {
+        const r = await fetch(`/api/farejar/compativeis?${qs.toString()}`);
+        const d = await r.json().catch(() => ({}));
+        if (reqId !== window.__farejarReqSeq) return;
+        const lista = Array.isArray(d.pets) ? d.pets : [];
+        if (!lista.length) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+          return;
+        }
+        box.style.display = 'block';
+        box.innerHTML = `
+          <div style="background:#F0FDF4; border:1.5px solid #16A34A; border-radius:16px; padding:12px;">
+            <div style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.4px;">Bloco 2 • Possíveis Pets Cadastrados em Meus Pets</div>
+            <div style="font-size:11.5px; color:#334155; line-height:1.4; margin:3px 0 10px;">
+              Tutores ainda não ativaram alerta de perdido, mas têm animais parecidos em casa nesta cidade (dados do tutor 100% protegidos por LGPD).
+            </div>
+            <div style="display:flex; flex-direction:column; gap:9px;">
+              ${lista.map(mp => `
+                <div style="background:#FFFFFF; border:1px solid #BBF7D0; border-radius:13px; padding:10px; display:flex; gap:10px; align-items:center;">
+                  <img src="${escapeAttr(mp.foto_url || '/static/patinha_amarela_vazada.png')}" alt="${escapeAttr(mp.nome)}" style="width:62px; height:62px; border-radius:10px; object-fit:cover; flex-shrink:0; background:#F1F5F9;">
+                  <div style="flex:1; min-width:0;">
+                    <div style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(mp.nome)}</div>
+                    <div style="font-size:11.5px; font-weight:700; color:#475569; margin-top:2px;">${escapeHtml([mp.especie, mp.raca, mp.porte, mp.cor].filter(Boolean).join(' • '))}</div>
+                    <div style="font-size:11px; font-weight:700; color:#15803D; margin-top:1px;">${escapeHtml(mp.bairro || mp.cidade || '')}</div>
+                    <button type="button" onclick="abrirModalAcheiMeuPetFarejar(${Number(mp.id)}, '${escapeAttr(mp.nome || 'Pet')}')" style="margin-top:6px; height:32px; padding:0 12px; border:none; border-radius:8px; background:#DC2626; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Achei este animal! (Avisar tutor)</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } catch (_) {}
+    }
+
+    window.abrirModalAcheiMeuPetFarejar = function(petId, petNome) {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('avisar o tutor deste pet')) return;
+      let modal = document.getElementById('modal-achei-meu-pet-dyn');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modal-achei-meu-pet-dyn';
+        modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.68); z-index:4400; align-items:center; justify-content:center; padding:14px;';
+        modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+        document.body.appendChild(modal);
+      }
+      const perf = state.perfil || {};
+      modal.innerHTML = `
+        <div style="width:100%; max-width:410px; background:#FFFFFF; border:2px solid #16A34A; border-radius:18px; padding:16px; box-shadow:0 20px 44px rgba(0,0,0,0.34);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="font-size:15px; font-weight:900; color:#15803D;">Achei este animal: ${escapeHtml(petNome)}</div>
+            <button type="button" onclick="document.getElementById('modal-achei-meu-pet-dyn').style.display='none'" style="border:none; background:#F1F5F9; border-radius:8px; padding:4px 9px; font-weight:900; cursor:pointer;">✕</button>
+          </div>
+          <div style="font-size:12px; color:#334155; line-height:1.4; margin-bottom:10px;">Vamos enviar um alerta urgente em <b>Minhas Notificações + Push</b> para a família sem expor seus dados em aberto.</div>
+          <input type="text" id="achei-mp-bairro" value="${escapeAttr(perf.bairro || '')}" placeholder="Bairro onde o animal foi visto *" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box; margin-bottom:8px;">
+          <input type="tel" id="achei-mp-wa" value="${escapeAttr(perf.whatsapp || '')}" placeholder="Seu WhatsApp com DDD (Obrigatório) *" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box; margin-bottom:8px;">
+          <textarea id="achei-mp-obs" rows="2" placeholder="Observação rápida (onde está abrigado, detalhes...)" style="width:100%; padding:8px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:12.5px; box-sizing:border-box; margin-bottom:10px;"></textarea>
+          <button type="button" id="btn-enviar-achei-mp" onclick="enviarAcheiMeuPetFarejar(${Number(petId)})" style="width:100%; height:44px; border:none; border-radius:11px; background:#DC2626; color:#FFFFFF; font-size:13.5px; font-weight:900; cursor:pointer;">Enviar Aviso Urgente ao Tutor</button>
+        </div>
+      `;
+      modal.style.display = 'flex';
+    };
+
+    window.enviarAcheiMeuPetFarejar = async function(petId) {
+      const bairro = (document.getElementById('achei-mp-bairro')?.value || '').trim();
+      const wa = (document.getElementById('achei-mp-wa')?.value || '').trim();
+      const obs = (document.getElementById('achei-mp-obs')?.value || '').trim();
+      if (!wa || wa.replace(/\D/g, '').length < 10) {
+        mostrarToast('Informe seu WhatsApp com DDD para a família combinar o encontro.');
+        return;
+      }
+      const btn = document.getElementById('btn-enviar-achei-mp');
+      if (btn) { btn.disabled = true; btn.textContent = 'Enviando...'; }
+      try {
+        const r = await fetch(`/api/meus-pets/${petId}/avisar-encontrado`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: state.autorToken,
+            avistador_nome: (state.perfil && state.perfil.nome) ? state.perfil.nome : 'Cidadão na Rede',
+            avistador_whatsapp: wa,
+            bairro,
+            observacao: obs
+          })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(j.error || 'Não foi possível enviar aviso.'); return; }
+        const m = document.getElementById('modal-achei-meu-pet-dyn');
+        if (m) m.style.display = 'none';
+        mostrarToast('✓ Aviso urgente enviado para a família em Minhas Notificações!');
+      } catch (_) {
+        mostrarToast('Erro de conexão ao avisar tutor.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Enviar Aviso Urgente ao Tutor'; }
+      }
+    };
+
     function renderizarPetsAba() {
       const f = Object.assign(obterFiltrosPetPadrao(), window.__filtrosPet || {});
       const pilarAtivo = state.petMainPillar || f.categoria || 'todos';
@@ -16955,6 +17418,7 @@ let meioAmbienteLayer = null;
 
       const pets = obterPetsFiltradosPorCriterio(f);
       atualizarResumoBarraFiltroPets(pets.length, f);
+      buscarCompativeisMeusPetsFarejar(f);
 
       // Ordenação estilo Facebook: mais recentes (ou recém-avistados) sempre no topo
       pets.sort((a, b) => {
@@ -17056,7 +17520,11 @@ let meioAmbienteLayer = null;
       const ehSeguro = Boolean(p._ehSeguroEmCasa) || stRaw === 'seguro' || tipoRaw === 'meu_pet_seguro';
       const ehEncontrado = stRaw === 'encontrado' || stRaw === 'reencontrado' || stRaw === 'reencontro' || tipoRaw === 'pet_reencontro' || tipoRaw === 'pet_reencontrado';
       const ehAdotado = stRaw === 'adotado' || tipoRaw === 'pet_adotado';
-      const ehAdocao = tipoRaw === 'pet_adocao' || stRaw === 'adocao';
+      const ehDoado = stRaw === 'doado';
+      const ehComunitario = tipoRaw === 'animal_comunitario' || stRaw === 'comunitario';
+      const ehDoacaoEquip = tipoRaw === 'doacao_equipamento' || stRaw === 'doacao' || ehDoado;
+      const ehAdocao = !ehDoacaoEquip && (tipoRaw === 'pet_adocao' || stRaw === 'adocao');
+      const ehPeixeAdocao = ehAdocao && String(p.especie || '').toLowerCase().includes('peixe');
       const ehResgate = tipoRaw === 'pet_resgatado' || stRaw === 'resgatado' || tipoRaw === 'pet_avistado' || stRaw === 'avistado';
 
       if (ehSeguro) {
@@ -17067,9 +17535,24 @@ let meioAmbienteLayer = null;
         `;
       }
 
+      if (ehComunitario) {
+        return `
+          <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0; padding-top:1px;">
+            <span class="pet-card-status-text" style="color:#0D9488; font-weight:900;">COMUNITÁRIO</span>
+            <span style="font-size:10px; font-weight:800; color:#15803D; margin-top:2px;">Protegido por lei</span>
+          </div>
+        `;
+      }
+
       let catLabel = 'PERDIDO';
       let catClass = 'status-txt-perdido';
-      if (ehAdocao || (ehAdotado && !ehResgate)) {
+      if (ehDoacaoEquip) {
+        catLabel = 'DOAÇÃO GRATUITA';
+        catClass = 'status-txt-adocao';
+      } else if (ehPeixeAdocao) {
+        catLabel = 'ADOÇÃO AQUARISMO';
+        catClass = 'status-txt-adocao';
+      } else if (ehAdocao || (ehAdotado && !ehResgate)) {
         catLabel = 'ADOÇÃO';
         catClass = 'status-txt-adocao';
       } else if (ehResgate) {
@@ -17077,8 +17560,8 @@ let meioAmbienteLayer = null;
         catClass = 'status-txt-resgatado';
       }
 
-      if (ehEncontrado || ehAdotado) {
-        const desfechoLabel = ehAdotado ? 'Adotado' : 'Encontrado';
+      if (ehEncontrado || ehAdotado || ehDoado) {
+        const desfechoLabel = ehDoado ? 'Já foi doado' : (ehAdotado ? 'Adotado' : 'Encontrado');
         return `
           <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0; padding-top:1px;">
             <span class="pet-card-status-text ${catClass}" style="text-decoration:line-through; opacity:0.58; font-size:10.5px;">${catLabel}</span>
@@ -17102,12 +17585,15 @@ let meioAmbienteLayer = null;
       try { curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]'); } catch(e) {}
 
       const ehSeguro = Boolean(p._ehSeguroEmCasa) || (p.status_pet === 'seguro') || (p.tipo === 'meu_pet_seguro');
-      const ehAdocao = !ehSeguro && ((p.tipo === 'pet_adocao') || (p.status_pet === 'adocao'));
+      const ehDoado = p.status_pet === 'doado';
+      const ehDoacaoEquip = !ehSeguro && ((p.tipo === 'doacao_equipamento') || (p.status_pet === 'doacao') || ehDoado);
+      const ehComunitario = !ehSeguro && ((p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario'));
+      const ehAdocao = !ehSeguro && !ehDoacaoEquip && ((p.tipo === 'pet_adocao') || (p.status_pet === 'adocao'));
       const ehResgate = !ehSeguro && ((p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado'));
       const ehEncontrado = !ehSeguro && ((p.status_pet === 'encontrado') || (p.status_pet === 'reencontrado') || (p.status_pet === 'reencontro') || (p.tipo === 'pet_reencontro') || (p.tipo === 'pet_reencontrado'));
       const ehAdotado = !ehSeguro && ((p.status_pet === 'adotado') || (p.tipo === 'pet_adotado'));
       const av = !ehSeguro && (p.status_pet === 'avistado' || p.tipo === 'pet_avistado');
-      const ehPerdido = !ehSeguro && !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
+      const ehPerdido = !ehSeguro && !ehDoacaoEquip && !ehComunitario && !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
       const temAvCoord = ehPerdido && Number(p.ultimo_avistamento_lat) && Number(p.ultimo_avistamento_lng);
       const refDistLat = temAvCoord ? Number(p.ultimo_avistamento_lat) : p.lat;
@@ -17187,7 +17673,7 @@ let meioAmbienteLayer = null;
         statusWordClass = 'status-txt-resgatado';
       }
       const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
-      const podeCompartilharPet = !ehSeguro && !ehEncontrado && !ehAdotado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
+      const podeCompartilharPet = !ehSeguro && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
       // Foto limpa estilo Instagram/Campanha: toque abre a tela exclusiva da Pegada
       const mediaHtml = p.foto_url
@@ -17200,7 +17686,34 @@ let meioAmbienteLayer = null;
 
       // Botões de Ação Padronizados (ZERO Ver História e ZERO Ver no Mapa em Adoção/Resgate • Botão Único 100% de fora a fora • Diretriz Rigo)
       let actionButtonsHtml = '';
-      if (ehAdocao) {
+      if (ehDoacaoEquip) {
+        actionButtonsHtml = ehDoado ? `
+          <div class="pet-card-action-btns com-1-botao">
+            <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="abrirDetalheById(${p.id})">
+              <span>Item já foi doado • Ver Detalhes</span>
+            </button>
+          </div>
+        ` : `
+          <div class="pet-card-action-btns com-1-botao">
+            <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirContatoAdocao(${p.id})">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <span>Tenho Interesse (Doação Grátis)</span>
+            </button>
+          </div>
+        `;
+      } else if (ehComunitario) {
+        actionButtonsHtml = `
+          <div class="pet-card-action-btns">
+            <button type="button" class="btn-pet-cta-primary" onclick="curtirPet(${p.id}, document.querySelector('#pet-card-${p.id} .btn-apoio-${p.id}'), event)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <span>Eu também cuido</span>
+            </button>
+            <button type="button" class="btn-pet-cta-secondary" onclick="event.stopPropagation(); abrirModalSaibaMaisComunitario()">
+              <span>Saiba mais</span>
+            </button>
+          </div>
+        `;
+      } else if (ehAdocao) {
         actionButtonsHtml = `
           <div class="pet-card-action-btns com-1-botao">
             <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirContatoAdocao(${p.id})">
@@ -17258,7 +17771,9 @@ let meioAmbienteLayer = null;
 
       const acaoCardClick = isModal ? '' : `onclick="abrirDetalheById(${p.id})"`;
       const espCurta = String(p.especie || 'Pet').trim();
-      const espExib = espCurta ? (espCurta.charAt(0).toUpperCase() + espCurta.slice(1)) : 'Pet';
+      const espExib = ehDoacaoEquip
+        ? String((p.ficha_pet && p.ficha_pet.categoria_item) || 'Doação Solidária')
+        : (espCurta ? (espCurta.charAt(0).toUpperCase() + espCurta.slice(1)) : 'Pet');
       const metaCurta = [espExib, localBairro].filter(Boolean).join(' • ');
 
       return `
@@ -18134,6 +18649,29 @@ let meioAmbienteLayer = null;
 
     window.gerarHtmlEspelhoFichaPet = function(p) {
       const f = _parseFichaObj(p.ficha_pet || p.ficha_pet_json);
+      const tipoEspRaw = String(p.tipo || '').toLowerCase();
+      const item = (k, v, full = false, alerta = false) => v
+        ? `<div class="pet-espelho-item${full ? ' full' : ''}"><span class="pet-espelho-k">${escapeHtml(k)}:</span><span class="pet-espelho-v${alerta ? ' alerta' : ''}">${escapeHtml(String(v))}</span></div>`
+        : '';
+      const cardSec = (titulo, itensHtml) => itensHtml.trim()
+        ? `<div class="pet-espelho-card"><div class="pet-espelho-titulo">${escapeHtml(titulo)}</div><div class="pet-espelho-grid">${itensHtml}</div></div>`
+        : '';
+
+      // Doação de Equipamentos / Acessórios / Plantas: espelho enxuto próprio (sem anatomia canina)
+      if (tipoEspRaw === 'doacao_equipamento' || p.status_pet === 'doacao' || p.status_pet === 'doado') {
+        const localDoacaoTxt = [p.bairro, p.cidade].filter((v, idx, arr) => v && arr.indexOf(v) === idx).join(' • ');
+        const descItemLimpa = String(p.descricao || p.observacoes || '').trim();
+        const bItem = [
+          item('Item', p.titulo || 'Equipamento / Acessório', true),
+          item('Categoria', f.categoria_item, true),
+          item('Estado de Conservação', f.estado_item, true),
+          item('Modalidade', 'Doação 100% Gratuita (Sem venda)'),
+          item('Bairro / Cidade', localDoacaoTxt, true),
+          item('Detalhes', descItemLimpa, true)
+        ].join('');
+        return `<div class="pet-espelho-wrap">${cardSec('Item para Doação Gratuita', bItem)}</div>`;
+      }
+
       const espRaw = String(p.especie || '').trim();
       const cfg = _obterConfigFichaEspecie(espRaw);
       const espLow = espRaw.toLowerCase();
@@ -18160,13 +18698,6 @@ let meioAmbienteLayer = null;
       const corCompStr = [corStr, f.padrao_cor, f.cor_secundaria].filter(Boolean).join(' • ');
       const peloStr = [f.pelagem, cfg.mostrarTosa ? f.recem_tosado : ''].filter(Boolean).join(' • ');
       const marcasStr = [Array.isArray(f.marcas) ? f.marcas.join(', ') : '', f.marcas_detalhe].filter(Boolean).join(' — ');
-
-      const item = (k, v, full = false, alerta = false) => v
-        ? `<div class="pet-espelho-item${full ? ' full' : ''}"><span class="pet-espelho-k">${escapeHtml(k)}:</span><span class="pet-espelho-v${alerta ? ' alerta' : ''}">${escapeHtml(String(v))}</span></div>`
-        : '';
-      const cardSec = (titulo, itensHtml) => itensHtml.trim()
-        ? `<div class="pet-espelho-card"><div class="pet-espelho-titulo">${escapeHtml(titulo)}</div><div class="pet-espelho-grid">${itensHtml}</div></div>`
-        : '';
 
       const b1 = [
         item('Espécie', especieStr),
@@ -18262,9 +18793,17 @@ let meioAmbienteLayer = null;
         item('Clínica / Veterinário', vetNomeTel, true),
         item('Pet Shop / Banho e Tosa', f.pet_shop_nome, true)
       ].join('');
+      const bCom = (tipoEspRaw === 'animal_comunitario' || p.status_pet === 'comunitario') ? [
+        item('Referência Comunitária', f.ponto_cuidado, true),
+        item('Castração', f.cuidado_castrado),
+        item('Vacinação', f.cuidado_vacinado),
+        item('Ponto de Água / Casinha', f.casinha_local, true),
+        item('Amparo Legal', 'Protegido pela Lei PR 17.422/2012 e Lei Federal 14.064/2020 (maus-tratos = 2 a 5 anos)', true, true)
+      ].join('') : '';
 
       return `
         <div class="pet-espelho-wrap">
+          ${cardSec('Animal Comunitário • Cuidado Coletivo', bCom)}
           ${cardSec('Identificação & Aparência', b1)}
           ${cardSec(titSecId, b2)}
           ${cardSec(cfg.mostrarVacinas ? 'Saúde, Vacinas & Alerta Médico' : 'Saúde & Cuidados Específicos', b3)}
@@ -18304,12 +18843,15 @@ let meioAmbienteLayer = null;
       try { curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]'); } catch(e) {}
 
       const ehSeguro = Boolean(p._ehSeguroEmCasa) || (p.status_pet === 'seguro') || (p.tipo === 'meu_pet_seguro');
-      const ehAdocao = !ehSeguro && ((p.tipo === 'pet_adocao') || (p.status_pet === 'adocao'));
+      const ehDoado = p.status_pet === 'doado';
+      const ehDoacaoEquip = !ehSeguro && ((p.tipo === 'doacao_equipamento') || (p.status_pet === 'doacao') || ehDoado);
+      const ehComunitario = !ehSeguro && ((p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario'));
+      const ehAdocao = !ehSeguro && !ehDoacaoEquip && ((p.tipo === 'pet_adocao') || (p.status_pet === 'adocao'));
       const ehResgate = !ehSeguro && ((p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado'));
       const ehEncontrado = !ehSeguro && ((p.status_pet === 'encontrado') || (p.status_pet === 'reencontrado') || (p.status_pet === 'reencontro') || (p.tipo === 'pet_reencontro') || (p.tipo === 'pet_reencontrado'));
       const ehAdotado = !ehSeguro && ((p.status_pet === 'adotado') || (p.tipo === 'pet_adotado'));
       const av = !ehSeguro && (p.status_pet === 'avistado' || p.tipo === 'pet_avistado');
-      const ehPerdido = !ehSeguro && !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
+      const ehPerdido = !ehSeguro && !ehDoacaoEquip && !ehComunitario && !ehAdocao && !ehResgate && !ehEncontrado && !ehAdotado && !av;
       const ehImprensa = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia);
       const temAvCoord = ehPerdido && Number(p.ultimo_avistamento_lat) && Number(p.ultimo_avistamento_lng);
       const refDistLat = temAvCoord ? Number(p.ultimo_avistamento_lat) : p.lat;
@@ -18393,7 +18935,7 @@ let meioAmbienteLayer = null;
         statusWordClass = 'status-txt-resgatado';
       }
       const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
-      const podeCompartilharPet = !ehSeguro && !ehEncontrado && !ehAdotado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
+      const podeCompartilharPet = !ehSeguro && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
       // Imagem cinematográfica de 270px limpa sem pílula de distância sobreposta
       const mediaHtml = p.foto_url
@@ -18497,6 +19039,33 @@ let meioAmbienteLayer = null;
             </button>
           </div>
         ` : '';
+      } else if (ehDoacaoEquip) {
+        actionButtonsHtml = ehDoado ? `
+          <div class="pet-card-action-btns com-1-botao">
+            <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="fecharModal('modal-detalhe')">
+              <span>Item já foi doado</span>
+            </button>
+          </div>
+        ` : `
+          <div class="pet-card-action-btns com-1-botao">
+            <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirContatoAdocao(${p.id})">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <span>Tenho Interesse (Doação Grátis)</span>
+            </button>
+          </div>
+        `;
+      } else if (ehComunitario) {
+        actionButtonsHtml = `
+          <div class="pet-card-action-btns">
+            <button type="button" class="btn-pet-cta-primary" onclick="curtirPet(${p.id}, document.querySelector('#super-pet-card-${p.id} .btn-apoio-${p.id}'), event)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+              <span>Eu também cuido</span>
+            </button>
+            <button type="button" class="btn-pet-cta-secondary" onclick="abrirModalSaibaMaisComunitario()">
+              <span>Saiba mais</span>
+            </button>
+          </div>
+        `;
       } else if (ehAdocao) {
         actionButtonsHtml = `
           <div class="pet-card-action-btns com-1-botao">
@@ -19531,15 +20100,21 @@ let meioAmbienteLayer = null;
 
       const stRaw = String(pet.status_pet || '').toLowerCase();
       const tipoRaw = String(pet.tipo || '').toLowerCase();
-      const ehAdocao = (tipoRaw === 'pet_adocao') || (stRaw === 'adocao');
+      const ehDoado = (stRaw === 'doado');
+      const ehDoacaoEquip = (tipoRaw === 'doacao_equipamento') || (stRaw === 'doacao') || ehDoado;
+      const ehComunitario = (tipoRaw === 'animal_comunitario') || (stRaw === 'comunitario');
+      const ehAdocao = !ehDoacaoEquip && ((tipoRaw === 'pet_adocao') || (stRaw === 'adocao'));
       const ehResgatado = (tipoRaw === 'pet_resgatado') || (stRaw === 'resgatado') || (tipoRaw === 'pet_avistado') || (stRaw === 'avistado');
       const ehEncontrado = (stRaw === 'encontrado') || (stRaw === 'reencontrado') || (stRaw === 'reencontro') || (tipoRaw === 'pet_reencontro') || (tipoRaw === 'pet_encontrado');
       const ehAdotado = (stRaw === 'adotado') || (tipoRaw === 'pet_adotado');
-      const ehPerdidoMenu = !ehAdocao && !ehResgatado && !ehEncontrado && !ehAdotado;
-      const podeCompartilharOpcao = !ehEncontrado && !ehAdotado && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
+      const ehPerdidoMenu = !ehAdocao && !ehDoacaoEquip && !ehComunitario && !ehResgatado && !ehEncontrado && !ehAdotado;
+      const podeCompartilharOpcao = !ehComunitario && !ehDoado && !ehEncontrado && !ehAdotado && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
 
       let statusPalavra = 'Perdido';
-      if (ehAdotado) statusPalavra = 'Adotado';
+      if (ehDoado) statusPalavra = 'Já foi doado';
+      else if (ehDoacaoEquip) statusPalavra = 'Doação Gratuita';
+      else if (ehComunitario) statusPalavra = 'Animal Comunitário • Protegido por lei';
+      else if (ehAdotado) statusPalavra = 'Adotado';
       else if (ehEncontrado) statusPalavra = 'Encontrado';
       else if (ehAdocao) statusPalavra = 'Para Adotar';
       else if (ehResgatado) statusPalavra = 'Resgatado';
@@ -20010,14 +20585,17 @@ let meioAmbienteLayer = null;
       if (!p) return false;
       const st = String(p.status_pet || '').toLowerCase();
       const tp = String(p.tipo || '').toLowerCase();
-      if (['encontrado', 'reencontrado', 'reencontro', 'adotado'].includes(st) ||
-          ['pet_encontrado', 'pet_reencontrado', 'pet_reencontro', 'pet_adotado', 'pet_adocao', 'pet_resgatado', 'pet_avistado'].includes(tp)) {
+      if (['encontrado', 'reencontrado', 'reencontro', 'adotado', 'doado', 'comunitario', 'doacao'].includes(st) ||
+          ['pet_encontrado', 'pet_reencontrado', 'pet_reencontro', 'pet_adotado', 'pet_adocao', 'pet_resgatado', 'pet_avistado', 'animal_comunitario', 'doacao_equipamento'].includes(tp)) {
         return false;
       }
       return tp === 'pet_perdido' || st === 'perdido' || (!tp && !st);
     }
 
     function _obterRotuloApoioPet(p) {
+      if (p && (p.tipo === 'animal_comunitario' || p.status_pet === 'comunitario')) {
+        return 'Eu também cuido';
+      }
       return _ehPetPerdidoParaBusca(p) ? 'Na Busca' : 'Apoiar';
     }
 
@@ -21646,6 +22224,27 @@ let meioAmbienteLayer = null;
       }
     };
 
+    window.abrirModalSaibaMaisComunitario = function() {
+      const m = document.getElementById('modal-saiba-mais-comunitario');
+      if (m) {
+        m.style.display = 'flex';
+        m.classList.add('open');
+        try { history.pushState({ modal: 'saiba_mais_comunitario' }, ''); } catch (_) {}
+      }
+    };
+
+    window.fecharModalSaibaMaisComunitario = function() {
+      const m = document.getElementById('modal-saiba-mais-comunitario');
+      if (m) {
+        m.classList.remove('open');
+        m.style.display = 'none';
+      }
+    };
+
+    window.selecionarSubModoAdocaoOuItem = function(submodo) {
+      selecionarModoPet(submodo === 'doacao_equipamento' ? 'doacao_equipamento' : 'pet_adocao');
+    };
+
     function selecionarModoPet(modo) {
       if (modo === 'pet_perdido') {
         modo = 'meu_pet';
@@ -21653,9 +22252,10 @@ let meioAmbienteLayer = null;
       }
       document.getElementById('pet-tipo-input').value = modo;
 
+      const grupoAtivoTopo = (modo === 'doacao_equipamento') ? 'pet_adocao' : modo;
       document.querySelectorAll('#grid-seletor-tipo-pet-modal .btn-tipo-ocorrencia-pet').forEach(btnChip => {
         const mChip = btnChip.getAttribute('data-modo') || '';
-        const ativo = (mChip === modo);
+        const ativo = (mChip === grupoAtivoTopo);
         btnChip.classList.toggle('active', ativo);
         if (ativo) {
           const ehDen = (modo === 'pet_denuncia_maustratos');
@@ -21673,9 +22273,17 @@ let meioAmbienteLayer = null;
 
       const isMeuPet = (modo === 'meu_pet');
       const isAdocao = (modo === 'pet_adocao');
+      const isDoacaoEquip = (modo === 'doacao_equipamento');
+      const isComunitario = (modo === 'animal_comunitario');
       const isMaustratos = (modo === 'pet_denuncia_maustratos');
       const isResgate = (modo === 'pet_resgatado');
       const wrapMeuPetEst = document.getElementById('wrap-meu-pet-estado');
+      const wrapAdocaoOuEquip = document.getElementById('wrap-adocao-ou-equipamento');
+      const wrapDoacaoEquip = document.getElementById('wrap-doacao-equipamento-campos');
+      const wrapComunitario = document.getElementById('wrap-comunitario-campos');
+      const wrapEspRaca = document.getElementById('wrap-pet-especie-raca');
+      const wrapEspOutro = document.getElementById('wrap-pet-especie-outro');
+      const hostFicha = document.getElementById('pet-ficha-dinamica-host');
       const wrapPrenha = document.getElementById('wrap-resgate-prenha');
       const wrapInfrator = document.getElementById('wrap-pet-denuncia-infrator');
       const wrapLoc = document.getElementById('wrap-pet-localizacao');
@@ -21683,6 +22291,28 @@ let meioAmbienteLayer = null;
       const wrapLgpd = document.getElementById('wrap-pet-lgpd');
 
       if (wrapMeuPetEst) wrapMeuPetEst.style.display = isMeuPet ? 'block' : 'none';
+      if (wrapAdocaoOuEquip) wrapAdocaoOuEquip.style.display = (isAdocao || isDoacaoEquip) ? 'block' : 'none';
+      if (wrapDoacaoEquip) wrapDoacaoEquip.style.display = isDoacaoEquip ? 'block' : 'none';
+      if (wrapComunitario) wrapComunitario.style.display = isComunitario ? 'block' : 'none';
+      if (wrapEspRaca) wrapEspRaca.style.display = isDoacaoEquip ? 'none' : 'grid';
+      if (hostFicha) hostFicha.style.display = isDoacaoEquip ? 'none' : 'block';
+      if (isDoacaoEquip && wrapEspOutro) wrapEspOutro.style.display = 'none';
+      const espSel = document.getElementById('pet-especie');
+      if (espSel) espSel.required = !isDoacaoEquip;
+
+      const btnSubAni = document.getElementById('btn-submodo-adocao-animal');
+      const btnSubItem = document.getElementById('btn-submodo-doacao-item');
+      if (btnSubAni) {
+        btnSubAni.style.border = !isDoacaoEquip ? '2px solid #16A34A' : '1.5px solid #CBD5E1';
+        btnSubAni.style.background = !isDoacaoEquip ? '#DCFCE7' : '#F8FAFC';
+        btnSubAni.style.color = !isDoacaoEquip ? '#15803D' : '#1E293B';
+      }
+      if (btnSubItem) {
+        btnSubItem.style.border = isDoacaoEquip ? '2px solid #16A34A' : '1.5px solid #CBD5E1';
+        btnSubItem.style.background = isDoacaoEquip ? '#DCFCE7' : '#F8FAFC';
+        btnSubItem.style.color = isDoacaoEquip ? '#15803D' : '#1E293B';
+      }
+
       if (wrapPrenha) wrapPrenha.style.display = isResgate ? 'block' : 'none';
       if (wrapInfrator) wrapInfrator.style.display = isMaustratos ? 'block' : 'none';
       if (!isMeuPet) {
@@ -21701,6 +22331,7 @@ let meioAmbienteLayer = null;
       const btn = document.getElementById('btn-enviar-pet');
       const titInp = document.getElementById('pet-titulo');
       const descInp = document.getElementById('pet-descricao');
+      const lblNome = document.getElementById('lbl-pet-nome');
 
       if (btn) {
         btn.style.background = isMaustratos ? '#D97706' : 'linear-gradient(135deg,#16A34A 0%,#16A34A 100%)';
@@ -21727,10 +22358,22 @@ let meioAmbienteLayer = null;
         if (descInp) descInp.placeholder = 'Conte apenas circunstâncias livres ou observação extra não coberta pelos botões acima...';
         selecionarEstadoMeuPetNoForm(estPendente);
       } else {
-        if (typeof renderizarFichaPetForm === 'function') {
+        if (!isDoacaoEquip && typeof renderizarFichaPetForm === 'function') {
           renderizarFichaPetForm('pub', window.__petFichaEstado?.pub || { porte: 'Médio', sexo: 'Indefinido' }, modo);
         }
-        if (isAdocao) {
+        if (isDoacaoEquip) {
+          if (modalTitle) modalTitle.textContent = 'Doar Equipamento / Planta';
+          if (lblNome) lblNome.textContent = 'O que você vai doar? *';
+          if (titInp) { titInp.required = true; titInp.placeholder = 'Ex.: Aquário 60L com filtro, Casinha nº 3, Plantas'; }
+          if (descInp) descInp.placeholder = 'Informe dimensões, acessórios inclusos ou horário fácil para retirada...';
+          if (btn) btn.textContent = 'Publicar Doação Gratuita';
+        } else if (isComunitario) {
+          if (modalTitle) modalTitle.textContent = 'Publicar • Animal Comunitário';
+          if (lblNome) lblNome.textContent = 'Nome / Apelido na Rua *';
+          if (titInp) { titInp.required = true; titInp.placeholder = 'Ex.: Caramelo do Posto, Pretinha da Praça'; }
+          if (descInp) descInp.placeholder = 'Conte há quanto tempo a vizinhança cuida dele e detalhes úteis...';
+          if (btn) btn.textContent = 'Publicar Animal Comunitário';
+        } else if (isAdocao) {
           if (modalTitle) modalTitle.textContent = 'Publicar • Adoção';
           if (titInp) titInp.placeholder = 'Nome do pet (opcional)';
           if (descInp) descInp.placeholder = 'Conte a história do pet ou observações complementares para adoção...';
@@ -21938,12 +22581,13 @@ let meioAmbienteLayer = null;
         if (titEl) { titEl.value = ''; titEl.focus(); }
         return;
       }
-      let especie = document.getElementById('pet-especie').value;
-      if (!especie) {
+      const ehDoacaoEquipEnv = (tipo === 'doacao_equipamento');
+      let especie = ehDoacaoEquipEnv ? 'Equipamento' : document.getElementById('pet-especie').value;
+      if (!ehDoacaoEquipEnv && !especie) {
         mostrarToast('Selecione a espécie do animal (obrigatório).');
         return;
       }
-      if (especie.toLowerCase() === 'outro') {
+      if (!ehDoacaoEquipEnv && especie.toLowerCase() === 'outro') {
         const espCustom = (document.getElementById('pet-especie-outro')?.value || '').trim();
         if (!espCustom) {
           mostrarAlertaCentral('Você selecionou "Outro" em Espécie. Informe qual é a espécie do animal (ex.: Cabra, Coelho, Calopsita).', 'aviso', 'Informe a Espécie');
@@ -21951,12 +22595,45 @@ let meioAmbienteLayer = null;
         }
         especie = espCustom;
       }
-      if (especie.toLowerCase() === 'peixe' && tipo === 'pet_perdido') {
+      if (!ehDoacaoEquipEnv && especie.toLowerCase() === 'peixe' && tipo === 'pet_perdido') {
         mostrarToast('Peixe é reservado para adoção/doação responsável.');
         return;
       }
-      const fichaPub = (typeof coletarFichaPetForm === 'function') ? coletarFichaPetForm('pub') : {};
-      const porte = fichaPub.porte || document.getElementById('pet-porte')?.value || 'Médio';
+      if (ehDoacaoEquipEnv && !titulo) {
+        mostrarToast('Informe o que você vai doar (ex.: Aquário 60L, Casinha nº 3).');
+        document.getElementById('pet-titulo')?.focus();
+        return;
+      }
+      const fichaPub = ehDoacaoEquipEnv
+        ? {
+            porte: '',
+            sexo: 'indefinido',
+            cor: '',
+            castrado: 0,
+            vacinado: 0,
+            ficha_pet: {
+              categoria_item: (document.getElementById('pet-item-categoria')?.value || '').trim(),
+              estado_item: (document.getElementById('pet-item-estado')?.value || '').trim()
+            }
+          }
+        : ((typeof coletarFichaPetForm === 'function') ? coletarFichaPetForm('pub') : {});
+      if (tipo === 'animal_comunitario') {
+        const pontoCom = (document.getElementById('pet-comunitario-ponto')?.value || '').trim();
+        if (!pontoCom) {
+          mostrarToast('Informe o ponto de referência comunitário (ex.: Praça, Posto).');
+          document.getElementById('pet-comunitario-ponto')?.focus();
+          return;
+        }
+        fichaPub.ficha_pet = fichaPub.ficha_pet || {};
+        fichaPub.ficha_pet.ponto_cuidado = pontoCom;
+        const comCast = Boolean(document.getElementById('chk-comunitario-castrado')?.checked);
+        const comVac = Boolean(document.getElementById('chk-comunitario-vacinado')?.checked);
+        const comCasa = Boolean(document.getElementById('chk-comunitario-casinha')?.checked);
+        if (comCast) { fichaPub.castrado = 1; fichaPub.ficha_pet.cuidado_castrado = 'Já castrado'; }
+        if (comVac) { fichaPub.vacinado = 1; fichaPub.ficha_pet.cuidado_vacinado = 'Em dia'; }
+        if (comCasa) { fichaPub.ficha_pet.casinha_local = 'Sim (água/ração ou casinha no local)'; }
+      }
+      const porte = ehDoacaoEquipEnv ? '' : (fichaPub.porte || document.getElementById('pet-porte')?.value || 'Médio');
       const ehNinhada = (tipo === 'pet_adocao' && porte === 'Ninhada');
       const qtdNinhada = ehNinhada ? Math.max(2, Math.min(50, parseInt(document.getElementById('pet-qtd-ninhada')?.value, 10) || 0)) : 1;
       if (ehNinhada && !(parseInt(document.getElementById('pet-qtd-ninhada')?.value, 10) >= 2)) {
@@ -21982,9 +22659,9 @@ let meioAmbienteLayer = null;
       const rua = (document.getElementById('pet-rua')?.value || '').trim();
       const recompensa = ''; // Diretriz Antifraude Rigo: campo Recompensa excluído permanentemente
       const descricao = document.getElementById('pet-descricao').value.trim();
-      const racaRaw = (document.getElementById('pet-raca')?.value || '').trim();
+      const racaRaw = ehDoacaoEquipEnv ? '' : (document.getElementById('pet-raca')?.value || '').trim();
       const raca = racaRaw.toLowerCase() === 'srd' ? 'SRD' : racaRaw;
-      const cor = fichaPub.cor || (document.getElementById('pet-cor')?.value || '').trim();
+      const cor = ehDoacaoEquipEnv ? '' : (fichaPub.cor || (document.getElementById('pet-cor')?.value || '').trim());
       let descComDetalhes = descricao;
       if (tipo === 'pet_resgatado') {
         const prenhaCheck = Boolean(document.getElementById('pet-resgate-prenha')?.checked);
@@ -23331,6 +24008,7 @@ let meioAmbienteLayer = null;
 
     /** Rotulo do botao de desfecho: "-1 filhote adotado" para ninhadas, senao Adotado/Encontrado. */
     function rotuloDesfechoPet(p, ehAdocao) {
+      if (p && (p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao')) return 'Já foi doado / Entregue';
       if (ehNinhadaDisponivel(p)) return '-1 filhote adotado';
       if (ehAdocao) return 'Marcar como Adotado';
       const st = String((p && p.status_pet) || '').toLowerCase();
@@ -26164,6 +26842,7 @@ let meioAmbienteLayer = null;
       const cfg = {
         encontrado: ['Confirmar reencontro?', 'Confirmar que o animal foi reencontrado e celebrar Final Feliz?', 'Foi Reencontrado', 'Parabéns! Reencontro concluído com sucesso.'],
         adotado: ['Confirmar adoção?', 'Confirmar que o animal foi adotado e encerrar a publicação como Final Feliz?', 'Foi Adotado', 'Parabéns pela adoção responsável!'],
+        doado: ['Confirmar doação entregue?', 'Confirmar que o item/equipamento já foi doado gratuitamente?', 'Já foi doado', 'Doação solidária concluída!'],
         adocao: ['Colocar para Adoção?', 'Este animal resgatado passará a aparecer disponível para Adoção Responsável no Passeio e no Mapa.', 'Colocar para Adoção', 'Publicado para Adoção Responsável!'],
         memorial: ['Mover para Memorial?', 'O alerta público será encerrado e o registro permanecerá guardado com carinho em seu perfil.', 'Confirmar Memorial', 'Registro movido para Memorial.'],
       }[acao] || ['Alterar status?', 'Confirmar alteração desta publicação?', 'Confirmar', '✓ Status atualizado.'];
@@ -26263,11 +26942,13 @@ let meioAmbienteLayer = null;
         box.innerHTML = lista.map(p => {
           const ehAtivo = p.ativo !== 0;
           const st = String(p.status_pet || 'ativo').toLowerCase();
-          const ehAdocao = (p.tipo === 'pet_adocao' || st === 'adocao');
+          const ehDoacaoItem = (p.tipo === 'doacao_equipamento' || st === 'doacao' || st === 'doado');
+          const ehComunitario = (p.tipo === 'animal_comunitario' || st === 'comunitario');
+          const ehAdocao = !ehDoacaoItem && (p.tipo === 'pet_adocao' || st === 'adocao');
           const ehResgate = (p.tipo === 'pet_resgatado' || st === 'resgatado');
           const badgeSt = !ehAtivo
-            ? (st === 'memorial' ? 'MEMORIAL' : (st === 'adotado' ? 'ADOTADO • FINAL FELIZ' : (st === 'encontrado' || st === 'reencontrado' ? 'ENCONTRADO • FINAL FELIZ' : 'CONCLUÍDO')))
-            : (ehAdocao ? 'PARA ADOÇÃO' : (ehResgate ? 'RESGATADO' : 'PERDIDO'));
+            ? (st === 'doado' ? 'DOADO • ENTREGUE' : (st === 'memorial' ? 'MEMORIAL' : (st === 'adotado' ? 'ADOTADO • FINAL FELIZ' : (st === 'encontrado' || st === 'reencontrado' ? 'ENCONTRADO • FINAL FELIZ' : 'CONCLUÍDO'))))
+            : (ehDoacaoItem ? 'DOAÇÃO GRATUITA' : (ehComunitario ? 'ANIMAL COMUNITÁRIO' : (ehAdocao ? 'PARA ADOÇÃO' : (ehResgate ? 'RESGATADO' : 'PERDIDO'))));
           return `
             <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px;">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -26280,12 +26961,13 @@ let meioAmbienteLayer = null;
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn-slim" onclick="abrirEditarPet(${p.id})" style="background:#DCFCE7; color:#15803D; border:1px solid #15803D; font-weight:800;">Editar</button>
+                ${ehAtivo && ehDoacaoItem ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'doado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Já foi doado / Entregue</button>` : ''}
                 ${ehAtivo && ehResgate ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adocao')" style="background:#0284C7; color:#FFFFFF; border:none; font-weight:900;">Colocar para Adoção</button>` : ''}
                 ${ehAtivo && ehAdocao ? (Number(p.quantidade_adocao) > 1
                   ? `<button type="button" class="btn-slim" onclick="encerrarMeuPet(${p.id})" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">-1 adotado</button>`
                   : `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adotado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Adotado (Final Feliz)</button>`) : ''}
-                ${ehAtivo && !ehAdocao && !ehResgate ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'encontrado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Encontrei meu Pet</button>` : ''}
-                ${ehAtivo ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'memorial')" style="background:#EDE9FE; color:#5B21B6; border:1px solid #7C3AED; font-weight:800;">Memorial</button>` : ''}
+                ${ehAtivo && !ehAdocao && !ehResgate && !ehDoacaoItem && !ehComunitario ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'encontrado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Encontrei meu Pet</button>` : ''}
+                ${ehAtivo && !ehDoacaoItem ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'memorial')" style="background:#EDE9FE; color:#5B21B6; border:1px solid #7C3AED; font-weight:800;">Memorial</button>` : ''}
                 <button type="button" class="btn-slim" onclick="excluirMeuPetDefinitivo(${p.id})" style="background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-weight:800; margin-left:auto;">Excluir</button>
               </div>
             </div>
@@ -26296,8 +26978,107 @@ let meioAmbienteLayer = null;
       }
     }
 
+    window.carregarCoTutoresFamilia = async function() {
+      const box = document.getElementById('lista-cotutores-familia');
+      if (!box) return;
+      try {
+        const r = await fetch(`/api/meus-pets/cotutores?autor_token=${encodeURIComponent(state.autorToken || '')}`);
+        const j = await r.json().catch(() => ({}));
+        const rec = Array.isArray(j.recebidos) ? j.recebidos : [];
+        const env = Array.isArray(j.enviados) ? j.enviados : [];
+        const atv = Array.isArray(j.ativos) ? j.ativos : [];
+        const partes = [];
+        rec.forEach(c => {
+          partes.push(`
+            <div style="background:#FEFCE8; border:1.5px solid #FACC15; border-radius:10px; padding:9px 10px; font-size:12px;">
+              <div style="font-weight:900; color:#854D0E;">Convite recebido de ${escapeHtml(c.owner_nome)} (${escapeHtml(c.owner_email || '')})</div>
+              <div style="display:flex; gap:6px; margin-top:6px;">
+                <button type="button" onclick="responderCoTutorFamilia(${Number(c.id)}, 'aceitar')" style="flex:1; height:32px; border:none; border-radius:8px; background:#15803D; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Aceitar</button>
+                <button type="button" onclick="responderCoTutorFamilia(${Number(c.id)}, 'recusar')" style="height:32px; padding:0 12px; border:1px solid #CBD5E1; border-radius:8px; background:#FFFFFF; color:#475569; font-size:11.5px; font-weight:800; cursor:pointer;">Recusar</button>
+              </div>
+            </div>
+          `);
+        });
+        atv.forEach(c => {
+          const outroNome = c.sou_owner ? (c.cotutor_nome || c.cotutor_email) : c.owner_nome;
+          const outroEmail = c.sou_owner ? c.cotutor_email : c.owner_email;
+          partes.push(`
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:10px; padding:8px 10px; font-size:12px;">
+              <div style="min-width:0;">
+                <div style="font-weight:900; color:#15803D;">✓ Sincronizado com ${escapeHtml(outroNome)}</div>
+                ${outroEmail ? `<div style="font-size:10.5px; color:#475569;">${escapeHtml(outroEmail)}</div>` : ''}
+              </div>
+              <button type="button" onclick="desvincularCoTutorFamilia(${Number(c.id)})" style="border:1px solid #FCA5A5; background:#FEF2F2; color:#B91C1C; border-radius:8px; padding:4px 9px; font-size:11px; font-weight:800; cursor:pointer; flex-shrink:0;">Desvincular</button>
+            </div>
+          `);
+        });
+        env.forEach(c => {
+          partes.push(`
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:7px 10px; font-size:11.5px;">
+              <span style="color:#334155; font-weight:700;">Convite pendente: ${escapeHtml(c.cotutor_email)}</span>
+              <button type="button" onclick="desvincularCoTutorFamilia(${Number(c.id)})" style="border:none; background:transparent; color:#B91C1C; font-weight:800; font-size:11px; cursor:pointer;">Cancelar</button>
+            </div>
+          `);
+        });
+        box.innerHTML = partes.join('');
+      } catch (_) {}
+    };
+
+    window.convidarCoTutorFamilia = async function() {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('convidar co-tutor em Meus Pets')) return;
+      const inp = document.getElementById('input-cotutor-email');
+      const email = (inp?.value || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        mostrarToast('Digite o e-mail Google válido do seu cônjuge ou familiar.');
+        if (inp) inp.focus();
+        return;
+      }
+      try {
+        const r = await fetch('/api/meus-pets/cotutores/convidar', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken, email_convidado: email })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(j.error || 'Não foi possível enviar convite.'); return; }
+        if (inp) inp.value = '';
+        mostrarToast(j.usuario_ja_cadastrado ? '✓ Convite enviado! Peça para ela aceitar em Meus Pets.' : '✓ Convite salvo! Assim que ela entrar com esse Google, o convite aparecerá em Meus Pets.');
+        carregarCoTutoresFamilia();
+      } catch (_) {
+        mostrarToast('Erro de conexão ao enviar convite.');
+      }
+    };
+
+    window.responderCoTutorFamilia = async function(convId, acao) {
+      try {
+        const r = await fetch(`/api/meus-pets/cotutores/${convId}/responder`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken, acao })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(j.error || 'Erro ao responder convite.'); return; }
+        mostrarToast(acao === 'aceitar' ? '✓ Família sincronizada em Meus Pets!' : 'Convite recusado.');
+        carregarCoTutoresFamilia();
+        carregarMeusPetsCarteira();
+      } catch (_) {
+        mostrarToast('Erro de conexão.');
+      }
+    };
+
+    window.desvincularCoTutorFamilia = async function(convId) {
+      try {
+        const r = await fetch(`/api/meus-pets/cotutores/${convId}?autor_token=${encodeURIComponent(state.autorToken || '')}`, { method: 'DELETE' });
+        if (!r.ok) { mostrarToast('Erro ao desvincular familiar.'); return; }
+        mostrarToast('Vínculo atualizado.');
+        carregarCoTutoresFamilia();
+        carregarMeusPetsCarteira();
+      } catch (_) {}
+    };
+
     async function carregarMeusPetsCarteira() {
       renderizarResgatesAdocoesCarteira();
+      carregarCoTutoresFamilia();
       const box = document.getElementById('lista-carteira-meus-pets');
       if (!box) return;
       box.innerHTML = '<div style="padding:18px; text-align:center; color:#15803D; font-weight:800;">Carregando Meus Pets...</div>';
@@ -26357,6 +27138,8 @@ let meioAmbienteLayer = null;
                 <img src="${escapeAttr(foto)}" onclick="event.stopPropagation(); abrirFotoZoom('${escapeAttr(foto)}', '${escapeAttr(p.nome)}')" style="width:70px; height:70px; border-radius:12px; object-fit:cover; flex-shrink:0; background:#F1F5F9; cursor:pointer;" onerror="this.onerror=null;this.src='/static/patinha_amarela_vazada.png'">
                 <div style="flex:1; min-width:0;">
                   <span style="display:inline-block; background:${st.bg}; color:${st.fg}; border:1px solid ${st.border}; font-size:10px; font-weight:900; padding:2px 8px; border-radius:6px;">${st.label}</span>
+                  ${p.eh_cotutor ? `<span style="display:inline-block; background:#E0F2FE; color:#0369A1; border:1px solid #BAE6FD; font-size:10px; font-weight:900; padding:2px 7px; border-radius:6px; margin-left:4px;">Co-Tutor (${escapeHtml(p.tutor_responsavel_nome || 'Família')})</span>` : ''}
+                  ${p.visibilidade === 'discreto' ? `<span style="display:inline-block; background:#F1F5F9; color:#334155; border:1px solid #CBD5E1; font-size:10px; font-weight:800; padding:2px 7px; border-radius:6px; margin-left:4px;">Modo Discreto</span>` : ''}
                   <div style="font-size:16px; font-weight:900; color:#0F172A; margin-top:4px;">${escapeHtml(p.nome)}</div>
                   ${infoArr.length ? `<div style="font-size:11.5px; color:#475569; font-weight:700; margin-top:2px;">${infoArr.join(' • ')}</div>` : ''}
                   ${extrasTags.length ? `<div style="font-size:11px; color:#15803D; font-weight:700; margin-top:3px;">${extrasTags.join(' • ')}</div>` : ''}
@@ -26392,6 +27175,8 @@ let meioAmbienteLayer = null;
       document.getElementById('meu-pet-especie').value = pet ? (pet.especie || 'cachorro') : 'cachorro';
       document.getElementById('meu-pet-raca').value = pet ? (pet.raca || '') : '';
       document.getElementById('meu-pet-obs').value = pet ? (pet.observacoes || '') : '';
+      const visEl = document.getElementById('meu-pet-visibilidade');
+      if (visEl) visEl.value = (pet && pet.visibilidade === 'discreto') ? 'discreto' : 'publico';
       window.__meuPetFotoUploadUrl = pet ? (pet.foto_url || '') : '';
       document.getElementById('meu-pet-foto-preview').src = window.__meuPetFotoUploadUrl || '/static/patinha_amarela_vazada.png';
       document.getElementById('meu-pet-foto-hint').textContent = window.__meuPetFotoUploadUrl ? 'Foto salva (toque para trocar)' : 'Toque aqui para escolher ou tirar uma foto';
@@ -26457,6 +27242,7 @@ let meioAmbienteLayer = null;
           castrado: Boolean(fichaMp.castrado),
           vacinado: Boolean(fichaMp.vacinado),
           ficha_pet: fichaMp.ficha_pet || {},
+          visibilidade: (document.getElementById('meu-pet-visibilidade')?.value || 'publico'),
           observacoes: (document.getElementById('meu-pet-obs')?.value || '').trim(),
           foto_url: window.__meuPetFotoUploadUrl || '',
           bairro: p.bairro || '',
@@ -27069,6 +27855,7 @@ let meioAmbienteLayer = null;
               'pet_banho': 'Banho & Tosa',
               'pet_racao': 'Agropecuária & Ração',
               'pet_hotel': 'Hotel & Creche Pet',
+              'pet_aquarismo': 'Aquarismo & Peixes',
               'pet_servicos': 'Serviços Pet'
             };
             const parceirosApi = Array.isArray(state.parceiros) ? state.parceiros : [];
@@ -27119,7 +27906,14 @@ let meioAmbienteLayer = null;
 
             const segNorm = normRedeTxt(fRede.segmento || '');
             parceirosLista.filter(parc => {
-              if (segNorm && !normRedeTxt(`${parc.categoria} ${parc.nome} ${parc.bio}`).includes(segNorm)) return false;
+              if (segNorm) {
+                const haySeg = normRedeTxt(`${parc.categoria} ${parc.nome} ${parc.bio}`);
+                if (segNorm === 'aquarismo') {
+                  if (!haySeg.includes('aquar') && !haySeg.includes('peixe')) return false;
+                } else if (!haySeg.includes(segNorm)) {
+                  return false;
+                }
+              }
               return bateBusca(`${parc.nome} ${parc.categoria} ${parc.bairro} ${parc.cidade} ${parc.bio}`);
             }).forEach(parc => {
               const zap = parc.whatsapp ? String(parc.whatsapp).replace(/\D/g, '') : '';
@@ -29930,9 +30724,16 @@ let meioAmbienteLayer = null;
       return lista;
     }
 
-    window.gerarHtmlCardsComunidade = function() {
+    window.gerarHtmlCardsComunidade = function(bairroFiltro = '') {
       if (!ehCidadeAlertaUrbanoAtivo()) return [];
-      const lista = state.comunidadeAlertas || [];
+      let lista = state.comunidadeAlertas || [];
+      if (bairroFiltro) {
+        const bFNorm = (typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(bairroFiltro) : String(bairroFiltro).toLowerCase().trim();
+        lista = lista.filter(x => {
+          const bX = (typeof normalizarBairroFiltroPet === 'function') ? normalizarBairroFiltroPet(x.bairro) : String(x.bairro || '').toLowerCase().trim();
+          return bX === bFNorm;
+        });
+      }
       if (!lista.length) return [];
       return lista.slice(0, 6).map(a => {
         const meta = COMUNIDADE_META_FRONT[a.categoria] || { label: 'Alerta Urbano', cor: '#7C3AED', grad: 'linear-gradient(135deg,#7C3AED 0%,#5B21B6 100%)' };
