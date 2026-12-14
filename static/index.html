@@ -1018,12 +1018,46 @@
       display: none !important;
     }
 
-    /* Topbar Actions (Avatar Circular + Botão 3 Risquinhos) */
+    /* Topbar Actions (Buscar + Avatar Circular) */
     .topbar-actions {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
+    }
+    .btn-topbar-buscar {
+      height: 36px;
+      max-width: 155px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1.5px solid #DCFCE7;
+      background: #F0FDF4;
+      color: #15803D;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 1;
+      min-width: 36px;
+      transition: transform 0.15s ease, background 0.15s ease;
+      box-sizing: border-box;
+    }
+    .btn-topbar-buscar:active {
+      transform: scale(0.94);
+    }
+    @media (max-width: 340px) {
+      .btn-topbar-buscar {
+        width: 36px;
+        padding: 0;
+      }
+      .btn-topbar-buscar-txt {
+        display: none;
+      }
     }
 
     .btn-topbar-avatar {
@@ -1093,6 +1127,11 @@
       background: #1E1E24;
       color: #FFFFFF;
       border-color: rgba(255, 255, 255, 0.12);
+    }
+    [data-theme="dark"] .btn-topbar-buscar {
+      background: #1E293B;
+      color: #86EFAC;
+      border-color: rgba(134, 239, 172, 0.25);
     }
 
     /* ==================== DRAWER LATERAL ESTILO FACEBOOK ==================== */
@@ -9070,7 +9109,15 @@
           </div>
         </div>
 
-        <div style="flex:1; display:flex; justify-content:center; align-items:center; min-width:0; padding:0 4px;"></div>
+        <div style="flex:1; display:flex; justify-content:flex-end; align-items:center; min-width:0; padding:0 6px 0 8px;">
+          <button type="button" class="btn-topbar-buscar" id="btn-topbar-buscar" onclick="abrirBuscaGlobalModal()" title="Buscar perfis, ONGs, estéticas e pets" aria-label="Buscar no app">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span class="btn-topbar-buscar-txt">Buscar</span>
+          </button>
+        </div>
 
         <div class="topbar-actions">
           <!-- Bolinha Avatar do Usuário com Badge Vermelho Numerado de Notificações (Diretriz Rigo) -->
@@ -10199,7 +10246,7 @@
         <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">Como está o seu pet agora?</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <button type="button" id="btn-meu-pet-estado-seguro" onclick="selecionarEstadoMeuPetNoForm('seguro')" style="min-height:44px; padding:7px 8px; border-radius:11px; border:2px solid #16A34A; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer; line-height:1.2;">
-            Em Casa • Seguro
+            Em Segurança
           </button>
           <button type="button" id="btn-meu-pet-estado-perdido" onclick="selecionarEstadoMeuPetNoForm('perdido')" style="min-height:44px; padding:7px 8px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12px; font-weight:800; cursor:pointer; line-height:1.2;">
             Sumiu • Perdido Agora
@@ -11403,7 +11450,7 @@
               </div>
               <div class="nav-text-fb">
                 <div class="nav-title-fb">Minhas Páginas (ONG &amp; Estética)</div>
-                <div class="nav-sub-fb" id="perfil-resumo-ong">Girar a chavinha, vincular código ou gerenciar equipe</div>
+                <div class="nav-sub-fb" id="perfil-resumo-ong">Criar página, alternar perfil ou entrar em equipe</div>
               </div>
               <div class="nav-arrow-fb">›</div>
             </div>
@@ -11773,7 +11820,7 @@
       <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:16px; padding:13px; margin-bottom:14px;">
         <div style="font-size:13.5px; font-weight:900; color:#15803D; margin-bottom:4px;">Carteira de Meus Pets</div>
         <div style="font-size:12px; color:#334155; line-height:1.45; margin-bottom:10px;">
-          Animais marcados como <b>Em Casa • Seguro</b> ficam só no seu perfil. Se sumir, ative o alerta em 1 toque. No modo <b>Memorial</b>, você escreve uma homenagem que aparece por 24h no Passeio e no Rastros de Hoje e fica guardada no seu perfil.
+          Animais marcados como <b>Em Segurança</b> ficam só no seu perfil. Se sumir, ative o alerta em 1 toque. No modo <b>Memorial</b>, você escreve uma homenagem que aparece por 24h no Passeio e no Rastros de Hoje e fica guardada no seu perfil.
         </div>
         <button type="button" onclick="abrirFormMeuPet()" style="width:100%; height:42px; border:none; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; cursor:pointer; box-shadow:0 3px 10px rgba(21,128,61,0.25);">
           + Cadastrar Pet em Meus Pets
@@ -11858,11 +11905,11 @@
         <div id="meu-pet-ficha-dinamica-host"></div>
 
         <div>
-          <label style="display:block; font-size:13px; font-weight:900; color:#0F172A; margin-bottom:6px;">PRIVACIDADE NO PERFIL (QUANDO EM CASA)</label>
+          <label style="display:block; font-size:13px; font-weight:900; color:#0F172A; margin-bottom:6px;">PRIVACIDADE NO PERFIL (QUANDO EM SEGURANÇA)</label>
           <input type="hidden" id="meu-pet-visibilidade" value="publico">
           <div class="pet-chip-row" data-chip-target="meu-pet-visibilidade">
             <button type="button" class="pet-chip-btn active" data-val="publico" onclick="selecionarOpcaoChipInput('meu-pet-visibilidade','publico',this)">Visível no Perfil Público</button>
-            <button type="button" class="pet-chip-btn" data-val="discreto" onclick="selecionarOpcaoChipInput('meu-pet-visibilidade','discreto',this)">Modo Discreto (em casa)</button>
+            <button type="button" class="pet-chip-btn" data-val="discreto" onclick="selecionarOpcaoChipInput('meu-pet-visibilidade','discreto',this)">Modo Discreto (privado)</button>
           </div>
           <div style="font-size:10.5px; color:#64748B; margin-top:4px; line-height:1.35;">Se um dia ativar <b>Perdido</b>, o alerta abre automaticamente no Passeio e no Mapa para ajudar a encontrar.</div>
         </div>
@@ -11986,43 +12033,24 @@
     <div class="fs-content" style="flex:1; overflow-y:auto; padding:0 16px calc(env(safe-area-inset-bottom, 0px) + 28px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
       <div class="subtela-banner-topo-host" data-titulo="Minhas Páginas (ONG &amp; Estética)" data-voltar="fecharSubtelaPerfil()"></div>
 
-      <!-- BLOCO 0: GIRAR A CHAVINHA • CONTEXTO ATIVO (PESSOAL ⇄ PÁGINA ONG ⇄ PÁGINA ESTÉTICA / PARCEIRO) -->
-      <div class="perfil-card-box" id="box-chavinha-paginas-container" style="background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:18px; padding:16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
-        <div style="font-size:15px; font-weight:900; color:#15803D; margin-bottom:4px;">Girar a Chavinha • Atuando Como</div>
-        <div style="font-size:11.5px; color:#475569; margin-bottom:10px; line-height:1.4;">Seu perfil pessoal nunca é misturado com sua ONG ou Estética. Escolha abaixo em qual página você deseja publicar no Passeio agora.</div>
+      <!-- BLOCO 0: MINHAS PÁGINAS ATIVAS • PADRÃO FACEBOOK / INSTAGRAM (só aparece se possuir Página aprovada) -->
+      <div class="perfil-card-box" id="box-chavinha-paginas-container" style="display:none; background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:18px; padding:16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+        <div style="font-size:15px; font-weight:900; color:#15803D; margin-bottom:4px;">Minhas Páginas • Publicar como</div>
+        <div style="font-size:11.5px; color:#475569; margin-bottom:10px; line-height:1.4;">Seu perfil pessoal nunca é misturado com sua ONG ou Estética. Toque abaixo para alternar em qual Página você deseja publicar agora.</div>
         <div id="box-chavinha-paginas"></div>
       </div>
 
-      <!-- BLOCO 1: VÍNCULO POR CÓDIGO UNIFICADO (ONG OU ESTÉTICA ANIMAL) -->
-      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
-        <div style="font-size:15px; font-weight:900; color:#15803D; margin-bottom:4px;">Entrar com Código de ONG ou Estética</div>
-        <div style="font-size:11.5px; color:#475569; margin-bottom:12px; line-height:1.4;">Recebeu um código oficial de equipe (<strong>ONG-...</strong> ou <strong>EST-...</strong>)? Digite abaixo para vincular-se sem precisar de outro cadastro.</div>
-        
-        <div id="perfil-ong-status-box" style="margin-bottom:12px; font-size:13px; color:#15803D; line-height:1.4;"></div>
-        
-        <div id="perfil-ong-vincular-form" style="display:flex; gap:8px; margin-bottom:8px;">
-          <input type="text" id="perfil-input-codigo-ong" class="form-input" placeholder="Ex: ONG-1234 ou EST-PR-1234" style="flex:1; height:42px; text-transform:uppercase; font-weight:800; font-size:13px; padding:6px 12px; border:1.5px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A;">
-          <button type="button" onclick="vincularCodigoPaginaOuOng()" style="height:42px; padding:0 16px; border-radius:10px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:13px; font-weight:900; cursor:pointer; box-shadow:0 2px 8px rgba(21,128,61,0.22);">Vincular</button>
-        </div>
-        
-        <div id="perfil-ong-acoes-vinculo" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-          <button type="button" id="btn-sair-ong-atual" onclick="sairDaOngAtual()" style="display:none; height:36px; padding:0 14px; border-radius:9px; background:#FFFFFF; color:#15803D; border:1.5px solid #15803D; font-size:12px; font-weight:800; cursor:pointer;">Desvincular-me desta ONG</button>
-          <button type="button" id="btn-trocar-ong-atual" onclick="alternarFormTrocarOng()" style="display:none; height:36px; padding:0 14px; border-radius:9px; background:#F0FDF4; color:#15803D; border:1.5px solid #BBF7D0; font-size:12px; font-weight:800; cursor:pointer;">Informar Outro Código</button>
-        </div>
-
-        <!-- Painel Exclusivo do Presidente da ONG -->
-        <div id="painel-gestao-minha-ong" style="display:none; border-top:1.5px solid #E2E8F0; padding-top:14px; margin-top:14px;">
-          <div style="font-size:14px; font-weight:900; color:#15803D; margin-bottom:6px;">Painel de Gestão da sua ONG</div>
-          <div id="painel-ong-codigo-box" style="background:#F0FDF4; padding:12px; border-radius:12px; border:1.5px solid #BBF7D0; margin-bottom:10px; font-size:12.5px;"></div>
-          <div id="painel-ong-membros-titulo" style="font-size:12px; font-weight:800; color:#15803D; margin-bottom:6px;">Membros e Equipe da ONG:</div>
-          <div id="painel-ong-lista-protetores" style="display:flex; flex-direction:column; gap:8px;"></div>
-        </div>
-
-        <!-- Painel Exclusivo da Estética Animal (Banho & Tosa) -->
-        <div id="painel-gestao-minha-estetica" style="display:none; border-top:1.5px solid #E2E8F0; padding-top:14px; margin-top:14px;"></div>
+      <!-- Painéis de Gestão quando já possui ONG ou Estética (aprovada ou em análise) -->
+      <div id="painel-gestao-minha-ong" style="display:none; background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:18px; padding:16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+        <div style="font-size:14px; font-weight:900; color:#15803D; margin-bottom:6px;">Painel de Gestão da sua ONG</div>
+        <div id="painel-ong-codigo-box" style="background:#F0FDF4; padding:12px; border-radius:12px; border:1.5px solid #BBF7D0; margin-bottom:10px; font-size:12.5px;"></div>
+        <div id="painel-ong-membros-titulo" style="font-size:12px; font-weight:800; color:#15803D; margin-bottom:6px;">Membros e Equipe da ONG:</div>
+        <div id="painel-ong-lista-protetores" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
 
-      <!-- BLOCO 2: DESTAQUE NOBRE - PRESIDENTE / CADASTRAR ONG -->
+      <div id="painel-gestao-minha-estetica" style="display:none; background:#FFFFFF; border:1.5px solid #99F6E4; border-radius:18px; padding:16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,0.05);"></div>
+
+      <!-- BLOCO 1: CRIAR NOVA PÁGINA DE ONG (SEM CÓDIGO) -->
       <div class="perfil-card-box" id="bloco-destaque-cadastro-ong" style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 3px 12px rgba(15,23,42,0.05);">
         <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px;">
           <div style="width:42px; height:42px; border-radius:12px; background:#FFFFFF; color:#15803D; display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1.5px solid #BBF7D0;">
@@ -12030,16 +12058,16 @@
           </div>
           <div>
             <div style="font-size:15px; font-weight:900; color:#15803D; line-height:1.2;">É Presidente de uma ONG?</div>
-            <div style="font-size:12px; color:#475569; margin-top:4px; line-height:1.4;">Solicite a página oficial da sua instituição para homologação, código da equipe e Carrossel diário sem expiração.</div>
+            <div style="font-size:12px; color:#475569; margin-top:4px; line-height:1.4;">Crie a Página oficial da sua instituição (não precisa digitar código). Após aprovação na Mesa, a Página aparece automaticamente aqui no seu perfil junto com o código de convite da equipe.</div>
           </div>
         </div>
         <button type="button" onclick="abrirCadastroOngModal('modal-subtela-rede-ongs')" style="width:100%; height:46px; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(21, 128, 61,0.25);">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
-          <span>Cadastrar Minha ONG / Associação</span>
+          <span>Criar Página da Minha ONG</span>
         </button>
       </div>
 
-      <!-- BLOCO 3: ESTÉTICA ANIMAL / BANHO & TOSA (GRATUITA) -->
+      <!-- BLOCO 2: CRIAR PÁGINA GRATUITA DE ESTÉTICA ANIMAL / BANHO & TOSA (SEM CÓDIGO) -->
       <div class="perfil-card-box" id="bloco-destaque-cadastro-estetica" style="background:#F0FDFA; border:1.5px solid #99F6E4; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 3px 12px rgba(15,23,42,0.05);">
         <div style="display:flex; align-items:flex-start; gap:12px; margin-bottom:12px;">
           <div style="width:42px; height:42px; border-radius:12px; background:#FFFFFF; color:#0F766E; display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1.5px solid #99F6E4;">
@@ -12047,12 +12075,32 @@
           </div>
           <div>
             <div style="font-size:15px; font-weight:900; color:#0F766E; line-height:1.2;">Trabalha com Estética Animal (Banho &amp; Tosa)?</div>
-            <div style="font-size:12px; color:#334155; margin-top:4px; line-height:1.45;">Solicite gratuitamente sua página de Estética Animal com CNPJ/MEI (sem envio de documentos pessoais RG/CNH). Após aprovação na Mesa, publique 1 Carrossel por dia (até 10 fotos, expira em 30 dias, sem preços ou PIX).</div>
+            <div style="font-size:12px; color:#334155; margin-top:4px; line-height:1.45;">Solicite gratuitamente a Página do seu Banho &amp; Tosa com CNPJ/MEI (sem RG/CNH). Após aprovação na Mesa, ela aparece aqui automaticamente para publicar 1 Carrossel por dia (até 10 fotos, expira em 30 dias, sem preços ou PIX).</div>
           </div>
         </div>
         <button type="button" onclick="abrirCadastroEsteticaModal('modal-subtela-rede-ongs')" style="width:100%; height:46px; border-radius:12px; background:#0F766E; color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(15,118,110,0.22);">
-          <span>Solicitar Página Gratuita de Estética Animal</span>
+          <span>Criar Página Gratuita de Estética Animal</span>
         </button>
+      </div>
+
+      <!-- BLOCO 3: ENTRAR EM UMA EQUIPE EXISTENTE COM CÓDIGO DE CONVITE (OPCIONAL) -->
+      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+        <div style="font-size:15px; font-weight:900; color:#0F172A; margin-bottom:4px;">Entrar em uma equipe com código (Opcional)</div>
+        <div style="font-size:11.5px; color:#475569; margin-bottom:12px; line-height:1.45;">
+          Use apenas se o presidente de uma ONG (<strong>ONG-...</strong>) ou a dona de uma Estética (<strong>EST-...</strong>) te passou um código de convite para participar da equipe. Quem está criando uma Página nova não precisa digitar código.
+        </div>
+        
+        <div id="perfil-ong-status-box" style="margin-bottom:12px; font-size:13px; color:#15803D; line-height:1.4;"></div>
+        
+        <div id="perfil-ong-vincular-form" style="display:flex; gap:8px; margin-bottom:8px;">
+          <input type="text" id="perfil-input-codigo-ong" class="form-input" placeholder="Ex: ONG-1234 ou EST-PR-1234" style="flex:1; height:42px; text-transform:uppercase; font-weight:800; font-size:13px; padding:6px 12px; border:1.5px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A;">
+          <button type="button" onclick="vincularCodigoPaginaOuOng()" style="height:42px; padding:0 16px; border-radius:10px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:13px; font-weight:900; cursor:pointer; box-shadow:0 2px 8px rgba(21,128,61,0.22);">Entrar</button>
+        </div>
+        
+        <div id="perfil-ong-acoes-vinculo" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <button type="button" id="btn-sair-ong-atual" onclick="sairDaOngAtual()" style="display:none; height:36px; padding:0 14px; border-radius:9px; background:#FFFFFF; color:#15803D; border:1.5px solid #15803D; font-size:12px; font-weight:800; cursor:pointer;">Desvincular-me desta ONG</button>
+          <button type="button" id="btn-trocar-ong-atual" onclick="alternarFormTrocarOng()" style="display:none; height:36px; padding:0 14px; border-radius:9px; background:#F0FDF4; color:#15803D; border:1.5px solid #BBF7D0; font-size:12px; font-weight:800; cursor:pointer;">Informar Outro Código</button>
+        </div>
       </div>
     </div>
   </div>
@@ -12182,19 +12230,31 @@
             </div>
             <div style="flex:1; min-width:0;">
               <div style="font-size:14.5px; font-weight:900; color:#15803D;">ONG / Associação</div>
-              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Solicite homologação oficial para divulgar resgates e gerenciar sua equipe</div>
+              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Gratuito • homologação oficial para divulgar resgates e gerenciar equipe</div>
             </div>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </div>
 
-          <!-- Opção 2: Empresas (Seja Parceiro) -->
+          <!-- Opção 2: Estética Animal / Banho & Tosa (Gratuita) -->
+          <div id="btn-incluir-rede-estetica" onclick="abrirCadastroEsteticaModal('rede_inline');" style="display:flex; align-items:center; gap:12px; background:#F0FDFA; border:1.5px solid #99F6E4; border-radius:14px; padding:14px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,0.04);">
+            <div style="width:44px; height:44px; border-radius:12px; background:#FFFFFF; border:1px solid #99F6E4; color:#0F766E; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg>
+            </div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:14.5px; font-weight:900; color:#0F766E;">Estética Animal (Banho &amp; Tosa)</div>
+              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Página gratuita com CNPJ/MEI (sem RG/CNH) para publicar Carrossel diário no Passeio</div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+
+          <!-- Opção 3: Empresas (Seja Parceiro) -->
           <div id="btn-incluir-rede-empresa" onclick="abrirCadastroEmpresaRedeModal('rede_inline');" style="display:flex; align-items:center; gap:12px; background:#FFFFFF; border:1.5px solid #CBD5E1; border-radius:14px; padding:14px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,0.04);">
             <div style="width:44px; height:44px; border-radius:12px; background:#F0FDF4; border:1px solid #DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
             </div>
             <div style="flex:1; min-width:0;">
-              <div style="font-size:14.5px; font-weight:900; color:#0F172A;">Seja Parceiro (Empresas)</div>
-              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Envie seu contato comercial para nossa equipe avaliar o credenciamento (não publica automaticamente)</div>
+              <div style="font-size:14.5px; font-weight:900; color:#0F172A;">Empresas &amp; Patrocinadores (Seja Parceiro)</div>
+              <div style="font-size:12px; color:#475569; margin-top:2px; line-height:1.35;">Comercial para clínicas 24h, pet shops, agropecuárias e marcas parceiras</div>
             </div>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </div>
@@ -13403,6 +13463,31 @@
       <button type="button" onclick="fecharModalSaibaMaisComunitario()" style="width:100%; height:46px; border:none; border-radius:12px; background:#15803D; color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer;">Entendi • Voltar</button>
     </div>
   </div>
+
+  <!-- ==================== TELA CHEIA: BUSCA GLOBAL (PESSOAS, PÁGINAS, PETS & BAIRROS) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-busca-global" style="display:none; z-index:2660; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div style="display:flex; align-items:center; gap:8px; padding:calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px; background:#FFFFFF; border-bottom:1px solid #E2E8F0; flex-shrink:0;">
+      <button type="button" onclick="fecharBuscaGlobalModal()" aria-label="Voltar" style="width:38px; height:38px; border-radius:50%; border:1px solid #E2E8F0; background:#F8FAFC; color:#0F172A; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <div style="flex:1; min-width:0; position:relative; display:flex; align-items:center;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; pointer-events:none;">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" enterkeyhint="search" id="input-busca-global-q" oninput="aoDigitarBuscaGlobal()" onkeydown="if(event.key==='Enter'){event.preventDefault(); executarBuscaGlobalAgora();}" placeholder="Buscar pessoa, ONG, estética, pet ou bairro..." autocomplete="off" style="width:100%; height:40px; border-radius:999px; border:1.5px solid #BBF7D0; background:#F0FDF4; padding:0 34px 0 36px; font-size:13.5px; font-weight:700; color:#0F172A; outline:none; box-sizing:border-box;">
+        <button type="button" id="btn-limpar-busca-global" onclick="limparInputBuscaGlobal()" aria-label="Limpar busca" style="display:none; position:absolute; right:8px; width:24px; height:24px; border-radius:50%; border:none; background:#CBD5E1; color:#0F172A; font-size:12px; font-weight:900; cursor:pointer; align-items:center; justify-content:center;">✕</button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:6px; padding:8px 12px; background:#FFFFFF; border-bottom:1px solid #E2E8F0; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; flex-shrink:0;" id="busca-global-chips-tipo">
+      <button type="button" class="busca-global-chip active" data-cat="tudo" onclick="selecionarCategoriaBuscaGlobal('tudo', this)" style="flex-shrink:0; height:32px; padding:0 13px; border-radius:999px; border:1.5px solid #15803D; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:800; cursor:pointer;">Tudo</button>
+      <button type="button" class="busca-global-chip" data-cat="pessoas" onclick="selecionarCategoriaBuscaGlobal('pessoas', this)" style="flex-shrink:0; height:32px; padding:0 13px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">Pessoas &amp; Protetores</button>
+      <button type="button" class="busca-global-chip" data-cat="paginas" onclick="selecionarCategoriaBuscaGlobal('paginas', this)" style="flex-shrink:0; height:32px; padding:0 13px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">ONGs, Estéticas &amp; Empresas</button>
+      <button type="button" class="busca-global-chip" data-cat="pets" onclick="selecionarCategoriaBuscaGlobal('pets', this)" style="flex-shrink:0; height:32px; padding:0 13px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">Pets &amp; Doações</button>
+    </div>
+
+    <div class="fs-content" id="busca-global-resultados" style="flex:1; overflow-y:auto; padding:12px 14px calc(env(safe-area-inset-bottom, 0px) + 28px); max-width:560px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;"></div>
+  </div>
 <script src="/static/vendor/leaflet.js"></script>
   <script src="/static/vendor/leaflet.markercluster.js"></script>
   <script src="/static/vendor/leaflet-heat.js"></script>
@@ -13588,9 +13673,12 @@
       }
       const resOng = document.getElementById('perfil-resumo-ong');
       if (resOng) {
+        const qtdPags = lista.filter(p => Boolean(p && p.entidade_tipo)).length;
         resOng.textContent = escolhido.entidade_tipo
-          ? `Chavinha ativa: ${escolhido.nome} (${escolhido.badge || 'Página'})`
-          : 'Atuando no Perfil Pessoal • Toque para girar a chavinha';
+          ? `Publicando como: ${escolhido.nome} (${escolhido.badge || 'Página'})`
+          : (qtdPags > 0
+              ? 'Perfil Pessoal • Toque para alternar ou criar Página'
+              : 'Criar página, alternar perfil ou entrar em equipe');
       }
       const msgReg = document.getElementById('carrossel-regras-aviso');
       if (msgReg) {
@@ -13649,7 +13737,11 @@
       const cache = window.__minhasPaginasCache;
       const pags = (cache && Array.isArray(cache.paginas)) ? cache.paginas : [];
       const temPaginaExtra = pags.some(p => Boolean(p.entidade_tipo));
-      if (!temPaginaExtra && containerId === 'pub-chavinha-contexto-host') {
+      const boxContainer = document.getElementById('box-chavinha-paginas-container');
+      if (boxContainer && containerId === 'box-chavinha-paginas') {
+        boxContainer.style.display = temPaginaExtra ? 'block' : 'none';
+      }
+      if (!temPaginaExtra && (containerId === 'pub-chavinha-contexto-host' || containerId === 'box-chavinha-paginas')) {
         el.innerHTML = '';
         return;
       }
@@ -13678,7 +13770,7 @@
       el.innerHTML = `
         <div class="chavinha-contexto-box">
           <div class="chavinha-contexto-titulo">
-            <span>Publicar / Atuar Como (Chavinha)</span>
+            <span>Publicar como:</span>
             ${btnVerPag}
           </div>
           <div class="chavinha-contexto-pills">${pillsHtml}</div>
@@ -13718,7 +13810,9 @@
       const orig = window.__origemCadastroEstetica || '';
       window.__origemCadastroEstetica = '';
       fecharModal('modal-cadastro-estetica');
-      if (orig) {
+      if (orig === 'rede_inline') {
+        if (typeof abrirSeletorIncluirRede === 'function') abrirSeletorIncluirRede(true);
+      } else if (orig) {
         const el = document.getElementById(orig);
         if (el) { el.style.display = 'flex'; el.classList.add('open'); }
       }
@@ -13771,7 +13865,9 @@
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { mostrarAlertaCentral(j.error || 'Não foi possível enviar solicitação.', 'erro'); return; }
         window.__origemCadastroEstetica = '';
+        fecharModal('modal-incluir-rede');
         fecharModal('modal-cadastro-estetica');
+        if (typeof fecharSeletorIncluirRedeInline === 'function') fecharSeletorIncluirRedeInline(true);
         mostrarAlertaCentral(j.mensagem || 'Solicitação enviada para análise da Mesa!', 'sucesso', 'Estética Protocolada');
         await carregarMinhasPaginas(true);
       } catch (_) {
@@ -13878,7 +13974,7 @@
                 <button type="button" onclick="copiarCodigoEstetica('${escapeAttr(est.codigo_convite || '')}')" style="height:34px; padding:0 12px; border-radius:8px; border:none; background:#0F766E; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Copiar</button>
               </div>
               <button type="button" onclick="abrirPerfilPaginaEntidade('estetica', ${est.id}, event)" style="width:100%; height:38px; margin-top:8px; border-radius:9px; border:1.5px solid #0F766E; background:#FFFFFF; color:#0F766E; font-size:12px; font-weight:900; cursor:pointer;">Ver Página Pública da Estética</button>
-            ` : `<div style="font-size:11.5px; color:#334155; margin-top:8px;">A equipe Alerta Pet está conferindo seu CNPJ/MEI e WhatsApp. Assim que aprovada, a chavinha liberará o Carrossel gratuito.</div>`}
+            ` : `<div style="font-size:11.5px; color:#334155; margin-top:8px;">A equipe Alerta Pet está conferindo seu CNPJ/MEI e WhatsApp. Assim que aprovada, sua Página aparecerá aqui em Minhas Páginas liberando o Carrossel gratuito.</div>`}
             ${memHtml}
           </div>
         `;
@@ -19151,7 +19247,7 @@ let meioAmbienteLayer = null;
       if (ehSeguro) {
         return `
           <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0; padding-top:1px;">
-            <span class="pet-card-status-text status-txt-encontrado">EM CASA • SEGURO</span>
+            <span class="pet-card-status-text status-txt-encontrado">EM SEGURANÇA</span>
           </div>
         `;
       }
@@ -19618,7 +19714,7 @@ let meioAmbienteLayer = null;
           racas: ['SRD / Mestiço', 'Crioulo', 'Mangalarga', 'Quarto de Milha', 'Pônei', 'Appaloosa', 'Árabe', 'Outros'],
           porteOpts: [{ v: 'Pequeno', l: 'Pônei / Mini' }, { v: 'Médio', l: 'Médio (Sela)' }, { v: 'Grande', l: 'Grande (Tração)' }],
           mostrarPeso: true, pesoLabel: 'Faixa de Peso', pesoOpts: ['Até 200 kg', '200 a 400 kg', '+ de 400 kg', 'Outros'], placeholderKg: 'Peso aprox. kg (opcional)', mostrarEstrutura: false,
-          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Garanhão (Inteiro)', 'Capão (Castrado)', 'Égua em cio', 'Égua prenha', 'Outros'], mostrarIdade: true,
+          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Normal / Sem alteração', 'Garanhão (Inteiro)', 'Capão (Castrado)', 'Égua em cio', 'Égua prenha', 'Outros'], mostrarIdade: true,
           cores: ['Alazão', 'Castanho', 'Preto / Zaino', 'Tordilho', 'Pampa (Malhado)', 'Baio', 'Palomino / Dourado', 'Rosilho', 'Outros'],
           padroes: ['Liso', 'Calçado (patas brancas)', 'Estrela / Lista na testa', 'Malhado / Pampa', 'Outros'],
           lblPelagem: 'Crina & Pelagem',
@@ -19682,7 +19778,7 @@ let meioAmbienteLayer = null;
           racas: racasCR,
           porteOpts: [{ v: 'Pequeno', l: 'Mini / Pequeno' }, { v: 'Médio', l: 'Médio' }, { v: 'Grande', l: 'Grande' }],
           mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 500 g', '500 g a 2 kg', '2 a 5 kg', 'Outros'], placeholderKg: 'Peso em kg/g (opcional)', mostrarEstrutura: false,
-          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
+          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Normal / Sem alteração', 'Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
           cores: ['Branco', 'Caramelo / Fulvo', 'Preto', 'Cinza', 'Marrom', 'Dourado', 'Malhado', 'Outros'],
           padroes: ['Liso', 'Holandês (faixa)', 'Tricolor / Abissínio', 'Mesclado', 'Outros'],
           lblPelagem: 'Tipo de Pelo',
@@ -19711,7 +19807,7 @@ let meioAmbienteLayer = null;
           racas: ['SRD (Sem raça)', 'Siamês', 'Persa', 'Angorá', 'Maine Coon', 'Bengal', 'Sphynx', 'Ragdoll', 'Outros'],
           porteOpts: [{ v: 'Pequeno', l: 'Pequeno' }, { v: 'Médio', l: 'Médio' }, { v: 'Grande', l: 'Grande' }],
           mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 2 kg', '2 a 4 kg', '4 a 6 kg', '+ de 6 kg', 'Outros'], placeholderKg: 'Peso exato kg (opcional)', mostrarEstrutura: false,
-          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
+          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Normal / Sem alteração', 'Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
           cores: ['Preto', 'Branco', 'Laranja / Amarelo', 'Cinza / Azul', 'Siamês', 'Frajola', 'Tricolor', 'Escaminha', 'Outros'],
           padroes: ['Liso', 'Tigrado / Tabby', 'Manchado', 'Bicolor', 'Outros'],
           lblPelagem: 'Tipo de Pelo & Tosa',
@@ -19744,7 +19840,7 @@ let meioAmbienteLayer = null;
           racas: ['Doméstico', 'Silvestre legalizado', 'Não sei informar', 'Outros'],
           porteOpts: ['Pequeno', 'Médio', 'Grande'],
           mostrarPeso: true, pesoLabel: 'Peso / Tamanho', pesoOpts: ['Leve (-5 kg)', 'Médio (5-20 kg)', 'Pesado (+20 kg)', 'Outros'], placeholderKg: 'Peso/medida aprox. (opcional)', mostrarEstrutura: false,
-          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
+          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Normal / Sem alteração', 'Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
           cores: ['Caramelo', 'Preto', 'Branco', 'Marrom', 'Cinza', 'Verde', 'Azul', 'Amarelo', 'Outros'],
           padroes: ['Liso', 'Malhado', 'Listrado', 'Tricolor', 'Outros'],
           lblPelagem: 'Revestimento (Pelo / Penas / Casco)',
@@ -19773,7 +19869,7 @@ let meioAmbienteLayer = null;
         racas: ['SRD (Vira-lata)', 'Shih Tzu', 'Poodle', 'Pinscher', 'Yorkshire', 'Lhasa Apso', 'Pitbull', 'Golden / Labrador', 'Outros'],
         porteOpts: ['Pequeno', 'Médio', 'Grande'],
         mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 5 kg', '5 a 10 kg', '10 a 20 kg', '20 a 35 kg', '+ de 35 kg', 'Outros'], placeholderKg: 'Peso exato kg (opcional)', mostrarEstrutura: false,
-        mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
+        mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Normal / Sem alteração', 'Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
         cores: ['Caramelo', 'Preto', 'Branco', 'Marrom', 'Cinza', 'Dourado', 'Tricolor', 'Chocolate', 'Outros'],
         padroes: ['Liso', 'Malhado', 'Tigrado / Rajado', 'Manchado', 'Outros'],
         lblPelagem: 'Tipo de Pelo',
@@ -20185,9 +20281,9 @@ let meioAmbienteLayer = null;
 
       const cardFaseHtml = cfg.mostrarReprodutivo
         ? _renderUniformCardHtml(ctx, {
-            titulo: 'Estado / Fase (Opcional)',
+            titulo: 'Condição / Fase (Opcional)',
             campo: 'estado_reprodutivo',
-            opcoes: cfg.reprodutivoOpts || ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'],
+            opcoes: cfg.reprodutivoOpts || ['Normal / Sem alteração', 'Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'],
             valor: st.estado_reprodutivo || '',
             extraTextoResumo: st.fase_outro || '',
             extraInputHtml: (st.estado_reprodutivo === 'Outros') ? extraInp('fase-outro', st.fase_outro, 'Especifique o estado...', 60) : ''
@@ -24511,7 +24607,7 @@ let meioAmbienteLayer = null;
       const modalTitle = document.getElementById('modal-pet-title');
       if (modalTitle) modalTitle.textContent = ehPerdido ? 'Publicar • Meu Pet Perdido' : 'Publicar • Meu Pet';
       if (btn && document.getElementById('pet-tipo-input')?.value === 'meu_pet') {
-        btn.textContent = ehPerdido ? 'Publicar uma Pegada • Perdido' : 'Salvar em Meus Pets (Em Casa)';
+        btn.textContent = ehPerdido ? 'Publicar uma Pegada • Perdido' : 'Salvar em Meus Pets (Em Segurança)';
         btn.style.background = ehPerdido ? 'linear-gradient(135deg,#DC2626 0%,#B91C1C 100%)' : 'linear-gradient(135deg,#16A34A 0%,#15803D 100%)';
         btn.style.border = ehPerdido ? '1.5px solid #B91C1C' : '1.5px solid #16A34A';
       }
@@ -25203,7 +25299,7 @@ let meioAmbienteLayer = null;
               await carregarDados();
               trocarAba('pets');
             } else {
-              mostrarToast('✓ Pet salvo em Meus Pets (Em Casa • Seguro)!');
+              mostrarToast('✓ Pet salvo em Meus Pets (Em Segurança)!');
             }
           } else if (tipo === 'pet_denuncia_maustratos') {
             mostrarToast('Denúncia sigilosa registrada com segurança.');
@@ -29529,7 +29625,7 @@ let meioAmbienteLayer = null;
       if (s === 'adocao') return { label: 'Para Adoção', bg: '#E0F2FE', border: '#0284C7', fg: '#0369A1' };
       if (s === 'resgatado') return { label: 'Resgatado / Acolhido', bg: '#FEF3C7', border: '#D97706', fg: '#92400E' };
       if (s === 'memorial') return { label: 'Memorial • Homenagem', bg: '#EDE9FE', border: '#7C3AED', fg: '#5B21B6' };
-      return { label: 'Em Casa • Seguro', bg: '#DCFCE7', border: '#16A34A', fg: '#15803D' };
+      return { label: 'Em Segurança', bg: '#DCFCE7', border: '#16A34A', fg: '#15803D' };
     }
 
     async function renderizarResgatesAdocoesCarteira() {
@@ -29733,18 +29829,18 @@ let meioAmbienteLayer = null;
           let botoesCiclo = '';
           if (s === 'perdido') {
             botoesCiclo = `
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#16A34A; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Voltou para Casa (Seguro)</button>
+              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#16A34A; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Está em Segurança</button>
               ${p.alerta_ativo_id ? `<button type="button" onclick="abrirDetalheById(${Number(p.alerta_ativo_id)})" style="height:36px; padding:0 12px; border:1px solid #DC2626; border-radius:9px; background:#FEF2F2; color:#B91C1C; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>` : ''}
             `;
           } else if (s === 'adocao') {
             botoesCiclo = `
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#16A34A; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Adotado / Voltar para Seguro</button>
+              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#16A34A; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Adotado / Em Segurança</button>
               ${p.alerta_ativo_id ? `<button type="button" onclick="abrirDetalheById(${Number(p.alerta_ativo_id)})" style="height:36px; padding:0 12px; border:1px solid #0284C7; border-radius:9px; background:#E0F2FE; color:#0369A1; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>` : ''}
             `;
           } else if (s === 'memorial') {
             botoesCiclo = `
               <button type="button" onclick="abrirModalMemorial('meu_pet', ${p.id})" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#6D28D9; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Editar Homenagem / Foto</button>
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="height:36px; padding:0 11px; border:1px solid #CBD5E1; border-radius:9px; background:#F8FAFC; color:#475569; font-size:11px; font-weight:800; cursor:pointer;">Restaurar p/ Em Casa</button>
+              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="height:36px; padding:0 11px; border:1px solid #CBD5E1; border-radius:9px; background:#F8FAFC; color:#475569; font-size:11px; font-weight:800; cursor:pointer;">Restaurar p/ Segurança</button>
             `;
           } else {
             botoesCiclo = `
@@ -30176,12 +30272,12 @@ let meioAmbienteLayer = null;
       if (!semConfirmacao) {
         const msgs = {
           seguro: veioDeMemorial
-            ? ['Restaurar para Em Casa?', 'Use esta opção apenas se você marcou Memorial por engano. A homenagem pública será encerrada.', 'Sim, restaurar']
+            ? ['Restaurar para Em Segurança?', 'Use esta opção apenas se você marcou Memorial por engano. A homenagem pública será encerrada.', 'Sim, restaurar']
             : [
-                'Voltou para casa seguro?',
+                'Pet está em segurança?',
                 tinhaAlertaAtivo
-                  ? 'Ao confirmar, este pet volta para Em Casa • Seguro na sua carteira e o aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje para todos saberem da novidade!'
-                  : 'Marcar este pet como Em Casa • Seguro na sua carteira Meus Pets.',
+                  ? 'Ao confirmar, este pet volta para Em Segurança na sua carteira e o aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje para todos saberem da novidade!'
+                  : 'Marcar este pet como Em Segurança na sua carteira Meus Pets.',
                 'Sim, está seguro'
               ],
           adocao: ['Colocar para Adoção?', 'Será criada uma publicação pública de adoção responsável no Passeio e no Mapa usando os dados e foto já salvos deste pet.', 'Publicar Adoção'],
@@ -30206,10 +30302,10 @@ let meioAmbienteLayer = null;
           perdido: 'Alerta de Pet Perdido ativado no Passeio e no Mapa!',
           adocao: 'Publicação de Adoção ativada com sucesso!',
           seguro: veioDeMemorial
-            ? '✓ Registro restaurado para Em Casa.'
+            ? '✓ Registro restaurado para Em Segurança.'
             : (tinhaAlertaAtivo
-                ? `✓ ${nomePetToast} voltou para casa! O aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje.`
-                : '✓ Status atualizado: Em Casa • Seguro!'),
+                ? `✓ ${nomePetToast} está em segurança! O aviso de ENCONTRADO ficará em destaque por 24h no Passeio e no Rastro de Hoje.`
+                : '✓ Status atualizado: Em Segurança!'),
           memorial: `Homenagem para ${nomePetToast} publicada por 24h no Passeio e Rastros de Hoje.`,
         };
         mostrarToast(feedbacks[novoStatus] || '✓ Status atualizado.');
@@ -30619,14 +30715,16 @@ let meioAmbienteLayer = null;
         const cidadeRedeAtiva = window.__espiandoPiloto ? 'Cascavel' : ((obterCidadeUsuarioAtiva().cidade) || 'Cascavel');
         const qsCid = encodeURIComponent(cidadeRedeAtiva);
         const tokApoioRede = encodeURIComponent(_obterTokenApoioRede());
-        const [rP, rO, rParc] = await Promise.all([
+        const [rP, rO, rParc, rEst] = await Promise.all([
           fetch(`/api/protetores?cidade=${qsCid}&autor_token=${tokApoioRede}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null),
           fetch(`/api/ongs?cidade=${qsCid}&autor_token=${tokApoioRede}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null),
-          fetch(`/api/parceiros?cidade=${qsCid}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null)
+          fetch(`/api/parceiros?cidade=${qsCid}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null),
+          fetch(`/api/esteticas?cidade=${qsCid}&_t=${tsRede}`, { cache: 'no-store' }).catch(() => null)
         ]);
         const dP = (rP && rP.ok) ? await rP.json() : null;
         const dO = (rO && rO.ok) ? await rO.json() : null;
         const dParc = (rParc && rParc.ok) ? await rParc.json() : null;
+        const dEst = (rEst && rEst.ok) ? await rEst.json() : null;
         const protetores = dP
           ? (dP.protetores || [])
           : (state.protetores || []);
@@ -30634,6 +30732,8 @@ let meioAmbienteLayer = null;
           ? (dO.ongs || [])
           : (state.ongs || []);
         if (Array.isArray(dParc)) state.parceiros = dParc;
+        const esteticasRede = (dEst && Array.isArray(dEst.esteticas)) ? dEst.esteticas : (state.esteticas || []);
+        state.esteticas = esteticasRede;
         state.protetores = protetores;
         state.ongs = ongs;
         try {
@@ -30854,6 +30954,45 @@ let meioAmbienteLayer = null;
                       </a>
                     </div>
                   ` : ''}
+                </div>
+              `);
+            });
+
+            // C2. ESTÉTICAS ANIMAIS GRATUITAS (BANHO & TOSA HOMOLOGADAS — sem vitrine comercial/WhatsApp pago)
+            esteticasRede.filter(est => {
+              const hayEst = normRedeTxt(`${est.nome} estetica banho tosa ${est.bio || ''} ${est.categoria || ''}`);
+              if (segNorm && segNorm !== 'servico' && !hayEst.includes(segNorm)) return false;
+              return bateBusca(`${est.nome} estetica banho tosa ${est.bairro || ''} ${est.cidade || ''} ${est.bio || ''}`);
+            }).forEach(est => {
+              const imgEst = est.foto_url || est.capa_url || '';
+              cardsHtml.push(`
+                <div class="facebook-pet-post card-pet-moderno" style="background:#FFFFFF; border:1px solid #99F6E4; border-radius:18px; overflow:hidden; box-shadow:0 3px 12px rgba(15,23,42,0.06);">
+                  <div onclick="abrirPerfilPaginaEntidade('estetica', ${Number(est.id)}, event)" style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px 10px; cursor:pointer;">
+                    <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                      <div style="width:42px; height:42px; border-radius:50%; background:#F0FDFA; color:#0F766E; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; border:1.5px solid #99F6E4; flex-shrink:0; overflow:hidden;">
+                        ${imgEst ? `<img src="${escapeAttr(imgEst)}" alt="${escapeAttr(est.nome)}" style="width:100%; height:100%; object-fit:cover;">` : escapeHtml((est.nome || 'E').charAt(0).toUpperCase())}
+                      </div>
+                      <div style="min-width:0;">
+                        <div style="display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">
+                          <span style="display:inline-flex; flex-shrink:0;">${gerarSeloPatinhaValidadaHtml('Estética Verificada • Alerta Pet Brasil', true)}</span>
+                          <span style="font-size:14px; font-weight:900; color:#111827; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(est.nome)}</span>
+                        </div>
+                        <div style="font-size:11px; font-weight:700; color:#475569;">${escapeHtml(est.bairro || 'Centro')} • ${escapeHtml(est.cidade || cidadeRedeAtiva)}</div>
+                      </div>
+                    </div>
+                    <span style="background:#F0FDFA; color:#0F766E; font-size:10px; font-weight:900; padding:4px 8px; border-radius:999px; border:1px solid #99F6E4; white-space:nowrap;">ESTÉTICA • TOSA</span>
+                  </div>
+                  <div onclick="abrirPerfilPaginaEntidade('estetica', ${Number(est.id)}, event)" style="padding:4px 14px 12px; cursor:pointer;">
+                    <div style="font-size:12.5px; color:#334155; line-height:1.45;">${escapeHtml(est.bio || 'Estética Animal (Banho & Tosa) homologada na rede.')}</div>
+                  </div>
+                  <div style="display:flex; gap:6px; border-top:1px solid #E2E8F0; padding:10px 12px; background:#F8FAFC;">
+                    <button type="button" onclick="abrirPerfilPaginaEntidade('estetica', ${Number(est.id)}, event)" class="btn-acao-empresa-rede detalhes">
+                      <span>Ver Página</span>
+                    </button>
+                    <button type="button" onclick="compartilharAppGeral('${escapeAttr(est.nome)}', 'Estética Animal • Banho & Tosa', '${escapeAttr(est.bairro || '')}')" class="btn-acao-empresa-rede compartilhar">
+                      <span>Compartilhar</span>
+                    </button>
+                  </div>
                 </div>
               `);
             });
@@ -31160,7 +31299,7 @@ let meioAmbienteLayer = null;
         window.__origemCadastroOng = '';
         fecharModal('modal-incluir-rede');
         fecharModal('modal-cadastro-ong');
-        mostrarAlertaCentral('Solicitação protocolada com sucesso! Seu perfil pessoal continua intacto e, após a aprovação na Mesa, sua Página da ONG será liberada na Chavinha com o código da equipe.', 'sucesso', 'Solicitação Protocolada');
+        mostrarAlertaCentral('Solicitação protocolada com sucesso! Seu perfil pessoal continua intacto e, após a aprovação na Mesa, sua Página da ONG aparecerá aqui em Minhas Páginas junto com o código de convite da equipe.', 'sucesso', 'Solicitação Protocolada');
         if (typeof carregarMinhasPaginas === 'function') await carregarMinhasPaginas(true);
         carregarPainelMinhaOng();
       } catch (_) {
@@ -32110,6 +32249,13 @@ let meioAmbienteLayer = null;
       const modalMinhaBusca = document.getElementById('modal-subtela-minha-busca');
       if (modalMinhaBusca && modalMinhaBusca.style.display === 'flex') {
         if (typeof fecharTelaAnimaisNaBusca === 'function') fecharTelaAnimaisNaBusca();
+        return;
+      }
+
+      // 1.7 Se a Busca Global estiver aberta (fica atrás de Perfil Público e Detalhe)
+      const modalBuscaGlobal = document.getElementById('modal-busca-global');
+      if (modalBuscaGlobal && (modalBuscaGlobal.classList.contains('open') || modalBuscaGlobal.style.display === 'flex')) {
+        if (typeof fecharBuscaGlobalModal === 'function') fecharBuscaGlobalModal(false);
         return;
       }
 
@@ -35189,6 +35335,190 @@ let meioAmbienteLayer = null;
           `;
         }).join('');
       } catch (_) {}
+    };
+
+    // ==================== MOTOR DE BUSCA GLOBAL (TOPO -> PESSOAS, PÁGINAS & PETS) ====================
+    window.__buscaGlobalTimer = null;
+    window.__buscaGlobalCat = 'tudo';
+    window.__buscaGlobalDados = { pessoas: [], paginas: [], pets: [] };
+
+    window.abrirBuscaGlobalModal = function() {
+      const m = document.getElementById('modal-busca-global');
+      if (!m) return;
+      m.style.display = 'flex';
+      m.classList.add('open');
+      try { history.pushState({ modal: 'busca_global_fullscreen' }, ''); } catch (_) {}
+      const inp = document.getElementById('input-busca-global-q');
+      const btnLimpar = document.getElementById('btn-limpar-busca-global');
+      if (btnLimpar) btnLimpar.style.display = (inp && inp.value.trim()) ? 'flex' : 'none';
+      if (!inp || !inp.value.trim()) {
+        renderizarResultadosBuscaGlobal(null, true);
+      } else {
+        executarBuscaGlobalAgora();
+      }
+      setTimeout(() => { if (inp) inp.focus(); }, 160);
+    };
+
+    window.fecharBuscaGlobalModal = function() {
+      const m = document.getElementById('modal-busca-global');
+      if (m) {
+        m.classList.remove('open');
+        m.style.display = 'none';
+      }
+    };
+
+    window.limparInputBuscaGlobal = function() {
+      const inp = document.getElementById('input-busca-global-q');
+      if (inp) { inp.value = ''; inp.focus(); }
+      const btn = document.getElementById('btn-limpar-busca-global');
+      if (btn) btn.style.display = 'none';
+      window.__buscaGlobalDados = { pessoas: [], paginas: [], pets: [] };
+      renderizarResultadosBuscaGlobal(null, true);
+    };
+
+    window.selecionarCategoriaBuscaGlobal = function(cat, btnEl) {
+      window.__buscaGlobalCat = cat || 'tudo';
+      document.querySelectorAll('#busca-global-chips-tipo .busca-global-chip').forEach(b => {
+        const atv = (b.getAttribute('data-cat') === window.__buscaGlobalCat);
+        b.classList.toggle('active', atv);
+        b.style.background = atv ? '#15803D' : '#FFFFFF';
+        b.style.color = atv ? '#FFFFFF' : '#334155';
+        b.style.borderColor = atv ? '#15803D' : '#CBD5E1';
+      });
+      const inp = document.getElementById('input-busca-global-q');
+      renderizarResultadosBuscaGlobal(window.__buscaGlobalDados, !(inp && inp.value.trim().length >= 2));
+    };
+
+    window.aoDigitarBuscaGlobal = function() {
+      const inp = document.getElementById('input-busca-global-q');
+      const q = (inp && inp.value) ? inp.value.trim() : '';
+      const btn = document.getElementById('btn-limpar-busca-global');
+      if (btn) btn.style.display = q ? 'flex' : 'none';
+      if (window.__buscaGlobalTimer) clearTimeout(window.__buscaGlobalTimer);
+      if (q.length < 2) {
+        window.__buscaGlobalDados = { pessoas: [], paginas: [], pets: [] };
+        renderizarResultadosBuscaGlobal(null, true);
+        return;
+      }
+      const box = document.getElementById('busca-global-resultados');
+      if (box) box.innerHTML = '<div style="padding:22px; text-align:center; color:#15803D; font-weight:800; font-size:13px;">Buscando perfis, páginas e pegadas...</div>';
+      window.__buscaGlobalTimer = setTimeout(() => executarBuscaGlobalAgora(), 240);
+    };
+
+    window.executarBuscaGlobalAgora = async function() {
+      const inp = document.getElementById('input-busca-global-q');
+      const q = (inp && inp.value) ? inp.value.trim() : '';
+      if (q.length < 2) {
+        renderizarResultadosBuscaGlobal(null, true);
+        return;
+      }
+      try {
+        const cid = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva().cidade : '') || 'Cascavel';
+        const r = await fetch(`/api/busca-global?q=${encodeURIComponent(q)}&cidade=${encodeURIComponent(cid)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const d = await r.json().catch(() => ({}));
+        window.__buscaGlobalDados = {
+          pessoas: Array.isArray(d.pessoas) ? d.pessoas : [],
+          paginas: Array.isArray(d.paginas) ? d.paginas : [],
+          pets: Array.isArray(d.pets) ? d.pets : []
+        };
+        renderizarResultadosBuscaGlobal(window.__buscaGlobalDados, false);
+      } catch (_) {
+        const box = document.getElementById('busca-global-resultados');
+        if (box) box.innerHTML = '<div style="padding:20px; text-align:center; color:#DC2626; font-weight:800; font-size:13px;">Erro de conexão ao pesquisar. Tente novamente.</div>';
+      }
+    };
+
+    window.renderizarResultadosBuscaGlobal = function(dados, estadoInicial) {
+      const box = document.getElementById('busca-global-resultados');
+      if (!box) return;
+      if (estadoInicial) {
+        box.innerHTML = `
+          <div style="background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:16px; padding:18px 16px; text-align:center; margin-top:8px;">
+            <div style="font-size:14.5px; font-weight:900; color:#15803D; margin-bottom:6px;">O que você quer encontrar?</div>
+            <div style="font-size:12.5px; color:#475569; line-height:1.5;">
+              Digite pelo menos 2 letras para buscar por <b>nome de pessoa/perfil</b>, <b>ONG</b>, <b>Estética (Banho &amp; Tosa)</b>, <b>Empresa</b>, <b>pet</b>, <b>raça</b> ou <b>bairro</b> na sua cidade.
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const d = dados || { pessoas: [], paginas: [], pets: [] };
+      const cat = window.__buscaGlobalCat || 'tudo';
+      const pessoas = (cat === 'tudo' || cat === 'pessoas') ? (d.pessoas || []) : [];
+      const paginas = (cat === 'tudo' || cat === 'paginas') ? (d.paginas || []) : [];
+      const pets = (cat === 'tudo' || cat === 'pets') ? (d.pets || []) : [];
+
+      if (!pessoas.length && !paginas.length && !pets.length) {
+        box.innerHTML = '<div style="background:#FFFFFF; border:1px dashed #CBD5E1; border-radius:16px; padding:26px 16px; text-align:center; color:#64748B; font-weight:700; font-size:13px; margin-top:8px;">Nenhum resultado encontrado na sua cidade para esta busca.</div>';
+        return;
+      }
+
+      const blocos = [];
+      if (pessoas.length) {
+        blocos.push('<div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin:8px 0 6px;">Pessoas &amp; Protetores</div>');
+        pessoas.forEach(p => {
+          const av = p.foto_url
+            ? `<img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(p.nome)}" style="width:42px; height:42px; border-radius:50%; object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'">`
+            : `<div style="width:42px; height:42px; border-radius:50%; background:#DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; flex-shrink:0;">${escapeHtml((p.nome || 'U').charAt(0).toUpperCase())}</div>`;
+          const selo = (p.verificado || p.verificado_ong) ? gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true) : '';
+          const sub = [p.categorias_perfil || p.tipo_perfil || 'Tutor', p.ong_nome, p.bairro, p.cidade].filter(Boolean).join(' • ');
+          blocos.push(`
+            <div onclick="abrirPerfilPublicoProtetor('${escapeAttr(p.autor_token)}')" style="display:flex; align-items:center; gap:11px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:10px 12px; margin-bottom:8px; cursor:pointer;">
+              ${av}
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">${selo}<span style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.nome)}</span></div>
+                <div style="font-size:11.5px; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sub)}</div>
+              </div>
+              <span style="font-size:16px; color:#94A3B8; font-weight:900;">›</span>
+            </div>
+          `);
+        });
+      }
+
+      if (paginas.length) {
+        blocos.push('<div style="font-size:11px; font-weight:900; color:#0F766E; text-transform:uppercase; letter-spacing:0.6px; margin:10px 0 6px;">ONGs, Estéticas &amp; Empresas</div>');
+        paginas.forEach(pg => {
+          const av = pg.foto_url
+            ? `<img src="${escapeAttr(pg.foto_url)}" alt="${escapeAttr(pg.nome)}" style="width:42px; height:42px; border-radius:12px; object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'">`
+            : `<div style="width:42px; height:42px; border-radius:12px; background:#F0FDFA; color:#0F766E; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; flex-shrink:0;">${escapeHtml((pg.nome || 'P').charAt(0).toUpperCase())}</div>`;
+          const sub = [pg.subtitulo, pg.bairro, pg.cidade].filter(Boolean).join(' • ');
+          const acaoClick = (pg.entidade_tipo === 'empresa')
+            ? `abrirFolderParceiroById(${Number(pg.entidade_id)})`
+            : `abrirPerfilPaginaEntidade('${escapeAttr(pg.entidade_tipo)}', ${Number(pg.entidade_id)}, event)`;
+          blocos.push(`
+            <div onclick="${acaoClick}" style="display:flex; align-items:center; gap:11px; background:#FFFFFF; border:1px solid #CCFBF1; border-radius:14px; padding:10px 12px; margin-bottom:8px; cursor:pointer;">
+              ${av}
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">${gerarSeloPatinhaValidadaHtml('Página Oficial • Alerta Pet Brasil', true)}<span style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pg.nome)}</span></div>
+                <div style="font-size:11.5px; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sub)}</div>
+              </div>
+              <span style="font-size:16px; color:#94A3B8; font-weight:900;">›</span>
+            </div>
+          `);
+        });
+      }
+
+      if (pets.length) {
+        blocos.push('<div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin:10px 0 6px;">Pets, Pegadas &amp; Doações</div>');
+        pets.forEach(a => {
+          const thumb = a.foto_url
+            ? `<img src="${escapeAttr(a.foto_url)}" alt="${escapeAttr(a.titulo)}" style="width:46px; height:46px; border-radius:11px; object-fit:cover; flex-shrink:0;" onerror="this.src='/static/patinha_amarela_vazada.png'">`
+            : `<div style="width:46px; height:46px; border-radius:11px; background:#DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; font-weight:900; flex-shrink:0;">🐾</div>`;
+          const sub = [a.especie, a.bairro, a.cidade, a.autor_nome].filter(Boolean).join(' • ');
+          blocos.push(`
+            <div onclick="abrirDetalheById(${Number(a.id)})" style="display:flex; align-items:center; gap:11px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:10px 12px; margin-bottom:8px; cursor:pointer;">
+              ${thumb}
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(a.titulo)}</div>
+                <div style="font-size:11.5px; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sub)}</div>
+              </div>
+              <span style="font-size:16px; color:#94A3B8; font-weight:900;">›</span>
+            </div>
+          `);
+        });
+      }
+      box.innerHTML = blocos.join('');
     };
   </script>
 

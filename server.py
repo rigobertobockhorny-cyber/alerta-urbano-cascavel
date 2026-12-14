@@ -11036,7 +11036,7 @@ def api_mesa_diretoria_resumo():
         elif cyc == "resgatado":
             sk, sl = "resgatado", "RESGATADO"
         else:
-            sk, sl = "seguro", "EM CASA / SEGURO"
+            sk, sl = "seguro", "EM SEGURANÇA"
         animais_unificados_all.append({
             "uid": f"mp_{mp['id']}",
             "origem": "meu_pet",
@@ -12866,7 +12866,7 @@ def api_admin_aprovar_estetica():
     if est["admin_token"]:
         msg = (
             f"Parabéns, {est['responsavel_nome'] or est['nome']}! A página da Estética Animal '{est['nome']}' ({cod_reg}) foi homologada! "
-            f"Use a chavinha em Minhas Páginas ou em Pets -> Publicar para postar até 10 fotos/dia no Carrossel do Passeio (gratuito, sem valores comerciais; expira após 30 dias)."
+            f"Em Minhas Páginas ou em Pets -> Publicar, selecione sua Página para postar até 10 fotos/dia no Carrossel do Passeio (gratuito, sem valores comerciais; expira após 30 dias)."
         )
         cur.execute("""
             INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
@@ -13293,6 +13293,199 @@ def api_mesa_moderar_carrossel(alerta_id):
     conn.close()
     invalidar_cache_alertas()
     return jsonify({"ok": True, "acao": acao})
+
+
+def _norm_busca_global(texto):
+    import unicodedata
+    raw = str(texto or "").strip().lower()
+    if not raw:
+        return ""
+    return "".join(ch for ch in unicodedata.normalize("NFKD", raw) if not unicodedata.combining(ch))
+
+
+@app.route("/api/esteticas", methods=["GET"])
+def api_listar_esteticas_publicas():
+    """Lista Estéticas Animais (Banho & Tosa gratuitas) aprovadas na cidade (dados públicos LGPD-safe)."""
+    cidade_param = (request.args.get("cidade") or "").strip()
+    cidade_norm = _norm_cidade_rede(cidade_param) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
+    conn = get_db()
+    cur = conn.cursor()
+    rows = cur.execute("""
+        SELECT id, nome, bairro, cidade, estado, bio, foto_url, capa_url, instagram, whatsapp, codigo_registro, created_at
+        FROM esteticas_pet
+        WHERE status = 'aprovada'
+        ORDER BY id DESC
+        LIMIT 200
+    """).fetchall()
+    conn.close()
+    esteticas = []
+    for r in rows:
+        rd = dict(r)
+        if cidade_norm and _norm_cidade_rede(rd.get("cidade") or "Cascavel") != cidade_norm:
+            continue
+        esteticas.append({
+            "id": int(rd["id"]),
+            "entidade_tipo": "estetica",
+            "nome": rd["nome"],
+            "bairro": rd.get("bairro") or "Centro",
+            "cidade": rd.get("cidade") or "Cascavel",
+            "estado": rd.get("estado") or "PR",
+            "bio": rd.get("bio") or "Estética Animal (Banho & Tosa) homologada no Alerta Pet Brasil.",
+            "foto_url": rd.get("foto_url") or "",
+            "capa_url": rd.get("capa_url") or "",
+            "instagram": rd.get("instagram") or "",
+            "whatsapp": "",  # Estética gratuita não vira vitrine comercial paga
+            "codigo_registro": rd.get("codigo_registro") or "",
+            "categoria": "Banho & Tosa • Estética Animal",
+        })
+    return jsonify({"ok": True, "esteticas": esteticas})
+
+
+@app.route("/api/busca-global", methods=["GET"])
+def api_busca_global():
+    """Busca global unificada por perfis públicos, ONGs, estéticas, empresas e pegadas/pets (sem expor dados privados)."""
+    q_raw = (request.args.get("q") or "").strip()[:80]
+    q_norm = _norm_busca_global(q_raw)
+    if len(q_norm) < 2:
+        return jsonify({"ok": True, "pessoas": [], "paginas": [], "pets": []})
+
+    cidade_param = (request.args.get("cidade") or "").strip()
+    cid_norm = _norm_busca_global(_norm_cidade_rede(cidade_param)) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    pessoas = []
+    for u in cur.execute("""
+        SELECT autor_token, nome, tipo_perfil, COALESCE(categorias_perfil, '') AS categorias_perfil,
+               bairro, cidade, estado, foto_url, COALESCE(verificado, 0) AS verificado,
+               COALESCE(verificado_ong, 0) AS verificado_ong, COALESCE(ong_nome, '') AS ong_nome
+        FROM usuarios
+        WHERE COALESCE(TRIM(nome), '') != ''
+        ORDER BY COALESCE(verificado, 0) DESC, id DESC
+        LIMIT 800
+    """).fetchall():
+        ud = dict(u)
+        if cid_norm and _norm_busca_global(_norm_cidade_rede(ud.get("cidade") or "Cascavel")) != cid_norm:
+            continue
+        hay = _norm_busca_global(f"{ud.get('nome')} {ud.get('tipo_perfil')} {ud.get('categorias_perfil')} {ud.get('bairro')} {ud.get('ong_nome')}")
+        if q_norm in hay:
+            pessoas.append({
+                "autor_token": ud["autor_token"],
+                "nome": ud["nome"],
+                "tipo_perfil": ud.get("tipo_perfil") or "tutor",
+                "categorias_perfil": ud.get("categorias_perfil") or "",
+                "bairro": ud.get("bairro") or "",
+                "cidade": ud.get("cidade") or "Cascavel",
+                "estado": ud.get("estado") or "PR",
+                "foto_url": ud.get("foto_url") or "",
+                "verificado": int(ud.get("verificado") or 0),
+                "verificado_ong": int(ud.get("verificado_ong") or 0),
+                "ong_nome": ud.get("ong_nome") or "",
+            })
+            if len(pessoas) >= 20:
+                break
+
+    paginas = []
+    for o in cur.execute("""
+        SELECT id, nome, bairro, cidade, estado, COALESCE(logo_url, foto_url) AS foto_url
+        FROM ongs
+        WHERE status = 'aprovada'
+        ORDER BY id DESC
+        LIMIT 250
+    """).fetchall():
+        od = dict(o)
+        if cid_norm and _norm_busca_global(_norm_cidade_rede(od.get("cidade") or "Cascavel")) != cid_norm:
+            continue
+        if q_norm in _norm_busca_global(f"{od.get('nome')} ong {od.get('bairro')} {od.get('cidade')}"):
+            paginas.append({
+                "entidade_tipo": "ong",
+                "entidade_id": int(od["id"]),
+                "nome": od["nome"],
+                "subtitulo": "ONG Homologada",
+                "bairro": od.get("bairro") or "",
+                "cidade": od.get("cidade") or "Cascavel",
+                "foto_url": od.get("foto_url") or "",
+            })
+
+    for e in cur.execute("""
+        SELECT id, nome, bairro, cidade, estado, foto_url
+        FROM esteticas_pet
+        WHERE status = 'aprovada'
+        ORDER BY id DESC
+        LIMIT 250
+    """).fetchall():
+        ed = dict(e)
+        if cid_norm and _norm_busca_global(_norm_cidade_rede(ed.get("cidade") or "Cascavel")) != cid_norm:
+            continue
+        if q_norm in _norm_busca_global(f"{ed.get('nome')} estetica banho tosa {ed.get('bairro')} {ed.get('cidade')}"):
+            paginas.append({
+                "entidade_tipo": "estetica",
+                "entidade_id": int(ed["id"]),
+                "nome": ed["nome"],
+                "subtitulo": "Estética Animal • Banho & Tosa",
+                "bairro": ed.get("bairro") or "",
+                "cidade": ed.get("cidade") or "Cascavel",
+                "foto_url": ed.get("foto_url") or "",
+            })
+
+    for pr in cur.execute("""
+        SELECT id, nome, categoria, bairro, cidade, COALESCE(logo_url, foto_capa) AS foto_url
+        FROM parceiros
+        WHERE ativo = 1
+        ORDER BY id DESC
+        LIMIT 250
+    """).fetchall():
+        pd = dict(pr)
+        if cid_norm and _norm_busca_global(_norm_cidade_rede(pd.get("cidade") or "Cascavel")) != cid_norm:
+            continue
+        if q_norm in _norm_busca_global(f"{pd.get('nome')} {pd.get('categoria')} empresa {pd.get('bairro')} {pd.get('cidade')}"):
+            paginas.append({
+                "entidade_tipo": "empresa",
+                "entidade_id": int(pd["id"]),
+                "nome": pd["nome"],
+                "subtitulo": (pd.get("categoria") or "Empresa Parceira").replace("_", " ").title(),
+                "bairro": pd.get("bairro") or "",
+                "cidade": pd.get("cidade") or "Cascavel",
+                "foto_url": pd.get("foto_url") or "",
+            })
+
+    pets = []
+    for a in cur.execute("""
+        SELECT id, tipo, status_pet, titulo, especie, porte, bairro, cidade, foto_url, autor_nome, descricao
+        FROM alertas
+        WHERE ativo = 1
+          AND COALESCE(sigiloso, 0) = 0
+          AND COALESCE(tipo, '') NOT IN ('pet_denuncia_maustratos', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+        ORDER BY id DESC
+        LIMIT 800
+    """).fetchall():
+        ad = dict(a)
+        if cid_norm and _norm_busca_global(_norm_cidade_rede(ad.get("cidade") or "Cascavel")) != cid_norm:
+            continue
+        hay = _norm_busca_global(f"{ad.get('titulo')} {ad.get('especie')} {ad.get('porte')} {ad.get('bairro')} {ad.get('autor_nome')} {ad.get('descricao')}")
+        if q_norm in hay:
+            pets.append({
+                "id": int(ad["id"]),
+                "tipo": ad.get("tipo") or "",
+                "status_pet": ad.get("status_pet") or "",
+                "titulo": ad.get("titulo") or "Pegada",
+                "especie": ad.get("especie") or "",
+                "bairro": ad.get("bairro") or "",
+                "cidade": ad.get("cidade") or "Cascavel",
+                "foto_url": ad.get("foto_url") or "",
+                "autor_nome": ad.get("autor_nome") or "",
+            })
+            if len(pets) >= 24:
+                break
+
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "pessoas": pessoas[:20],
+        "paginas": paginas[:25],
+        "pets": pets[:24],
+    })
 
 
 if __name__ == "__main__":
