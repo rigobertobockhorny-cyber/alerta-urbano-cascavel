@@ -1047,6 +1047,8 @@ def init_db():
         ("infrator_nome", "TEXT DEFAULT ''"),
         ("status_denuncia", "TEXT DEFAULT 'nova'"),
         ("raca", "TEXT DEFAULT ''"),
+        ("cor", "TEXT DEFAULT ''"),
+        ("ficha_pet_json", "TEXT DEFAULT ''"),
         ("cidade_norm", "TEXT DEFAULT ''"),
     ]
     for col_name, col_def in novas_colunas:
@@ -2325,6 +2327,10 @@ def init_db():
         )
     """)
     cur.execute("CREATE INDEX IF NOT EXISTS idx_meus_pets_autor ON meus_pets(autor_token, id DESC)")
+    cur.execute("PRAGMA table_info(meus_pets)")
+    cols_mp = {row[1] for row in cur.fetchall()}
+    if "ficha_pet_json" not in cols_mp:
+        cur.execute("ALTER TABLE meus_pets ADD COLUMN ficha_pet_json TEXT DEFAULT ''")
 
     # Garante bio expandida oficial do fundador se a conta já existir no banco sem bio personalizada
     try:
@@ -5030,13 +5036,18 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
     total_animais = int(agg["total_animais"] or 0) if agg else 0
     total_adocao = int(agg["total_adocao"] or 0) if agg else 0
     cur.execute(f"""
-        SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at, lat, lng
+        SELECT id, titulo, tipo, status_pet, foto_url, especie, raca, cor, porte, sexo,
+               faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, descricao, created_at, lat, lng
         FROM alertas
         WHERE {filtro_base}
         ORDER BY id DESC
         LIMIT ? OFFSET ?
     """, (*params_tuple, limit_ani, offset_ani))
-    animais = [dict(a) for a in cur.fetchall()]
+    animais = []
+    for a_row in cur.fetchall():
+        d_a = dict(a_row)
+        d_a["ficha_pet"] = _parse_ficha_pet(d_a.get("ficha_pet_json"), incluir_privados=False)
+        animais.append(d_a)
     tem_mais = (offset_ani + len(animais)) < total_animais
     return animais, total_animais, total_adocao, tem_mais
 
@@ -5117,12 +5128,16 @@ def detalhe_protetor(identificador):
             protetor["offset"] = offset_ani
             protetor["limit"] = limit_ani
             cur.execute("""
-                SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id, bairro, cidade, estado, created_at, updated_at
+                SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id, bairro, cidade, estado, ficha_pet_json, created_at, updated_at
                 FROM meus_pets
                 WHERE autor_token = ?
                 ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
             """, (t_token,))
-            protetor["meus_pets"] = [dict(mp) for mp in cur.fetchall()]
+            protetor["meus_pets"] = []
+            for mp_row in cur.fetchall():
+                d_mp = dict(mp_row)
+                d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
+                protetor["meus_pets"].append(d_mp)
             protetor["total_adocao"] = tot_ado
             protetor["total_historico_resgates"] = max(1, tot_ani)
             conn.close()
@@ -5169,12 +5184,16 @@ def detalhe_protetor(identificador):
     protetor["limit"] = limit_ani
 
     cur.execute("""
-        SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id, bairro, cidade, estado, created_at, updated_at
+        SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id, bairro, cidade, estado, ficha_pet_json, created_at, updated_at
         FROM meus_pets
         WHERE autor_token = ?
         ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
     """, (token,))
-    protetor["meus_pets"] = [dict(mp) for mp in cur.fetchall()]
+    protetor["meus_pets"] = []
+    for mp_row in cur.fetchall():
+        d_mp = dict(mp_row)
+        d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
+        protetor["meus_pets"].append(d_mp)
 
     protetor["total_adocao"] = tot_ado
     protetor["total_historico_resgates"] = max(protetor.get("total_resgates") or 0, tot_ani)
@@ -5277,22 +5296,25 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             )
             titulo_final = (f"{pet_d['nome']} — Perdido" if novo_status == "perdido" else f"{pet_d['nome']} — Adoção")[:120]
 
+            ficha_mp_json = (pet_d.get("ficha_pet_json") or "").strip()
+            if data.get("ficha_pet") is not None:
+                ficha_mp_json = json.dumps(_sanitizar_ficha_pet(data.get("ficha_pet")), ensure_ascii=False)
             cur.execute("""
                 INSERT INTO alertas (
                     tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
                     peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
-                    fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
+                    fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
                     severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
                     sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-                    infrator_nome, status_denuncia, created_at
+                    infrator_nome, status_denuncia, ficha_pet_json, created_at
                 )
-                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?)
+                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?, ?)
             """, (
                 tipo_alerta, cidade_ev, cidade_norm_ev, estado_ev, estado_ev, titulo_final, desc_final, rua_ev, bairro_ev, float(lat_f), float(lng_f),
                 (data.get("foto_url") or pet_d.get("foto_url") or ""), contato_wa, pet_d["autor_token"], autor_nome,
-                pet_d.get("especie") or "cachorro", pet_d.get("raca") or "", pet_d.get("porte") or "medio", status_pet_al,
+                pet_d.get("especie") or "cachorro", pet_d.get("raca") or "", pet_d.get("cor") or "", pet_d.get("porte") or "medio", status_pet_al,
                 consent_cont, int(pet_d.get("castrado") or 0), int(pet_d.get("vacinado") or 0),
-                (pet_d.get("idade_texto") or "adulto")[:30], (pet_d.get("sexo") or "indefinido")[:20], agora,
+                (pet_d.get("idade_texto") or "adulto")[:30], (pet_d.get("sexo") or "indefinido")[:20], ficha_mp_json, agora,
             ))
             alerta_criado_id = cur.lastrowid
             alerta_ativo_id = alerta_criado_id
@@ -5330,13 +5352,18 @@ def api_meus_pets():
         rows = cur.execute("""
             SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto,
                    castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id,
-                   bairro, cidade, estado, created_at, updated_at
+                   bairro, cidade, estado, ficha_pet_json, created_at, updated_at
             FROM meus_pets
             WHERE autor_token = ?
             ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
         """, (token,)).fetchall()
         conn.close()
-        return jsonify({"pets": [dict(r) for r in rows]})
+        pets_out = []
+        for r in rows:
+            d = dict(r)
+            d["ficha_pet"] = _parse_ficha_pet(d.get("ficha_pet_json"), incluir_privados=True)
+            pets_out.append(d)
+        return jsonify({"pets": pets_out})
 
     data = request.json or {}
     token = (data.get("autor_token") or "").strip()[:100]
@@ -5357,7 +5384,13 @@ def api_meus_pets():
     idade_texto = (data.get("idade_texto") or "").strip()[:40]
     castrado = 1 if data.get("castrado") else 0
     vacinado = 1 if data.get("vacinado") else 0
-    observacoes = (data.get("observacoes") or "").strip()[:450]
+    ficha_sanit = _sanitizar_ficha_pet(data.get("ficha_pet"))
+    ficha_pet_json_str = json.dumps(ficha_sanit, ensure_ascii=False) if ficha_sanit else ""
+    if not castrado and ficha_sanit.get("castrado_status") == "sim":
+        castrado = 1
+    if not vacinado and ficha_sanit.get("vacinado_status") in ("em_dia", "parcial"):
+        vacinado = 1
+    observacoes = (data.get("observacoes") or "").strip()[:600]
     foto_url = (data.get("foto_url") or "").strip()[:350000]
     if foto_url and not (foto_url.startswith("/static/") or foto_url.startswith("http") or foto_url.startswith("data:image/")):
         foto_url = ""
@@ -5391,18 +5424,19 @@ def api_meus_pets():
         cur.execute("""
             UPDATE meus_pets
             SET nome = ?, especie = ?, raca = ?, porte = ?, sexo = ?, cor = ?, idade_texto = ?,
-                castrado = ?, vacinado = ?, observacoes = ?, foto_url = ?,
+                castrado = ?, vacinado = ?, observacoes = ?, foto_url = ?, ficha_pet_json = ?,
                 bairro = ?, cidade = ?, estado = ?, updated_at = ?
             WHERE id = ?
-        """, (nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_final, bairro, cidade, estado, agora, pet_id))
+        """, (nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_final, ficha_pet_json_str, bairro, cidade, estado, agora, pet_id))
         if atual["alerta_ativo_id"]:
             try:
                 cur.execute("""
                     UPDATE alertas
-                    SET especie = ?, raca = ?, porte = ?, sexo = ?, castrado = ?, vacinado = ?,
+                    SET especie = ?, raca = ?, cor = ?, porte = ?, sexo = ?, castrado = ?, vacinado = ?,
+                        ficha_pet_json = ?,
                         foto_url = CASE WHEN ? != '' THEN ? ELSE foto_url END
                     WHERE id = ? AND autor_token = ?
-                """, (especie, raca, porte, sexo, castrado, vacinado, foto_final, foto_final, atual["alerta_ativo_id"], token))
+                """, (especie, raca, cor, porte, sexo, castrado, vacinado, ficha_pet_json_str, foto_final, foto_final, atual["alerta_ativo_id"], token))
             except Exception:
                 pass
         saved_id = int(pet_id)
@@ -5414,11 +5448,11 @@ def api_meus_pets():
         cur.execute("""
             INSERT INTO meus_pets (
                 autor_token, nome, especie, raca, porte, sexo, cor, idade_texto,
-                castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id,
+                castrado, vacinado, observacoes, foto_url, ficha_pet_json, status_ciclo, alerta_ativo_id,
                 bairro, cidade, estado, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
-        """, (token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, bairro, cidade, estado, agora, agora))
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
+        """, (token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, ficha_pet_json_str, status_ciclo, bairro, cidade, estado, agora, agora))
         saved_id = cur.lastrowid
 
     row_saved = cur.execute("SELECT * FROM meus_pets WHERE id = ?", (saved_id,)).fetchone()
@@ -5956,6 +5990,66 @@ def _parse_ninhada_itens(raw_val):
         return []
 
 
+_FICHA_PET_STR_KEYS = (
+    "peso_faixa", "peso_kg", "estrutura", "idade_faixa", "idade_exata",
+    "cor", "cor_secundaria", "padrao_cor", "pelagem", "recem_tosado",
+    "orelhas", "cauda", "olhos", "marcas_detalhe", "estado_reprodutivo",
+    "acessorio", "acessorio_cor", "medalhinha", "medalhinha_texto",
+    "microchip_status", "microchip_numero", "microchip_registro", "microchip_tel_atualizado",
+    "rga_sinpatinhas", "castrado_status", "vacinado_status", "vacina_data",
+    "teste_viral", "parasitas", "parasitas_produto", "tipo_sanguineo", "medicacao_detalhe",
+    "clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome",
+    "atende_nome", "palavra_chave", "abordagem", "energia",
+    "alimentacao", "alimentacao_detalhe",
+    "ocorrencia_quando", "ocorrencia_data_hora", "ocorrencia_gatilho", "ocorrencia_direcao",
+)
+_FICHA_PET_LIST_KEYS = ("marcas", "vacinas_lista", "condicoes_medicas", "medos", "convive_com", "rotina_habitos")
+_FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome")
+
+
+def _sanitizar_ficha_pet(raw_val):
+    """Normaliza ficha estruturada do pet mantendo somente campos preenchidos pelo usuário."""
+    if not raw_val:
+        return {}
+    try:
+        obj = json.loads(raw_val) if isinstance(raw_val, str) else raw_val
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return {}
+    if not isinstance(obj, dict):
+        return {}
+    out = {}
+    for k in _FICHA_PET_STR_KEYS:
+        val = obj.get(k)
+        if val is not None:
+            s = str(val).strip()[:160]
+            if s:
+                out[k] = s
+    for lk in _FICHA_PET_LIST_KEYS:
+        raw_arr = obj.get(lk)
+        if isinstance(raw_arr, list):
+            limpos = []
+            for item in raw_arr[:12]:
+                s = str(item or "").strip()[:60]
+                if s and s not in limpos:
+                    limpos.append(s)
+            if limpos:
+                out[lk] = limpos
+    if obj.get("mostrar_vet_no_alerta"):
+        out["mostrar_vet_no_alerta"] = True
+    return out
+
+
+def _parse_ficha_pet(raw_val, incluir_privados=False):
+    """Lê ficha_pet_json ocultando referências de clínica/pet shop ao público salvo opt-in."""
+    out = _sanitizar_ficha_pet(raw_val)
+    if not out:
+        return {}
+    if not incluir_privados and not out.get("mostrar_vet_no_alerta"):
+        for pk in _FICHA_PET_PRIV_KEYS:
+            out.pop(pk, None)
+    return out
+
+
 def _normalizar_ninhada_itens(raw_itens):
     """Normaliza e sanitiza os itens da ninhada enviados pelo formulário/edição."""
     if not isinstance(raw_itens, list):
@@ -6104,6 +6198,8 @@ def listar_alertas():
         r["total_apoios"] = max(r.get("total_apoios") or 0, apoios_map.get(r["id"], 0))
         r["na_busca_por_mim"] = (r["id"] in user_apoios_set)
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
+        eh_dono_linha = bool(autor_token and r.get("autor_token") and r.get("autor_token") == autor_token)
+        r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
         r["tem_tutor_notificavel"] = bool(r.get("autor_token")) and r.get("fonte_tipo") != "imprensa"
         # Se for pet para adoção solidária e tutor autorizou LGPD, disponibiliza flag de contato
         eh_adocao = r.get("tipo") == "pet_adocao" or r.get("status_pet") == "adocao"
@@ -6223,15 +6319,20 @@ def criar_alerta():
     raw_esp = (data.get("especie") or "").strip()
     especie = normalizar_especie_pet(raw_esp, data.get("titulo", ""), data.get("descricao", ""))
     raca = (data.get("raca") or "").strip()[:60]
+    cor = (data.get("cor") or "").strip()[:60]
     porte = (data.get("porte") or "").strip()[:40]
+    ficha_sanit = _sanitizar_ficha_pet(data.get("ficha_pet"))
+    if cor and not ficha_sanit.get("cor"):
+        ficha_sanit["cor"] = cor
+    ficha_pet_json_str = json.dumps(ficha_sanit, ensure_ascii=False) if ficha_sanit else ""
     pet_pai_id = data.get("pet_pai_id")
     severidade = (data.get("severidade") or "normal").strip().lower()
     link_noticia = (data.get("link_noticia") or "").strip()
 
-    # Campos novos: Adoção Solidária e Denúncias
-    castrado = 1 if data.get("castrado") else 0
-    vacinado = 1 if data.get("vacinado") else 0
-    faixa_etaria = (data.get("faixa_etaria") or "adulto").strip()[:30]
+    # Campos estruturados: Saúde, Idade e Identificação (nunca assume Sim/Não se não enviado)
+    castrado = 1 if (data.get("castrado") or ficha_sanit.get("castrado_status") == "sim") else 0
+    vacinado = 1 if (data.get("vacinado") or ficha_sanit.get("vacinado_status") in ("em_dia", "parcial")) else 0
+    faixa_etaria = (data.get("faixa_etaria") or ficha_sanit.get("idade_faixa") or "adulto").strip()[:30]
     sexo = (data.get("sexo") or "indefinido").strip()[:20]
     sigiloso = 1 if (data.get("sigiloso") or tipo == "pet_denuncia_maustratos") else 0
     orgao_destino = (data.get("orgao_destino") or "").strip()[:60]
@@ -6302,19 +6403,19 @@ def criar_alerta():
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
             peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
-            fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
+            fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-            infrator_nome, status_denuncia, created_at
+            infrator_nome, status_denuncia, ficha_pet_json, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?)
     """, (
         tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua, bairro, float(lat), float(lng),
         foto_url, contato, recompensa, link_noticia, autor_token, autor_nome_req,
-        fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
+        fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
         sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-        infrator_nome, agora,
+        infrator_nome, ficha_pet_json_str, agora,
     ))
     novo_id = cur.lastrowid
     if tipo == "pet_adocao":
@@ -7429,6 +7530,22 @@ def editar_alerta_usuario(alerta_id):
     if "raca" in data:
         updates.append("raca = ?")
         params.append((data.get("raca") or "").strip()[:60])
+    if "cor" in data:
+        updates.append("cor = ?")
+        params.append((data.get("cor") or "").strip()[:60])
+    if "faixa_etaria" in data and (data.get("faixa_etaria") or "").strip():
+        updates.append("faixa_etaria = ?")
+        params.append((data.get("faixa_etaria") or "").strip()[:30])
+    if "ficha_pet" in data:
+        ficha_ed = _sanitizar_ficha_pet(data.get("ficha_pet"))
+        updates.append("ficha_pet_json = ?")
+        params.append(json.dumps(ficha_ed, ensure_ascii=False) if ficha_ed else "")
+        if "castrado" not in data and ficha_ed.get("castrado_status"):
+            updates.append("castrado = ?")
+            params.append(1 if ficha_ed.get("castrado_status") == "sim" else 0)
+        if "vacinado" not in data and ficha_ed.get("vacinado_status"):
+            updates.append("vacinado = ?")
+            params.append(1 if ficha_ed.get("vacinado_status") in ("em_dia", "parcial") else 0)
     if "porte" in data and (data.get("porte") or "").strip():
         updates.append("porte = ?")
         params.append((data.get("porte") or "").strip()[:40])
@@ -8151,6 +8268,8 @@ def api_minhas_postagens():
     rows = [dict(r) for r in cur.fetchall()]
     for r in rows:
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
+        eh_dono_linha = bool(autor_token and r.get("autor_token") and r.get("autor_token") == autor_token)
+        r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
     conn.close()
     return jsonify({"postagens": rows})
 
