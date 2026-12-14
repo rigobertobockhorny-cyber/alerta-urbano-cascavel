@@ -1601,7 +1601,7 @@ def init_db():
             (
                 "Clínica Vet & Castração Solidária Vida Animal",
                 "pet_vet",
-                "Vacinação, Microchipagem e Castração a Preço Social",
+                "Vacinação, Consultas e Castração a Preço Social",
                 "Parceira ativa de protetores independentes e tutores no controle populacional e saúde animal.",
                 "São Cristóvão",
                 "Rua Jacarezinho, 1850 - São Cristóvão",
@@ -1614,7 +1614,7 @@ def init_db():
                 1,
                 5,
                 [
-                    ("Microchipagem Padrão Internacional + Registro", "Identificação definitiva eletrônica em banco nacional", 90.0, 55.00, "SOCIAL"),
+                    ("Check-up Preventivo + Carteira de Vacinas", "Consulta clínica completa com orientação nutricional", 120.0, 69.00, "SOCIAL"),
                     ("Castração Solidária Felinos (Macho/Fêmea)", "Procedimento cirúrgico seguro com pós-operatório assistido", 220.0, 149.00, "SOCIAL"),
                 ]
             ),
@@ -6708,8 +6708,7 @@ _FICHA_PET_STR_KEYS = (
     "marcas_detalhe", "estado_reprodutivo",
     "acessorio", "acessorio_cor", "acessorio_outro",
     "medalhinha", "medalhinha_texto", "medalhinha_outro",
-    "microchip_status", "microchip_numero", "microchip_registro", "microchip_tel_atualizado",
-    "rga_sinpatinhas", "castrado_status", "vacinado_status", "vacina_data", "vacina_outro",
+    "castrado_status", "vacinado_status", "vacina_data", "vacina_outro",
     "teste_viral", "exame_outro", "parasitas", "parasitas_produto", "parasitas_outro",
     "tipo_sanguineo", "medicacao_detalhe",
     "clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome",
@@ -6721,7 +6720,7 @@ _FICHA_PET_STR_KEYS = (
     "ponto_cuidado", "casinha_local", "cuidado_castrado", "cuidado_vacinado",
 )
 _FICHA_PET_LIST_KEYS = ("marcas", "vacinas_lista", "condicoes_medicas", "medos", "convive_com", "rotina_habitos", "para_especies_lista")
-_FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome", "microchip_numero", "microchip_registro", "rga_sinpatinhas")
+_FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome", "rga_sinpatinhas")
 
 
 def _sanitizar_ficha_pet(raw_val):
