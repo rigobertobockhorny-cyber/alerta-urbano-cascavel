@@ -474,8 +474,21 @@
     body.tab-rede #pets-submenu {
       display: block !important;
     }
-    body.tab-rede #rede-submenu {
+    body.tab-rede #rede-submenu,
+    body.tab-farejar-ativo #rede-submenu {
       display: block !important;
+    }
+    #rede-submenu-grid {
+      display: grid !important;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+    }
+    #rede-submenu .btn-sub-inclusao {
+      padding: 4px 1px;
+    }
+    #rede-submenu .btn-sub-inclusao span {
+      font-size: 10px;
+      letter-spacing: -0.2px;
     }
 
     .home-submenu-inclusao-aviso {
@@ -1018,46 +1031,12 @@
       display: none !important;
     }
 
-    /* Topbar Actions (Buscar + Avatar Circular) */
+    /* Topbar Actions (Avatar Circular) */
     .topbar-actions {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
-    }
-    .btn-topbar-buscar {
-      height: 36px;
-      max-width: 155px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1.5px solid #DCFCE7;
-      background: #F0FDF4;
-      color: #15803D;
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 1;
-      min-width: 36px;
-      transition: transform 0.15s ease, background 0.15s ease;
-      box-sizing: border-box;
-    }
-    .btn-topbar-buscar:active {
-      transform: scale(0.94);
-    }
-    @media (max-width: 340px) {
-      .btn-topbar-buscar {
-        width: 36px;
-        padding: 0;
-      }
-      .btn-topbar-buscar-txt {
-        display: none;
-      }
     }
 
     .btn-topbar-avatar {
@@ -1127,11 +1106,6 @@
       background: #1E1E24;
       color: #FFFFFF;
       border-color: rgba(255, 255, 255, 0.12);
-    }
-    [data-theme="dark"] .btn-topbar-buscar {
-      background: #1E293B;
-      color: #86EFAC;
-      border-color: rgba(134, 239, 172, 0.25);
     }
 
     /* ==================== DRAWER LATERAL ESTILO FACEBOOK ==================== */
@@ -9109,15 +9083,7 @@
           </div>
         </div>
 
-        <div style="flex:1; display:flex; justify-content:flex-end; align-items:center; min-width:0; padding:0 6px 0 8px;">
-          <button type="button" class="btn-topbar-buscar" id="btn-topbar-buscar" onclick="abrirBuscaGlobalModal()" title="Buscar perfis, ONGs, estéticas e pets" aria-label="Buscar no app">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <span class="btn-topbar-buscar-txt">Buscar</span>
-          </button>
-        </div>
+        <div style="flex:1; display:flex; justify-content:center; align-items:center; min-width:0; padding:0 4px;"></div>
 
         <div class="topbar-actions">
           <!-- Bolinha Avatar do Usuário com Badge Vermelho Numerado de Notificações (Diretriz Rigo) -->
@@ -9344,24 +9310,44 @@
             <span id="txt-pets-sub-filtro">Farejar</span>
           </button>
 
-          <!-- 3. Rede (ONGs • Protetores • Empresas) -->
-          <button type="button" class="btn-sub-inclusao" id="btn-pets-sub-rede" onclick="trocarAba('rede')" title="Rede de Proteção Animal">
+          <!-- 3. Credenciar (ONGs • Estéticas • Empresas Parceiras) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-pets-sub-credenciar" onclick="abrirSeletorIncluirRede()" title="Credenciar ONG, Estética ou Empresa">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
               <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              <line x1="19" y1="8" x2="19" y2="14"></line>
+              <line x1="22" y1="11" x2="16" y2="11"></line>
             </svg>
-            <span>Rede</span>
+            <span>Credenciar</span>
           </button>
         </div>
       </div>
 
-      <!-- ==================== SUBMENU DA ABA REDE (IDEIA A • 5 BOTÕES + SUBFILTRO CONTEXTUAL PROTETORES/EMPRESAS) ==================== -->
+      <!-- ==================== SUBMENU DO FAREJAR (5 ALVOS: ANIMAIS • PERFIS • ONGS • PROTETORES • EMPRESAS) ==================== -->
       <div class="home-submenu-inclusao-section rede-submenu-section" id="rede-submenu">
-        <div class="home-submenu-grid" id="rede-submenu-grid" style="grid-template-columns: repeat(4, 1fr);">
-          <!-- 1. ONGs -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-ongs" onclick="filtrarRede('ongs', this)" title="Filtrar ONGs Oficiais">
+        <div class="home-submenu-grid" id="rede-submenu-grid" style="grid-template-columns: repeat(5, 1fr);">
+          <!-- 1. Animais -->
+          <button type="button" class="btn-sub-inclusao" id="btn-farejar-sub-animais" onclick="selecionarAlvoFarejar('animais', this)" title="Farejar Animais e Adoção">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="4" r="2"></circle>
+              <circle cx="18" cy="8" r="2"></circle>
+              <circle cx="20" cy="16" r="2"></circle>
+              <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"></path>
+            </svg>
+            <span>Animais</span>
+          </button>
+
+          <!-- 2. Perfis (Pessoas / Tutores) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-farejar-sub-perfis" onclick="selecionarAlvoFarejar('perfis', this)" title="Farejar Perfis de Pessoas e Tutores">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
+            </svg>
+            <span>Perfis</span>
+          </button>
+
+          <!-- 3. ONGs -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-ongs" onclick="selecionarAlvoFarejar('ongs', this)" title="Farejar ONGs Oficiais">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 21h18"></path>
               <path d="M5 21V9l7-5 7 5v12"></path>
@@ -9370,8 +9356,8 @@
             <span>ONGs</span>
           </button>
 
-          <!-- 2. Protetores -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-protetores" onclick="filtrarRede('protetores', this)" title="Filtrar Protetores Independentes e de ONGs">
+          <!-- 4. Protetores -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-protetores" onclick="selecionarAlvoFarejar('protetores', this)" title="Farejar Protetores">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
@@ -9379,24 +9365,25 @@
             <span>Protetores</span>
           </button>
 
-          <!-- 3. Empresas -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-parceiros" onclick="filtrarRede('parceiros', this)" title="Filtrar Empresas Parceiras">
+          <!-- 5. Empresas & Estéticas -->
+          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-parceiros" onclick="selecionarAlvoFarejar('parceiros', this)" title="Farejar Empresas e Estéticas">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
               <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
             </svg>
             <span>Empresas</span>
           </button>
+        </div>
 
-          <!-- 4. Credenciar (Solicitar Credenciamento de ONG ou Seja Parceiro) -->
-          <button type="button" class="btn-sub-inclusao" id="btn-rede-sub-incluir" onclick="abrirSeletorIncluirRede()" title="Solicitar Credenciamento de ONG ou Seja Parceiro">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"></circle>
-              <line x1="12" y1="8" x2="12" y2="16"></line>
-              <line x1="8" y1="12" x2="16" y2="12"></line>
+        <!-- Faixa contextual: Busca por Perfis de Pessoas (só aparece ao clicar em Perfis) -->
+        <div id="rede-subfiltro-perfis-bar" style="display:none; padding:7px 8px 4px; margin-top:4px; border-top:1px solid rgba(17,24,39,0.14); background:#FFFFFF;">
+          <div style="position:relative; display:flex; align-items:center;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:11px; pointer-events:none;">
+              <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <span>Credenciar</span>
-          </button>
+            <input type="text" id="input-farejar-perfis-q" oninput="aoDigitarFarejarPerfis()" placeholder="Farejar perfil de pessoa, tutor ou aquarista..." autocomplete="off" style="width:100%; height:36px; border-radius:999px; border:1.5px solid #BBF7D0; background:#F0FDF4; padding:0 32px 0 34px; font-size:12.5px; font-weight:700; color:#0F172A; outline:none; box-sizing:border-box;">
+            <button type="button" id="btn-limpar-farejar-perfis" onclick="limparBuscaFarejarPerfis()" aria-label="Limpar busca" style="display:none; position:absolute; right:7px; width:22px; height:22px; border-radius:50%; border:none; background:#CBD5E1; color:#0F172A; font-size:11px; font-weight:900; cursor:pointer; align-items:center; justify-content:center;">✕</button>
+          </div>
         </div>
 
         <!-- Faixa contextual: Vínculo de Protetores (só aparece ao clicar em Protetores) -->
@@ -9550,6 +9537,7 @@
   <div class="pets-scroll-viewport" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-top:calc(var(--header-real-height, 125px) + 14px) !important; padding-bottom:96px; padding-left:12px; padding-right:12px; box-sizing:border-box; max-width:560px; margin:0 auto; width:100%;">
     <div id="pets-inline-publicar-host" style="display:none; padding:2px 0 24px;"></div>
     <div id="pets-inline-farejar-host" style="display:none; padding:2px 0 24px;"></div>
+    <div id="pets-inline-credenciar-host" style="display:none; padding:2px 0 24px;"></div>
     <div id="pets-feed-wrap">
       <div id="pets-passeio-titulo" style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; padding:0 2px 6px;">Passeio</div>
       <div id="pets-filtro-ativo-aviso" style="display:none; align-items:center; justify-content:space-between; gap:8px; background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:12px; padding:9px 12px; margin-bottom:10px; box-shadow:0 2px 6px rgba(15,23,42,0.04);">
@@ -13463,31 +13451,6 @@
       <button type="button" onclick="fecharModalSaibaMaisComunitario()" style="width:100%; height:46px; border:none; border-radius:12px; background:#15803D; color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer;">Entendi • Voltar</button>
     </div>
   </div>
-
-  <!-- ==================== TELA CHEIA: BUSCA GLOBAL (PESSOAS, PÁGINAS, PETS & BAIRROS) ==================== -->
-  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-busca-global" style="display:none; z-index:2660; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
-    <div style="display:flex; align-items:center; gap:8px; padding:calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px; background:#FFFFFF; border-bottom:1px solid #E2E8F0; flex-shrink:0;">
-      <button type="button" onclick="fecharBuscaGlobalModal()" aria-label="Voltar" style="width:38px; height:38px; border-radius:50%; border:1px solid #E2E8F0; background:#F8FAFC; color:#0F172A; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-      </button>
-      <div style="flex:1; min-width:0; position:relative; display:flex; align-items:center;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position:absolute; left:12px; pointer-events:none;">
-          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="text" enterkeyhint="search" id="input-busca-global-q" oninput="aoDigitarBuscaGlobal()" onkeydown="if(event.key==='Enter'){event.preventDefault(); executarBuscaGlobalAgora();}" placeholder="Buscar pessoa, ONG, estética, pet ou bairro..." autocomplete="off" style="width:100%; height:40px; border-radius:999px; border:1.5px solid #BBF7D0; background:#F0FDF4; padding:0 34px 0 36px; font-size:13.5px; font-weight:700; color:#0F172A; outline:none; box-sizing:border-box;">
-        <button type="button" id="btn-limpar-busca-global" onclick="limparInputBuscaGlobal()" aria-label="Limpar busca" style="display:none; position:absolute; right:8px; width:24px; height:24px; border-radius:50%; border:none; background:#CBD5E1; color:#0F172A; font-size:12px; font-weight:900; cursor:pointer; align-items:center; justify-content:center;">✕</button>
-      </div>
-    </div>
-
-    <div style="display:flex; gap:6px; padding:8px 12px; background:#FFFFFF; border-bottom:1px solid #E2E8F0; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; flex-shrink:0;" id="busca-global-chips-tipo">
-      <button type="button" class="busca-global-chip active" data-cat="tudo" onclick="selecionarCategoriaBuscaGlobal('tudo', this)" style="flex-shrink:0; height:32px; padding:0 13px; border-radius:999px; border:1.5px solid #15803D; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:800; cursor:pointer;">Tudo</button>
-      <button type="button" class="busca-global-chip" data-cat="pessoas" onclick="selecionarCategoriaBuscaGlobal('pessoas', this)" style="flex-shrink:0; height:32px; padding:0 13px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">Pessoas &amp; Protetores</button>
-      <button type="button" class="busca-global-chip" data-cat="paginas" onclick="selecionarCategoriaBuscaGlobal('paginas', this)" style="flex-shrink:0; height:32px; padding:0 13px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">ONGs, Estéticas &amp; Empresas</button>
-      <button type="button" class="busca-global-chip" data-cat="pets" onclick="selecionarCategoriaBuscaGlobal('pets', this)" style="flex-shrink:0; height:32px; padding:0 13px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">Pets &amp; Doações</button>
-    </div>
-
-    <div class="fs-content" id="busca-global-resultados" style="flex:1; overflow-y:auto; padding:12px 14px calc(env(safe-area-inset-bottom, 0px) + 28px); max-width:560px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;"></div>
-  </div>
 <script src="/static/vendor/leaflet.js"></script>
   <script src="/static/vendor/leaflet.markercluster.js"></script>
   <script src="/static/vendor/leaflet-heat.js"></script>
@@ -14262,7 +14225,7 @@ let meioAmbienteLayer = null;
 
       const pane = document.getElementById('tab-' + aba);
       const nav = document.getElementById('nav-' + aba);
-      // Pets -> Rede mantém Pets em destaque na barra superior e Rede ativa no submenu
+      // Pets -> Rede (Farejar Perfis/ONGs/Protetores/Empresas) mantém Pets em destaque na barra superior e Farejar ativo no submenu
       const fbTabId = (aba === 'rede') ? 'fb-tab-pets' : ('fb-tab-' + aba);
       const fbTab = document.getElementById(fbTabId);
       if (pane) {
@@ -14272,8 +14235,8 @@ let meioAmbienteLayer = null;
       if (nav) nav.classList.add('active');
       if (fbTab) fbTab.classList.add('active');
 
-      const btnPetsSubRede = document.getElementById('btn-pets-sub-rede');
-      if (btnPetsSubRede) btnPetsSubRede.classList.toggle('active', aba === 'rede');
+      const btnPetsFilt = document.getElementById('btn-pets-sub-filtro');
+      if (btnPetsFilt && aba === 'rede') btnPetsFilt.classList.add('active');
 
       if (aba === 'pets') {
         if (!window.__manterInlinePetsNaTroca) {
@@ -17690,6 +17653,8 @@ let meioAmbienteLayer = null;
     window.obterModoInlinePetsAtivo = function() {
       const hp = document.getElementById('pets-inline-publicar-host');
       if (hp && hp.style.display !== 'none') return 'publicar';
+      const hc = document.getElementById('pets-inline-credenciar-host');
+      if (hc && hc.style.display !== 'none') return 'credenciar';
       const hf = document.getElementById('pets-inline-farejar-host');
       if (hf && hf.style.display !== 'none') return 'farejar';
       return '';
@@ -17699,6 +17664,7 @@ let meioAmbienteLayer = null;
       const qual = String(apenasQual || '').trim();
       const hostPub = document.getElementById('pets-inline-publicar-host');
       const hostFar = document.getElementById('pets-inline-farejar-host');
+      const hostCredP = document.getElementById('pets-inline-credenciar-host');
       const feedWrap = document.getElementById('pets-feed-wrap');
       const modalPet = document.getElementById('modal-pet');
       const telaFiltro = document.getElementById('subtela-filtro-pets');
@@ -17713,8 +17679,16 @@ let meioAmbienteLayer = null;
         if (btnPub) btnPub.classList.remove('active');
       }
 
+      if (!qual || qual === 'credenciar') {
+        if (hostCredP) hostCredP.style.display = 'none';
+        window.__credenciarRedeInlineAberto = false;
+        const btnCredPets = document.getElementById('btn-pets-sub-credenciar');
+        if (btnCredPets) btnCredPets.classList.remove('active');
+      }
+
       if (!qual || qual === 'farejar') {
         if (hostFar) hostFar.style.display = 'none';
+        if (state.tab !== 'rede') document.body.classList.remove('tab-farejar-ativo');
         if (telaFiltro) {
           telaFiltro.classList.remove('open');
           telaFiltro.style.display = 'none';
@@ -17723,7 +17697,8 @@ let meioAmbienteLayer = null;
 
       const aindaAberto = Boolean(
         (hostPub && hostPub.style.display !== 'none') ||
-        (hostFar && hostFar.style.display !== 'none')
+        (hostFar && hostFar.style.display !== 'none') ||
+        (hostCredP && hostCredP.style.display !== 'none')
       );
       if (feedWrap && !aindaAberto) {
         feedWrap.style.display = '';
@@ -17731,12 +17706,42 @@ let meioAmbienteLayer = null;
 
       const btnFilt = document.getElementById('btn-pets-sub-filtro');
       if (btnFilt) {
-        const farAberto = Boolean(hostFar && hostFar.style.display !== 'none');
+        const farAberto = Boolean((hostFar && hostFar.style.display !== 'none') || state.tab === 'rede');
         btnFilt.classList.toggle('active', farAberto || _temFiltroFarejarAtivo());
+      }
+      if (typeof sincronizarAlturaHeader === 'function') sincronizarAlturaHeader();
+    };
+
+    window.selecionarAlvoFarejar = function(alvo, el) {
+      const dest = String(alvo || 'animais').trim().toLowerCase();
+      if (dest === 'animais') {
+        if (state.tab !== 'pets') {
+          window.__manterInlinePetsNaTroca = true;
+          trocarAba('pets');
+          window.__manterInlinePetsNaTroca = false;
+        }
+        document.body.classList.add('tab-farejar-ativo');
+        abrirTelaFiltroPets(true);
+        return;
+      }
+      // Alvos de Pessoas/Rede: 'perfis', 'ongs', 'protetores', 'parceiros'
+      fecharPaineisInlinePets();
+      document.body.classList.add('tab-farejar-ativo');
+      window.__redePreserveSubFiltro = dest;
+      if (state.tab !== 'rede') {
+        trocarAba('rede');
+      } else {
+        filtrarRede(dest, null);
+      }
+      if (dest === 'perfis') {
+        setTimeout(() => {
+          const inp = document.getElementById('input-farejar-perfis-q');
+          if (inp) inp.focus();
+        }, 120);
       }
     };
 
-    function abrirTelaFiltroPets() {
+    function abrirTelaFiltroPets(forcarAnimais = false) {
       const hostFar = document.getElementById('pets-inline-farejar-host');
       const corpo = document.getElementById('farejar-inline-corpo-conteudo');
       const tela = document.getElementById('subtela-filtro-pets');
@@ -17748,8 +17753,12 @@ let meioAmbienteLayer = null;
         return;
       }
 
-      if (state.tab === 'pets' && hostFar.style.display !== 'none') {
+      if (!forcarAnimais && ((state.tab === 'pets' && hostFar.style.display !== 'none') || state.tab === 'rede')) {
+        document.body.classList.remove('tab-farejar-ativo');
         fecharTelaFiltroPets();
+        if (state.tab === 'rede') {
+          trocarAba('pets');
+        }
         return;
       }
 
@@ -17760,6 +17769,7 @@ let meioAmbienteLayer = null;
       }
 
       fecharPaineisInlinePets('publicar');
+      fecharPaineisInlinePets('credenciar');
       if (tela) {
         tela.classList.remove('open');
         tela.style.display = 'none';
@@ -17772,10 +17782,23 @@ let meioAmbienteLayer = null;
         hostFar.appendChild(corpo);
       }
       hostFar.style.display = 'block';
+      document.body.classList.add('tab-farejar-ativo');
       sincronizarBotoesTelaFiltro();
+
+      document.querySelectorAll('#rede-submenu .btn-sub-inclusao').forEach(b => b.classList.remove('active'));
+      const btnAni = document.getElementById('btn-farejar-sub-animais');
+      if (btnAni) btnAni.classList.add('active');
+      const barProt = document.getElementById('rede-subfiltro-protetores-bar');
+      const barEmp = document.getElementById('rede-subfiltro-empresas-bar');
+      const barPerf = document.getElementById('rede-subfiltro-perfis-bar');
+      if (barProt) barProt.style.display = 'none';
+      if (barEmp) barEmp.style.display = 'none';
+      if (barPerf) barPerf.style.display = 'none';
 
       const btnPub = document.getElementById('btn-pets-publicar');
       if (btnPub) btnPub.classList.remove('active');
+      const btnCredP = document.getElementById('btn-pets-sub-credenciar');
+      if (btnCredP) btnCredP.classList.remove('active');
       const btnFilt = document.getElementById('btn-pets-sub-filtro');
       if (btnFilt) btnFilt.classList.add('active');
 
@@ -17791,6 +17814,7 @@ let meioAmbienteLayer = null;
     }
 
     function fecharTelaFiltroPets() {
+      document.body.classList.remove('tab-farejar-ativo');
       fecharPaineisInlinePets('farejar');
     }
 
@@ -24479,7 +24503,10 @@ let meioAmbienteLayer = null;
         trocarAba('pets');
         window.__manterInlinePetsNaTroca = false;
       }
-      if (typeof fecharPaineisInlinePets === 'function') fecharPaineisInlinePets('farejar');
+      if (typeof fecharPaineisInlinePets === 'function') {
+        fecharPaineisInlinePets('farejar');
+        fecharPaineisInlinePets('credenciar');
+      }
       state.fotoUploadUrl = '';
       const form = document.getElementById('form-pet');
       if (form) form.reset();
@@ -30382,12 +30409,16 @@ let meioAmbienteLayer = null;
 
       const barProt = document.getElementById('rede-subfiltro-protetores-bar');
       const barEmp = document.getElementById('rede-subfiltro-empresas-bar');
+      const barPerf = document.getElementById('rede-subfiltro-perfis-bar');
       const hostCred = document.getElementById('rede-inline-credenciar-host');
-      const credAberto = Boolean(window.__credenciarRedeInlineAberto || (hostCred && hostCred.style.display !== 'none'));
+      const hostCredPets = document.getElementById('pets-inline-credenciar-host');
+      const credAberto = Boolean(window.__credenciarRedeInlineAberto || (hostCred && hostCred.style.display !== 'none') || (hostCredPets && hostCredPets.style.display !== 'none'));
       const mostrarProt = !credAberto && !bloqueadoPioneiro && filtroTipo === 'protetores';
       const mostrarEmp = !credAberto && !bloqueadoPioneiro && filtroTipo === 'parceiros';
+      const mostrarPerf = !credAberto && !bloqueadoPioneiro && filtroTipo === 'perfis';
       if (barProt) barProt.style.display = mostrarProt ? 'block' : 'none';
       if (barEmp) barEmp.style.display = mostrarEmp ? 'block' : 'none';
+      if (barPerf) barPerf.style.display = mostrarPerf ? 'block' : 'none';
 
       document.querySelectorAll('.rede-ctx-chip-prot').forEach(btn => {
         const ativo = (btn.getAttribute('data-vinculo') || '') === (f.vinculo || '');
@@ -30435,8 +30466,9 @@ let meioAmbienteLayer = null;
       const filtroTipo = __redeFiltroAtual || f.tipo || 'tudo';
       const partes = [];
       if (filtroTipo === 'ongs') partes.push('ONGs Oficiais');
+      else if (filtroTipo === 'perfis') partes.push('Perfis & Pessoas');
       else if (filtroTipo === 'protetores') partes.push('Protetores');
-      else if (filtroTipo === 'parceiros') partes.push('Empresas');
+      else if (filtroTipo === 'parceiros') partes.push('Empresas & Estéticas');
       else if (filtroTipo === 'final_feliz') partes.push('Final Feliz');
       if (f.vinculo === 'independente') partes.push('Independente');
       else if (f.vinculo === 'ong') partes.push('De ONG');
@@ -30449,8 +30481,11 @@ let meioAmbienteLayer = null;
       const hostCredResumo = document.getElementById('rede-inline-credenciar-host');
       const credAbertoResumo = Boolean(window.__credenciarRedeInlineAberto || (hostCredResumo && hostCredResumo.style.display !== 'none'));
       if (credAbertoResumo) {
-        const btnCred = document.getElementById('btn-rede-sub-incluir');
-        if (btnCred) btnCred.classList.add('active');
+        const btnCredPets = document.getElementById('btn-pets-sub-credenciar');
+        if (btnCredPets) btnCredPets.classList.add('active');
+      } else if (filtroTipo === 'perfis') {
+        const btnPerf = document.getElementById('btn-farejar-sub-perfis');
+        if (btnPerf) btnPerf.classList.add('active');
       } else if (filtroTipo === 'ongs' || filtroTipo === 'protetores' || filtroTipo === 'parceiros') {
         const btnCat = document.getElementById(`btn-rede-sub-${filtroTipo}`);
         if (btnCat) btnCat.classList.add('active');
@@ -30491,8 +30526,14 @@ let meioAmbienteLayer = null;
       document.querySelectorAll('#rede-submenu .btn-sub-inclusao, #rede-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
       const barProt = document.getElementById('rede-subfiltro-protetores-bar');
       const barEmp = document.getElementById('rede-subfiltro-empresas-bar');
+      const barPerf = document.getElementById('rede-subfiltro-perfis-bar');
       if (barProt) barProt.style.display = 'none';
       if (barEmp) barEmp.style.display = 'none';
+      if (barPerf) barPerf.style.display = 'none';
+      const inpPerf = document.getElementById('input-farejar-perfis-q');
+      if (inpPerf) inpPerf.value = '';
+      const btnLimPerf = document.getElementById('btn-limpar-farejar-perfis');
+      if (btnLimPerf) btnLimPerf.style.display = 'none';
       const avisoEl = document.getElementById('rede-filtro-ativo-aviso');
       if (avisoEl) avisoEl.style.display = 'none';
       if (typeof sincronizarAlturaHeader === 'function') sincronizarAlturaHeader();
@@ -30776,6 +30817,40 @@ let meioAmbienteLayer = null;
             if (!buscaNorm) return true;
             return normRedeTxt(txt).includes(buscaNorm);
           };
+
+          // A00. FAREJAR PERFIS DE PESSOAS / TUTORES / AQUARISTAS (DENTRO DE PETS -> FAREJAR -> PERFIS)
+          if (filtro === 'perfis') {
+            if (carrosselEl) carrosselEl.innerHTML = '';
+            const qPerf = (document.getElementById('input-farejar-perfis-q')?.value || '').trim();
+            try {
+              const rPerf = await fetch(`/api/busca-global?tipo=pessoas&q=${encodeURIComponent(qPerf)}&cidade=${qsCid}&_t=${Date.now()}`, { cache: 'no-store' });
+              const dPerf = (rPerf && rPerf.ok) ? await rPerf.json().catch(() => ({})) : {};
+              const pessoas = Array.isArray(dPerf.pessoas) ? dPerf.pessoas : [];
+              if (!pessoas.length) {
+                cardsHtml.push('<div style="background:#FFFFFF; border:1px dashed #CBD5E1; border-radius:16px; padding:24px 16px; text-align:center; color:#64748B; font-weight:700; font-size:13px;">Nenhum perfil encontrado com este nome na sua cidade.</div>');
+              } else {
+                pessoas.forEach(ps => {
+                  const av = ps.foto_url
+                    ? `<img src="${escapeAttr(ps.foto_url)}" alt="${escapeAttr(ps.nome)}" style="width:46px; height:46px; border-radius:50%; object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'">`
+                    : `<div style="width:46px; height:46px; border-radius:50%; background:#DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:17px; flex-shrink:0;">${escapeHtml((ps.nome || 'U').charAt(0).toUpperCase())}</div>`;
+                  const selo = (ps.verificado || ps.verificado_ong) ? gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true) : '';
+                  const sub = [ps.categorias_perfil || ps.tipo_perfil || 'Tutor', ps.ong_nome, ps.bairro, ps.cidade].filter(Boolean).join(' • ');
+                  cardsHtml.push(`
+                    <div onclick="abrirPerfilPublicoProtetor('${escapeAttr(ps.autor_token)}')" style="display:flex; align-items:center; gap:12px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:12px 14px; box-shadow:0 2px 8px rgba(15,23,42,0.04); cursor:pointer;">
+                      ${av}
+                      <div style="flex:1; min-width:0;">
+                        <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">${selo}<span style="font-size:14.5px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(ps.nome)}</span></div>
+                        <div style="font-size:11.5px; color:#475569; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sub)}</div>
+                      </div>
+                      <span style="background:#F0FDF4; color:#15803D; border:1px solid #BBF7D0; border-radius:9px; padding:5px 10px; font-size:11px; font-weight:900; white-space:nowrap;">Ver Perfil</span>
+                    </div>
+                  `);
+                });
+              }
+            } catch (_) {
+              cardsHtml.push('<div style="background:#FFFFFF; border:1px dashed #FCA5A5; border-radius:16px; padding:20px; text-align:center; color:#DC2626; font-weight:700; font-size:13px;">Erro ao carregar perfis.</div>');
+            }
+          }
 
           // A0. HISTÓRICO FINAL FELIZ (Animais Encontrados e Adotados • Diretriz Rigo)
           if (filtro === 'final_feliz') {
@@ -31065,26 +31140,30 @@ let meioAmbienteLayer = null;
     function fecharSeletorIncluirRedeInline(atualizarResumo = true) {
       window.__credenciarRedeInlineAberto = false;
       const host = document.getElementById('rede-inline-credenciar-host');
+      const hostPets = document.getElementById('pets-inline-credenciar-host');
       const feedWrap = document.getElementById('rede-feed-wrap');
+      const feedPetsWrap = document.getElementById('pets-feed-wrap');
       const m = document.getElementById('modal-incluir-rede');
       if (host) host.style.display = 'none';
+      if (hostPets) hostPets.style.display = 'none';
       if (feedWrap) feedWrap.style.display = '';
+      if (feedPetsWrap && !obterModoInlinePetsAtivo()) feedPetsWrap.style.display = '';
       if (m) {
         m.style.display = 'none';
         m.classList.remove('open');
       }
-      const btnCred = document.getElementById('btn-rede-sub-incluir');
-      if (btnCred) btnCred.classList.remove('active');
+      const btnCredPets = document.getElementById('btn-pets-sub-credenciar');
+      if (btnCredPets) btnCredPets.classList.remove('active');
       if (atualizarResumo && typeof atualizarResumoBarraFiltroRede === 'function') {
         atualizarResumoBarraFiltroRede();
       }
     }
 
     function abrirSeletorIncluirRede(forcarAbrir = false) {
-      const host = document.getElementById('rede-inline-credenciar-host');
+      const hostPets = document.getElementById('pets-inline-credenciar-host');
       const corpo = document.getElementById('rede-incluir-inline-corpo');
       const m = document.getElementById('modal-incluir-rede');
-      if (!host || !corpo) {
+      if (!hostPets || !corpo) {
         if (!m) return;
         m.style.display = 'flex';
         m.classList.add('open');
@@ -31092,41 +31171,45 @@ let meioAmbienteLayer = null;
         return;
       }
 
-      if (state.tab === 'rede' && host.style.display !== 'none' && !forcarAbrir) {
+      if (state.tab === 'pets' && hostPets.style.display !== 'none' && !forcarAbrir) {
         fecharSeletorIncluirRedeInline(true);
         return;
       }
 
-      if (state.tab !== 'rede') {
-        window.__redePreserveSubFiltro = __redeFiltroAtual || 'tudo';
-        trocarAba('rede');
+      if (state.tab !== 'pets') {
+        window.__manterInlinePetsNaTroca = true;
+        trocarAba('pets');
+        window.__manterInlinePetsNaTroca = false;
+      }
+
+      document.body.classList.remove('tab-farejar-ativo');
+      if (typeof fecharPaineisInlinePets === 'function') {
+        fecharPaineisInlinePets('publicar');
+        fecharPaineisInlinePets('farejar');
       }
 
       if (m) {
         m.style.display = 'none';
         m.classList.remove('open');
       }
-      const feedWrap = document.getElementById('rede-feed-wrap');
-      if (feedWrap) feedWrap.style.display = 'none';
+      const feedPetsWrap = document.getElementById('pets-feed-wrap');
+      if (feedPetsWrap) feedPetsWrap.style.display = 'none';
 
       window.__credenciarRedeInlineAberto = true;
-      if (corpo.parentElement !== host) {
-        host.appendChild(corpo);
+      if (corpo.parentElement !== hostPets) {
+        hostPets.appendChild(corpo);
       }
-      host.style.display = 'block';
+      hostPets.style.display = 'block';
 
-      if (typeof atualizarResumoBarraFiltroRede === 'function') {
-        atualizarResumoBarraFiltroRede();
-      } else {
-        document.querySelectorAll('#rede-submenu .btn-sub-inclusao, #rede-main-pills .pillar-tab').forEach(b => b.classList.remove('active'));
-        const btnCred = document.getElementById('btn-rede-sub-incluir');
-        if (btnCred) btnCred.classList.add('active');
-      }
+      document.querySelectorAll('#pets-submenu .btn-sub-inclusao').forEach(b => b.classList.remove('active'));
+      const btnCredPets = document.getElementById('btn-pets-sub-credenciar');
+      if (btnCredPets) btnCredPets.classList.add('active');
+      if (typeof sincronizarAlturaHeader === 'function') sincronizarAlturaHeader();
 
-      const vp = document.querySelector('#tab-rede .rede-scroll-viewport');
+      const vp = document.querySelector('#tab-pets .pets-scroll-viewport');
       if (vp) vp.scrollTop = 0;
       if (!forcarAbrir) {
-        try { history.pushState({ modal: 'rede_incluir_inline' }, ''); } catch (_) {}
+        try { history.pushState({ modal: 'pets_credenciar_inline' }, ''); } catch (_) {}
       }
     }
 
@@ -32249,13 +32332,6 @@ let meioAmbienteLayer = null;
       const modalMinhaBusca = document.getElementById('modal-subtela-minha-busca');
       if (modalMinhaBusca && modalMinhaBusca.style.display === 'flex') {
         if (typeof fecharTelaAnimaisNaBusca === 'function') fecharTelaAnimaisNaBusca();
-        return;
-      }
-
-      // 1.7 Se a Busca Global estiver aberta (fica atrás de Perfil Público e Detalhe)
-      const modalBuscaGlobal = document.getElementById('modal-busca-global');
-      if (modalBuscaGlobal && (modalBuscaGlobal.classList.contains('open') || modalBuscaGlobal.style.display === 'flex')) {
-        if (typeof fecharBuscaGlobalModal === 'function') fecharBuscaGlobalModal(false);
         return;
       }
 
@@ -35337,188 +35413,25 @@ let meioAmbienteLayer = null;
       } catch (_) {}
     };
 
-    // ==================== MOTOR DE BUSCA GLOBAL (TOPO -> PESSOAS, PÁGINAS & PETS) ====================
-    window.__buscaGlobalTimer = null;
-    window.__buscaGlobalCat = 'tudo';
-    window.__buscaGlobalDados = { pessoas: [], paginas: [], pets: [] };
-
-    window.abrirBuscaGlobalModal = function() {
-      const m = document.getElementById('modal-busca-global');
-      if (!m) return;
-      m.style.display = 'flex';
-      m.classList.add('open');
-      try { history.pushState({ modal: 'busca_global_fullscreen' }, ''); } catch (_) {}
-      const inp = document.getElementById('input-busca-global-q');
-      const btnLimpar = document.getElementById('btn-limpar-busca-global');
-      if (btnLimpar) btnLimpar.style.display = (inp && inp.value.trim()) ? 'flex' : 'none';
-      if (!inp || !inp.value.trim()) {
-        renderizarResultadosBuscaGlobal(null, true);
-      } else {
-        executarBuscaGlobalAgora();
-      }
-      setTimeout(() => { if (inp) inp.focus(); }, 160);
+    // ==================== BUSCA DE PERFIS DENTRO DE FAREJAR -> PERFIS ====================
+    window.__farejarPerfisTimer = null;
+    window.aoDigitarFarejarPerfis = function() {
+      const inp = document.getElementById('input-farejar-perfis-q');
+      const q = (inp && inp.value) ? inp.value.trim() : '';
+      const btnLimpar = document.getElementById('btn-limpar-farejar-perfis');
+      if (btnLimpar) btnLimpar.style.display = q ? 'flex' : 'none';
+      if (window.__farejarPerfisTimer) clearTimeout(window.__farejarPerfisTimer);
+      window.__farejarPerfisTimer = setTimeout(() => {
+        if (__redeFiltroAtual === 'perfis') renderizarAbaRede();
+      }, 220);
     };
 
-    window.fecharBuscaGlobalModal = function() {
-      const m = document.getElementById('modal-busca-global');
-      if (m) {
-        m.classList.remove('open');
-        m.style.display = 'none';
-      }
-    };
-
-    window.limparInputBuscaGlobal = function() {
-      const inp = document.getElementById('input-busca-global-q');
+    window.limparBuscaFarejarPerfis = function() {
+      const inp = document.getElementById('input-farejar-perfis-q');
       if (inp) { inp.value = ''; inp.focus(); }
-      const btn = document.getElementById('btn-limpar-busca-global');
-      if (btn) btn.style.display = 'none';
-      window.__buscaGlobalDados = { pessoas: [], paginas: [], pets: [] };
-      renderizarResultadosBuscaGlobal(null, true);
-    };
-
-    window.selecionarCategoriaBuscaGlobal = function(cat, btnEl) {
-      window.__buscaGlobalCat = cat || 'tudo';
-      document.querySelectorAll('#busca-global-chips-tipo .busca-global-chip').forEach(b => {
-        const atv = (b.getAttribute('data-cat') === window.__buscaGlobalCat);
-        b.classList.toggle('active', atv);
-        b.style.background = atv ? '#15803D' : '#FFFFFF';
-        b.style.color = atv ? '#FFFFFF' : '#334155';
-        b.style.borderColor = atv ? '#15803D' : '#CBD5E1';
-      });
-      const inp = document.getElementById('input-busca-global-q');
-      renderizarResultadosBuscaGlobal(window.__buscaGlobalDados, !(inp && inp.value.trim().length >= 2));
-    };
-
-    window.aoDigitarBuscaGlobal = function() {
-      const inp = document.getElementById('input-busca-global-q');
-      const q = (inp && inp.value) ? inp.value.trim() : '';
-      const btn = document.getElementById('btn-limpar-busca-global');
-      if (btn) btn.style.display = q ? 'flex' : 'none';
-      if (window.__buscaGlobalTimer) clearTimeout(window.__buscaGlobalTimer);
-      if (q.length < 2) {
-        window.__buscaGlobalDados = { pessoas: [], paginas: [], pets: [] };
-        renderizarResultadosBuscaGlobal(null, true);
-        return;
-      }
-      const box = document.getElementById('busca-global-resultados');
-      if (box) box.innerHTML = '<div style="padding:22px; text-align:center; color:#15803D; font-weight:800; font-size:13px;">Buscando perfis, páginas e pegadas...</div>';
-      window.__buscaGlobalTimer = setTimeout(() => executarBuscaGlobalAgora(), 240);
-    };
-
-    window.executarBuscaGlobalAgora = async function() {
-      const inp = document.getElementById('input-busca-global-q');
-      const q = (inp && inp.value) ? inp.value.trim() : '';
-      if (q.length < 2) {
-        renderizarResultadosBuscaGlobal(null, true);
-        return;
-      }
-      try {
-        const cid = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva().cidade : '') || 'Cascavel';
-        const r = await fetch(`/api/busca-global?q=${encodeURIComponent(q)}&cidade=${encodeURIComponent(cid)}&_t=${Date.now()}`, { cache: 'no-store' });
-        const d = await r.json().catch(() => ({}));
-        window.__buscaGlobalDados = {
-          pessoas: Array.isArray(d.pessoas) ? d.pessoas : [],
-          paginas: Array.isArray(d.paginas) ? d.paginas : [],
-          pets: Array.isArray(d.pets) ? d.pets : []
-        };
-        renderizarResultadosBuscaGlobal(window.__buscaGlobalDados, false);
-      } catch (_) {
-        const box = document.getElementById('busca-global-resultados');
-        if (box) box.innerHTML = '<div style="padding:20px; text-align:center; color:#DC2626; font-weight:800; font-size:13px;">Erro de conexão ao pesquisar. Tente novamente.</div>';
-      }
-    };
-
-    window.renderizarResultadosBuscaGlobal = function(dados, estadoInicial) {
-      const box = document.getElementById('busca-global-resultados');
-      if (!box) return;
-      if (estadoInicial) {
-        box.innerHTML = `
-          <div style="background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:16px; padding:18px 16px; text-align:center; margin-top:8px;">
-            <div style="font-size:14.5px; font-weight:900; color:#15803D; margin-bottom:6px;">O que você quer encontrar?</div>
-            <div style="font-size:12.5px; color:#475569; line-height:1.5;">
-              Digite pelo menos 2 letras para buscar por <b>nome de pessoa/perfil</b>, <b>ONG</b>, <b>Estética (Banho &amp; Tosa)</b>, <b>Empresa</b>, <b>pet</b>, <b>raça</b> ou <b>bairro</b> na sua cidade.
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      const d = dados || { pessoas: [], paginas: [], pets: [] };
-      const cat = window.__buscaGlobalCat || 'tudo';
-      const pessoas = (cat === 'tudo' || cat === 'pessoas') ? (d.pessoas || []) : [];
-      const paginas = (cat === 'tudo' || cat === 'paginas') ? (d.paginas || []) : [];
-      const pets = (cat === 'tudo' || cat === 'pets') ? (d.pets || []) : [];
-
-      if (!pessoas.length && !paginas.length && !pets.length) {
-        box.innerHTML = '<div style="background:#FFFFFF; border:1px dashed #CBD5E1; border-radius:16px; padding:26px 16px; text-align:center; color:#64748B; font-weight:700; font-size:13px; margin-top:8px;">Nenhum resultado encontrado na sua cidade para esta busca.</div>';
-        return;
-      }
-
-      const blocos = [];
-      if (pessoas.length) {
-        blocos.push('<div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin:8px 0 6px;">Pessoas &amp; Protetores</div>');
-        pessoas.forEach(p => {
-          const av = p.foto_url
-            ? `<img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(p.nome)}" style="width:42px; height:42px; border-radius:50%; object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'">`
-            : `<div style="width:42px; height:42px; border-radius:50%; background:#DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; flex-shrink:0;">${escapeHtml((p.nome || 'U').charAt(0).toUpperCase())}</div>`;
-          const selo = (p.verificado || p.verificado_ong) ? gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true) : '';
-          const sub = [p.categorias_perfil || p.tipo_perfil || 'Tutor', p.ong_nome, p.bairro, p.cidade].filter(Boolean).join(' • ');
-          blocos.push(`
-            <div onclick="abrirPerfilPublicoProtetor('${escapeAttr(p.autor_token)}')" style="display:flex; align-items:center; gap:11px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:10px 12px; margin-bottom:8px; cursor:pointer;">
-              ${av}
-              <div style="flex:1; min-width:0;">
-                <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">${selo}<span style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.nome)}</span></div>
-                <div style="font-size:11.5px; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sub)}</div>
-              </div>
-              <span style="font-size:16px; color:#94A3B8; font-weight:900;">›</span>
-            </div>
-          `);
-        });
-      }
-
-      if (paginas.length) {
-        blocos.push('<div style="font-size:11px; font-weight:900; color:#0F766E; text-transform:uppercase; letter-spacing:0.6px; margin:10px 0 6px;">ONGs, Estéticas &amp; Empresas</div>');
-        paginas.forEach(pg => {
-          const av = pg.foto_url
-            ? `<img src="${escapeAttr(pg.foto_url)}" alt="${escapeAttr(pg.nome)}" style="width:42px; height:42px; border-radius:12px; object-fit:cover; flex-shrink:0;" onerror="this.style.display='none'">`
-            : `<div style="width:42px; height:42px; border-radius:12px; background:#F0FDFA; color:#0F766E; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:16px; flex-shrink:0;">${escapeHtml((pg.nome || 'P').charAt(0).toUpperCase())}</div>`;
-          const sub = [pg.subtitulo, pg.bairro, pg.cidade].filter(Boolean).join(' • ');
-          const acaoClick = (pg.entidade_tipo === 'empresa')
-            ? `abrirFolderParceiroById(${Number(pg.entidade_id)})`
-            : `abrirPerfilPaginaEntidade('${escapeAttr(pg.entidade_tipo)}', ${Number(pg.entidade_id)}, event)`;
-          blocos.push(`
-            <div onclick="${acaoClick}" style="display:flex; align-items:center; gap:11px; background:#FFFFFF; border:1px solid #CCFBF1; border-radius:14px; padding:10px 12px; margin-bottom:8px; cursor:pointer;">
-              ${av}
-              <div style="flex:1; min-width:0;">
-                <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">${gerarSeloPatinhaValidadaHtml('Página Oficial • Alerta Pet Brasil', true)}<span style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pg.nome)}</span></div>
-                <div style="font-size:11.5px; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sub)}</div>
-              </div>
-              <span style="font-size:16px; color:#94A3B8; font-weight:900;">›</span>
-            </div>
-          `);
-        });
-      }
-
-      if (pets.length) {
-        blocos.push('<div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin:10px 0 6px;">Pets, Pegadas &amp; Doações</div>');
-        pets.forEach(a => {
-          const thumb = a.foto_url
-            ? `<img src="${escapeAttr(a.foto_url)}" alt="${escapeAttr(a.titulo)}" style="width:46px; height:46px; border-radius:11px; object-fit:cover; flex-shrink:0;" onerror="this.src='/static/patinha_amarela_vazada.png'">`
-            : `<div style="width:46px; height:46px; border-radius:11px; background:#DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; font-weight:900; flex-shrink:0;">🐾</div>`;
-          const sub = [a.especie, a.bairro, a.cidade, a.autor_nome].filter(Boolean).join(' • ');
-          blocos.push(`
-            <div onclick="abrirDetalheById(${Number(a.id)})" style="display:flex; align-items:center; gap:11px; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:10px 12px; margin-bottom:8px; cursor:pointer;">
-              ${thumb}
-              <div style="flex:1; min-width:0;">
-                <div style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(a.titulo)}</div>
-                <div style="font-size:11.5px; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sub)}</div>
-              </div>
-              <span style="font-size:16px; color:#94A3B8; font-weight:900;">›</span>
-            </div>
-          `);
-        });
-      }
-      box.innerHTML = blocos.join('');
+      const btnLimpar = document.getElementById('btn-limpar-farejar-perfis');
+      if (btnLimpar) btnLimpar.style.display = 'none';
+      if (__redeFiltroAtual === 'perfis') renderizarAbaRede();
     };
   </script>
 

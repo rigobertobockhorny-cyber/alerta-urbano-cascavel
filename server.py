@@ -8729,11 +8729,21 @@ def api_solicitar_ong():
     if not nome or not whatsapp:
         return jsonify({"error": "Informe o nome da ONG e o WhatsApp do responsável."}), 400
 
+    conn = get_db()
+    cur = conn.cursor()
+    if admin_token:
+        qtd_pend = int(cur.execute("SELECT COUNT(*) FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) = 'pendente'", (admin_token,)).fetchone()[0] or 0)
+        if qtd_pend >= 1:
+            conn.close()
+            return jsonify({"error": "Você já possui uma solicitação de ONG em análise na Mesa. Aguarde a avaliação da nossa equipe antes de enviar outra."}), 409
+        qtd_aprov = int(cur.execute("SELECT COUNT(*) FROM ongs WHERE admin_token = ? AND LOWER(COALESCE(status, '')) = 'aprovada'", (admin_token,)).fetchone()[0] or 0)
+        if qtd_aprov >= 2:
+            conn.close()
+            return jsonify({"error": "Limite de Páginas de ONG atingido para esta conta."}), 409
+
     codigo = _gerar_codigo_ong(nome)
     approval_token = secrets.token_urlsafe(18)
 
-    conn = get_db()
-    cur = conn.cursor()
     cur.execute("""
         INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?)
@@ -12708,6 +12718,15 @@ def api_solicitar_estetica():
 
     conn = get_db()
     cur = conn.cursor()
+    qtd_pend_e = int(cur.execute("SELECT COUNT(*) FROM esteticas_pet WHERE admin_token = ? AND LOWER(COALESCE(status, '')) = 'pendente'", (admin_token,)).fetchone()[0] or 0)
+    if qtd_pend_e >= 1:
+        conn.close()
+        return jsonify({"error": "Você já possui uma solicitação de Estética Animal em análise na Mesa. Aguarde nossa equipe concluir antes de enviar outra."}), 409
+    qtd_aprov_e = int(cur.execute("SELECT COUNT(*) FROM esteticas_pet WHERE admin_token = ? AND LOWER(COALESCE(status, '')) = 'aprovada'", (admin_token,)).fetchone()[0] or 0)
+    if qtd_aprov_e >= 2:
+        conn.close()
+        return jsonify({"error": "Limite de Páginas de Estética Animal atingido para esta conta."}), 409
+
     codigo = _gerar_codigo_estetica(nome)
     cur.execute("""
         INSERT INTO esteticas_pet (
@@ -13346,7 +13365,8 @@ def api_busca_global():
     """Busca global unificada por perfis públicos, ONGs, estéticas, empresas e pegadas/pets (sem expor dados privados)."""
     q_raw = (request.args.get("q") or "").strip()[:80]
     q_norm = _norm_busca_global(q_raw)
-    if len(q_norm) < 2:
+    tipo_req = (request.args.get("tipo") or "").strip().lower()
+    if len(q_norm) < 2 and tipo_req != "pessoas":
         return jsonify({"ok": True, "pessoas": [], "paginas": [], "pets": []})
 
     cidade_param = (request.args.get("cidade") or "").strip()
@@ -13366,10 +13386,10 @@ def api_busca_global():
         LIMIT 800
     """).fetchall():
         ud = dict(u)
-        if cid_norm and _norm_busca_global(_norm_cidade_rede(ud.get("cidade") or "Cascavel")) != cid_norm:
+        if cid_norm and _norm_cidade_rede(ud.get("cidade") or "Cascavel") and _norm_busca_global(_norm_cidade_rede(ud.get("cidade") or "Cascavel")) != cid_norm:
             continue
         hay = _norm_busca_global(f"{ud.get('nome')} {ud.get('tipo_perfil')} {ud.get('categorias_perfil')} {ud.get('bairro')} {ud.get('ong_nome')}")
-        if q_norm in hay:
+        if not q_norm or q_norm in hay:
             pessoas.append({
                 "autor_token": ud["autor_token"],
                 "nome": ud["nome"],
@@ -13383,8 +13403,11 @@ def api_busca_global():
                 "verificado_ong": int(ud.get("verificado_ong") or 0),
                 "ong_nome": ud.get("ong_nome") or "",
             })
-            if len(pessoas) >= 20:
+            if len(pessoas) >= (35 if tipo_req == "pessoas" else 20):
                 break
+    if tipo_req == "pessoas":
+        conn.close()
+        return jsonify({"ok": True, "pessoas": pessoas, "paginas": [], "pets": []})
 
     paginas = []
     for o in cur.execute("""
