@@ -6835,18 +6835,31 @@ def listar_alertas():
     """, params)
     rows = [dict(r) for r in cur.fetchall()]
 
-    # Anexa nome da ONG vinculada ao autor para filtro da Operação (Setor 4)
+    # Anexa nome da ONG vinculada e status oficial de validação (Patinha Amarela) por autor
     ong_por_token = {}
+    verif_por_token = {"alerta_pet_brasil_oficial": 1}
     try:
-        for ur in cur.execute("SELECT autor_token, ong_nome FROM usuarios WHERE COALESCE(ong_nome, '') != ''").fetchall():
-            ong_por_token[ur["autor_token"]] = ur["ong_nome"]
+        for ur in cur.execute("""
+            SELECT autor_token, ong_nome, COALESCE(verificado, 0) AS verificado, COALESCE(verificado_ong, 0) AS verificado_ong
+            FROM usuarios
+            WHERE COALESCE(autor_token, '') != ''
+        """).fetchall():
+            tok_u = ur["autor_token"]
+            if ur["ong_nome"]:
+                ong_por_token[tok_u] = ur["ong_nome"]
+            if int(ur["verificado"] or 0) == 1 or int(ur["verificado_ong"] or 0) == 1:
+                verif_por_token[tok_u] = 1
         for orow in cur.execute("SELECT admin_token, nome FROM ongs WHERE status = 'aprovada' AND COALESCE(admin_token, '') != ''").fetchall():
             if orow["admin_token"] and orow["admin_token"] not in ong_por_token:
                 ong_por_token[orow["admin_token"]] = orow["nome"]
+            if orow["admin_token"]:
+                verif_por_token[orow["admin_token"]] = 1
     except Exception:
         pass
     for r in rows:
-        r["autor_ong_nome"] = ong_por_token.get(r.get("autor_token") or "", "")
+        tok_r = r.get("autor_token") or ""
+        r["autor_ong_nome"] = ong_por_token.get(tok_r, "")
+        r["autor_verificado"] = int(verif_por_token.get(tok_r, 0))
 
     # Anexa contagem de avistamentos para cada pet desaparecido
     cur.execute("""
@@ -7981,6 +7994,7 @@ def renovar_alerta(alerta_id):
     cur.execute("UPDATE alertas SET created_at = ?, ativo = 1 WHERE id = ?", (agora, alerta_id))
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     return jsonify({"status": "ok", "renovado": alerta_id, "novo_created_at": agora})
 
 
@@ -8962,9 +8976,20 @@ def api_minhas_postagens():
         ORDER BY id DESC
     """, (token,))
     rows = [dict(r) for r in cur.fetchall()]
+    autor_verif = 0
+    try:
+        urow_v = cur.execute(
+            "SELECT COALESCE(verificado, 0) AS verificado, COALESCE(verificado_ong, 0) AS verificado_ong FROM usuarios WHERE autor_token = ?",
+            (token,)
+        ).fetchone()
+        if urow_v and (int(urow_v["verificado"] or 0) == 1 or int(urow_v["verificado_ong"] or 0) == 1):
+            autor_verif = 1
+    except Exception:
+        pass
     for r in rows:
         r["pilar"] = r.get("pilar") or "pet"
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
+        r["autor_verificado"] = autor_verif
         eh_dono_linha = bool(token and r.get("autor_token") and r.get("autor_token") == token)
         r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
     conn.close()
@@ -10397,6 +10422,19 @@ def api_mesa_diretoria_resumo():
         ORDER BY id DESC
     """).fetchall()]
 
+    # Lista completa de TODOS os perfis cadastrados (incluindo aquaristas e presidentes de ONG) para auditoria e validação da Patinha Amarela na Diretoria
+    usuarios_todos_validacao = [dict(r) for r in cur.execute("""
+        SELECT id, autor_token, nome, tipo_perfil, COALESCE(categorias_perfil, '') as categorias_perfil,
+               cidade, COALESCE(estado, uf, 'PR') as uf,
+               bairro, email, whatsapp, ong_nome,
+               COALESCE(verificado, 0) as verificado,
+               COALESCE(verificado_ong, 0) as verificado_ong,
+               created_at
+        FROM usuarios
+        WHERE autor_token != 'alerta_pet_brasil_oficial'
+        ORDER BY id DESC
+    """).fetchall()]
+
     presidentes_ong_all = [dict(r) for r in cur.execute("""
         SELECT id, autor_token, nome, tipo_perfil, cidade, COALESCE(estado, uf, 'PR') as uf
         FROM usuarios
@@ -10531,6 +10569,7 @@ def api_mesa_diretoria_resumo():
 
     # Filtrados para KPIs e listas da Diretoria
     usuarios_filt = [u for u in usuarios_pessoas if bate_local(u.get("cidade"), u.get("uf"))]
+    usuarios_todos_filt = [u for u in usuarios_todos_validacao if bate_local(u.get("cidade"), u.get("uf"))]
     ongs_filt = [o for o in ongs_all if bate_local(o.get("cidade"), o.get("uf"))]
     parceiros_filt = [emp for emp in parceiros_all if bate_local(emp.get("cidade"), emp.get("uf"))]
     alertas_filt = [a for a in alertas_all if bate_local(a.get("cidade"), a.get("uf"))]
@@ -10613,9 +10652,46 @@ def api_mesa_diretoria_resumo():
         },
         "ranking_cidades": ranking_lista,
         "usuarios": usuarios_filt[:500],
+        "usuarios_todos": usuarios_todos_filt[:800],
         "visitantes": visitantes_anon_filt[:500],
         "alertas_setores": alertas_setores,
     })
+
+
+@app.route("/api/mesa/diretoria/usuarios/verificar", methods=["POST"])
+def api_mesa_diretoria_verificar_usuario():
+    """Permite à Diretoria ativar/desativar o selo oficial Patinha Amarela com tique verde para qualquer perfil cadastrado."""
+    data = request.json or {}
+    autor_token = (data.get("autor_token") or "").strip()[:120]
+    user_id = data.get("user_id")
+    verificado = 1 if int(bool(data.get("verificado"))) else 0
+
+    if not autor_token and user_id in (None, ""):
+        return jsonify({"error": "Identificação do usuário ausente."}), 400
+    if autor_token == "alerta_pet_brasil_oficial":
+        return jsonify({"error": "O perfil institucional oficial permanece sempre autenticado."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    if autor_token:
+        row = cur.execute("SELECT id, autor_token, nome FROM usuarios WHERE autor_token = ?", (autor_token,)).fetchone()
+    else:
+        try:
+            uid = int(user_id)
+        except (TypeError, ValueError):
+            conn.close()
+            return jsonify({"error": "ID de usuário inválido."}), 400
+        row = cur.execute("SELECT id, autor_token, nome FROM usuarios WHERE id = ?", (uid,)).fetchone()
+
+    if not row:
+        conn.close()
+        return jsonify({"error": "Perfil não encontrado."}), 404
+
+    cur.execute("UPDATE usuarios SET verificado = ? WHERE id = ?", (verificado, row["id"]))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "user_id": row["id"], "autor_token": row["autor_token"], "nome": row["nome"], "verificado": verificado})
 
 
 @app.route("/api/mesa/denuncias", methods=["GET"])

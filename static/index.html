@@ -17176,7 +17176,7 @@ let meioAmbienteLayer = null;
         cidade: a.cidade || cidadeFallback || 'Brasil',
         autor_nome: a.autor_nome || pm.nome || 'Tutor',
         autor_token: a.autor_token || pm.autor_token || '',
-        autor_verificado: Boolean(a.autor_verificado || ehOfic || pm.verificado || pm.verificado_ong || pm.eh_fundador || pm.tipo_perfil === 'ong' || pm.tipo_perfil === 'protetor')
+        autor_verificado: Boolean(a.autor_verificado || ehOfic || Number(pm.verificado) === 1 || pm.verificado === true || Number(pm.verificado_ong) === 1 || pm.tipo_perfil === 'ong' || pm.tipo_perfil === 'protetor')
       }, a);
       _registrarAlertasExtraCache([cardObj]);
       return gerarHtmlCardPet(cardObj, idx, false, { ocultarAutorPerfil: true });
@@ -17414,7 +17414,7 @@ let meioAmbienteLayer = null;
             ${capaHtml}
             <div style="padding:0 16px 18px; margin-top:-38px; position:relative; z-index:2;">
               <div style="display:flex; justify-content:center; margin-bottom:10px;">${avatar}</div>
-              <div style="font-size:18px; font-weight:900; color:#18181B; margin-bottom:3px; display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap;"><span>${escapeHtml(p.nome)}</span>${(ehOficial || ehOngOuProtVerif || p.eh_fundador || Number(p.verificado) === 1 || p.verificado_ong) ? gerarSeloPatinhaValidadaHtml(ehOficial ? 'Perfil Oficial do Alerta Pet Brasil' : 'Perfil Validado • Rede Oficial', true) : ''}</div>
+              <div style="font-size:18px; font-weight:900; color:#18181B; margin-bottom:3px; display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap;"><span>${escapeHtml(p.nome)}</span>${(ehOficial || ehOngOuProtVerif || Number(p.verificado) === 1 || p.verificado === true || Number(p.verificado_ong) === 1) ? gerarSeloPatinhaValidadaHtml(ehOficial ? 'Perfil Oficial do Alerta Pet Brasil' : 'Perfil Validado • Alerta Pet Brasil', true) : ''}</div>
               <div style="font-size:12.5px; color:#15803D; font-weight:800; margin-bottom:${localLinhaTxt ? '4px' : '10px'};">${seloPerfilTxt}</div>
               ${localLinhaTxt ? `<div style="font-size:11px; color:#71717A; font-weight:600; margin-bottom:10px;">${localLinhaTxt}</div>` : ''}
               ${btnSeguirHtml}
@@ -19872,9 +19872,9 @@ let meioAmbienteLayer = null;
         `;
       }
 
-      // Ações do Dono DENTRO DO CARD (Resgatado não exibe Marcar como Encontrado/Renovar dentro do card — fica nos 3 pontinhos)
+      // Ações do Dono DENTRO DO DETALHE (Doação fica gerenciada exclusivamente em Meu Perfil -> Meus Pets, Pegadas & Doações)
       let acoesDonoHtml = '';
-      if (ehDono && !ehSeguro && !ehEncontrado && !ehAdotado && !ehResgate && !av) {
+      if (ehDono && !ehSeguro && !ehEncontrado && !ehAdotado && !ehResgate && !ehDoacaoEquip && !av) {
         const rotuloDesfecho = rotuloDesfechoPet(p, ehAdocao);
         acoesDonoHtml = `
           <div style="margin:0 14px 10px; display:flex; flex-direction:column; gap:6px; position:relative; z-index:2;">
@@ -20958,6 +20958,7 @@ let meioAmbienteLayer = null;
             ? 'Todos os filhotes foram adotados. Final Feliz!'
             : 'Informações do animal atualizadas com sucesso!');
           if (typeof renderizarMeusPetsPerfil === 'function') renderizarMeusPetsPerfil();
+          if (typeof renderizarResgatesAdocoesCarteira === 'function') renderizarResgatesAdocoesCarteira();
         } else {
           mostrarToast(data.error || 'Não foi possível salvar as alterações.');
         }
@@ -21065,7 +21066,31 @@ let meioAmbienteLayer = null;
           </div>
       `;
 
-      if (ehDono) {
+      if (ehDono && ehDoacaoEquip) {
+        html += `
+          <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirPerfil(false); if (typeof abrirSubtelaPerfil === 'function') abrirSubtelaPerfil('meus-pets');">
+            <div class="menu-icon-wrap">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Gerenciar em Meus Pets &amp; Doações</div>
+              <div style="font-size:11px; color:#15803D;">Editar, marcar como já doado, renovar por +48h ou excluir no seu perfil</div>
+            </div>
+          </button>
+          ${podeCompartilharOpcao ? `
+          <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
+          <button type="button" class="btn-fullscreen-menu-item" onclick="window.__origemMenuPetId=${petId}; fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
+            <div class="menu-icon-wrap">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Divulgar Folder / Compartilhar</div>
+              <div style="font-size:11px; color:#15803D;">Gerar folder oficial para WhatsApp, Status e Redes Sociais</div>
+            </div>
+          </button>
+          ` : ''}
+        `;
+      } else if (ehDono) {
         const rotuloResolvido = rotuloDesfechoPet(pet, ehAdocao);
         html += `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); marcarPetResolvido(${petId})">
@@ -22464,10 +22489,11 @@ let meioAmbienteLayer = null;
 
         let acoesExtrasHtml = '';
         if (ehDono) {
-          const ehAdocaoPet = (a.tipo === 'pet_adocao') || (a.status_pet === 'adocao');
+          const ehDoacaoPetDet = (a.tipo === 'doacao_equipamento') || (a.status_pet === 'doacao') || (a.status_pet === 'doado');
+          const ehAdocaoPet = !ehDoacaoPetDet && ((a.tipo === 'pet_adocao') || (a.status_pet === 'adocao'));
           const ehResgatePet = (a.tipo === 'pet_resgatado') || (a.status_pet === 'resgatado') || (a.tipo === 'pet_avistado') || (a.status_pet === 'avistado');
-          const ehJaResolvido = (a.status_pet === 'encontrado') || (a.status_pet === 'reencontrado') || (a.status_pet === 'adotado') || (a.tipo === 'pet_reencontro');
-          if (!ehJaResolvido && !ehResgatePet) {
+          const ehJaResolvido = (a.status_pet === 'encontrado') || (a.status_pet === 'reencontrado') || (a.status_pet === 'adotado') || (a.status_pet === 'doado') || (a.tipo === 'pet_reencontro');
+          if (!ehJaResolvido && !ehResgatePet && !ehDoacaoPetDet) {
             const rotuloDesfecho = rotuloDesfechoPet(a, ehAdocaoPet);
             acoesExtrasHtml += `
               <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
@@ -24897,9 +24923,11 @@ let meioAmbienteLayer = null;
         body: JSON.stringify({ autor_token: state.autorToken })
       });
       if (resp.ok) {
-        mostrarToast('Alerta renovado por +48h!');
+        mostrarToast('Publicação renovada por +48h no Passeio!');
         fecharModal('modal-detalhe');
-        carregarDados();
+        await carregarDados();
+        if (typeof renderizarResgatesAdocoesCarteira === 'function') renderizarResgatesAdocoesCarteira();
+        if (typeof renderizarMeusPetsPerfil === 'function') renderizarMeusPetsPerfil();
       } else {
         mostrarToast('Apenas o autor pode renovar.');
       }
@@ -26531,7 +26559,15 @@ let meioAmbienteLayer = null;
       if (dispNome) dispNome.textContent = nome;
       const seloPerfInline = document.getElementById('perfil-selo-patinha-inline');
       if (seloPerfInline) {
-        const ehValPerf = Boolean(p.eh_fundador || p.verificado || p.verificado_ong || (p.tipo_perfil || '').toLowerCase() === 'ong' || ((p.tipo_perfil || '').toLowerCase() === 'protetor' && p.ong_nome && (p.verificado_ong || p.verificado)));
+        const tipoPAtual = (p.tipo_perfil || '').toLowerCase();
+        const ehValPerf = Boolean(
+          Number(p.verificado) === 1 ||
+          p.verificado === true ||
+          Number(p.verificado_ong) === 1 ||
+          tipoPAtual === 'ong' ||
+          p.autor_token === 'alerta_pet_brasil_oficial' ||
+          (tipoPAtual === 'protetor' && p.ong_nome && Number(p.verificado_ong) === 1)
+        );
         if (ehValPerf && typeof gerarSeloPatinhaValidadaHtml === 'function') {
           seloPerfInline.innerHTML = gerarSeloPatinhaValidadaHtml('Perfil Validado • Alerta Pet Brasil', true);
           seloPerfInline.style.display = 'inline-flex';
@@ -28096,6 +28132,7 @@ let meioAmbienteLayer = null;
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn-slim" onclick="abrirEditarPet(${p.id})" style="background:#DCFCE7; color:#15803D; border:1px solid #15803D; font-weight:800;">Editar</button>
                 ${ehAtivo && ehDoacaoItem ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'doado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Já foi doado / Entregue</button>` : ''}
+                ${ehAtivo ? `<button type="button" class="btn-slim" onclick="renovarMeuPet(${p.id})" style="background:#FFFFFF; color:#15803D; border:1px solid #16A34A; font-weight:800;">Renovar +48h</button>` : ''}
                 ${ehAtivo && ehResgate ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adocao')" style="background:#0284C7; color:#FFFFFF; border:none; font-weight:900;">Colocar para Adoção</button>` : ''}
                 ${ehAtivo && ehAdocao ? (Number(p.quantidade_adocao) > 1
                   ? `<button type="button" class="btn-slim" onclick="encerrarMeuPet(${p.id})" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">-1 adotado</button>`
