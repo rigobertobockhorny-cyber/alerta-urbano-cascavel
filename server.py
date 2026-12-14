@@ -11036,7 +11036,7 @@ def api_mesa_diretoria_resumo():
         elif cyc == "resgatado":
             sk, sl = "resgatado", "RESGATADO"
         else:
-            sk, sl = "seguro", "EM SEGURANÇA"
+            sk, sl = "seguro", "COM A FAMÍLIA"
         animais_unificados_all.append({
             "uid": f"mp_{mp['id']}",
             "origem": "meu_pet",
