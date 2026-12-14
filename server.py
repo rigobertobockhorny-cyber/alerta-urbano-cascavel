@@ -10877,12 +10877,13 @@ def api_mesa_diretoria_resumo():
     esteticas_todas = []
     try:
         esteticas_todas = [dict(r) for r in cur.execute("""
-            SELECT id, nome, responsavel_nome, cnpj, whatsapp, bairro, cidade,
+            SELECT id, nome, responsavel_nome, COALESCE(cnpj_mei, '') AS cnpj, whatsapp, bairro, cidade,
                    COALESCE(estado, 'PR') as uf, status, codigo_convite, created_at
             FROM esteticas_pet
             ORDER BY CASE LOWER(COALESCE(status, '')) WHEN 'pendente' THEN 0 WHEN 'aprovada' THEN 1 ELSE 2 END, id DESC
         """).fetchall()]
-    except Exception:
+    except Exception as _eest:
+        print("WARN esteticas_todas diretoria:", _eest)
         esteticas_todas = []
 
     parceiros_all = [dict(r) for r in cur.execute("""
