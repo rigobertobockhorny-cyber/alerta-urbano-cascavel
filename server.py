@@ -1363,6 +1363,8 @@ def init_db():
         cur.execute("ALTER TABLE usuarios ADD COLUMN copiloto_prefs_json TEXT DEFAULT '';")
     if "capa_url" not in ucols:
         cur.execute("ALTER TABLE usuarios ADD COLUMN capa_url TEXT DEFAULT '';")
+    if "categorias_perfil" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN categorias_perfil TEXT DEFAULT '';")
 
     cur.execute("""
         CREATE TABLE IF NOT EXISTS copiloto_prefs_dispositivo (
@@ -3697,15 +3699,47 @@ def montar_notificacao_boas_vindas(nome, tipo_perfil):
     return titulo, mensagem
 
 
+_CATS_PERFIL_VALIDAS = ("tutor", "voluntario", "protetor", "aquarista")
+_CATS_PERFIL_ROTULOS = {
+    "ong": "ONG",
+    "protetor": "Protetor",
+    "voluntario": "Voluntário",
+    "aquarista": "Aquarista",
+    "tutor": "Tutor",
+}
+
+
+def _normalizar_categorias_perfil(raw_cats, tipo_fallback="tutor"):
+    lista = []
+    if isinstance(raw_cats, (list, tuple)):
+        bruto = [str(x).strip().lower() for x in raw_cats]
+    else:
+        bruto = [s.strip().lower() for s in str(raw_cats or "").replace(";", ",").split(",")]
+    for item in bruto:
+        if item in _CATS_PERFIL_VALIDAS and item not in lista:
+            lista.append(item)
+    fb = str(tipo_fallback or "tutor").strip().lower()
+    if fb == "ong":
+        return "ong", ",".join(lista) if lista else "protetor"
+    if not lista:
+        if fb in _CATS_PERFIL_VALIDAS:
+            lista = [fb]
+        else:
+            lista = ["tutor"]
+    # Prioridade compatível com queries existentes (protetor > voluntario > aquarista > tutor)
+    tipo_prim = next((c for c in ("protetor", "voluntario", "aquarista", "tutor") if c in lista), "tutor")
+    return tipo_prim, ",".join(lista)
+
+
 @app.route("/api/perfil", methods=["GET", "POST"])
 def api_perfil():
-    """Cadastro e consulta de perfil do cidadão/tutor/protetor (Nome, WhatsApp, Bairro, Cidade, Estado, Endereço, Foto, Tipo, Bio, Pix)."""
+    """Cadastro e consulta de perfil do cidadão/tutor/protetor (Nome, WhatsApp, Bairro, Cidade, Estado, Endereço, Foto, Tipo, Categorias, Bio)."""
     if request.method == "GET":
         token = request.args.get("autor_token", "").strip()
         if not token:
             return jsonify({"perfil": None})
         conn = get_db()
-        row = conn.execute("SELECT autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, capa_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id, ong_nome, verificado_ong, email, auth_provider, email_verificado FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+        row = conn.execute("SELECT autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, capa_url, tipo_perfil, COALESCE(categorias_perfil, '') AS categorias_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id, ong_nome, verificado_ong, email, auth_provider, email_verificado FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
         minha_ong = conn.execute("SELECT id, nome, codigo_convite, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
         perfil_dict = dict(row) if row else None
         if perfil_dict and perfil_dict.get("email"):
@@ -3758,18 +3792,26 @@ def api_perfil():
     capa_url = (data.get("capa_url") or "").strip()[:350000]
     if capa_url and not (capa_url.startswith("data:image/") or capa_url.startswith("/static/") or capa_url.startswith("http")):
         capa_url = ""
-    tipo_perfil = (data.get("tipo_perfil") or "tutor").strip()[:30]
+    conn = get_db()
+    cur = conn.cursor()
+    ip_cli_perf = _obter_ip_cliente()
+    existe_perf = cur.execute("SELECT bio, email, nome, tipo_perfil, COALESCE(categorias_perfil, '') AS categorias_perfil FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+    raw_tipo_in = data.get("tipo_perfil")
+    raw_cats_in = data.get("categorias_perfil")
+    if raw_cats_in is None and raw_tipo_in is None and existe_perf:
+        tipo_perfil = (existe_perf["tipo_perfil"] or "tutor").strip()[:30]
+        categorias_perfil = (existe_perf["categorias_perfil"] or tipo_perfil or "tutor").strip()[:120]
+    else:
+        fb_tipo = raw_tipo_in if raw_tipo_in is not None else ((existe_perf["tipo_perfil"] or "tutor") if existe_perf else "tutor")
+        if existe_perf and str(existe_perf["tipo_perfil"] or "").lower() == "ong" and raw_tipo_in is None:
+            fb_tipo = "ong"
+        tipo_perfil, categorias_perfil = _normalizar_categorias_perfil(raw_cats_in, fb_tipo)
     instagram = (data.get("instagram") or "").strip()[:60]
     chave_pix = ""  # Diretriz Antifraude Rigo: ZERO Pix/dinheiro na plataforma
     email = (data.get("email") or "").strip().lower()[:150]
     auth_provider = (data.get("auth_provider") or "").strip().lower()[:30]
     email_verificado = 1 if (auth_provider == "google" and "@" in email) else 0
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-    conn = get_db()
-    cur = conn.cursor()
-    ip_cli_perf = _obter_ip_cliente()
-    existe_perf = cur.execute("SELECT bio, email, nome FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
     if not existe_perf:
         ok_cad_ip, _ = _verificar_rate_limit_geral("perfil_novo_ip", ip_cli_perf, 3600, 6, registrar=True)
         if not ok_cad_ip:
@@ -3788,8 +3830,8 @@ def api_perfil():
         bio = BIO_FUNDADOR_RIGOBERTO
 
     cur.execute("""
-        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, capa_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, capa_url, tipo_perfil, categorias_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(autor_token) DO UPDATE SET
             nome = excluded.nome,
             whatsapp = excluded.whatsapp,
@@ -3801,6 +3843,7 @@ def api_perfil():
             foto_url = CASE WHEN excluded.foto_url != '' THEN excluded.foto_url ELSE usuarios.foto_url END,
             capa_url = CASE WHEN excluded.capa_url != '' THEN excluded.capa_url ELSE usuarios.capa_url END,
             tipo_perfil = excluded.tipo_perfil,
+            categorias_perfil = excluded.categorias_perfil,
             bio = excluded.bio,
             instagram = excluded.instagram,
             chave_pix = '',
@@ -3808,7 +3851,7 @@ def api_perfil():
             auth_provider = CASE WHEN excluded.auth_provider != '' THEN excluded.auth_provider ELSE usuarios.auth_provider END,
             email_verificado = CASE WHEN excluded.email_verificado = 1 THEN 1 ELSE usuarios.email_verificado END,
             updated_at = excluded.updated_at
-    """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, capa_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
+    """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, capa_url, tipo_perfil, categorias_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
 
     # Atualiza a foto do perfil retroativamente em todos os posts e comentarios do usuario
     if foto_url:
@@ -3864,6 +3907,7 @@ def api_perfil():
         "cidade": cidade,
         "estado": estado,
         "tipo_perfil": tipo_perfil,
+        "categorias_perfil": categorias_perfil,
         "bio": bio,
         "eh_fundador": eh_fundador,
         "max_bio": max_bio,
@@ -5141,8 +5185,9 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
     total_animais = int(agg["total_animais"] or 0) if agg else 0
     total_adocao = int(agg["total_adocao"] or 0) if agg else 0
     cur.execute(f"""
-        SELECT id, titulo, tipo, status_pet, foto_url, especie, raca, cor, porte, sexo,
-               faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, descricao, created_at, lat, lng
+        SELECT id, pilar, autor_token, autor_nome, titulo, tipo, status_pet, subtipo_evento, foto_url, especie, raca, cor, porte, sexo,
+               faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, cidade, estado, descricao, created_at, ativo,
+               quantidade_adocao, ninhada_itens_json, ultimo_avistamento_at, ultimo_avistamento_bairro, lat, lng
         FROM alertas
         WHERE {filtro_base}
         ORDER BY id DESC
@@ -5151,6 +5196,8 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
     animais = []
     for a_row in cur.fetchall():
         d_a = dict(a_row)
+        d_a["pilar"] = d_a.get("pilar") or "pet"
+        d_a["ninhada_itens"] = _parse_ninhada_itens(d_a.get("ninhada_itens_json"))
         d_a["ficha_pet"] = _parse_ficha_pet(d_a.get("ficha_pet_json"), incluir_privados=False)
         animais.append(d_a)
     tem_mais = (offset_ani + len(animais)) < total_animais
@@ -5162,8 +5209,17 @@ def _rotulo_badge_perfil_publico(protetor):
     eh_verif = int(protetor.get("verificado") or 0) == 1
     if protetor.get("autor_token") == "alerta_pet_brasil_oficial":
         return "Perfil Oficial"
+    cats_raw = [s.strip().lower() for s in str(protetor.get("categorias_perfil") or "").split(",") if s.strip()]
+    rotulos = []
     if tipo_p == "ong":
-        return "ONG"
+        rotulos.append("ONG")
+    for c in cats_raw:
+        if c in _CATS_PERFIL_ROTULOS:
+            lbl = _CATS_PERFIL_ROTULOS[c]
+            if lbl not in rotulos:
+                rotulos.append(lbl)
+    if rotulos:
+        return " • ".join(rotulos)
     if tipo_p == "protetor" or eh_verif:
         return "Protetor"
     if tipo_p == "aquarista":
@@ -5189,7 +5245,7 @@ def detalhe_protetor(identificador):
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, autor_token, nome, whatsapp, bairro, cidade, foto_url, capa_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, email
+        SELECT id, autor_token, nome, whatsapp, bairro, cidade, foto_url, capa_url, tipo_perfil, COALESCE(categorias_perfil, '') AS categorias_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id, COALESCE(verificado_ong, 0) AS verificado_ong, email
         FROM usuarios
         WHERE autor_token = ? OR id = ?
     """, (identificador, int(identificador) if identificador.isdigit() else -1))
@@ -8898,7 +8954,7 @@ def api_minhas_postagens():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, COALESCE(sigiloso, 0) AS sigiloso
+        SELECT id, pilar, autor_token, autor_nome, titulo, descricao, tipo, status_pet, subtipo_evento, foto_url, especie, raca, cor, porte, sexo, faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, rua, cidade, estado, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, lat, lng, COALESCE(sigiloso, 0) AS sigiloso
         FROM alertas
         WHERE autor_token = ?
           AND pet_pai_id IS NULL
@@ -8907,8 +8963,9 @@ def api_minhas_postagens():
     """, (token,))
     rows = [dict(r) for r in cur.fetchall()]
     for r in rows:
+        r["pilar"] = r.get("pilar") or "pet"
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
-        eh_dono_linha = bool(autor_token and r.get("autor_token") and r.get("autor_token") == autor_token)
+        eh_dono_linha = bool(token and r.get("autor_token") and r.get("autor_token") == token)
         r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
     conn.close()
     return jsonify({"postagens": rows})
