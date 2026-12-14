@@ -827,6 +827,14 @@ def invalidar_cache_alertas():
     _ALERTAS_CACHE_MEM.clear()
 
 
+def normalizar_cidade_busca(texto):
+    """Normaliza nome de cidade para indice/filtro SQL antes do LIMIT (sem acentos, minusculo)."""
+    import unicodedata
+    s = unicodedata.normalize("NFD", str(texto or "").strip().lower())
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return s.split(" - ")[0].split("/")[0].strip()
+
+
 _GZIP_MIME_PREFIXES = (
     "text/html",
     "application/json",
@@ -915,6 +923,15 @@ def _ensure_comunidade_tables(cur):
         cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN status_gestao TEXT DEFAULT 'aberto'")
     if "autor_foto" not in cols:
         cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN autor_foto TEXT DEFAULT ''")
+    if "cidade_norm" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN cidade_norm TEXT DEFAULT ''")
+    vazios_com = cur.execute("SELECT id, cidade FROM alertas_comunidade WHERE COALESCE(cidade_norm, '') = ''").fetchall()
+    for rc in vazios_com:
+        cur.execute(
+            "UPDATE alertas_comunidade SET cidade_norm = ? WHERE id = ?",
+            (normalizar_cidade_busca(rc["cidade"] or "Cascavel"), rc["id"]),
+        )
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_comunidade_ativo_cidnorm ON alertas_comunidade (ativo, cidade_norm, expira_em DESC);")
     cur.execute("""
         CREATE TABLE IF NOT EXISTS alertas_comunidade_votos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1030,13 +1047,23 @@ def init_db():
         ("infrator_nome", "TEXT DEFAULT ''"),
         ("status_denuncia", "TEXT DEFAULT 'nova'"),
         ("raca", "TEXT DEFAULT ''"),
+        ("cidade_norm", "TEXT DEFAULT ''"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
             cur.execute(f"ALTER TABLE alertas ADD COLUMN {col_name} {col_def};")
 
-    # Índices para performance do Dashboard Slim e Mapa de Calor
+    # Backfill unico de cidade_norm para filtro indexado antes do LIMIT (escala nacional)
+    rows_sem_cidnorm = cur.execute("SELECT id, cidade FROM alertas WHERE COALESCE(cidade_norm, '') = ''").fetchall()
+    for row_cid in rows_sem_cidnorm:
+        cur.execute(
+            "UPDATE alertas SET cidade_norm = ? WHERE id = ?",
+            (normalizar_cidade_busca(row_cid["cidade"] or "Cascavel"), row_cid["id"]),
+        )
+
+    # Índices para performance do Dashboard Slim, Escala Nacional e Mapa de Calor
     cur.execute("CREATE INDEX IF NOT EXISTS idx_alertas_ativo_pilar ON alertas (ativo, pilar, cidade);")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_alertas_ativo_pilar_cidnorm ON alertas (ativo, pilar, cidade_norm, created_at DESC);")
 
     # Tabela Escalável de Comentários nos Animais (Rede Social de Busca e Proteção Animal • Diretriz Rigo)
     cur.execute("""
@@ -4986,11 +5013,61 @@ def api_oficial_esteira():
     return resp
 
 
+def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0, limit_ani=12):
+    """Consulta paginada e totais exatos das publicações públicas do perfil."""
+    filtro_base = f"""
+        {where_sql} AND ativo = 1 AND pilar = 'pet'
+          AND pet_pai_id IS NULL
+          AND COALESCE(sigiloso, 0) = 0
+          AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
+    """
+    agg = cur.execute(f"""
+        SELECT COUNT(*) AS total_animais,
+               COALESCE(SUM(CASE WHEN tipo = 'pet_adocao' OR status_pet = 'adocao' THEN 1 ELSE 0 END), 0) AS total_adocao
+        FROM alertas
+        WHERE {filtro_base}
+    """, params_tuple).fetchone()
+    total_animais = int(agg["total_animais"] or 0) if agg else 0
+    total_adocao = int(agg["total_adocao"] or 0) if agg else 0
+    cur.execute(f"""
+        SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at, lat, lng
+        FROM alertas
+        WHERE {filtro_base}
+        ORDER BY id DESC
+        LIMIT ? OFFSET ?
+    """, (*params_tuple, limit_ani, offset_ani))
+    animais = [dict(a) for a in cur.fetchall()]
+    tem_mais = (offset_ani + len(animais)) < total_animais
+    return animais, total_animais, total_adocao, tem_mais
+
+
+def _rotulo_badge_perfil_publico(protetor):
+    tipo_p = str(protetor.get("tipo_perfil") or "tutor").strip().lower()
+    eh_verif = int(protetor.get("verificado") or 0) == 1
+    if protetor.get("autor_token") == "alerta_pet_brasil_oficial":
+        return "Perfil Oficial"
+    if tipo_p == "ong":
+        return "ONG"
+    if tipo_p == "protetor" or eh_verif:
+        return "Protetor"
+    if tipo_p == "voluntario":
+        return "Voluntário"
+    return "Tutor"
+
+
 @app.route("/api/protetor/<identificador>", methods=["GET"])
 def detalhe_protetor(identificador):
     """
-    Página Pública do Protetor / Tutor: detalhes completos, bio, Meus Pets e galeria pública.
+    Página Pública do Protetor / Tutor: detalhes completos, bio, Meus Pets e galeria pública paginada.
     """
+    try:
+        offset_ani = max(0, int(request.args.get("offset", 0) or 0))
+    except (TypeError, ValueError):
+        offset_ani = 0
+    try:
+        limit_ani = max(1, min(50, int(request.args.get("limit", 12) or 12)))
+    except (TypeError, ValueError):
+        limit_ani = 12
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
@@ -5023,6 +5100,7 @@ def detalhe_protetor(identificador):
                 "cidade": al_dict.get("cidade") or "Cascavel",
                 "foto_url": "",
                 "tipo_perfil": "tutor",
+                "badge_perfil": "Tutor",
                 "bio": f"Participante ativo da comunidade Alerta Pet Brasil em {al_dict.get('cidade') or 'Cascavel'}.",
                 "instagram": "",
                 "chave_pix": "",
@@ -5030,16 +5108,14 @@ def detalhe_protetor(identificador):
                 "verificado": 0,
                 "eh_fundador": _eh_perfil_fundador(t_token, "", t_nome),
             }
-            cur.execute("""
-                SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at, lat, lng
-                FROM alertas
-                WHERE (autor_token = ? OR autor_nome = ?) AND ativo = 1 AND pilar = 'pet'
-                  AND pet_pai_id IS NULL
-                  AND COALESCE(sigiloso, 0) = 0
-                  AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
-                ORDER BY id DESC
-            """, (t_token, t_nome))
-            protetor["animais"] = [dict(a) for a in cur.fetchall()]
+            animais, tot_ani, tot_ado, tem_mais = _consultar_animais_perfil_publico(
+                cur, "(autor_token = ? OR autor_nome = ?)", (t_token, t_nome), offset_ani, limit_ani
+            )
+            protetor["animais"] = animais
+            protetor["total_animais"] = tot_ani
+            protetor["tem_mais"] = tem_mais
+            protetor["offset"] = offset_ani
+            protetor["limit"] = limit_ani
             cur.execute("""
                 SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id, bairro, cidade, estado, created_at, updated_at
                 FROM meus_pets
@@ -5047,8 +5123,8 @@ def detalhe_protetor(identificador):
                 ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
             """, (t_token,))
             protetor["meus_pets"] = [dict(mp) for mp in cur.fetchall()]
-            protetor["total_adocao"] = sum(1 for a in protetor["animais"] if a.get("tipo") == "pet_adocao")
-            protetor["total_historico_resgates"] = max(1, len(protetor["animais"]))
+            protetor["total_adocao"] = tot_ado
+            protetor["total_historico_resgates"] = max(1, tot_ani)
             conn.close()
             return jsonify({"protetor": protetor})
         conn.close()
@@ -5075,16 +5151,22 @@ def detalhe_protetor(identificador):
         protetor["capas_perfil"] = est["capas"]
         protetor["campanhas_oficiais"] = est["catalogo_completo"]
 
-    cur.execute("""
-        SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at, lat, lng
-        FROM alertas
-        WHERE autor_token = ? AND ativo = 1 AND pilar = 'pet'
-          AND pet_pai_id IS NULL
-          AND COALESCE(sigiloso, 0) = 0
-          AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
-        ORDER BY id DESC
-    """, (token,))
-    protetor["animais"] = [dict(a) for a in cur.fetchall()]
+    # LGPD Universal: jamais expõe WhatsApp/chave_pix abertos para Tutor, Voluntário ou conta comum não homologada
+    tipo_p_pub = str(protetor.get("tipo_perfil") or "tutor").strip().lower()
+    eh_ong_ou_prot_verif = (tipo_p_pub in ("ong", "protetor")) or (int(protetor.get("verificado") or 0) == 1)
+    if not eh_ong_ou_prot_verif or token == "alerta_pet_brasil_oficial":
+        protetor["whatsapp"] = ""
+        protetor["chave_pix"] = ""
+    protetor["badge_perfil"] = _rotulo_badge_perfil_publico(protetor)
+
+    animais, tot_ani, tot_ado, tem_mais = _consultar_animais_perfil_publico(
+        cur, "autor_token = ?", (token,), offset_ani, limit_ani
+    )
+    protetor["animais"] = animais
+    protetor["total_animais"] = tot_ani
+    protetor["tem_mais"] = tem_mais
+    protetor["offset"] = offset_ani
+    protetor["limit"] = limit_ani
 
     cur.execute("""
         SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id, bairro, cidade, estado, created_at, updated_at
@@ -5094,8 +5176,8 @@ def detalhe_protetor(identificador):
     """, (token,))
     protetor["meus_pets"] = [dict(mp) for mp in cur.fetchall()]
 
-    protetor["total_adocao"] = sum(1 for a in protetor["animais"] if a.get("tipo") == "pet_adocao")
-    protetor["total_historico_resgates"] = max(protetor.get("total_resgates") or 0, len(protetor["animais"]))
+    protetor["total_adocao"] = tot_ado
+    protetor["total_historico_resgates"] = max(protetor.get("total_resgates") or 0, tot_ani)
 
     conn.close()
     return jsonify({"protetor": protetor})
@@ -5117,6 +5199,123 @@ def _resolver_coord_pet_ciclo(lat_raw, lng_raw, cidade, estado):
         fb = CIDADES_COORD_FALLBACK[cid_k]
         return float(fb[0]), float(fb[1])
     return geocodificar_cidade_nominatim(cidade, estado)
+
+
+def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
+    """Sincroniza ou cria o alerta público vinculado a um pet de meus_pets."""
+    agora_iso = datetime.now().isoformat()
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    alerta_ativo_id = pet_d.get("alerta_ativo_id")
+    alerta_criado_id = None
+    fcm_protetores = []
+
+    cidade_ev = (data.get("cidade") or pet_d.get("cidade") or "Cascavel").strip()[:80]
+    estado_ev = (data.get("estado") or data.get("uf") or pet_d.get("estado") or "PR").strip().upper()[:10]
+    ok_ibge, cid_ibge, uf_ibge, _ = validar_cidade_uf_ibge(cidade_ev, estado_ev)
+    if ok_ibge:
+        cidade_ev, estado_ev = cid_ibge, uf_ibge
+    cidade_norm_ev = normalizar_cidade_busca(cidade_ev)
+    bairro_ev = (data.get("bairro") or pet_d.get("bairro") or "Centro").strip()[:80]
+    rua_ev = (data.get("rua") or "").strip()[:120]
+    obs_local = (data.get("observacao_local") or "").strip()[:240]
+
+    if alerta_ativo_id:
+        old_al = cur.execute("SELECT id, tipo, status_pet, ativo FROM alertas WHERE id = ?", (alerta_ativo_id,)).fetchone()
+        precisa_fechar = (
+            novo_status in ("seguro", "resgatado", "memorial")
+            or (old_al and old_al["tipo"] == "pet_perdido" and novo_status != "perdido")
+            or (old_al and old_al["tipo"] == "pet_adocao" and novo_status != "adocao")
+        )
+        if old_al and precisa_fechar:
+            if novo_status in ("seguro", "resgatado"):
+                status_final = "adotado" if old_al["tipo"] == "pet_adocao" else "reencontrado"
+                cur.execute("""
+                    UPDATE alertas
+                    SET ativo = 0, status_pet = ?, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                        contato = '', contato_avistador = ''
+                    WHERE id = ? OR pet_pai_id = ?
+                """, (status_final, agora_iso, alerta_ativo_id, alerta_ativo_id))
+            else:
+                cur.execute("""
+                    UPDATE alertas
+                    SET ativo = 0, contato = '', contato_avistador = ''
+                    WHERE id = ? OR pet_pai_id = ?
+                """, (alerta_ativo_id, alerta_ativo_id))
+            alerta_ativo_id = None
+
+    if novo_status in ("perdido", "adocao"):
+        tipo_alerta = "pet_perdido" if novo_status == "perdido" else "pet_adocao"
+        status_pet_al = "desaparecido" if novo_status == "perdido" else "adocao"
+        ja_existe_ativo = False
+        if alerta_ativo_id:
+            chk_al = cur.execute("SELECT id, ativo, tipo FROM alertas WHERE id = ?", (alerta_ativo_id,)).fetchone()
+            if chk_al and chk_al["ativo"] == 1 and chk_al["tipo"] == tipo_alerta:
+                ja_existe_ativo = True
+
+        if not ja_existe_ativo:
+            u_row = cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (pet_d["autor_token"],)).fetchone()
+            autor_nome = (data.get("autor_nome") or (u_row["nome"] if u_row and u_row["nome"] else "") or "Tutor")[:100]
+            consent_cont = 1 if data.get("consentimento_contato", True) else 0
+            contato_bruto = (data.get("contato") or (u_row["whatsapp"] if u_row and u_row["whatsapp"] else "")).strip()
+            contato_wa = normalizar_telefone(contato_bruto) if consent_cont else ""
+            lat_f, lng_f = _resolver_coord_pet_ciclo(data.get("lat"), data.get("lng"), cidade_ev, estado_ev)
+
+            detalhes_partes = []
+            if pet_d.get("raca"):
+                detalhes_partes.append(f"Raça: {pet_d['raca']}")
+            if pet_d.get("cor"):
+                detalhes_partes.append(f"Cor: {pet_d['cor']}")
+            if pet_d.get("idade_texto"):
+                detalhes_partes.append(f"Idade: {pet_d['idade_texto']}")
+            obs_extra = (data.get("descricao") or pet_d.get("observacoes") or "").strip()
+            if obs_extra:
+                detalhes_partes.append(obs_extra)
+            if obs_local:
+                detalhes_partes.append(f"Local/Contexto: {obs_local}")
+            desc_final = " • ".join(detalhes_partes)[:580] or (
+                f"{pet_d['nome']} sumiu nas proximidades de {bairro_ev}." if novo_status == "perdido" else f"{pet_d['nome']} está disponível para adoção responsável em {cidade_ev}."
+            )
+            titulo_final = (f"{pet_d['nome']} — Perdido" if novo_status == "perdido" else f"{pet_d['nome']} — Adoção")[:120]
+
+            cur.execute("""
+                INSERT INTO alertas (
+                    tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
+                    peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
+                    fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
+                    severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
+                    sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
+                    infrator_nome, status_denuncia, created_at
+                )
+                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?)
+            """, (
+                tipo_alerta, cidade_ev, cidade_norm_ev, estado_ev, estado_ev, titulo_final, desc_final, rua_ev, bairro_ev, float(lat_f), float(lng_f),
+                (data.get("foto_url") or pet_d.get("foto_url") or ""), contato_wa, pet_d["autor_token"], autor_nome,
+                pet_d.get("especie") or "cachorro", pet_d.get("raca") or "", pet_d.get("porte") or "medio", status_pet_al,
+                consent_cont, int(pet_d.get("castrado") or 0), int(pet_d.get("vacinado") or 0),
+                (pet_d.get("idade_texto") or "adulto")[:30], (pet_d.get("sexo") or "indefinido")[:20], agora,
+            ))
+            alerta_criado_id = cur.lastrowid
+            alerta_ativo_id = alerta_criado_id
+
+            cur.execute("INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, 'alerta_pet_brasil_oficial', 'normal')", (alerta_criado_id,))
+            cur.execute("INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, ?, 'normal')", (alerta_criado_id, pet_d["autor_token"]))
+            cur.execute("UPDATE alertas SET total_apoios = (SELECT COUNT(*) FROM apoios_pets WHERE pet_id = ?) WHERE id = ?", (alerta_criado_id, alerta_criado_id))
+
+            if novo_status == "perdido":
+                try:
+                    prot_rows = cur.execute("""
+                        SELECT fcm_token FROM usuarios
+                        WHERE LOWER(COALESCE(cidade, '')) = LOWER(?)
+                          AND (tipo_perfil IN ('protetor', 'ong') OR COALESCE(verificado_ong, 0) = 1)
+                          AND COALESCE(fcm_token, '') != ''
+                          AND autor_token != ?
+                        LIMIT 60
+                    """, (cidade_ev, pet_d["autor_token"])).fetchall()
+                    fcm_protetores = [r["fcm_token"] for r in prot_rows if r["fcm_token"]]
+                except Exception:
+                    fcm_protetores = []
+
+    return alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores
 
 
 @app.route("/api/meus-pets", methods=["GET", "POST"])
@@ -5164,6 +5363,8 @@ def api_meus_pets():
         foto_url = ""
 
     status_ciclo = (data.get("status_ciclo") or "seguro").strip().lower()
+    if data.get("publicar_perdido"):
+        status_ciclo = "perdido"
     if status_ciclo not in _MEUS_PETS_CICLOS_VALIDOS:
         status_ciclo = "seguro"
 
@@ -5221,10 +5422,35 @@ def api_meus_pets():
         saved_id = cur.lastrowid
 
     row_saved = cur.execute("SELECT * FROM meus_pets WHERE id = ?", (saved_id,)).fetchone()
+    alerta_criado_id = None
+    fcm_protetores = []
+    if status_ciclo in ("perdido", "adocao") or (pet_id and data.get("sincronizar_ciclo")):
+        al_id_f, alerta_criado_id, cid_sync, bai_sync, fcm_protetores = _sincronizar_alerta_meu_pet_cur(
+            cur, dict(row_saved), data, status_ciclo
+        )
+        cur.execute(
+            "UPDATE meus_pets SET status_ciclo = ?, alerta_ativo_id = ?, updated_at = ? WHERE id = ?",
+            (status_ciclo, al_id_f, agora, saved_id),
+        )
+        row_saved = cur.execute("SELECT * FROM meus_pets WHERE id = ?", (saved_id,)).fetchone()
+    else:
+        cid_sync, bai_sync = cidade, bairro
+
     conn.commit()
     conn.close()
     invalidar_cache_alertas()
-    return jsonify({"status": "ok", "pet": dict(row_saved)}), (200 if pet_id else 201)
+    if alerta_criado_id and status_ciclo == "perdido":
+        for tk_prot in fcm_protetores:
+            try:
+                enviar_push_firebase(
+                    tk_prot,
+                    f"Pet Perdido em {cid_sync}",
+                    f"{row_saved['nome']} ({bai_sync or 'Centro'}) — alerta publicado via Meus Pets.",
+                    {"pet_id": alerta_criado_id, "tipo": "alerta_protetor_novo_pet"},
+                )
+            except Exception:
+                pass
+    return jsonify({"status": "ok", "pet": dict(row_saved), "alerta_criado_id": alerta_criado_id}), (200 if pet_id else 201)
 
 
 @app.route("/api/meus-pets/<int:pet_id>/ciclo", methods=["POST"])
@@ -5253,116 +5479,13 @@ def api_ciclo_meu_pet(pet_id):
 
     pet_d = dict(pet)
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    agora_iso = datetime.now().isoformat()
-    alerta_ativo_id = pet_d.get("alerta_ativo_id")
-    alerta_criado_id = None
-    fcm_protetores = []
-
-    cidade_ev = (data.get("cidade") or pet_d.get("cidade") or "Cascavel").strip()[:80]
+    alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores = _sincronizar_alerta_meu_pet_cur(
+        cur, pet_d, data, novo_status
+    )
     estado_ev = (data.get("estado") or pet_d.get("estado") or "PR").strip().upper()[:10]
-    ok_ibge, cid_ibge, uf_ibge, _ = validar_cidade_uf_ibge(cidade_ev, estado_ev)
+    ok_ibge, _, uf_ibge, _ = validar_cidade_uf_ibge(cidade_ev, estado_ev)
     if ok_ibge:
-        cidade_ev, estado_ev = cid_ibge, uf_ibge
-    bairro_ev = (data.get("bairro") or pet_d.get("bairro") or "Centro").strip()[:80]
-    rua_ev = (data.get("rua") or "").strip()[:120]
-    obs_local = (data.get("observacao_local") or "").strip()[:240]
-
-    # Se havia um alerta público ativo e o novo ciclo difere, encerra o alerta anterior preservando o histórico
-    if alerta_ativo_id:
-        old_al = cur.execute("SELECT id, tipo, status_pet, ativo FROM alertas WHERE id = ?", (alerta_ativo_id,)).fetchone()
-        precisa_fechar = (
-            novo_status in ("seguro", "resgatado", "memorial")
-            or (old_al and old_al["tipo"] == "pet_perdido" and novo_status != "perdido")
-            or (old_al and old_al["tipo"] == "pet_adocao" and novo_status != "adocao")
-        )
-        if old_al and precisa_fechar:
-            if novo_status in ("seguro", "resgatado"):
-                status_final = "adotado" if old_al["tipo"] == "pet_adocao" else "reencontrado"
-                cur.execute("""
-                    UPDATE alertas
-                    SET ativo = 0, status_pet = ?, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
-                        contato = '', contato_avistador = ''
-                    WHERE id = ? OR pet_pai_id = ?
-                """, (status_final, agora_iso, alerta_ativo_id, alerta_ativo_id))
-            else:
-                cur.execute("""
-                    UPDATE alertas
-                    SET ativo = 0, contato = '', contato_avistador = ''
-                    WHERE id = ? OR pet_pai_id = ?
-                """, (alerta_ativo_id, alerta_ativo_id))
-            alerta_ativo_id = None
-
-    # Se ativou PERDIDO ou PARA ADOÇÃO, publica (ou reaproveita) o alerta no feed e mapa público
-    if novo_status in ("perdido", "adocao"):
-        tipo_alerta = "pet_perdido" if novo_status == "perdido" else "pet_adocao"
-        status_pet_al = "desaparecido" if novo_status == "perdido" else "adocao"
-        ja_existe_ativo = False
-        if alerta_ativo_id:
-            chk_al = cur.execute("SELECT id, ativo, tipo FROM alertas WHERE id = ?", (alerta_ativo_id,)).fetchone()
-            if chk_al and chk_al["ativo"] == 1 and chk_al["tipo"] == tipo_alerta:
-                ja_existe_ativo = True
-
-        if not ja_existe_ativo:
-            u_row = cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (pet_d["autor_token"],)).fetchone()
-            autor_nome = (u_row["nome"] if u_row and u_row["nome"] else "Tutor")
-            consent_cont = 1 if data.get("consentimento_contato", True) else 0
-            contato_wa = normalizar_telefone(u_row["whatsapp"] if u_row and u_row["whatsapp"] else "") if consent_cont else ""
-            lat_f, lng_f = _resolver_coord_pet_ciclo(data.get("lat"), data.get("lng"), cidade_ev, estado_ev)
-
-            detalhes_partes = []
-            if pet_d.get("raca"):
-                detalhes_partes.append(f"Raça: {pet_d['raca']}")
-            if pet_d.get("cor"):
-                detalhes_partes.append(f"Cor: {pet_d['cor']}")
-            if pet_d.get("idade_texto"):
-                detalhes_partes.append(f"Idade: {pet_d['idade_texto']}")
-            if pet_d.get("observacoes"):
-                detalhes_partes.append(pet_d["observacoes"])
-            if obs_local:
-                detalhes_partes.append(f"Local/Contexto: {obs_local}")
-            desc_final = " • ".join(detalhes_partes)[:580] or (
-                f"{pet_d['nome']} sumiu nas proximidades de {bairro_ev}." if novo_status == "perdido" else f"{pet_d['nome']} está disponível para adoção responsável em {cidade_ev}."
-            )
-            titulo_final = (f"{pet_d['nome']} — Perdido" if novo_status == "perdido" else f"{pet_d['nome']} — Adoção")[:120]
-
-            cur.execute("""
-                INSERT INTO alertas (
-                    tipo, pilar, cidade, estado, uf, titulo, descricao, rua, bairro, lat, lng,
-                    peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
-                    fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
-                    severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
-                    sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-                    infrator_nome, status_denuncia, created_at
-                )
-                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?)
-            """, (
-                tipo_alerta, cidade_ev, estado_ev, estado_ev, titulo_final, desc_final, rua_ev, bairro_ev, float(lat_f), float(lng_f),
-                pet_d.get("foto_url") or "", contato_wa, pet_d["autor_token"], autor_nome,
-                pet_d.get("especie") or "cachorro", pet_d.get("raca") or "", pet_d.get("porte") or "medio", status_pet_al,
-                consent_cont, int(pet_d.get("castrado") or 0), int(pet_d.get("vacinado") or 0),
-                (pet_d.get("idade_texto") or "adulto")[:30], (pet_d.get("sexo") or "indefinido")[:20], agora,
-            ))
-            alerta_criado_id = cur.lastrowid
-            alerta_ativo_id = alerta_criado_id
-
-            # Regra oficial Rigo: entram os 2 apoios iniciais ("Na Busca")
-            cur.execute("INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, 'alerta_pet_brasil_oficial', 'normal')", (alerta_criado_id,))
-            cur.execute("INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, ?, 'normal')", (alerta_criado_id, pet_d["autor_token"]))
-            cur.execute("UPDATE alertas SET total_apoios = (SELECT COUNT(*) FROM apoios_pets WHERE pet_id = ?) WHERE id = ?", (alerta_criado_id, alerta_criado_id))
-
-            if novo_status == "perdido":
-                try:
-                    prot_rows = cur.execute("""
-                        SELECT fcm_token FROM usuarios
-                        WHERE LOWER(COALESCE(cidade, '')) = LOWER(?)
-                          AND (tipo_perfil IN ('protetor', 'ong') OR COALESCE(verificado_ong, 0) = 1)
-                          AND COALESCE(fcm_token, '') != ''
-                          AND autor_token != ?
-                        LIMIT 60
-                    """, (cidade_ev, pet_d["autor_token"])).fetchall()
-                    fcm_protetores = [r["fcm_token"] for r in prot_rows if r["fcm_token"]]
-                except Exception:
-                    fcm_protetores = []
+        estado_ev = uf_ibge
 
     cur.execute("""
         UPDATE meus_pets
@@ -5869,9 +5992,17 @@ def listar_alertas():
     cidade = request.args.get("cidade", "").strip()
     pilar = request.args.get("pilar", "").strip().lower()
     autor_token = request.args.get("autor_token", "").strip()
+    try:
+        limit_q = max(1, min(500, int(request.args.get("limit", 300) or 300)))
+    except (TypeError, ValueError):
+        limit_q = 300
+    try:
+        offset_q = max(0, int(request.args.get("offset", 0) or 0))
+    except (TypeError, ValueError):
+        offset_q = 0
 
     # BLINDAGEM DE ESCALA (ETag 304 + Cache em RAM por versão — reduz ~98% do tráfego/CPU de centenas de Patinhas)
-    cache_key = f"{cidade.lower()}|{pilar}|{autor_token}"
+    cache_key = f"{cidade.lower()}|{pilar}|{autor_token}|{limit_q}|{offset_q}"
     cache_hash = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:12]
     etag_atual = f'W/"apb-v{_ALERTAS_CACHE_VER}-{cache_hash}"'
     if request.headers.get("If-None-Match") == etag_atual:
@@ -5893,14 +6024,15 @@ def listar_alertas():
 
     params = []
     def _norm_cid(s):
-        import unicodedata
-        s = unicodedata.normalize("NFD", str(s or "").strip().lower())
-        return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+        return normalizar_cidade_busca(s)
 
     cidade_alvo_norm = ""
     if cidade and cidade.lower() not in ("todas", "global", "brasil", "all", "todas as cidades", "todas_as_cidades"):
         cidade_alvo_norm = _norm_cid(cidade)
     cidade_clause = ""
+    if cidade_alvo_norm:
+        cidade_clause = " AND cidade_norm = ?"
+        params.append(cidade_alvo_norm)
 
     pilar_clause = ""
     if pilar in ("pet", "seguranca", "utilidade", "transito"):
@@ -5909,6 +6041,7 @@ def listar_alertas():
 
     sigiloso_clause = " AND (COALESCE(sigiloso, 0) = 0 OR (autor_token != '' AND autor_token = ?))"
     params.append(autor_token)
+    params.extend([limit_q, offset_q])
 
     cur.execute(f"""
         SELECT * FROM alertas
@@ -5924,11 +6057,9 @@ def listar_alertas():
           )
           {sigiloso_clause}
         ORDER BY created_at DESC
-        LIMIT 500
+        LIMIT ? OFFSET ?
     """, params)
     rows = [dict(r) for r in cur.fetchall()]
-    if cidade_alvo_norm:
-        rows = [r for r in rows if _norm_cid(r.get("cidade") or "Cascavel") == cidade_alvo_norm]
 
     # Anexa nome da ONG vinculada ao autor para filtro da Operação (Setor 4)
     ong_por_token = {}
@@ -6166,18 +6297,19 @@ def criar_alerta():
                     denunciante_whatsapp = u_row["whatsapp"]
 
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cidade_norm_ins = normalizar_cidade_busca(cidade or "Cascavel")
     cur.execute("""
         INSERT INTO alertas (
-            tipo, pilar, cidade, estado, uf, titulo, descricao, rua, bairro, lat, lng,
+            tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
             peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
             fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
             infrator_nome, status_denuncia, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?)
     """, (
-        tipo, pilar, cidade, estado, estado, titulo, descricao, rua, bairro, float(lat), float(lng),
+        tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua, bairro, float(lat), float(lng),
         foto_url, contato, recompensa, link_noticia, autor_token, autor_nome_req,
         fonte_tipo, fonte_nome, especie, raca, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
@@ -6618,17 +6750,19 @@ def denunciar_trote_avistamento(av_id):
                 email_suspeito = us["email"]
         suspeito_info = f"{nome_suspeito or 'Não informado'} | Google: {email_suspeito or 'N/A'} | WhatsApp: {contato_suspeito or 'Oculto'} | Token: {informante_token or 'N/A'} | IP: {ip_origem}"
         agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cid_trote = row["cidade"] or "Cascavel"
         cur.execute("""
             INSERT INTO alertas (
-                tipo, pilar, cidade, titulo, descricao, rua, bairro, lat, lng,
+                tipo, pilar, cidade, cidade_norm, titulo, descricao, rua, bairro, lat, lng,
                 peso, foto_url, autor_token, autor_nome, fonte_tipo, fonte_nome,
                 sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
                 infrator_nome, status_denuncia, created_at
             )
-            VALUES ('pet_denuncia_golpe', 'pet', ?, ?, ?, ?, ?, ?, ?, 5, ?, ?, ?, 'escudo_antigolpe', 'Escudo Antigolpe',
+            VALUES ('pet_denuncia_golpe', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 5, ?, ?, ?, 'escudo_antigolpe', 'Escudo Antigolpe',
                     1, 'Polícia Civil / Escudo Antigolpe', ?, ?, ?, 'nova', ?)
         """, (
-            row["cidade"] or "Cascavel",
+            cid_trote,
+            normalizar_cidade_busca(cid_trote),
             f"DENÚNCIA ANTIGOLPE: {row['pet_titulo'] or 'Pet'}",
             f"{motivo}. Relato original do avistamento #{av_id}: {row['descricao'] or '-'}",
             row["bairro"] or "Cascavel",
@@ -6785,15 +6919,17 @@ def registrar_avistamento_pet(pet_id):
     avistador_nome = (data.get("avistador_nome") or "").strip()[:60] if permitir_contato else ""
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+    cid_av_pai = pet_pai["cidade"] or "Cascavel"
     cur.execute("""
         INSERT INTO alertas (
-            tipo, pilar, cidade, titulo, descricao, rua, bairro, lat, lng,
+            tipo, pilar, cidade, cidade_norm, titulo, descricao, rua, bairro, lat, lng,
             peso, foto_url, autor_token, fonte_tipo, fonte_nome,
             especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome, subtipo_evento, created_at
         )
-        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, 'comunidade_pet', 'Comunidade', ?, ?, 'avistado', ?, ?, ?, ?, ?)
+        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, 'comunidade_pet', 'Comunidade', ?, ?, 'avistado', ?, ?, ?, ?, ?)
     """, (
-        pet_pai["cidade"] or "Cascavel",
+        cid_av_pai,
+        normalizar_cidade_busca(cid_av_pai),
         f"{'Resgatado' if eh_resgate else 'Avistado'}: {pet_pai['titulo']}",
         obs,
         bairro,
@@ -6904,16 +7040,18 @@ def reivindicar_tutor_pet_resgatado(pet_id):
         desc_final = f"[Vinculado ao alerta Perdido #{pet_perdido_id}{f' — {pet_perdido_titulo}' if pet_perdido_titulo else ''}] {obs}"[:1500]
 
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cid_reiv_pai = pet_pai["cidade"] or "Cascavel"
     cur.execute("""
         INSERT INTO alertas (
-            tipo, pilar, cidade, titulo, descricao, rua, bairro, lat, lng,
+            tipo, pilar, cidade, cidade_norm, titulo, descricao, rua, bairro, lat, lng,
             peso, foto_url, autor_token, fonte_tipo, fonte_nome,
             especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome,
             subtipo_evento, sigiloso, created_at
         )
-        VALUES ('pet_reivindicacao_tutor', 'pet', ?, ?, ?, ?, ?, ?, ?, 3, ?, ?, 'comunidade_pet', 'Tutor', ?, ?, 'reivindicacao', ?, ?, ?, 'reivindicacao_tutor', 1, ?)
+        VALUES ('pet_reivindicacao_tutor', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 3, ?, ?, 'comunidade_pet', 'Tutor', ?, ?, 'reivindicacao', ?, ?, ?, 'reivindicacao_tutor', 1, ?)
     """, (
-        pet_pai["cidade"] or "Cascavel",
+        cid_reiv_pai,
+        normalizar_cidade_busca(cid_reiv_pai),
         f"Possível Tutor: {pet_pai['titulo']}",
         desc_final,
         pet_pai["rua"] or "",
@@ -8003,7 +8141,7 @@ def api_minhas_postagens():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json
+        SELECT id, titulo, descricao, tipo, status_pet, foto_url, especie, porte, bairro, cidade, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, COALESCE(sigiloso, 0) AS sigiloso
         FROM alertas
         WHERE autor_token = ?
           AND pet_pai_id IS NULL
@@ -8043,6 +8181,12 @@ def api_alterar_status_minha_postagem():
         cur.execute("UPDATE alertas SET status_pet = 'encontrado', ativo = 0 WHERE id = ?", (alerta_id,))
     elif acao == "adotado":
         cur.execute("UPDATE alertas SET status_pet = 'adotado', ativo = 0 WHERE id = ?", (alerta_id,))
+    elif acao == "adocao":
+        cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
+    elif acao == "resgatado":
+        cur.execute("UPDATE alertas SET tipo = 'pet_resgatado', status_pet = 'resgatado', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
+    elif acao == "memorial":
+        cur.execute("UPDATE alertas SET status_pet = 'memorial', ativo = 0, contato = '', contato_avistador = '' WHERE id = ?", (alerta_id,))
     elif acao == "excluir":
         cur.execute("UPDATE alertas SET ativo = 0 WHERE id = ?", (alerta_id,))
     elif acao == "reativar":
@@ -8051,7 +8195,16 @@ def api_alterar_status_minha_postagem():
         conn.close()
         return jsonify({"error": "Ação inválida."}), 400
 
-    if acao in ("encontrado", "adotado", "excluir"):
+    if acao == "memorial":
+        try:
+            cur.execute("""
+                UPDATE meus_pets
+                SET status_ciclo = 'memorial', alerta_ativo_id = NULL, updated_at = CURRENT_TIMESTAMP
+                WHERE alerta_ativo_id = ?
+            """, (alerta_id,))
+        except Exception:
+            pass
+    elif acao in ("encontrado", "adotado", "excluir"):
         try:
             cur.execute("""
                 UPDATE meus_pets
@@ -10573,11 +10726,12 @@ def api_comunidade_alertas():
         horas = int(meta["horas"])
         minutos = int(meta.get("minutos") or (horas * 60))
         expira_em = cur.execute(f"SELECT datetime('now', '+{minutos} minutes')").fetchone()[0]
+        cidade_norm_urb = normalizar_cidade_busca(cidade)
         cur.execute("""
             INSERT INTO alertas_comunidade
-                (categoria, subtipo, titulo, descricao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_foto, autor_token, confirmacoes, resolvidos, status_gestao, expira_em, ativo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'aberto', ?, 1)
-        """, (cat, subtipo, titulo, frase_padrao, bairro, rua, cidade, estado, lat, lng, autor_nome, autor_foto, autor_token, expira_em))
+                (categoria, subtipo, titulo, descricao, bairro, rua, cidade, cidade_norm, estado, lat, lng, autor_nome, autor_foto, autor_token, confirmacoes, resolvidos, status_gestao, expira_em, ativo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'aberto', ?, 1)
+        """, (cat, subtipo, titulo, frase_padrao, bairro, rua, cidade, cidade_norm_urb, estado, lat, lng, autor_nome, autor_foto, autor_token, expira_em))
         novo_id = cur.lastrowid
         conn.commit()
         row = dict(cur.execute("SELECT * FROM alertas_comunidade WHERE id = ?", (novo_id,)).fetchone())
@@ -10587,10 +10741,10 @@ def api_comunidade_alertas():
         row["horas_prazo"] = horas
         return jsonify({"ok": True, "alerta": row}), 201
 
-    # GET: retorna somente alertas ativos e ainda não expirados
+    # GET: retorna somente alertas ativos e ainda não expirados (filtrados no SQL antes do LIMIT)
     f_cid = (request.args.get("cidade") or "").strip()
     f_cat = (request.args.get("categoria") or "").strip().lower()
-    f_cid_norm = _norm_cidade_rede(f_cid) if f_cid else ""
+    f_cid_norm = normalizar_cidade_busca(f_cid) if (f_cid and f_cid.lower() not in ("todas", "global", "brasil", "all", "todas as cidades", "todas_as_cidades")) else ""
 
     # Remove cards órfãos de contas usr_* que já foram excluídas permanentemente
     try:
@@ -10606,14 +10760,26 @@ def api_comunidade_alertas():
     except Exception:
         pass
 
-    rows = cur.execute("""
+    com_params = []
+    cid_sql_clause = ""
+    if f_cid_norm:
+        cid_sql_clause = " AND cidade_norm = ?"
+        com_params.append(f_cid_norm)
+    cat_sql_clause = ""
+    if f_cat and f_cat != "todos":
+        cat_sql_clause = " AND categoria = ?"
+        com_params.append(f_cat)
+
+    rows = cur.execute(f"""
         SELECT *,
                CAST((julianday(expira_em) - julianday('now')) * 1440 AS INTEGER) AS minutos_restantes
         FROM alertas_comunidade
         WHERE ativo = 1 AND expira_em > datetime('now')
+          {cid_sql_clause}
+          {cat_sql_clause}
         ORDER BY id DESC
         LIMIT 500
-    """).fetchall()
+    """, com_params).fetchall()
     fotos_usuarios = {}
     try:
         for ur in cur.execute("SELECT autor_token, foto_url FROM usuarios WHERE COALESCE(foto_url, '') != ''").fetchall():
@@ -10627,8 +10793,6 @@ def api_comunidade_alertas():
     out = []
     for r in rows:
         d = dict(r)
-        if f_cid_norm and _norm_cidade_rede(d.get("cidade") or "Cascavel") != f_cid_norm:
-            continue
         if f_cat and f_cat != "todos" and d.get("categoria") != f_cat:
             continue
         tok_autor = (d.get("autor_token") or "").strip()

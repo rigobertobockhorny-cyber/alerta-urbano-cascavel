@@ -470,7 +470,8 @@
     body.tab-mapa #mapa-submenu {
       display: block !important;
     }
-    body.tab-pets #pets-submenu {
+    body.tab-pets #pets-submenu,
+    body.tab-rede #pets-submenu {
       display: block !important;
     }
     body.tab-rede #rede-submenu {
@@ -2558,7 +2559,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: max(48px, calc(env(safe-area-inset-top, 0px) + 38px)) 14px 10px !important;
+      padding: max(14px, calc(env(safe-area-inset-top, 0px) + 12px)) 14px 10px !important;
       background: #FFFFFF !important;
       border-bottom: 1.5px solid #DCFCE7 !important;
       position: sticky;
@@ -6349,6 +6350,7 @@
        CABEÇALHOS FIXOS / CONGELADOS & ROLAGEM ISOLADA (RIGO)
        ======================================================== */
     #tab-pets,
+    #tab-urbano,
     #tab-rede,
     #tab-parceiros {
       display: none;
@@ -6360,6 +6362,7 @@
       inset: 0 !important;
     }
     #tab-pets.active,
+    #tab-urbano.active,
     #tab-rede.active,
     #tab-parceiros.active {
       display: flex !important;
@@ -6387,6 +6390,7 @@
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
     }
     .pets-scroll-viewport,
+    .urbano-scroll-viewport,
     .rede-scroll-viewport,
     .parceiros-scroll-viewport {
       flex: 1 !important;
@@ -6612,6 +6616,7 @@
 
     #tab-inicio.active,
     #tab-pets.active,
+    #tab-urbano.active,
     #tab-rede.active,
     #tab-parceiros.active,
     #tab-copiloto.active {
@@ -6635,6 +6640,7 @@
     #tab-inicio:not(.active),
     #tab-mapa:not(.active),
     #tab-pets:not(.active),
+    #tab-urbano:not(.active),
     #tab-rede:not(.active),
     #tab-parceiros:not(.active),
     #tab-copiloto:not(.active) {
@@ -6664,6 +6670,7 @@
     }
 
     #tab-pets.active,
+    #tab-urbano.active,
     #tab-rede.active,
     #tab-parceiros.active {
       display: flex !important;
@@ -8563,42 +8570,7 @@
           </div>
         </div>
 
-        <!-- LOGO OFICIAL ALERTA URBANO CENTRALIZADA ENTRE ALERTA PET E PERFIL + 2 SETAS VERMELHAS GRANDES (DIRETRIZ RIGO) -->
-        <style>
-          @keyframes urbanoSetaEsqPulse {
-            0%, 100% { transform: translateX(0); opacity: 1; }
-            50% { transform: translateX(4px); opacity: 0.3; }
-          }
-          @keyframes urbanoSetaDirPulse {
-            0%, 100% { transform: translateX(0); opacity: 1; }
-            50% { transform: translateX(-4px); opacity: 0.3; }
-          }
-          .urbano-seta-pisca {
-            animation: urbanoSetaEsqPulse 0.85s ease-in-out infinite;
-          }
-          .urbano-seta-pisca-dir {
-            animation: urbanoSetaDirPulse 0.85s ease-in-out infinite;
-          }
-        </style>
-        <div style="flex:1; display:flex; justify-content:center; align-items:center; min-width:0; padding:0 4px;">
-          <div id="topbar-alternador-universo" style="display:none; align-items:center; justify-content:center; gap:4px; flex-shrink:0;">
-            <svg class="urbano-seta-pisca" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#EF233C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="3" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-            <button type="button" id="btn-uni-urbano" onclick="alternarUniversoApp('urbano')" title="Abrir Alerta Urbano (Cascavel)" style="display:inline-flex; align-items:center; gap:5px; background:transparent; border:none; padding:2px 2px; cursor:pointer;">
-              <img src="/static/brand/logo_rigo_amarela_ruas_pretas_pino_vermelho_miolo_branco.png" alt="Logo Alerta Urbano" style="width:29px; height:29px; border-radius:50%; border:2px solid #FED700; box-shadow:0 2px 6px rgba(0,0,0,0.22); background:#FED700; object-fit:cover; flex-shrink:0;">
-              <span style="display:flex; flex-direction:column; text-align:left; line-height:1.02; font-family:'Plus Jakarta Sans',sans-serif; font-weight:900; color:#111827; letter-spacing:-0.3px;">
-                <span style="font-size:11px; color:#111827;">Alerta</span>
-                <span style="font-size:11px; color:#15803D;">Urbano</span>
-              </span>
-            </button>
-            <svg class="urbano-seta-pisca-dir" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#EF233C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="21" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 5 5 12 12 19"></polyline>
-            </svg>
-          </div>
-        </div>
+        <div style="flex:1; display:flex; justify-content:center; align-items:center; min-width:0; padding:0 4px;"></div>
 
         <div class="topbar-actions">
           <!-- Bolinha Avatar do Usuário com Badge Vermelho Numerado de Notificações (Diretriz Rigo) -->
@@ -8634,14 +8606,14 @@
           <span>Pets</span>
         </button>
 
-        <button type="button" class="fb-top-tab" id="fb-tab-rede" onclick="trocarAba('rede')" title="Rede de Proteção Animal">
+        <button type="button" class="fb-top-tab" id="fb-tab-urbano" onclick="trocarAba('urbano')" title="Alerta Urbano e Serviços da Cidade">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            <circle cx="12" cy="12" r="9.5"></circle>
+            <ellipse cx="12" cy="12" rx="4.2" ry="9.5"></ellipse>
+            <line x1="2.8" y1="9.5" x2="21.2" y2="9.5"></line>
+            <line x1="2.8" y1="14.5" x2="21.2" y2="14.5"></line>
           </svg>
-          <span>Rede</span>
+          <span>Urbano</span>
         </button>
 
         <button type="button" class="fb-top-tab" id="fb-tab-mapa" onclick="trocarAba('mapa')" title="Mapa Interativo">
@@ -8678,7 +8650,7 @@
       <div class="home-submenu-inclusao-section" id="home-submenu-inclusao">
         <!-- Título limpo do submenu (Diretriz Rigo: apenas 'INCLUIR') -->
         <div class="home-submenu-inclusao-aviso">
-          <span>INCLUIR</span>
+          <span>Publicar</span>
         </div>
 
         <div class="home-submenu-grid">
@@ -8803,26 +8775,37 @@
         </div>
       </div>
 
-      <!-- ==================== SUBMENU DA ABA PETS (LIMPO • ICONE + TEXTO PEQUENO IGUAL REDE E MAPA) ==================== -->
+      <!-- ==================== SUBMENU DA ABA PETS (SIMÉTRICO • PUBLICAR • FAREJAR • REDE) ==================== -->
       <div class="home-submenu-inclusao-section pets-submenu-section" id="pets-submenu">
-        <div class="home-submenu-grid" style="grid-template-columns: repeat(2, 1fr);">
-          <!-- 1. Registrar Ocorrência -->
-          <button type="button" class="btn-sub-inclusao" id="btn-pets-registrar-ocorrencia" onclick="abrirModalPet('pet_perdido')" title="Registrar Ocorrência">
+        <div class="home-submenu-grid" style="grid-template-columns: repeat(3, 1fr);">
+          <!-- 1. Publicar -->
+          <button type="button" class="btn-sub-inclusao" id="btn-pets-publicar" onclick="abrirModalPet('meu_pet')" title="Publicar uma Pegada">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="9"></circle>
               <line x1="12" y1="8" x2="12" y2="16"></line>
               <line x1="8" y1="12" x2="16" y2="12"></line>
             </svg>
-            <span>Registrar Ocorrência</span>
+            <span>Publicar</span>
           </button>
 
-          <!-- 2. Farejar Animal -->
+          <!-- 2. Farejar -->
           <button type="button" class="btn-sub-inclusao" id="btn-pets-sub-filtro" onclick="abrirTelaFiltroPets()" title="Farejar Animal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="7.5"></circle>
               <line x1="21" y1="21" x2="16.4" y2="16.4"></line>
             </svg>
-            <span id="txt-pets-sub-filtro">Farejar Animal</span>
+            <span id="txt-pets-sub-filtro">Farejar</span>
+          </button>
+
+          <!-- 3. Rede (ONGs • Protetores • Empresas) -->
+          <button type="button" class="btn-sub-inclusao" id="btn-pets-sub-rede" onclick="trocarAba('rede')" title="Rede de Proteção Animal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Rede</span>
           </button>
         </div>
       </div>
@@ -8918,24 +8901,28 @@
   <!-- CONTAINER DE ROLAGEM PRINCIPAL DO FEED (SCROLL ESCONDE ABAIXO DO SUBMENU CONGELADO • DIRETRIZ RIGO) -->
   <div class="home-scroll-container" id="home-scroll-container" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;">
     
-    <!-- 1. ESTEIRA DE MINI CARDS VERTICAIS (REELS / STORIES DO FACEBOOK • DIRETRIZ RIGO) -->
+    <!-- 1. RASTROS DE HOJE (MINI CARDS NO TOPO) -->
     <div class="stories-reel-section">
+      <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; padding:0 12px 5px; display:flex; align-items:center; justify-content:space-between;">
+        <span>Rastros de Hoje</span>
+      </div>
       <div class="stories-reel-viewport">
         <div class="stories-reel-track" id="belt-pets-track">
-          <!-- Mini cards verticais 110px x 168px preenchidos via JS -->
+          <!-- Mini cards verticais preenchidos via JS -->
         </div>
       </div>
     </div>
 
-    <!-- 1.5 CARD DE CLIMA E TEMPESTADE INMET AO VIVO NO FEED -->
+    <!-- 1.5 CARD DE CLIMA E TEMPESTADE INMET AO VIVO NO PASSEIO -->
     <div id="home-clima-card-feed" style="padding:0 12px 6px 12px;"></div>
 
-    <!-- 1.6 FEED COMPACTO DE UTILIDADE PÚBLICA DA COMUNIDADE (EXIBIDO QUANDO HÁ AVISOS ATIVOS NA CIDADE • DIRETRIZ RIGO) -->
+    <!-- 1.6 AVISOS DE UTILIDADE PÚBLICA DA COMUNIDADE -->
     <div id="home-comunidade-feed" style="display:none; padding:0 12px 6px 12px;"></div>
 
-    <!-- 2. FEED DE BLOCOS DE ANIMAIS (ESTILO FACEBOOK • SOMENTE ANIMAIS PERDIDOS E ADOÇÃO) -->
+    <!-- 2. PASSEIO DE PEGADAS -->
+    <div id="home-passeio-titulo" style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; padding:2px 12px 6px;">Passeio</div>
     <div class="facebook-feed-stream" id="home-facebook-feed">
-      <!-- Blocos grandes de animais gerados dinamicamente via JS -->
+      <!-- Cards de Pegadas gerados dinamicamente via JS -->
     </div>
 
   </div>
@@ -9020,6 +9007,7 @@
 
   <!-- CONTAINER DE ROLAGEM ISOLADO DOS CARDS DE ANIMAIS (SCROLL LIVRE PADRÃO FEED ESTILO FACEBOOK) -->
   <div class="pets-scroll-viewport" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-top:calc(var(--header-real-height, 125px) + 14px) !important; padding-bottom:96px; padding-left:12px; padding-right:12px; box-sizing:border-box; max-width:560px; margin:0 auto; width:100%;">
+    <div id="pets-passeio-titulo" style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; padding:0 2px 6px;">Passeio</div>
     <div id="pets-filtro-ativo-aviso" style="display:none; align-items:center; justify-content:space-between; gap:8px; background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:12px; padding:9px 12px; margin-bottom:10px; box-shadow:0 2px 6px rgba(15,23,42,0.04);">
       <span id="pets-filtro-ativo-txt" style="font-size:12px; font-weight:800; color:#15803D; flex:1; min-width:0; line-height:1.3;">Exibindo busca Farejar</span>
       <button type="button" id="btn-pets-filtro-limpar-bar" onclick="resetarPetsParaTodos()" style="background:#DCFCE7; color:#15803D; border:1px solid #DCFCE7; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0;">Limpar</button>
@@ -9029,6 +9017,190 @@
 
 
 
+</section>
+
+
+      <section class="tab-pane" id="tab-urbano" style="padding:0 !important;">
+  <div class="urbano-scroll-viewport" style="flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-top:calc(var(--header-real-height, 118px) + 6px) !important; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 92px); padding-left:14px; padding-right:14px; box-sizing:border-box; max-width:560px; margin:0 auto; width:100%; display:flex; flex-direction:column; gap:8px;">
+
+    <!-- Faixa limpa do Alerta Urbano + Alternador Publicar / Serviços (Cascavel-PR) -->
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-shrink:0; padding:2px 2px 0;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <img src="/static/brand/logo_rigo_amarela_ruas_pretas_pino_vermelho_miolo_branco.png" alt="Logo Alerta Urbano" style="width:28px; height:28px; border-radius:50%; border:2px solid #FED700; object-fit:cover; flex-shrink:0; background:#FFFFFF;">
+        <div style="line-height:1.1;">
+          <div style="font-size:15px; font-weight:900; color:#15803D; letter-spacing:-0.3px;">Alerta Urbano</div>
+          <div id="com-cidade-sub" style="font-size:10.5px; font-weight:800; color:#15803D;">Cascavel - PR</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alternador compacto (somente em Cascavel - PR): Publicar vs Serviços de Cascavel -->
+    <div id="com-tabs-bar" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; flex-shrink:0;">
+      <button type="button" id="btn-com-tab-avisar" onclick="alternarAbaComunidade('avisar')" style="height:36px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Publicar</button>
+      <button type="button" id="btn-com-tab-utilidades" onclick="alternarAbaComunidade('utilidades')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">Serviços de Cascavel</button>
+    </div>
+
+    <!-- PAINEL 1: REGISTRO EM 2 PASSOS LIMPOS -->
+    <div id="com-painel-avisar" style="display:flex; flex-direction:column; flex:1; gap:8px;">
+
+      <!-- ETAPA 1: 6 CARDS GRANDES EM GRADE 2x3 + BOTÃO LARGO MEIO AMBIENTE -->
+      <div id="com-etapa-1" style="display:flex; flex-direction:column; flex:1; gap:9px;">
+        <div style="font-size:12px; font-weight:900; color:#111827; text-align:center; padding:1px 0; flex-shrink:0;">Toque no card para publicar uma ocorrência urbana</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3, minmax(84px, 1fr)); gap:10px;" id="com-cat-grid">
+          <button type="button" class="com-cat-btn" data-cat="falta_luz" onclick="abrirEtapa2Urbano('falta_luz')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(30,58,138,0.28);">
+            <div style="font-size:18px; font-weight:900; line-height:1.18;">Falta de Energia</div>
+          </button>
+          <button type="button" class="com-cat-btn" data-cat="falta_agua" onclick="abrirEtapa2Urbano('falta_agua')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(37,99,235,0.28);">
+            <div style="font-size:18px; font-weight:900; line-height:1.18;">Falta de Água</div>
+          </button>
+          <button type="button" class="com-cat-btn" data-cat="transito" onclick="abrirEtapa2Urbano('transito')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#7C3AED 0%,#6D28D9 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(124,58,237,0.28);">
+            <div style="font-size:18px; font-weight:900; line-height:1.18;">Trânsito</div>
+          </button>
+          <button type="button" class="com-cat-btn" data-cat="iluminacao" onclick="abrirEtapa2Urbano('iluminacao')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#5B21B6 0%,#4C1D95 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(91,33,182,0.28);">
+            <div style="font-size:18px; font-weight:900; line-height:1.18;">Sem Iluminação</div>
+          </button>
+          <button type="button" class="com-cat-btn" data-cat="alagamento_via" onclick="abrirEtapa2Urbano('alagamento_via')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#A21CAF 0%,#701A75 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(162,28,175,0.28);">
+            <div style="font-size:18px; font-weight:900; line-height:1.18;">Problemas na Via</div>
+          </button>
+          <button type="button" class="com-cat-btn" data-cat="lixo_dengue" onclick="abrirEtapa2Urbano('lixo_dengue')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#C026D3 0%,#9333EA 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(192,38,211,0.28);">
+            <div style="font-size:18px; font-weight:900; line-height:1.18;">Acúmulo de Lixo</div>
+          </button>
+        </div>
+        <button type="button" id="btn-urbano-meio-ambiente" onclick="abrirEtapa2Urbano('meio_ambiente')" style="min-height:74px; width:100%; border-radius:16px; border:none; background:linear-gradient(135deg,#065F46 0%,#064E3B 100%); color:#FFFFFF; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(6,95,70,0.34);">
+          <span style="font-size:18px; font-weight:900; line-height:1.18; color:#FFFFFF;">Meio Ambiente</span>
+          <span id="urbano-meio-ambiente-sub" style="display:block; font-size:11px; font-weight:700; color:rgba(255,255,255,0.90); margin-top:2px;">Ocorrências ambientais no bairro</span>
+        </button>
+      </div>
+
+      <!-- ETAPA 2: CHECKLIST NA COR VIBRANTE DO CARD + PRÉVIA -->
+      <div id="com-etapa-2" style="display:none; flex-direction:column; flex:1; gap:8px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <button type="button" onclick="voltarEtapa1Urbano()" style="padding:6px 12px; border-radius:999px; border:1px solid #BBF7D0; background:#F0FDF4; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">← Categorias</button>
+          <button type="button" onclick="atualizarLocalGpsUrbano(true)" style="padding:6px 12px; border-radius:999px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11px; font-weight:800; cursor:pointer;">Atualizar GPS</button>
+        </div>
+
+        <div id="com-bloco-checklist" style="border-radius:16px; padding:10px 11px; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; display:flex; flex-direction:column; gap:6px; box-shadow:0 6px 18px rgba(0,0,0,0.16);">
+          <div>
+            <span id="com-subtipo-label" style="display:block; font-size:13px; font-weight:900; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.4px;">FALTA DE ENERGIA</span>
+            <span style="display:block; font-size:11px; font-weight:700; color:rgba(255,255,255,0.88); margin-top:1px;">Toque na situação específica para publicar:</span>
+          </div>
+          <div id="com-subtipo-grid" style="display:flex; flex-direction:column; gap:5px;"></div>
+        </div>
+
+        <div id="com-card-preview" style="border-radius:16px; padding:16px 14px; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; text-align:center; font-family:'Plus Jakarta Sans',sans-serif; display:flex; flex-direction:column; gap:5px; justify-content:center; box-shadow:0 8px 22px rgba(0,0,0,0.18);">
+          <div style="font-size:10.5px; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; opacity:0.82;">PREVIEW</div>
+          <div style="font-size:14px; font-weight:800; opacity:0.9;">Selecione uma opção acima</div>
+        </div>
+
+        <input type="hidden" id="com-input-categoria" value="falta_luz">
+        <input type="hidden" id="com-input-subtipo" value="">
+        <input type="hidden" id="com-input-bairro" value="">
+        <input type="hidden" id="com-input-rua" value="">
+        <input type="hidden" id="com-input-numero" value="">
+        <div id="com-gps-resumo" style="display:none;"></div>
+
+        <button type="button" id="btn-enviar-comunidade" onclick="enviarAlertaComunidade()" style="height:48px; border-radius:12px; border:none; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; font-size:14.5px; font-weight:900; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,0.2); flex-shrink:0;">
+          Publicar Alerta Urbano
+        </button>
+      </div>
+
+    </div>
+
+    <!-- PAINEL 2: SERVIÇOS LOCAIS (CASCAVEL-PR EXCLUSIVO) OU EMERGÊNCIAS NACIONAIS -->
+    <div id="com-painel-utilidades" style="display:none; flex-direction:column; gap:10px; padding-bottom:16px;">
+
+      <div id="com-servicos-cascavel-wrap" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+          <button type="button" id="btn-serv-casc-meio_ambiente" onclick="alternarSubmenuServicosCascavel('meio_ambiente')" style="min-height:44px; padding:5px 4px; border-radius:11px; border:none; background:linear-gradient(135deg,#065F46 0%,#064E3B 100%); color:#FFFFFF; font-size:11px; font-weight:900; line-height:1.12; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(6,95,70,0.24);"><span>Meio</span><span>Ambiente</span></button>
+          <button type="button" id="btn-serv-casc-transporte" onclick="alternarSubmenuServicosCascavel('transporte')" style="min-height:44px; padding:5px 4px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11px; font-weight:800; line-height:1.12; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center;"><span>Transporte</span><span>Coletivo</span></button>
+          <button type="button" id="btn-serv-casc-protecao" onclick="alternarSubmenuServicosCascavel('protecao')" style="min-height:44px; padding:5px 4px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11px; font-weight:800; line-height:1.12; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center;"><span>Proteção</span><span>Animal</span></button>
+          <button type="button" id="btn-serv-casc-outros" onclick="alternarSubmenuServicosCascavel('outros')" style="min-height:44px; padding:5px 4px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11px; font-weight:800; line-height:1.12; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center;"><span>Emergências</span><span>&amp; Úteis</span></button>
+        </div>
+
+        <div id="serv-casc-painel-meio_ambiente" style="display:flex; flex-direction:column; gap:10px;">
+          <div style="background:#FFFFFF; border:1.5px solid #A7F3D0; border-radius:14px; padding:14px;">
+            <div style="font-size:10px; font-weight:900; color:#065F46; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">MEIO AMBIENTE • CASCAVEL - PR</div>
+            <div style="font-size:15px; font-weight:900; color:#0F172A; margin-bottom:5px;">Descarte, Minha Rua &amp; Ecopontos</div>
+            <p style="font-size:12px; color:#334155; line-height:1.48; margin:0 0 11px 0;">
+              Consulte os dias da Coleta Seletiva e Comum na sua rua pelo GPS, agende descarte de volumosos (SEMA/Provopar) e veja endereços dos Ecopontos em Cascavel.
+            </p>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+              <button type="button" onclick="abrirModalMeioAmbiente('descarte')" style="padding:11px 6px; border-radius:10px; border:1.5px solid #065F46; background:#ECFDF5; color:#065F46; font-size:11.5px; font-weight:900; cursor:pointer;">Descarte</button>
+              <button type="button" onclick="abrirModalMeioAmbiente('consulta')" style="padding:11px 6px; border-radius:10px; border:1.5px solid #065F46; background:#ECFDF5; color:#065F46; font-size:11.5px; font-weight:900; cursor:pointer;">Minha Rua</button>
+              <button type="button" onclick="abrirModalMeioAmbiente('guia')" style="padding:11px 6px; border-radius:10px; border:1.5px solid #065F46; background:#ECFDF5; color:#065F46; font-size:11.5px; font-weight:900; cursor:pointer;">Ecopontos</button>
+            </div>
+          </div>
+          <button type="button" onclick="abrirMapaMeioAmbienteDireto()" style="width:100%; height:42px; border-radius:12px; border:1.5px solid #15803D; background:#FFFFFF; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">
+            Ver Setores de Coleta &amp; Ecopontos no Mapa
+          </button>
+        </div>
+
+        <div id="serv-casc-painel-transporte" style="display:none; flex-direction:column; gap:10px;">
+          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:14px;">
+            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">TRANSPORTE COLETIVO • TRANSITAR</div>
+            <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-bottom:4px;">Horários e Ônibus em Tempo Real (GPS)</div>
+            <p style="font-size:12px; color:#334155; line-height:1.48; margin:0 0 10px 0;">
+              Terminais Leste, Nordeste, Oeste, Sudoeste e Sul. Acompanhe a posição exata dos ônibus no mapa, pontos próximos e horários nos canais oficiais da Transitar / ValeSim.
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+              <a href="https://play.google.com/store/search?q=ValeSim+Cascavel&c=apps" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">App ValeSim</a>
+              <a href="https://www.transitarcascavel.com.br" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Portal Transitar</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="serv-casc-painel-protecao" style="display:none; flex-direction:column; gap:10px;">
+          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:14px;">
+            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">PROTEÇÃO ANIMAL MUNICIPAL • GRATUITO</div>
+            <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-bottom:5px;">Castração Gratuita (Castramóvel • Cascavel)</div>
+            <p style="font-size:12px; color:#334155; line-height:1.48; margin:0 0 10px 0;">
+              Programa municipal gratuito para cães e gatos de famílias de baixa renda, ONGs e protetores independentes em Cascavel.
+            </p>
+            <a href="tel:45991467370" style="display:block; text-align:center; padding:10px 12px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12.5px; font-weight:900; text-decoration:none;">Ligar para Triagem Oficial: (45) 99146-7370</a>
+          </div>
+        </div>
+
+        <div id="serv-casc-painel-outros" style="display:none; flex-direction:column; gap:10px;">
+          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
+            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px;">EMERGÊNCIAS &amp; TELEFONES ÚTEIS</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+              <a href="tel:192" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">SAMU — 192</a>
+              <a href="tel:193" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Siate / Bombeiros — 193</a>
+              <a href="tel:199" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Defesa Civil — 199</a>
+              <a href="tel:156" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Ouvidoria — 156</a>
+              <a href="tel:08005100116" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Copel 0800 51 00 116</a>
+              <a href="tel:08002000115" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Sanepar 0800 200 0115</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="com-servicos-nacional-wrap" style="display:none; flex-direction:column; gap:10px;">
+        <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
+          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">ALERTA URBANO COLABORATIVO • BRASIL</div>
+          <div id="com-nacional-cidade-titulo" style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Sua cidade conectada em tempo real</div>
+          <p style="font-size:12px; color:#334155; line-height:1.45; margin:0;">
+            Os avisos colaborativos de energia, água, trânsito, iluminação, problemas na via, lixo e meio ambiente funcionam na sua cidade com detecção automática de bairro e rua pelo GPS.
+          </p>
+          <p style="font-size:11.5px; color:#475569; line-height:1.42; margin:8px 0 0 0;">
+            Guias municipais específicos (como transporte local, coleta seletiva porta a porta e mutirões públicos) estão disponíveis exclusivamente para Cascavel - PR.
+          </p>
+        </div>
+
+        <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
+          <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px;">EMERGÊNCIAS NACIONAIS (TODO O BRASIL)</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
+            <a href="tel:190" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Polícia Militar — 190</a>
+            <a href="tel:192" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">SAMU — 192</a>
+            <a href="tel:193" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Bombeiros — 193</a>
+            <a href="tel:199" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Defesa Civil — 199</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
 </section>
 
 
@@ -9446,46 +9618,62 @@
     </div>
   </div>
 
-  <!-- ==================== TELA CHEIA UNIFICADA: REGISTRAR OCORRÊNCIA (PERDIDO / RESGATADO / ADOÇÃO / DENÚNCIA) ==================== -->
+  <!-- ==================== TELA CHEIA UNIFICADA: PUBLICAR (MEU PET / RESGATE / ADOÇÃO / DENÚNCIA) ==================== -->
   <div class="full-screen-view subtela-perfil-fullscreen" id="modal-pet" style="display:none; z-index:2800; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
     <div class="subtela-header-areia">
       <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-pet')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>Voltar</span>
       </button>
-      <div class="subtela-titulo-areia" id="modal-pet-title" style="flex:1; min-width:0; padding:0 6px; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Registrar Ocorrência</div>
+      <div class="subtela-titulo-areia" id="modal-pet-title" style="flex:1; min-width:0; padding:0 6px; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Publicar</div>
       <div style="width:42px; flex-shrink:0;"></div>
     </div>
 
-    <div class="fs-content" style="flex:1; overflow-y:auto; padding:14px 16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; background:#F8FAFC; -webkit-overflow-scrolling:touch;">
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:12px 16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; background:#F8FAFC; -webkit-overflow-scrolling:touch;">
 
-      <!-- SELETOR UNIFICADO NO TOPO (TOCA NO TIPO E JA ADAPTA O FORMULARIO ABAIXO NA MESMA TELA) -->
-      <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:12px; margin-bottom:14px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-        <div style="font-size:11.5px; font-weight:900; color:#0F172A; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.3px;">Escolha o tipo de ocorrência:</div>
+      <!-- SELETOR UNIFICADO NO TOPO: MEU PET • RESGATE • ADOÇÃO • DENÚNCIA -->
+      <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:10px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
         <div id="grid-seletor-tipo-pet-modal" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
-          <button type="button" class="btn-tipo-ocorrencia-pet active" data-modo="pet_perdido" onclick="selecionarModoPet('pet_perdido')" style="height:40px; border-radius:11px; border:1.5px solid #16A34A; background:linear-gradient(135deg,#16A34A 0%,#16A34A 100%); color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span>Animal Perdido</span>
+          <button type="button" class="btn-tipo-ocorrencia-pet active" data-modo="meu_pet" onclick="selecionarModoPet('meu_pet')" style="height:40px; border-radius:11px; border:1.5px solid #16A34A; background:linear-gradient(135deg,#16A34A 0%,#16A34A 100%); color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+            <span>Meu Pet</span>
           </button>
           <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="pet_resgatado" onclick="selecionarModoPet('pet_resgatado')" style="height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span>Animal Resgatado</span>
+            <span>Resgate</span>
           </button>
           <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="pet_adocao" onclick="selecionarModoPet('pet_adocao')" style="height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span>Para Adoção</span>
+            <span>Adoção</span>
           </button>
           <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="pet_denuncia_maustratos" onclick="selecionarModoPet('pet_denuncia_maustratos')" style="height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
-            <span>Denúncia Sigilosa</span>
+            <span>Denúncia</span>
           </button>
+        </div>
+      </div>
+
+      <!-- ESCOLHA INTERNA DO MODO MEU PET: EM CASA / SEGURO vs SUMIU / PERDIDO AGORA -->
+      <div id="wrap-meu-pet-estado" style="background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:15px; padding:11px 12px; margin-bottom:12px;">
+        <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:7px;">Como está o seu pet agora?</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" id="btn-meu-pet-estado-seguro" onclick="selecionarEstadoMeuPetNoForm('seguro')" style="min-height:44px; padding:7px 8px; border-radius:11px; border:2px solid #16A34A; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer; line-height:1.2;">
+            Em Casa • Seguro
+          </button>
+          <button type="button" id="btn-meu-pet-estado-perdido" onclick="selecionarEstadoMeuPetNoForm('perdido')" style="min-height:44px; padding:7px 8px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12px; font-weight:800; cursor:pointer; line-height:1.2;">
+            Sumiu • Perdido Agora
+          </button>
+        </div>
+        <div id="txt-meu-pet-estado-hint" style="font-size:11px; color:#334155; font-weight:600; margin-top:7px; line-height:1.38;">
+          Salva somente no seu Perfil (Meus Pets), sem enviar alerta público ao Passeio nem ao Mapa. Se um dia precisar, ative em 1 toque.
         </div>
       </div>
       
       <!-- Aviso Explicativo de Sigilo para Maus-Tratos -->
       <div id="wrap-sigilo-aviso" style="display:none; background:#FFFBEB; border:1.5px solid #FDE68A; border-left:4px solid #D97706; border-radius:12px; padding:12px 14px; margin-bottom:14px; font-size:12px; color:#78350F; line-height:1.45;">
-        <strong style="color:#92400E;">Sigilo Absoluto:</strong> Esta denúncia <strong>NÃO</strong> aparecerá no mapa aberto. Os dados e fotos serão compilados em um Dossiê Oficial para envio direto à SEMA 156 e Polícia Civil de Cascavel.
+        <strong style="color:#92400E;">Sigilo Absoluto:</strong> Esta denúncia <strong>NÃO</strong> aparecerá no mapa aberto nem no seu perfil público. Os dados e fotos são protegidos com sigilo oficial.
       </div>
 
       <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid rgba(21, 128, 61, 0.22); border-radius:18px; padding:18px 16px; margin-bottom:30px; box-shadow:0 2px 8px rgba(17, 24, 39,0.06);">
         <form id="form-pet" onsubmit="enviarPet(event)">
-          <input type="hidden" id="pet-tipo-input" value="pet_perdido">
+          <input type="hidden" id="pet-tipo-input" value="meu_pet">
+          <input type="hidden" id="pet-meu-pet-estado-input" value="seguro">
 
           <!-- Opcional para vincular avistamento a um pet desaparecido -->
           <div class="form-group" id="wrap-pet-pai" style="display:none; margin-bottom:14px;">
@@ -9604,8 +9792,19 @@
             <input type="text" class="form-input" id="pet-raca" placeholder="Digite a raça (opcional)" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
           </div>
 
+          <!-- CAMPO OPCIONAL DE RESGATE: FÊMEA PRENHA / COM FILHOTES -->
+          <div id="wrap-resgate-prenha" style="display:none; margin-bottom:14px; background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:14px; padding:12px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:900; color:#15803D;">
+              <input type="checkbox" id="pet-resgate-prenha" onchange="document.getElementById('pet-resgate-prenha-obs-wrap').style.display = this.checked ? 'block' : 'none';" style="accent-color:#15803D; width:17px; height:17px;">
+              <span>Fêmea prenha ou recém-parida / com filhotes</span>
+            </label>
+            <div id="pet-resgate-prenha-obs-wrap" style="display:none; margin-top:8px;">
+              <input type="text" id="pet-resgate-prenha-obs" maxlength="160" placeholder="Observação rápida (ex.: gestação visível, nº de filhotes, amamentando)" style="width:100%; height:40px; padding:0 10px; border-radius:10px; border:1.5px solid rgba(21,128,61,0.32); background:#FFFFFF; font-size:12.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+            </div>
+          </div>
+
           <!-- ==================== LOCALIZAÇÃO DO ANIMAL ==================== -->
-          <div class="form-group" style="margin-bottom:14px; background:#F0FDF4; border:1.5px solid rgba(21, 128, 61, 0.25); border-radius:14px; padding:14px; box-sizing:border-box;">
+          <div class="form-group" id="wrap-pet-localizacao" style="margin-bottom:14px; background:#F0FDF4; border:1.5px solid rgba(21, 128, 61, 0.25); border-radius:14px; padding:14px; box-sizing:border-box;">
             <label style="display:block; font-size:11px; font-weight:800; color:#15803D; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.3px;">
               Onde está / onde viu o animal?
             </label>
@@ -9698,9 +9897,9 @@
             <span id="txt-pet-lgpd">Os avisos de "Eu vi", resgate e adoção chegam primeiro em Minhas Notificações dentro do app (Escudo Antigolpe). Seu número nunca aparece publicamente e é apagado ao encerrar o caso (LGPD).</span>
           </div>
 
-          <!-- BOTÃO PUBLICAR ARENOSO INSTITUCIONAL (PADRÃO COPILOTO OFICIAL RIGO • ZERO PRETO) -->
+          <!-- BOTÃO PUBLICAR UMA PEGADA -->
           <button type="submit" class="btn-submit" id="btn-enviar-pet" style="width:100%; height:48px; display:flex; align-items:center; justify-content:center; background:#15803D; color:#FFFFFF; border:1.5px solid #15803D; border-radius:14px; font-size:14px; font-weight:900; letter-spacing:0.3px; cursor:pointer; box-shadow:0 3px 8px rgba(21, 128, 61,0.28);">
-            Publicar Registro de Pet
+            Publicar uma Pegada
           </button>
         </form>
       </div>
@@ -9830,7 +10029,7 @@
   <!-- ==================== TELA COMPLETA: DETALHES DO PET / FICHA DO ANIMAL EM TELA CHEIA (DIRETRIZ RIGO) ==================== -->
   <div class="full-screen-view" id="modal-detalhe" style="display:none; flex-direction:column; z-index:2900;">
     <!-- Topo Integrado: Botão Voltar Limpo (Sem títulos ou 3 pontinhos redundantes - Diretriz Rigo) -->
-    <div class="fs-header detalhe-fs-header" id="detalhe-top-bar" style="padding:max(48px, calc(env(safe-area-inset-top, 0px) + 38px)) 16px 12px; display:flex; align-items:center; justify-content:flex-start; flex-shrink:0; box-sizing:border-box;">
+    <div class="fs-header detalhe-fs-header" id="detalhe-top-bar" style="padding:max(14px, calc(env(safe-area-inset-top, 0px) + 12px)) 16px 10px; display:flex; align-items:center; justify-content:flex-start; flex-shrink:0; box-sizing:border-box;">
       <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-detalhe')">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>Voltar</span>
@@ -10626,31 +10825,22 @@
 
 
 
-        <!-- 4. Menu do Perfil com Blocos Arredondados em Areia / Branco -->
+        <!-- 3. Botão Destaque + Menu Unificado do Perfil -->
         <div class="perfil-menu-container-fb">
+          <button type="button" id="btn-perfil-ver-publico" onclick="abrirPerfilPublicoProtetor(state.autorToken)" style="width:100%; height:46px; margin-bottom:12px; border:none; border-radius:14px; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 12px rgba(21,128,61,0.24);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Ver meu Perfil Público</span>
+          </button>
+
           <div class="perfil-nav-card-fb">
-            <!-- Linha 1: Minha Página Pública -->
-            <div class="perfil-nav-item-fb" id="row-minha-pagina-protetor" style="display:flex;" onclick="abrirPerfilPublicoProtetor(state.autorToken)">
-              <div class="nav-icon-fb">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-              </div>
-              <div class="nav-text-fb">
-                <div class="nav-title-fb">Minha Página Pública</div>
-                <div class="nav-sub-fb">Veja sua apresentação, seus pets e publicações como todos veem</div>
-              </div>
-              <div class="nav-arrow-fb">›</div>
-            </div>
-
-            <div class="nav-divider-fb" id="div-minha-pagina-protetor" style="display:block;"></div>
-
-            <!-- Linha 1.5: Meus Pets (Pública no perfil + Chave de ciclo de status em 1 toque) -->
+            <!-- Linha 1 Unificada: Meus Pets & Pegadas (Em Casa / Perdidos / Resgates / Adoções / Memorial) -->
             <div class="perfil-nav-item-fb" id="row-meus-pets-carteira" onclick="abrirSubtelaPerfil('meus-pets')">
               <div class="nav-icon-fb">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>
               </div>
               <div class="nav-text-fb">
-                <div class="nav-title-fb">Meus Pets</div>
-                <div class="nav-sub-fb" id="perfil-resumo-meus-pets">Cadastre seus animais e ative alerta em 1 toque se sumir</div>
+                <div class="nav-title-fb">Meus Pets &amp; Pegadas</div>
+                <div class="nav-sub-fb" id="perfil-resumo-meus-pets">Em Casa, Perdidos, Resgates, Adoções e Memorial</div>
               </div>
               <div class="nav-arrow-fb">›</div>
             </div>
@@ -10664,21 +10854,7 @@
               </div>
               <div class="nav-text-fb">
                 <div class="nav-title-fb">Editar Meus Dados Cadastrais</div>
-                <div class="nav-sub-fb">Atualize seu nome, WhatsApp, cidade e bairro</div>
-              </div>
-              <div class="nav-arrow-fb">›</div>
-            </div>
-
-            <div class="nav-divider-fb"></div>
-
-            <!-- Linha 3: Meus Registros & Alertas -->
-            <div class="perfil-nav-item-fb" onclick="abrirSubtelaPerfil('registros')">
-              <div class="nav-icon-fb">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </div>
-              <div class="nav-text-fb">
-                <div class="nav-title-fb">Meus Registros & Ocorrências</div>
-                <div class="nav-sub-fb" id="perfil-resumo-registros">Ver, editar ou encerrar seus pets cadastrados</div>
+                <div class="nav-sub-fb">Atualize seu nome, WhatsApp, bio, cidade e bairro</div>
               </div>
               <div class="nav-arrow-fb">›</div>
             </div>
@@ -11049,29 +11225,38 @@
     </div>
   </div>
 
-  <!-- SUBTELA 2.5: MEUS PETS (CARTEIRA PÚBLICA NO PERFIL + CHAVE DE CICLO EM 1 TOQUE) -->
+  <!-- SUBTELA 2.5 UNIFICADA: MEUS PETS & PEGADAS (MEUS PETS + MEUS RESGATES & ADOÇÕES) -->
   <div class="full-screen-view subtela-perfil-fullscreen" id="modal-subtela-meus-pets" style="display:none; z-index:2700; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
     <div class="subtela-header-areia">
       <button type="button" class="btn-subtela-voltar" onclick="fecharSubtelaPerfil()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>Meu Perfil</span>
       </button>
-      <div class="subtela-titulo-areia">Meus Pets</div>
+      <div class="subtela-titulo-areia">Meus Pets &amp; Pegadas</div>
       <div style="width:70px;"></div>
     </div>
 
-    <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 32px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
-      <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:16px; padding:14px; margin-bottom:14px;">
-        <div style="font-size:14px; font-weight:900; color:#15803D; margin-bottom:4px;">Seus animais visíveis no seu perfil público</div>
-        <div style="font-size:12px; color:#334155; line-height:1.45; margin-bottom:12px;">
-          Pets marcados como <b>Em Casa • Seguro</b> aparecem apenas no seu perfil sem poluir o feed nem o mapa. Se algum sumir ou for para adoção, gire a chavinha em 1 toque com a foto e os dados já prontos.
+    <div class="fs-content" style="flex:1; overflow-y:auto; padding:14px 16px calc(env(safe-area-inset-bottom, 0px) + 32px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
+      <div style="background:#F0FDF4; border:1.5px solid #BBF7D0; border-radius:16px; padding:13px; margin-bottom:14px;">
+        <div style="font-size:13.5px; font-weight:900; color:#15803D; margin-bottom:4px;">Carteira de Meus Pets</div>
+        <div style="font-size:12px; color:#334155; line-height:1.45; margin-bottom:10px;">
+          Animais marcados como <b>Em Casa • Seguro</b> ou <b>Memorial</b> ficam só no seu perfil, sem aparecer no Passeio nem no Mapa. Se precisar, ative alerta perdido ou para adoção em 1 toque.
         </div>
-        <button type="button" onclick="abrirFormMeuPet()" style="width:100%; height:44px; border:none; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:13.5px; font-weight:900; cursor:pointer; box-shadow:0 3px 10px rgba(21,128,61,0.25);">
+        <button type="button" onclick="abrirFormMeuPet()" style="width:100%; height:42px; border:none; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; cursor:pointer; box-shadow:0 3px 10px rgba(21,128,61,0.25);">
           + Cadastrar Pet em Meus Pets
         </button>
       </div>
 
-      <div id="lista-carteira-meus-pets" style="display:flex; flex-direction:column; gap:12px;">
+      <div style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Meus Pets</div>
+      <div id="lista-carteira-meus-pets" style="display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
+        <!-- Preenchido dinamicamente via JS -->
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+        <div style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px;">Meus Resgates &amp; Adoções</div>
+        <span style="font-size:10.5px; font-weight:700; color:#64748B;">Denúncias ficam em sigilo</span>
+      </div>
+      <div id="lista-carteira-resgates-adocoes" style="display:flex; flex-direction:column; gap:10px;">
         <!-- Preenchido dinamicamente via JS -->
       </div>
     </div>
@@ -11202,7 +11387,7 @@
           <input type="text" id="ciclo-perdido-rua" placeholder="Ex: Próximo à praça ou rua X" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box;">
         </div>
         <button type="button" id="btn-confirmar-ciclo-perdido" onclick="confirmarAtivarPerdidoMeuPet()" style="width:100%; height:46px; border:none; border-radius:12px; background:#DC2626; color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; margin-top:4px; box-shadow:0 4px 12px rgba(220,38,38,0.28);">
-          Ativar Alerta no Feed e Mapa Agora
+          Ativar Alerta no Passeio e Mapa Agora
         </button>
       </div>
     </div>
@@ -11833,7 +12018,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>Voltar</span>
       </button>
-      <div class="subtela-titulo-areia">Farejar Animal</div>
+      <div class="subtela-titulo-areia">Farejar</div>
       <button type="button" onclick="limparFiltrosTelaCheia()" style="background:#F0FDF4; border:1px solid #DCFCE7; border-radius:999px; color:#15803D; font-size:12.5px; font-weight:800; cursor:pointer; padding:6px 12px; white-space:nowrap; flex-shrink:0;">
         Limpar
       </button>
@@ -11870,12 +12055,12 @@
         </select>
       </div>
 
-      <!-- CARD 2: Ocorrência (Todos • Perdidos • Adoção • Resgates) -->
+      <!-- CARD 2: Tipo de Publicação (Todos • Perdidos • Adoção • Resgates) -->
       <div class="perfil-card-box" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
         <div style="font-size:13.5px; font-weight:900; color:#0F172A; margin-bottom:4px;">
-          2. Ocorrência
+          2. Tipo de Publicação
         </div>
-        <div style="font-size:11.5px; color:#475569; margin-bottom:12px;">Escolha o tipo de ocorrência antes das características</div>
+        <div style="font-size:11.5px; color:#475569; margin-bottom:12px;">Escolha o tipo de publicação antes das características</div>
         <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;" id="grid-filtro-fs-categoria">
           <button type="button" class="btn-filtro-fs-chip active" data-cat="todos" onclick="selecionarFiltroFs('categoria', 'todos', this)">Todos</button>
           <button type="button" class="btn-filtro-fs-chip" data-cat="desaparecidos" onclick="selecionarFiltroFs('categoria', 'desaparecidos', this)">Perdidos</button>
@@ -12211,193 +12396,7 @@
     </div>
   </div>
 
-  <!-- ==================== TELA CHEIA: ALERTA URBANO — CASCAVEL (VERDE 3 ESMERALDA BRASIL #FFFFFF + TOPO IMPONENTE ESQUERDA + PILULA VOLTAR DIREITA • DIRETRIZ RIGO) ==================== -->
-  <div class="full-screen-view" id="modal-comunidade" style="display:none; z-index:9900; background:#FFFFFF; flex-direction:column; top:0; left:0; right:0; bottom:0; overflow:hidden;">
-    <!-- Topo com Alerta Urbano imponente à esquerda + Pílula única Voltar à direita -->
-    <div style="display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top, 0px) + 40px) 14px 10px 14px; background:#FFFFFF; border-bottom:1.5px solid rgba(17,24,39,0.14); flex-shrink:0;">
-      <div style="display:flex; align-items:center; gap:9px;">
-        <img src="/static/brand/logo_rigo_amarela_ruas_pretas_pino_vermelho_miolo_branco.png" alt="Logo Alerta Urbano" style="width:34px; height:34px; border-radius:50%; border:2px solid #FED700; object-fit:cover; flex-shrink:0; background:#FFFFFF;">
-        <div style="text-align:left; line-height:1.08;">
-          <div style="font-size:20px; font-weight:900; color:#15803D; letter-spacing:-0.4px;">Alerta Urbano</div>
-          <div id="com-cidade-sub" style="font-size:11px; font-weight:800; color:#15803D;">Cascavel - PR</div>
-        </div>
-      </div>
-      <button type="button" class="btn-subtela-voltar" id="btn-voltar-modal-urbano" onclick="voltarNavegacao()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-        <span>Voltar</span>
-      </button>
-    </div>
-
-    <!-- Alternador compacto (somente em Cascavel - PR): Registrar Ocorrência vs Serviços de Cascavel -->
-    <div id="com-tabs-bar" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 14px 6px 14px; background:#FFFFFF; flex-shrink:0;">
-      <button type="button" id="btn-com-tab-avisar" onclick="alternarAbaComunidade('avisar')" style="height:36px; border-radius:10px; border:1.5px solid #15803D; background:#DCFCE7; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Registrar Ocorrência</button>
-      <button type="button" id="btn-com-tab-utilidades" onclick="alternarAbaComunidade('utilidades')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer;">Serviços de Cascavel</button>
-    </div>
-
-    <!-- CORPO PRINCIPAL (ZERO SCROLL NA TELA DE REGISTRO!) -->
-    <div style="flex:1; display:flex; flex-direction:column; overflow:hidden; padding:6px 14px 14px 14px;">
-
-      <!-- ABA 1: REGISTRO EM 2 PASSOS LIMPOS SEM SCROLL -->
-      <div id="com-painel-avisar" style="display:flex; flex-direction:column; flex:1; justify-content:space-between; overflow:hidden;">
-
-        <!-- ETAPA 1: 6 CARDS GRANDES EM GRADE 2x3 + BOTÃO LARGO MEIO AMBIENTE DA MESMA ALTURA E FONTE -->
-        <div id="com-etapa-1" style="display:flex; flex-direction:column; flex:1; gap:9px;">
-          <div style="font-size:12.5px; font-weight:900; color:#111827; text-align:center; padding:2px 0; flex-shrink:0;">Toque no card para registrar a ocorrência</div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; grid-template-rows:repeat(3, 1fr); gap:10px; flex:3; min-height:0;" id="com-cat-grid">
-            <button type="button" class="com-cat-btn" data-cat="falta_luz" onclick="abrirEtapa2Urbano('falta_luz')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(30,58,138,0.28);">
-              <div style="font-size:19px; font-weight:900; line-height:1.18;">Falta de Energia</div>
-            </button>
-            <button type="button" class="com-cat-btn" data-cat="falta_agua" onclick="abrirEtapa2Urbano('falta_agua')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(37,99,235,0.28);">
-              <div style="font-size:19px; font-weight:900; line-height:1.18;">Falta de Água</div>
-            </button>
-            <button type="button" class="com-cat-btn" data-cat="transito" onclick="abrirEtapa2Urbano('transito')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#7C3AED 0%,#6D28D9 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(124,58,237,0.28);">
-              <div style="font-size:19px; font-weight:900; line-height:1.18;">Trânsito</div>
-            </button>
-            <button type="button" class="com-cat-btn" data-cat="iluminacao" onclick="abrirEtapa2Urbano('iluminacao')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#5B21B6 0%,#4C1D95 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(91,33,182,0.28);">
-              <div style="font-size:19px; font-weight:900; line-height:1.18;">Sem Iluminação</div>
-            </button>
-            <button type="button" class="com-cat-btn" data-cat="alagamento_via" onclick="abrirEtapa2Urbano('alagamento_via')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#A21CAF 0%,#701A75 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(162,28,175,0.28);">
-              <div style="font-size:19px; font-weight:900; line-height:1.18;">Problemas na Via</div>
-            </button>
-            <button type="button" class="com-cat-btn" data-cat="lixo_dengue" onclick="abrirEtapa2Urbano('lixo_dengue')" style="border-radius:16px; border:none; background:linear-gradient(135deg,#C026D3 0%,#9333EA 100%); color:#FFFFFF; padding:12px 10px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(192,38,211,0.28);">
-              <div style="font-size:19px; font-weight:900; line-height:1.18;">Acúmulo de Lixo</div>
-            </button>
-          </div>
-          <button type="button" id="btn-urbano-meio-ambiente" onclick="abrirEtapa2Urbano('meio_ambiente')" style="flex:1; min-height:76px; width:100%; border-radius:16px; border:none; background:linear-gradient(135deg,#065F46 0%,#064E3B 100%); color:#FFFFFF; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; cursor:pointer; box-shadow:0 4px 12px rgba(6,95,70,0.34);">
-            <span style="font-size:19px; font-weight:900; line-height:1.18; color:#FFFFFF;">Meio Ambiente</span>
-            <span id="urbano-meio-ambiente-sub" style="display:block; font-size:11px; font-weight:700; color:rgba(255,255,255,0.90); margin-top:2px;">Ocorrências ambientais no bairro</span>
-          </button>
-        </div>
-
-        <!-- ETAPA 2: CHECKLIST NA COR VIBRANTE DO CARD + PRÉVIA COM TÍTULO GRANDÃO (ZERO SCROLL!) -->
-        <div id="com-etapa-2" style="display:none; flex-direction:column; flex:1; gap:7px; justify-content:space-between;">
-          <!-- Bloco Checklist na cor exata do card -->
-          <div id="com-bloco-checklist" style="border-radius:16px; padding:10px 11px; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; display:flex; flex-direction:column; gap:6px; box-shadow:0 6px 18px rgba(0,0,0,0.16);">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <div>
-                <span id="com-subtipo-label" style="display:block; font-size:13px; font-weight:900; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.4px;">FALTA DE ENERGIA</span>
-                <span style="display:block; font-size:11px; font-weight:700; color:rgba(255,255,255,0.88); margin-top:1px;">Toque na ocorrência específica para registrar:</span>
-              </div>
-              <button type="button" onclick="atualizarLocalGpsUrbano(true)" style="padding:4px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.45); background:rgba(255,255,255,0.16); color:#FFFFFF; font-size:10.5px; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0;">Atualizar GPS</button>
-            </div>
-            <div id="com-subtipo-grid" style="display:flex; flex-direction:column; gap:5px;"></div>
-          </div>
-
-          <!-- Prévia exata do Card Colorido com Selo Preview (entra zerada até escolher acima) -->
-          <div id="com-card-preview" style="border-radius:16px; padding:16px 14px; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; text-align:center; font-family:'Plus Jakarta Sans',sans-serif; display:flex; flex-direction:column; gap:5px; justify-content:center; flex:1; box-shadow:0 8px 22px rgba(0,0,0,0.18);">
-            <div style="font-size:10.5px; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; opacity:0.82;">PREVIEW</div>
-            <div style="font-size:14px; font-weight:800; opacity:0.9;">Selecione uma ocorrência acima</div>
-          </div>
-
-          <input type="hidden" id="com-input-categoria" value="falta_luz">
-          <input type="hidden" id="com-input-subtipo" value="">
-          <input type="hidden" id="com-input-bairro" value="">
-          <input type="hidden" id="com-input-rua" value="">
-          <input type="hidden" id="com-input-numero" value="">
-          <div id="com-gps-resumo" style="display:none;"></div>
-
-          <button type="button" id="btn-enviar-comunidade" onclick="enviarAlertaComunidade()" style="height:48px; border-radius:12px; border:none; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; font-size:14.5px; font-weight:900; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,0.2); flex-shrink:0;">
-            Registrar Ocorrência
-          </button>
-        </div>
-
-      </div>
-
-      <!-- ABA 2: SERVIÇOS LOCAIS (CASCAVEL-PR EXCLUSIVO) OU EMERGÊNCIAS NACIONAIS (DEMAIS CIDADES) -->
-      <div id="com-painel-utilidades" style="display:none; flex-direction:column; gap:10px; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1; padding-bottom:16px;">
-
-        <div id="com-servicos-cascavel-wrap" style="display:flex; flex-direction:column; gap:10px;">
-          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
-            <button type="button" id="btn-serv-casc-meio_ambiente" onclick="alternarSubmenuServicosCascavel('meio_ambiente')" style="min-height:44px; padding:5px 4px; border-radius:11px; border:none; background:linear-gradient(135deg,#065F46 0%,#064E3B 100%); color:#FFFFFF; font-size:11px; font-weight:900; line-height:1.12; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(6,95,70,0.24);"><span>Meio</span><span>Ambiente</span></button>
-            <button type="button" id="btn-serv-casc-transporte" onclick="alternarSubmenuServicosCascavel('transporte')" style="min-height:44px; padding:5px 4px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11px; font-weight:800; line-height:1.12; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center;"><span>Transporte</span><span>Coletivo</span></button>
-            <button type="button" id="btn-serv-casc-protecao" onclick="alternarSubmenuServicosCascavel('protecao')" style="min-height:44px; padding:5px 4px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11px; font-weight:800; line-height:1.12; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center;"><span>Proteção</span><span>Animal</span></button>
-            <button type="button" id="btn-serv-casc-outros" onclick="alternarSubmenuServicosCascavel('outros')" style="min-height:44px; padding:5px 4px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11px; font-weight:800; line-height:1.12; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center;"><span>Emergências</span><span>&amp; Úteis</span></button>
-          </div>
-
-          <div id="serv-casc-painel-meio_ambiente" style="display:flex; flex-direction:column; gap:10px;">
-            <div style="background:#FFFFFF; border:1.5px solid #A7F3D0; border-radius:14px; padding:14px;">
-              <div style="font-size:10px; font-weight:900; color:#065F46; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">MEIO AMBIENTE • CASCAVEL - PR</div>
-              <div style="font-size:15px; font-weight:900; color:#0F172A; margin-bottom:5px;">Descarte, Minha Rua &amp; Ecopontos</div>
-              <p style="font-size:12px; color:#334155; line-height:1.48; margin:0 0 11px 0;">
-                Consulte os dias da Coleta Seletiva e Comum na sua rua pelo GPS, agende descarte de volumosos (SEMA/Provopar) e veja endereços dos Ecopontos em Cascavel.
-              </p>
-              <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
-                <button type="button" onclick="abrirModalMeioAmbiente('descarte')" style="padding:11px 6px; border-radius:10px; border:1.5px solid #065F46; background:#ECFDF5; color:#065F46; font-size:11.5px; font-weight:900; cursor:pointer;">Descarte</button>
-                <button type="button" onclick="abrirModalMeioAmbiente('consulta')" style="padding:11px 6px; border-radius:10px; border:1.5px solid #065F46; background:#ECFDF5; color:#065F46; font-size:11.5px; font-weight:900; cursor:pointer;">Minha Rua</button>
-                <button type="button" onclick="abrirModalMeioAmbiente('guia')" style="padding:11px 6px; border-radius:10px; border:1.5px solid #065F46; background:#ECFDF5; color:#065F46; font-size:11.5px; font-weight:900; cursor:pointer;">Ecopontos</button>
-              </div>
-            </div>
-            <button type="button" onclick="abrirMapaMeioAmbienteDireto()" style="width:100%; height:42px; border-radius:12px; border:1.5px solid #15803D; background:#FFFFFF; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">
-              Ver Setores de Coleta &amp; Ecopontos no Mapa
-            </button>
-          </div>
-
-          <div id="serv-casc-painel-transporte" style="display:none; flex-direction:column; gap:10px;">
-            <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:14px;">
-              <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">TRANSPORTE COLETIVO • TRANSITAR</div>
-              <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-bottom:4px;">Horários e Ônibus em Tempo Real (GPS)</div>
-              <p style="font-size:12px; color:#334155; line-height:1.48; margin:0 0 10px 0;">
-                Terminais Leste, Nordeste, Oeste, Sudoeste e Sul. Acompanhe a posição exata dos ônibus no mapa, pontos próximos e horários nos canais oficiais da Transitar / ValeSim.
-              </p>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
-                <a href="https://play.google.com/store/search?q=ValeSim+Cascavel&c=apps" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">App ValeSim</a>
-                <a href="https://www.transitarcascavel.com.br" target="_blank" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Portal Transitar</a>
-              </div>
-            </div>
-          </div>
-
-          <div id="serv-casc-painel-protecao" style="display:none; flex-direction:column; gap:10px;">
-            <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:14px;">
-              <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">PROTEÇÃO ANIMAL MUNICIPAL • GRATUITO</div>
-              <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-bottom:5px;">Castração Gratuita (Castramóvel • Cascavel)</div>
-              <p style="font-size:12px; color:#334155; line-height:1.48; margin:0 0 10px 0;">
-                Programa municipal gratuito para cães e gatos de famílias de baixa renda, ONGs e protetores independentes em Cascavel.
-              </p>
-              <a href="tel:45991467370" style="display:block; text-align:center; padding:10px 12px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12.5px; font-weight:900; text-decoration:none;">Ligar para Triagem Oficial: (45) 99146-7370</a>
-            </div>
-          </div>
-
-          <div id="serv-casc-painel-outros" style="display:none; flex-direction:column; gap:10px;">
-            <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
-              <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px;">EMERGÊNCIAS &amp; TELEFONES ÚTEIS</div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
-                <a href="tel:192" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">SAMU — 192</a>
-                <a href="tel:193" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Siate / Bombeiros — 193</a>
-                <a href="tel:199" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Defesa Civil — 199</a>
-                <a href="tel:156" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Ouvidoria — 156</a>
-                <a href="tel:08005100116" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Copel 0800 51 00 116</a>
-                <a href="tel:08002000115" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:11.5px; font-weight:900; text-decoration:none;">Sanepar 0800 200 0115</a>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="com-servicos-nacional-wrap" style="display:none; flex-direction:column; gap:10px;">
-          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
-            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:2px;">ALERTA URBANO COLABORATIVO • BRASIL</div>
-            <div id="com-nacional-cidade-titulo" style="font-size:14px; font-weight:900; color:#0F172A; margin-bottom:4px;">Sua cidade conectada em tempo real</div>
-            <p style="font-size:12px; color:#334155; line-height:1.45; margin:0;">
-              Os avisos colaborativos de energia, água, trânsito, iluminação, problemas na via, lixo e meio ambiente funcionam na sua cidade com detecção automática de bairro e rua pelo GPS.
-            </p>
-            <p style="font-size:11.5px; color:#475569; line-height:1.42; margin:8px 0 0 0;">
-              Guias municipais específicos (como transporte local, coleta seletiva porta a porta e mutirões públicos) estão disponíveis exclusivamente para Cascavel - PR.
-            </p>
-          </div>
-
-          <div style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:14px; padding:13px 14px;">
-            <div style="font-size:10px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:6px;">EMERGÊNCIAS NACIONAIS (TODO O BRASIL)</div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px;">
-              <a href="tel:190" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Polícia Militar — 190</a>
-              <a href="tel:192" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">SAMU — 192</a>
-              <a href="tel:193" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Bombeiros — 193</a>
-              <a href="tel:199" style="display:block; text-align:center; padding:9px; border-radius:10px; background:#DCFCE7; border:1.5px solid #15803D; color:#15803D; font-size:12px; font-weight:900; text-decoration:none;">Defesa Civil — 199</a>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
+  <!-- Alerta Urbano agora reside na aba dedicada #tab-urbano (07_aba_urbano.aphtml) -->
 
   <!-- ==================== TELA CHEIA: PREVISÃO DA SEMANA (7 DIAS) & ALERTAS INMET (DIRETRIZ RIGO) ==================== -->
   <div class="full-screen-view" id="modal-previsao-clima-5dias" style="display:none; z-index:9850; background:#FFFFFF; flex-direction:column; top:0; left:0; right:0; bottom:0; overflow:hidden;">
@@ -12764,6 +12763,28 @@ let meioAmbienteLayer = null;
     }
 
     /* ==================== NAVEGAÇÃO ESTILO FACEBOOK ==================== */
+    window.__fbLastScrollMap = { inicio: 0, pets: 0, urbano: 0, rede: 0 };
+
+    function _setScrollFundoDetalheTravado(travar) {
+      const valOv = travar ? 'hidden' : '';
+      const valTouch = travar ? 'none' : '';
+      try {
+        document.body.dataset.detalheScrollLock = travar ? '1' : '0';
+        document.body.style.overflow = valOv;
+        ['home-scroll-container', 'tab-inicio'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.style.overflowY = travar ? 'hidden' : 'auto';
+            el.style.touchAction = valTouch;
+          }
+        });
+        document.querySelectorAll('.pets-scroll-viewport, .rede-scroll-viewport, .urbano-scroll-viewport').forEach(el => {
+          el.style.overflowY = travar ? 'hidden' : 'auto';
+          el.style.touchAction = valTouch;
+        });
+      } catch (_) {}
+    }
+
     function trocarAba(aba) {
       if (typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso() && !window.__espiandoPiloto) {
         if (typeof abrirPerfil === 'function') abrirPerfil(true);
@@ -12783,7 +12804,9 @@ let meioAmbienteLayer = null;
 
       const pane = document.getElementById('tab-' + aba);
       const nav = document.getElementById('nav-' + aba);
-      const fbTab = document.getElementById('fb-tab-' + aba);
+      // Pets -> Rede mantém Pets em destaque na barra superior e Rede ativa no submenu
+      const fbTabId = (aba === 'rede') ? 'fb-tab-pets' : ('fb-tab-' + aba);
+      const fbTab = document.getElementById(fbTabId);
       if (pane) {
         pane.classList.add('active');
         pane.style.display = '';
@@ -12791,8 +12814,11 @@ let meioAmbienteLayer = null;
       if (nav) nav.classList.add('active');
       if (fbTab) fbTab.classList.add('active');
 
+      const btnPetsSubRede = document.getElementById('btn-pets-sub-rede');
+      if (btnPetsSubRede) btnPetsSubRede.classList.toggle('active', aba === 'rede');
+
       if (aba === 'pets') {
-        // DIRETRIZ SUPREMA RIGO: Ao entrar/voltar para a aba Pets, limpa qualquer filtro do Farejar e abre SEMPRE em 'Todos' cronológico!
+        // Ao entrar/voltar para Pets, limpa filtros do Farejar e mostra o Passeio cronológico
         if (typeof resetarEstadoFiltrosPets === 'function') {
           resetarEstadoFiltrosPets();
         } else {
@@ -12802,11 +12828,9 @@ let meioAmbienteLayer = null;
       }
 
       if (aba !== 'rede' && typeof resetarEstadoFiltrosRede === 'function') {
-        // DIRETRIZ SUPREMA RIGO: Ao sair da Aba Rede, limpa o filtro ativo para sempre voltar em 'Todos'.
         resetarEstadoFiltrosRede();
       }
 
-      // Garante que o cabeçalho superior volte suavemente ao topo (0px) ao trocar de aba e sincronize o scroll 1:1
       if (typeof resetarHeaderFacebook === 'function') {
         resetarHeaderFacebook(aba);
       } else {
@@ -12821,7 +12845,6 @@ let meioAmbienteLayer = null;
         setTimeout(sincronizarAlturaHeader, 60);
       }
 
-      /* Ondas sempre ativas e visíveis */
       if (aba !== 'mapa' && state.modoRastro) {
         limparTrilhaMapa();
       }
@@ -12840,7 +12863,6 @@ let meioAmbienteLayer = null;
           const btnP = document.getElementById(`btn-mapa-sub-${pilarPendente}`) || document.querySelector(`.map-pill[data-pilar="${pilarPendente}"]`);
           if (btnP) btnP.classList.add('active');
         } else {
-          // DIRETRIZ SUPREMA RIGO: Toda vez que entrar na aba Mapa, sempre abre no mapa Pets.
           if (typeof resetarMapaParaPets === 'function') resetarMapaParaPets();
         }
         initMapIfNeeded();
@@ -12857,6 +12879,15 @@ let meioAmbienteLayer = null;
         renderizarAbaParceiros();
       } else if (aba === 'pets') {
         renderizarPetsAba();
+      } else if (aba === 'urbano') {
+        state.universoAtual = 'urbano';
+        if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
+        if (typeof voltarEtapa1Urbano === 'function') voltarEtapa1Urbano();
+        if (typeof atualizarLocalGpsUrbano === 'function') atualizarLocalGpsUrbano(false);
+        const subUrb = window.__urbanoSubAbaPendente || 'avisar';
+        window.__urbanoSubAbaPendente = '';
+        const cascAt = (typeof ehCidadeCascavelPr === 'function') ? ehCidadeCascavelPr() : true;
+        if (typeof alternarAbaComunidade === 'function') alternarAbaComunidade(cascAt ? subUrb : 'avisar');
       } else if (aba === 'rede') {
         const subPreservado = window.__redePreserveSubFiltro || '';
         window.__redePreserveSubFiltro = '';
@@ -12909,9 +12940,8 @@ let meioAmbienteLayer = null;
     }
 
     window._tratarVoltarComunidadeEMeioAmbiente = function() {
-      // Passo a passo no Alerta Urbano: Serviços/Etapa 2 -> Registrar Ocorrência (Etapa 1) -> Tela anterior
-      const modalCom = document.getElementById('modal-comunidade');
-      if (modalCom && (modalCom.style.display === 'flex' || modalCom.style.display === 'block' || modalCom.classList.contains('open'))) {
+      // Passo a passo na aba Urbano: Serviços / Etapa 2 -> Etapa 1 -> Início
+      if (state.tab === 'urbano') {
         const painelUtil = document.getElementById('com-painel-utilidades');
         if (painelUtil && painelUtil.style.display !== 'none') {
           if (typeof alternarAbaComunidade === 'function') alternarAbaComunidade('avisar');
@@ -12923,22 +12953,17 @@ let meioAmbienteLayer = null;
           if (typeof voltarEtapa1Urbano === 'function') voltarEtapa1Urbano();
           return true;
         }
-        if (typeof alternarUniversoApp === 'function') {
-          alternarUniversoApp('pet');
-        } else {
-          modalCom.classList.remove('open');
-          modalCom.style.display = 'none';
-        }
-        return true;
       }
 
-      // Se estiver no Mapa vindo de Meio Ambiente / Alerta Urbano, retorna exatamente ao modal de origem
+      // Se estiver no Mapa vindo de Meio Ambiente / Alerta Urbano, retorna exatamente para Urbano / aba anterior
       if (state.tab === 'mapa' && window.__origemRetornoMeioAmbiente) {
         const ret = window.__origemRetornoMeioAmbiente;
         window.__origemRetornoMeioAmbiente = null;
-        if (typeof trocarAba === 'function') trocarAba(ret.tabOrigem || 'inicio');
-        if (ret.estavaNoUrbano && typeof abrirModalComunidade === 'function') {
-          abrirModalComunidade(ret.abaUrbano || 'utilidades');
+        if (ret.estavaNoUrbano) {
+          window.__urbanoSubAbaPendente = ret.abaUrbano || 'utilidades';
+          if (typeof trocarAba === 'function') trocarAba('urbano');
+        } else if (typeof trocarAba === 'function') {
+          trocarAba(ret.tabOrigem || 'inicio');
         }
         if (ret.estavaNoMA && typeof abrirModalMeioAmbiente === 'function') {
           abrirModalMeioAmbiente(ret.abaMA || 'guia', true);
@@ -12995,6 +13020,9 @@ let meioAmbienteLayer = null;
         }
         lastFs.classList.remove('open');
         lastFs.style.display = 'none';
+        if (lastFs && lastFs.id === 'modal-detalhe') {
+          _setScrollFundoDetalheTravado(false);
+        }
         if (lastFs && ['modal-avistamento', 'modal-denunciar-pet', 'modal-reivindicar-tutor', 'modal-editar-pet'].includes(lastFs.id)) {
           voltarParaOrigemMenuSeHouver();
         }
@@ -14164,15 +14192,26 @@ let meioAmbienteLayer = null;
       // Atualiza o novo Bloco Retangular de Alerta da Cidade (Borda reta • Sem Esteira • Pulsante)
       atualizarBlocoAlertaCidade();
 
-      // REGRA OFICIAL RIGO: Todos os animais de Cascavel (Perdidos, Adoção, Resgatados e Reencontros)
+      // Escala Nacional: filtra apenas pela cidade ativa selecionada pelo usuário
+      const cidInfoHome = window.__espiandoPiloto
+        ? { cidade: 'Cascavel' }
+        : ((typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' });
+      const normCidHome = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+      const cidAtivaNorm = normCidHome(cidInfoHome.cidade || 'Cascavel');
+      const lblPasseioHome = document.getElementById('home-passeio-titulo');
+      if (lblPasseioHome) {
+        lblPasseioHome.textContent = cidInfoHome.cidade ? `Passeio • ${cidInfoHome.cidade}` : 'Passeio';
+      }
+
       const todosPets = (state.alertas || []).filter(a => {
         if (a.pilar !== 'pet') return false;
         if (a.pet_pai_id || a.tipo === 'pet_avistado') return false;
         if (a.fonte_tipo === 'imprensa') return false;
         if (a.sigiloso || a.tipo === 'pet_denuncia_maustratos') return false;
-        // Filtro regional de Cascavel conforme determinação do Rigo
-        const cid = (a.cidade || '').toLowerCase();
-        if (cid && !cid.includes('cascavel')) return false;
+        const stP = String(a.status_pet || '').toLowerCase();
+        if (stP === 'seguro' || stP === 'memorial') return false;
+        const cidItem = normCidHome(a.cidade || 'Cascavel');
+        if (cidAtivaNorm && cidItem && cidItem !== cidAtivaNorm) return false;
 
         // DIRETRIZ SUPREMA RIGO: Animal encontrado/adotado só fica até 24 horas (1 dia) na Aba Início
         const ehResolvido = a.status_pet === 'reencontro' || a.status_pet === 'reencontrado' || 
@@ -14442,7 +14481,7 @@ let meioAmbienteLayer = null;
             window.__streamInicioRestante = stream.slice(limiteInicialFeed);
             const btnMais = `<div id="btn-mais-feed-inicio-wrap" style="padding:10px 14px 18px; text-align:center;">
               <button type="button" onclick="window.__expandirFeedInicio()" style="width:100%; padding:13px 16px; border-radius:14px; border:1.5px solid #16A34A; background:#F0FDF4; color:#15803D; font-weight:800; font-size:14px; cursor:pointer;">
-                Ver mais ocorrências (${window.__streamInicioRestante.length} restantes)
+                Ver mais no Passeio (${window.__streamInicioRestante.length} restantes)
               </button>
             </div>`;
             feedContainer.innerHTML = stream.slice(0, limiteInicialFeed).join('') + btnMais;
@@ -14457,7 +14496,7 @@ let meioAmbienteLayer = null;
             wrap.insertAdjacentHTML('beforebegin', lote.join(''));
             if (rest.length > 0) {
               const btn = wrap.querySelector('button');
-              if (btn) btn.textContent = `Ver mais ocorrências (${rest.length} restantes)`;
+              if (btn) btn.textContent = `Ver mais no Passeio (${rest.length} restantes)`;
             } else {
               wrap.remove();
             }
@@ -14482,7 +14521,7 @@ let meioAmbienteLayer = null;
     // =========================================================================
     let __headerScrollAttached = false;
     window.__fbHeaderOffsetY = 0;
-    window.__fbLastScrollMap = { inicio: 0, pets: 0, rede: 0 };
+    window.__fbLastScrollMap = { inicio: 0, pets: 0, urbano: 0, rede: 0 };
 
     function aplicarOffsetHeaderFacebook(novoY) {
       const headerEl = document.getElementById('facebook-header-wrapper');
@@ -14500,6 +14539,7 @@ let meioAmbienteLayer = null;
       const mapaContainers = [
         ['inicio', document.getElementById('home-scroll-container')],
         ['pets', document.querySelector('.pets-scroll-viewport')],
+        ['urbano', document.querySelector('.urbano-scroll-viewport')],
         ['rede', document.querySelector('.rede-scroll-viewport')]
       ];
       mapaContainers.forEach(([chave, el]) => {
@@ -14523,6 +14563,11 @@ let meioAmbienteLayer = null;
       const petsViewport = document.querySelector('.pets-scroll-viewport');
       if (petsViewport) {
         petsViewport.style.setProperty('padding-top', (h + 10) + 'px', 'important');
+      }
+
+      const urbanoViewport = document.querySelector('.urbano-scroll-viewport');
+      if (urbanoViewport) {
+        urbanoViewport.style.setProperty('padding-top', (h + 6) + 'px', 'important');
       }
 
       const redeViewport = document.querySelector('.rede-scroll-viewport');
@@ -14596,9 +14641,10 @@ let meioAmbienteLayer = null;
       setTimeout(sincronizarAlturaHeader, 120);
       setTimeout(sincronizarAlturaHeader, 600);
 
-      // Liga o motor 1:1 proporcional em TODAS as 3 abas de feed (Início, Pets e Rede)
+      // Liga o motor 1:1 proporcional em TODAS as abas de rolagem (Início, Pets, Urbano e Rede)
       anexarScrollFacebookProporcional('inicio', document.getElementById('home-scroll-container'));
       anexarScrollFacebookProporcional('pets', document.querySelector('.pets-scroll-viewport'));
+      anexarScrollFacebookProporcional('urbano', document.querySelector('.urbano-scroll-viewport'));
       anexarScrollFacebookProporcional('rede', document.querySelector('.rede-scroll-viewport'));
       __headerScrollAttached = true;
     }
@@ -16349,10 +16395,67 @@ let meioAmbienteLayer = null;
     // =========================================================================
     // PÁGINA PÚBLICA DO PROTETOR & APOIO PIX (v3.11.9)
     // =========================================================================
+    function _gerarCardItemPerfilPublicoHtml(a, cidadeFallback) {
+      const ehAdocao = a.tipo === 'pet_adocao' || a.status_pet === 'adocao';
+      const ehResg = a.tipo === 'pet_resgatado' || a.status_pet === 'resgatado';
+      const badgeText = ehAdocao ? 'Adoção Responsável' : (ehResg ? 'Resgatado' : (a.tipo === 'pet_perdido' ? 'Pet Perdido' : 'História'));
+      return `
+        <div style="background:#FFFFFF; border-radius:14px; border:1px solid rgba(0,0,0,0.08); padding:12px; margin-bottom:10px; display:flex; gap:12px; align-items:center;">
+          <img src="${escapeAttr(a.foto_url || '/static/darkplanner_pets/cachorro_01_labrador.jpg')}" loading="lazy" style="width:70px; height:70px; border-radius:10px; object-fit:cover; flex-shrink:0;" onerror="this.onerror=null;this.src='/static/patinha_amarela_vazada.png'">
+          <div style="flex:1; min-width:0;">
+            <span style="background:#16A34A; color:#FFFFFF; font-size:8.5px; font-weight:800; padding:2px 7px; border-radius:6px;">${badgeText}</span>
+            <div style="font-size:14px; font-weight:900; color:#18181B; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(a.titulo)}</div>
+            <div style="font-size:11px; color:#52525B; font-weight:600;">${escapeHtml(a.bairro || cidadeFallback || 'Brasil')}</div>
+            <div style="margin-top:6px; display:flex; gap:6px;">
+              ${ehAdocao
+                ? `<button type="button" onclick="abrirProtocoloAdocao(${a.id})" style="background:#16A34A; color:#FFFFFF; border:none; border-radius:6px; padding:4px 10px; font-size:10.5px; font-weight:800; cursor:pointer;">Quero Adotar</button>
+                   <button type="button" onclick="imprimirTermoAdocao(${a.id})" style="background:#DCFCE7; color:#15803D; border:1px solid rgba(21, 128, 61,0.25); border-radius:6px; padding:4px 8px; font-size:10px; font-weight:800; cursor:pointer;">Termo PDF</button>`
+                : `<button type="button" onclick="abrirDetalheById(${a.id})" style="background:#DCFCE7; color:#15803D; border:none; border-radius:6px; padding:4px 10px; font-size:10.5px; font-weight:800; cursor:pointer;">Ver Ficha</button>`
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    window.carregarMaisAnimaisPerfilPublico = async function() {
+      const pag = window.__perfilPublicoPag;
+      if (!pag || pag.carregando || !pag.temMais) return;
+      const btn = document.getElementById('btn-perfil-carregar-mais');
+      pag.carregando = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Carregando...'; }
+      try {
+        const nextOff = pag.offset + pag.limit;
+        const resp = await fetch(`/api/protetor/${encodeURIComponent(pag.idOuToken)}?offset=${nextOff}&limit=${pag.limit}`);
+        if (!resp.ok) throw new Error('Erro HTTP');
+        const data = await resp.json();
+        const p = data.protetor || {};
+        const novos = Array.isArray(p.animais) ? p.animais : [];
+        pag.offset = nextOff;
+        pag.temMais = Boolean(p.tem_mais);
+        const listaEl = document.getElementById('protetor-fs-lista-animais');
+        if (listaEl && novos.length) {
+          listaEl.insertAdjacentHTML('beforeend', novos.map(a => _gerarCardItemPerfilPublicoHtml(a, pag.cidade)).join(''));
+        }
+        if (btn) {
+          if (pag.temMais) {
+            btn.disabled = false;
+            btn.textContent = 'Carregar mais antigos';
+          } else {
+            btn.parentElement && btn.parentElement.remove();
+          }
+        }
+      } catch (_) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Tentar novamente'; }
+      } finally {
+        if (window.__perfilPublicoPag) window.__perfilPublicoPag.carregando = false;
+      }
+    };
+
     async function abrirPerfilPublicoProtetor(idOuToken) {
       try {
         if (window.__timerCapaOficial) { clearInterval(window.__timerCapaOficial); window.__timerCapaOficial = null; }
-        const resp = await fetch(`/api/protetor/${encodeURIComponent(idOuToken)}`);
+        const resp = await fetch(`/api/protetor/${encodeURIComponent(idOuToken)}?offset=0&limit=12`);
         if (!resp.ok) {
           mostrarToast('Perfil não encontrado.');
           return;
@@ -16360,6 +16463,15 @@ let meioAmbienteLayer = null;
         const data = await resp.json();
         const p = data.protetor;
         if (!p) return;
+
+        window.__perfilPublicoPag = {
+          idOuToken: String(idOuToken),
+          offset: Number(p.offset || 0),
+          limit: Number(p.limit || 12),
+          temMais: Boolean(p.tem_mais),
+          cidade: p.cidade || 'Brasil',
+          carregando: false
+        };
 
         const ehOficial = p.autor_token === 'alerta_pet_brasil_oficial';
         const nomeEl = document.getElementById('protetor-fs-nome');
@@ -16396,7 +16508,9 @@ let meioAmbienteLayer = null;
           `;
         }
 
-        const waLimpo = (!ehOficial && p.tipo_perfil !== 'tutor') ? (p.whatsapp || '').replace(/\D/g, '') : '';
+        const tipoPerfPub = String(p.tipo_perfil || 'tutor').toLowerCase();
+        const ehOngOuProtVerif = (tipoPerfPub === 'ong' || tipoPerfPub === 'protetor' || Number(p.verificado) === 1);
+        const waLimpo = (!ehOficial && ehOngOuProtVerif) ? (p.whatsapp || '').replace(/\D/g, '') : '';
         const btnWa = waLimpo
           ? `<a href="https://wa.me/55${waLimpo}?text=Ol%C3%A1%2C%20vi%20sua%20p%C3%A1gina%20de%20protetor%20no%20Alerta%20Pet%20Brasil!" target="_blank" style="flex:1; height:42px; background:#25D366; color:#FFFFFF; text-decoration:none; border-radius:10px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 2px 8px rgba(37,211,102,0.3);">
                <span>Falar no WhatsApp</span>
@@ -16410,27 +16524,10 @@ let meioAmbienteLayer = null;
              </a>`
           : '';
 
-        const listaAnimais = (p.animais || []).map(a => {
-          const ehAdocao = a.tipo === 'pet_adocao' || a.status_pet === 'adocao';
-          const badgeText = ehAdocao ? 'Adoção Responsável' : (a.tipo === 'pet_perdido' ? 'Pet Perdido' : 'História de Resgate');
-          return `
-            <div style="background:#FFFFFF; border-radius:14px; border:1px solid rgba(0,0,0,0.08); padding:12px; margin-bottom:10px; display:flex; gap:12px; align-items:center;">
-              <img src="${escapeAttr(a.foto_url || '/static/darkplanner_pets/cachorro_01_labrador.jpg')}" style="width:70px; height:70px; border-radius:10px; object-fit:cover; flex-shrink:0;" onerror="this.onerror=null;this.src='/static/patinha_amarela_vazada.png'">
-              <div style="flex:1; min-width:0;">
-                <span style="background:#16A34A; color:#FFFFFF; font-size:8.5px; font-weight:800; padding:2px 7px; border-radius:6px;">${badgeText}</span>
-                <div style="font-size:14px; font-weight:900; color:#18181B; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(a.titulo)}</div>
-                <div style="font-size:11px; color:#52525B; font-weight:600;">${escapeHtml(a.bairro || p.cidade || 'Brasil')}</div>
-                <div style="margin-top:6px; display:flex; gap:6px;">
-                  ${ehAdocao 
-                    ? `<button type="button" onclick="abrirProtocoloAdocao(${a.id})" style="background:#16A34A; color:#FFFFFF; border:none; border-radius:6px; padding:4px 10px; font-size:10.5px; font-weight:800; cursor:pointer;">Quero Adotar</button>
-                       <button type="button" onclick="imprimirTermoAdocao(${a.id})" style="background:#DCFCE7; color:#15803D; border:1px solid rgba(21, 128, 61,0.25); border-radius:6px; padding:4px 8px; font-size:10px; font-weight:800; cursor:pointer;">Termo PDF</button>`
-                    : `<button type="button" onclick="abrirDetalheById(${a.id})" style="background:#DCFCE7; color:#15803D; border:none; border-radius:6px; padding:4px 10px; font-size:10.5px; font-weight:800; cursor:pointer;">Ver Publicação</button>`
-                  }
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
+        const listaAnimais = (p.animais || []).map(a => _gerarCardItemPerfilPublicoHtml(a, p.cidade)).join('');
+        const btnCarregarMaisHtml = p.tem_mais
+          ? `<div style="margin-top:8px; margin-bottom:10px;"><button type="button" id="btn-perfil-carregar-mais" onclick="carregarMaisAnimaisPerfilPublico()" style="width:100%; height:42px; border-radius:12px; border:1.5px solid #16A34A; background:#F0FDF4; color:#15803D; font-size:13px; font-weight:900; cursor:pointer;">Carregar mais antigos</button></div>`
+          : '';
 
         const campanhasOficiais = Array.isArray(p.campanhas_oficiais) ? p.campanhas_oficiais : [];
         const secaoOficialHtml = campanhasOficiais.length > 0 ? `
@@ -16472,7 +16569,7 @@ let meioAmbienteLayer = null;
                 <div style="font-size:15px; font-weight:900; color:#18181B; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(mp.nome)}</div>
                 ${specs ? `<div style="font-size:11px; color:#52525B; font-weight:700; margin-top:2px;">${specs}</div>` : ''}
                 ${mp.observacoes ? `<div style="font-size:11.5px; color:#334155; margin-top:4px; line-height:1.35;">${escapeHtml(mp.observacoes)}</div>` : ''}
-                ${mp.alerta_ativo_id ? `<div style="margin-top:7px;"><button type="button" onclick="abrirDetalheById(${Number(mp.alerta_ativo_id)})" style="background:#DCFCE7; color:#15803D; border:1px solid #BBF7D0; border-radius:7px; padding:5px 10px; font-size:10.5px; font-weight:900; cursor:pointer;">Ver Alerta no Mapa / Feed</button></div>` : ''}
+                ${mp.alerta_ativo_id ? `<div style="margin-top:7px;"><button type="button" onclick="abrirDetalheById(${Number(mp.alerta_ativo_id)})" style="background:#DCFCE7; color:#15803D; border:1px solid #BBF7D0; border-radius:7px; padding:5px 10px; font-size:10.5px; font-weight:900; cursor:pointer;">Ver no Passeio / Mapa</button></div>` : ''}
               </div>
             </div>
           `;
@@ -16489,18 +16586,21 @@ let meioAmbienteLayer = null;
 
         const secaoAnimaisHtml = (!ehOficial || listaAnimais) ? `
           <div style="padding:0 14px;">
-            <div style="font-size:13px; font-weight:900; color:#15803D; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
-              <span>${ehOficial ? 'Histórico de Apoios' : 'Publicações & Ocorrências'}</span>
+            <div style="font-size:13px; font-weight:900; color:#15803D; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+              <span>${ehOficial ? 'Histórico de Apoios' : 'Pegadas & Publicações'}</span>
+              ${Number(p.total_animais || 0) > 0 ? `<span style="font-size:11px; font-weight:800; color:#64748B;">${Number(p.total_animais)}</span>` : ''}
             </div>
-            <div>${listaAnimais || '<div style="text-align:center; padding:20px; color:#71717A; font-size:12px;">Nenhuma publicação ativa no momento.</div>'}</div>
+            <div id="protetor-fs-lista-animais">${listaAnimais || '<div style="text-align:center; padding:20px; color:#71717A; font-size:12px;">Nenhuma publicação ativa no momento.</div>'}</div>
+            ${btnCarregarMaisHtml}
           </div>
         ` : '';
 
+        const badgeRealTxt = escapeHtml(p.badge_perfil || (tipoPerfPub === 'ong' ? 'ONG' : (ehOngOuProtVerif ? 'Protetor' : (tipoPerfPub === 'voluntario' ? 'Voluntário' : 'Tutor'))));
         const seloPerfilTxt = ehOficial
           ? '✓ Perfil Oficial do Alerta Pet Brasil'
           : (p.eh_fundador
-              ? `★ Idealizador • Alerta Pet Brasil • ${escapeHtml(p.cidade || 'Cascavel')}`
-              : (p.tipo_perfil === 'protetor' || p.verificado ? `✓ Protetor(a) Verificado(a) • ${escapeHtml(p.cidade || 'Brasil')}` : `Comunidade Alerta Pet • ${escapeHtml(p.cidade || 'Brasil')}`));
+              ? `★ Idealizador • ${badgeRealTxt} • ${escapeHtml(p.cidade || 'Cascavel')}`
+              : `${ehOngOuProtVerif ? '✓ ' : ''}${badgeRealTxt} • ${escapeHtml(p.cidade || 'Brasil')}`);
 
         const localLinhaTxt = (p.bairro || p.cidade) ? escapeHtml((p.bairro ? p.bairro + (p.cidade ? ' • ' : '') : '') + (p.cidade || '')) : '';
 
@@ -16797,6 +16897,14 @@ let meioAmbienteLayer = null;
       const racaInp = document.getElementById('filtro-fs-raca');
       if (!f.raca && racaInp && racaInp.value.trim()) f.raca = racaInp.value.trim();
 
+      const lblPasseioPets = document.getElementById('pets-passeio-titulo');
+      if (lblPasseioPets) {
+        const cidInfoP = window.__espiandoPiloto
+          ? { cidade: 'Cascavel' }
+          : ((typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' });
+        lblPasseioPets.textContent = cidInfoP.cidade ? `Passeio • ${cidInfoP.cidade}` : 'Passeio';
+      }
+
       const pets = obterPetsFiltradosPorCriterio(f);
       atualizarResumoBarraFiltroPets(pets.length, f);
 
@@ -16878,7 +16986,7 @@ let meioAmbienteLayer = null;
            </div>`
         : '';
 
-      el.innerHTML = bannerFinalFeliz + pets.map((p, idx) => gerarHtmlSuperCardPet(p, idx, false)).join('');
+      el.innerHTML = bannerFinalFeliz + pets.map((p, idx) => gerarHtmlCardPet(p, idx, false)).join('');
     }
 
     /* =========================================================================
@@ -17027,12 +17135,12 @@ let meioAmbienteLayer = null;
       const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
       const podeCompartilharPet = !ehEncontrado && !ehAdotado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
-      // Foto limpa estilo Facebook sem pílula de distância sobreposta
+      // Foto limpa estilo Instagram/Campanha: toque abre a tela exclusiva da Pegada
       const mediaHtml = p.foto_url
-        ? `<div class="pet-card-media" style="position:relative; z-index:2; background:var(--cor-botao-areia, #FFFFFF); cursor:pointer;" onclick="${isModal ? `abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')` : `abrirDetalheById(${p.id})`}">
+        ? `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; background:var(--cor-botao-areia, #FFFFFF); cursor:pointer;" onclick="${isModal ? `abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')` : `abrirDetalheById(${p.id})`}">
              <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(p.titulo)}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
            </div>`
-        : `<div class="pet-card-media" style="position:relative; z-index:2; display:flex;align-items:center;justify-content:center;background:#18181b;color:#71717a;" onclick="${isModal ? '' : `abrirDetalheById(${p.id})`}">
+        : `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; display:flex;align-items:center;justify-content:center;background:#18181b;color:#71717a;" onclick="${isModal ? '' : `abrirDetalheById(${p.id})`}">
              <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
            </div>`;
 
@@ -17080,7 +17188,7 @@ let meioAmbienteLayer = null;
             </button>
             <button type="button" class="btn-pet-cta-primary" onclick="verTrilhaPetNoMapa(${p.id})">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
-              <span>Ver Rastro</span>
+              <span>Mapa do Rastro</span>
             </button>
           </div>
         `;
@@ -17095,21 +17203,16 @@ let meioAmbienteLayer = null;
         .trim() || 'Sem descrição adicional informada.';
 
       const acaoCardClick = isModal ? '' : `onclick="abrirDetalheById(${p.id})"`;
-
-      const ehDonoHome = Boolean(
-        (p.autor_token && p.autor_token === state.autorToken) ||
-        (state.perfilUsuario && state.perfilUsuario.id && (p.usuario_id === state.perfilUsuario.id || p.autor_id === state.perfilUsuario.id))
-      );
-      const blocoNinhadaHome = (ehAdocao && Array.isArray(p.ninhada_itens) && p.ninhada_itens.length > 0 && typeof gerarBlocoNinhadaCardHtml === 'function')
-        ? gerarBlocoNinhadaCardHtml(p, ehDonoHome && !ehAdotado && !ehEncontrado, true)
-        : '';
+      const espCurta = String(p.especie || 'Pet').trim();
+      const espExib = espCurta ? (espCurta.charAt(0).toUpperCase() + espCurta.slice(1)) : 'Pet';
+      const metaCurta = [espExib, localBairro].filter(Boolean).join(' • ');
 
       return `
         <div class="pet-card ${temaInfo.tema}" id="pet-card-${p.id}">
           <!-- Camada de Fundo: Patas Oficiais Grandes Sem Margem -->
           ${patasFundoHtml}
 
-          <!-- Header do Card com Autor (Clicável para Perfil) e 3 Pontinhos (Oculto no Modal para Zero Duplicidade • Diretriz 13) -->
+          <!-- Header do Card com Autor (Clicável para Perfil Público) e 3 Pontinhos -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
             <div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer;" title="Ver perfil de ${escapeHtml(autorNome)}">
               <div class="pet-card-author-avatar">${autorLetra}</div>
@@ -17127,20 +17230,23 @@ let meioAmbienteLayer = null;
             </button>
           </div>
 
-          <!-- Mídia com Fundo Preto de Letterbox -->
+          <!-- Mídia em Destaque (estilo Instagram/Campanha) -->
           ${mediaHtml}
 
-          <!-- Conteúdo: Nome do Pet e Status Padronizado (mesma posição no Card e no Super Card • Diretriz Rigo) -->
-          <div class="pet-card-content" style="position:relative; z-index:2; padding:12px 14px 6px;" ${acaoCardClick}>
-            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <!-- Conteúdo Unificado: Nome + Status + 1-2 linhas limpas + Ver Ficha / Saiba mais -->
+          <div class="pet-card-content" style="position:relative; z-index:2; padding:11px 14px 6px; cursor:pointer;" ${acaoCardClick}>
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:5px;">
               <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
-            <div class="pet-card-desc">${escapeHtml(descLimpa)}</div>
-            ${blocoNinhadaHome}
+            <div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:7px;">${escapeHtml(descLimpa)}</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11.5px; padding-top:2px;">
+              <span style="color:#475569; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(metaCurta)}</span>
+              ${isModal ? '' : `<span style="color:#15803D; font-weight:900; flex-shrink:0;">Ver Ficha / Saiba mais →</span>`}
+            </div>
           </div>
 
-          <!-- Linha Social -->
+          <!-- Linha Social (3 botões oficiais) -->
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-${p.id} ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
@@ -17179,24 +17285,25 @@ let meioAmbienteLayer = null;
             </div>
             ` : '<div></div>'}
           </div>
-
-          <!-- Botões Principais de Ação -->
-          <div style="position:relative; z-index:2;">
-            ${actionButtonsHtml}
-          </div>
         </div>
       `;
     }
 
+    window.__alternarFichaTecnicaDetalhe = function(petId) {
+      const painel = document.getElementById(`detalhe-ficha-tecnica-painel-${petId}`);
+      const seta = document.getElementById(`detalhe-ficha-tecnica-seta-${petId}`);
+      if (!painel) return;
+      const abrir = painel.style.display === 'none';
+      painel.style.display = abrir ? 'block' : 'none';
+      if (seta) seta.textContent = abrir ? '▲' : '▼';
+    };
+
 /* =========================================================================
-       SUPER CARD DO PET (PADRÃO SUPREMO RIGO - BLOCO ÚNICO COM 5 PATINHAS)
-       Único bloco para todas as informações: foto 270px, chips, história,
-       ritmo de busca integrado, ações do tutor e WhatsApp DENTRO do bloco.
-       ZERO EMOJIS COLORIDOS • ZERO BLOCOS EXTRAS EMBAIXO
+       TELA EXCLUSIVA DA PEGADA (MODAL DETALHE) • COM FICHA TÉCNICA EXPANSÍVEL
        ========================================================================= */
     function gerarHtmlSuperCardPet(p, idx = 0, isModal = false) {
       if (!p) return '';
-      let curtidos = [];
+      if (!isModal) return gerarHtmlCardPet(p, idx, false);
       try { curtidos = JSON.parse(localStorage.getItem('alerta_pets_curtidos') || '[]'); } catch(e) {}
 
       const ehAdocao = (p.tipo === 'pet_adocao') || (p.status_pet === 'adocao');
@@ -17342,39 +17449,42 @@ let meioAmbienteLayer = null;
 
       const bairroOnlyStr = String(p.bairro || 'Centro').trim();
       const specsHtml = `
-        <div class="pet-card-specs-body">
-          <div class="pet-card-specs-grid">
-            <div class="pet-card-spec-item">
-              <span class="pet-card-spec-label">Espécie:</span>
-              <span class="pet-card-spec-val">${escapeHtml(especieStr)}${extrasAdocao ? ' • ' + escapeHtml(extrasAdocao) : ''}</span>
+        <div style="margin:6px 14px 10px; position:relative; z-index:2;">
+          <button type="button" id="btn-toggle-ficha-tecnica-${p.id}" onclick="window.__alternarFichaTecnicaDetalhe(${p.id})" style="width:100%; height:42px; border-radius:12px; border:1.5px solid #BBF7D0; background:#F0FDF4; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:space-between; padding:0 14px;">
+            <span>Ficha Técnica Completa</span>
+            <span id="detalhe-ficha-tecnica-seta-${p.id}" style="font-size:11px;">▼</span>
+          </button>
+          <div id="detalhe-ficha-tecnica-painel-${p.id}" style="display:none; margin-top:8px; background:#FFFFFF; border:1px solid #BBF7D0; border-radius:14px; padding:12px;">
+            <div class="pet-card-specs-grid">
+              <div class="pet-card-spec-item">
+                <span class="pet-card-spec-label">Espécie:</span>
+                <span class="pet-card-spec-val">${escapeHtml(especieStr)}${extrasAdocao ? ' • ' + escapeHtml(extrasAdocao) : ''}</span>
+              </div>
+              <div class="pet-card-spec-item">
+                <span class="pet-card-spec-label">Porte:</span>
+                <span class="pet-card-spec-val">${escapeHtml(porteStr)}</span>
+              </div>
+              <div class="pet-card-spec-item">
+                <span class="pet-card-spec-label">Sexo:</span>
+                <span class="pet-card-spec-val">${escapeHtml(sexoStr)}</span>
+              </div>
+              <div class="pet-card-spec-item">
+                <span class="pet-card-spec-label">Cor:</span>
+                <span class="pet-card-spec-val">${escapeHtml(corStr)}</span>
+              </div>
+              <div class="pet-card-spec-item">
+                <span class="pet-card-spec-label">Raça:</span>
+                <span class="pet-card-spec-val">${escapeHtml(racaStr)}</span>
+              </div>
+              <div class="pet-card-spec-item">
+                <span class="pet-card-spec-label">Local:</span>
+                <span class="pet-card-spec-val">${escapeHtml(p.rua ? `${p.rua} • ${bairroOnlyStr}` : bairroOnlyStr)}</span>
+              </div>
             </div>
-            <div class="pet-card-spec-item">
-              <span class="pet-card-spec-label">Porte:</span>
-              <span class="pet-card-spec-val">${escapeHtml(porteStr)}</span>
-            </div>
-            <div class="pet-card-spec-item">
-              <span class="pet-card-spec-label">Sexo:</span>
-              <span class="pet-card-spec-val">${escapeHtml(sexoStr)}</span>
-            </div>
-            <div class="pet-card-spec-item">
-              <span class="pet-card-spec-label">Cor:</span>
-              <span class="pet-card-spec-val">${escapeHtml(corStr)}</span>
-            </div>
-            <div class="pet-card-spec-item">
-              <span class="pet-card-spec-label">Raça:</span>
-              <span class="pet-card-spec-val">${escapeHtml(racaStr)}</span>
-            </div>
-            <div class="pet-card-spec-item">
-              <span class="pet-card-spec-label">Bairro:</span>
-              <span class="pet-card-spec-val">${escapeHtml(bairroOnlyStr)}</span>
+            <div class="pet-card-detalhes-txt" style="margin-top:8px; padding-top:8px; border-top:1px solid #F1F5F9;">
+              <span class="pet-card-spec-label" style="margin-right:4px;">História / Circunstâncias:</span>${escapeHtml(descLimpa)}
             </div>
           </div>
-          <div class="pet-card-detalhes-txt">
-            <span class="pet-card-spec-label" style="margin-right:4px;">Detalhes:</span>${escapeHtml(descLimpa)}
-          </div>
-          ${(ehAdocao && Array.isArray(p.ninhada_itens) && p.ninhada_itens.length > 0 && typeof gerarBlocoNinhadaCardHtml === 'function')
-            ? gerarBlocoNinhadaCardHtml(p, Boolean(ehDono && !ehAdotado && !ehEncontrado), false)
-            : ''}
         </div>
       `;
 
@@ -17492,7 +17602,7 @@ let meioAmbienteLayer = null;
             </button>
             <button type="button" class="btn-pet-cta-primary" onclick="verTrilhaPetNoMapa(${p.id})">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
-              <span>Ver Rastro</span>
+              <span>Mapa do Rastro</span>
             </button>
           </div>
         `;
@@ -17524,25 +17634,22 @@ let meioAmbienteLayer = null;
           <!-- Mídia Cinematográfica de 270px -->
           ${mediaHtml}
 
-          <!-- Título e Status Padronizado (MESMA posição e respiro de 12px do Card da Aba Início • Diretriz Rigo) -->
+          <!-- Título, Resumo Limpo e Status -->
           <div class="pet-card-content" style="position:relative; z-index:2; padding:12px 14px 6px;">
-            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:4px;">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:6px;">
               <div class="pet-card-pet-name" style="font-size:18px; font-weight:900;">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
+            <div class="pet-card-desc">${escapeHtml(descLimpa)}</div>
+            ${(ehAdocao && Array.isArray(p.ninhada_itens) && p.ninhada_itens.length > 0 && typeof gerarBlocoNinhadaCardHtml === 'function')
+              ? gerarBlocoNinhadaCardHtml(p, Boolean(ehDono && !ehAdotado && !ehEncontrado), false)
+              : ''}
           </div>
 
-          <!-- Dados Estruturados em Bloco Único (Zero Pílulas e Zero Caixas Internas) -->
-          ${specsHtml}
-
-          <!-- Ritmo de Busca Integrado no Bloco -->
-          ${seletorRitmoHtml}
-
-          <!-- Contato WhatsApp Integrado no Bloco -->
-          ${btnWhatsAppHtml}
-
-          <!-- Ações do Dono Integradas no Bloco -->
-          ${acoesDonoHtml}
+          <!-- Ações Principais -->
+          <div style="position:relative; z-index:2;">
+            ${actionButtonsHtml}
+          </div>
 
           <!-- Linha Social -->
           <div class="pet-card-social-row" style="position:relative; z-index:2;">
@@ -17584,10 +17691,17 @@ let meioAmbienteLayer = null;
             ` : '<div></div>'}
           </div>
 
-          <!-- Botões Principais de Ação -->
-          <div style="position:relative; z-index:2;">
-            ${actionButtonsHtml}
-          </div>
+          <!-- Ficha Técnica Expansível -->
+          ${specsHtml}
+
+          <!-- Contato WhatsApp Integrado -->
+          ${btnWhatsAppHtml}
+
+          <!-- Ações do Dono Integradas -->
+          ${acoesDonoHtml}
+
+          <!-- Ritmo de Busca Integrado -->
+          ${seletorRitmoHtml}
         </div>
       `;
     }
@@ -19913,6 +20027,7 @@ let meioAmbienteLayer = null;
         box.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:0;">
             ${cardPetHtml}
+            ${timelineSlot}
           </div>
         `;
       } else {
@@ -19962,8 +20077,11 @@ let meioAmbienteLayer = null;
 
       const md = document.getElementById('modal-detalhe');
       if (md) {
+        _setScrollFundoDetalheTravado(true);
         md.style.display = 'flex';
         md.classList.add('open');
+        const fsBody = document.getElementById('detalhe-conteudo');
+        if (fsBody) fsBody.scrollTop = 0;
       }
       if (ehPet && !ehAvistado) carregarTimelineNaFicha(a.id);
     }
@@ -20478,12 +20596,13 @@ let meioAmbienteLayer = null;
 
     /* ==================== FORMULÁRIO + REGISTRAR PET ==================== */
     function abrirModalPet(modo) {
-      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('publicar um registro')) return;
-      if (!modo) {
-        const pilar = state.petMainPillar || 'desaparecidos';
-        if (pilar === 'adocao') modo = 'pet_adocao';
-        else if (pilar === 'sos') modo = 'pet_denuncia_maustratos';
-        else modo = 'pet_perdido';
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('publicar uma Pegada')) return;
+      let estadoMeuPetIni = 'seguro';
+      if (!modo || modo === 'meu_pet') {
+        modo = 'meu_pet';
+      } else if (modo === 'pet_perdido') {
+        modo = 'meu_pet';
+        estadoMeuPetIni = 'perdido';
       }
       state.fotoUploadUrl = '';
       const form = document.getElementById('form-pet');
@@ -20492,6 +20611,12 @@ let meioAmbienteLayer = null;
       if (prev) prev.style.display = 'none';
       const hint = document.getElementById('photo-upload-hint');
       if (hint) hint.textContent = 'Toque para escolher ou tirar uma foto';
+      const chkPrenha = document.getElementById('pet-resgate-prenha');
+      const obsPrenha = document.getElementById('pet-resgate-prenha-obs');
+      const wrapObsPrenha = document.getElementById('pet-resgate-prenha-obs-wrap');
+      if (chkPrenha) chkPrenha.checked = false;
+      if (obsPrenha) obsPrenha.value = '';
+      if (wrapObsPrenha) wrapObsPrenha.style.display = 'none';
       // Pré-preenche Cidade, Estado, Bairro, Rua e WhatsApp se já cadastrados no Perfil
       if (state.perfil) {
         if (state.perfil.cidade) {
@@ -20515,9 +20640,10 @@ let meioAmbienteLayer = null;
           if (cInp) cInp.value = state.perfil.whatsapp;
         }
       }
+      window.__meuPetEstadoFormPendente = estadoMeuPetIni;
       selecionarModoPet(modo);
       preencherSelectPetsPai();
-      
+
       // Reseta estado do GPS do formulário de inclusão
       petSelectedLat = state.userLat || null;
       petSelectedLng = state.userLng || null;
@@ -20531,7 +20657,54 @@ let meioAmbienteLayer = null;
       }
     }
 
+    window.selecionarEstadoMeuPetNoForm = function(estado) {
+      const ehPerdido = (estado === 'perdido');
+      const inpEst = document.getElementById('pet-meu-pet-estado-input');
+      if (inpEst) inpEst.value = ehPerdido ? 'perdido' : 'seguro';
+
+      const bSeg = document.getElementById('btn-meu-pet-estado-seguro');
+      const bPerd = document.getElementById('btn-meu-pet-estado-perdido');
+      const hintEst = document.getElementById('txt-meu-pet-estado-hint');
+      if (bSeg) {
+        bSeg.style.border = !ehPerdido ? '2px solid #16A34A' : '1.5px solid #CBD5E1';
+        bSeg.style.background = !ehPerdido ? '#DCFCE7' : '#F8FAFC';
+        bSeg.style.color = !ehPerdido ? '#15803D' : '#1E293B';
+        bSeg.style.fontWeight = !ehPerdido ? '900' : '800';
+      }
+      if (bPerd) {
+        bPerd.style.border = ehPerdido ? '2px solid #DC2626' : '1.5px solid #CBD5E1';
+        bPerd.style.background = ehPerdido ? '#FEE2E2' : '#F8FAFC';
+        bPerd.style.color = ehPerdido ? '#B91C1C' : '#1E293B';
+        bPerd.style.fontWeight = ehPerdido ? '900' : '800';
+      }
+      if (hintEst) {
+        hintEst.textContent = ehPerdido
+          ? 'Salva no seu Perfil E publica uma Pegada ativa no Passeio e no Mapa para toda a rede ajudar agora!'
+          : 'Salva somente no seu Perfil (Meus Pets), sem enviar alerta público ao Passeio nem ao Mapa.';
+      }
+
+      const wrapLoc = document.getElementById('wrap-pet-localizacao');
+      const wrapCont = document.getElementById('wrap-pet-contato');
+      const wrapLgpd = document.getElementById('wrap-pet-lgpd');
+      if (wrapLoc) wrapLoc.style.display = ehPerdido ? 'block' : 'none';
+      if (wrapCont) wrapCont.style.display = ehPerdido ? 'block' : 'none';
+      if (wrapLgpd) wrapLgpd.style.display = ehPerdido ? 'flex' : 'none';
+
+      const btn = document.getElementById('btn-enviar-pet');
+      const modalTitle = document.getElementById('modal-pet-title');
+      if (modalTitle) modalTitle.textContent = ehPerdido ? 'Publicar • Meu Pet Perdido' : 'Publicar • Meu Pet';
+      if (btn && document.getElementById('pet-tipo-input')?.value === 'meu_pet') {
+        btn.textContent = ehPerdido ? 'Publicar uma Pegada • Perdido' : 'Salvar em Meus Pets (Em Casa)';
+        btn.style.background = ehPerdido ? 'linear-gradient(135deg,#DC2626 0%,#B91C1C 100%)' : 'linear-gradient(135deg,#16A34A 0%,#15803D 100%)';
+        btn.style.border = ehPerdido ? '1.5px solid #B91C1C' : '1.5px solid #16A34A';
+      }
+    };
+
     function selecionarModoPet(modo) {
+      if (modo === 'pet_perdido') {
+        modo = 'meu_pet';
+        window.__meuPetEstadoFormPendente = 'perdido';
+      }
       document.getElementById('pet-tipo-input').value = modo;
 
       document.querySelectorAll('#grid-seletor-tipo-pet-modal .btn-tipo-ocorrencia-pet').forEach(btnChip => {
@@ -20552,12 +20725,25 @@ let meioAmbienteLayer = null;
         }
       });
 
+      const isMeuPet = (modo === 'meu_pet');
       const isAdocao = (modo === 'pet_adocao');
-      const isSos = (modo === 'pet_sos_rua' || modo === 'pet_denuncia_maustratos');
       const isMaustratos = (modo === 'pet_denuncia_maustratos');
       const isResgate = (modo === 'pet_resgatado');
+      const wrapMeuPetEst = document.getElementById('wrap-meu-pet-estado');
+      const wrapPrenha = document.getElementById('wrap-resgate-prenha');
       const wrapInfrator = document.getElementById('wrap-pet-denuncia-infrator');
+      const wrapLoc = document.getElementById('wrap-pet-localizacao');
+      const wrapCont = document.getElementById('wrap-pet-contato');
+      const wrapLgpd = document.getElementById('wrap-pet-lgpd');
+
+      if (wrapMeuPetEst) wrapMeuPetEst.style.display = isMeuPet ? 'block' : 'none';
+      if (wrapPrenha) wrapPrenha.style.display = isResgate ? 'block' : 'none';
       if (wrapInfrator) wrapInfrator.style.display = isMaustratos ? 'block' : 'none';
+      if (!isMeuPet) {
+        if (wrapLoc) wrapLoc.style.display = 'block';
+        if (wrapCont) wrapCont.style.display = 'block';
+        if (wrapLgpd) wrapLgpd.style.display = 'flex';
+      }
 
       const wrapPai = document.getElementById('wrap-pet-pai');
       const wrapAdo = document.getElementById('wrap-adocao-fields');
@@ -20572,7 +20758,6 @@ let meioAmbienteLayer = null;
       const titInp = document.getElementById('pet-titulo');
       const descInp = document.getElementById('pet-descricao');
 
-      // Garante cor oficial do Copiloto no botão de envio
       if (btn) {
         btn.style.background = isMaustratos ? '#D97706' : 'linear-gradient(135deg,#16A34A 0%,#16A34A 100%)';
         btn.style.color = '#FFFFFF';
@@ -20591,36 +20776,37 @@ let meioAmbienteLayer = null;
 
       organizarFluxoAdocaoPet(isAdocao);
 
-      if (isAdocao) {
-        if (modalTitle) modalTitle.textContent = 'Registrar Ocorrência • Adoção';
+      if (isMeuPet) {
+        const estPendente = window.__meuPetEstadoFormPendente || document.getElementById('pet-meu-pet-estado-input')?.value || 'seguro';
+        window.__meuPetEstadoFormPendente = '';
+        if (titInp) titInp.placeholder = 'Nome do seu animal (ex.: Thor, Pipoca, Nina)';
+        if (descInp) descInp.placeholder = 'Sinais particulares, coleira, comportamento, endereço de costume...';
+        selecionarEstadoMeuPetNoForm(estPendente);
+      } else if (isAdocao) {
+        if (modalTitle) modalTitle.textContent = 'Publicar • Adoção';
         if (titInp) titInp.placeholder = 'Nome do pet (opcional)';
         if (descInp) descInp.placeholder = 'Conte a história do pet, temperamento, se convive com outros animais e crianças...';
-        if (btn) btn.textContent = 'Registrar Pet para Adoção Responsável';
+        if (btn) btn.textContent = 'Publicar uma Pegada • Adoção';
       } else if (isMaustratos) {
-        if (modalTitle) modalTitle.textContent = 'Registrar Ocorrência • Denúncia';
-        if (titInp) titInp.placeholder = 'Descrição resumida da ocorrência';
+        if (modalTitle) modalTitle.textContent = 'Publicar • Denúncia';
+        if (titInp) titInp.placeholder = 'Resumo da denúncia sigilosa';
         if (descInp) descInp.placeholder = 'Relate com detalhes os fatos, endereço exato e situação do animal...';
-        if (btn) btn.textContent = 'Registrar Denúncia Sigilosa & Gerar Dossiê';
+        if (btn) btn.textContent = 'Enviar Denúncia Sigilosa';
       } else if (isResgate) {
-        if (modalTitle) modalTitle.textContent = 'Registrar Ocorrência • Resgate';
-        if (titInp) titInp.placeholder = 'Identificação do animal resgatado';
-        if (descInp) descInp.placeholder = 'Conte onde e como foi resgatado, se procura o tutor ou novo lar...';
-        if (btn) btn.textContent = 'Registrar Animal Resgatado';
+        if (modalTitle) modalTitle.textContent = 'Publicar • Resgate';
+        if (titInp) titInp.placeholder = 'Identificação do animal encontrado/resgatado';
+        if (descInp) descInp.placeholder = 'Onde encontrou, se está seguro com você, se procura tutor ou adoção...';
+        if (btn) btn.textContent = 'Publicar uma Pegada • Resgate';
       } else if (modo === 'pet_reencontrado') {
-        if (modalTitle) modalTitle.textContent = 'Registrar Reencontro / Final Feliz';
+        if (modalTitle) modalTitle.textContent = 'Publicar • Final Feliz';
         if (titInp) titInp.placeholder = 'Identificação do animal reencontrado';
-        if (descInp) descInp.placeholder = 'Conte como foi o reencontro com a família e agradeça à comunidade...';
-        if (btn) btn.textContent = 'Celebrar e Registrar Reencontro';
-      } else if (modo === 'pet_sos_rua') {
-        if (modalTitle) modalTitle.textContent = 'Registrar Ocorrência • Socorro na Via';
-        if (titInp) titInp.placeholder = 'Animal em risco na via pública';
-        if (descInp) descInp.placeholder = 'Informe ponto de referência da rua e estado de saúde para os protetores...';
-        if (btn) btn.textContent = 'Registrar Ocorrência na Via';
+        if (descInp) descInp.placeholder = 'Conte como foi o reencontro com a família...';
+        if (btn) btn.textContent = 'Celebrar Reencontro';
       } else {
-        if (modalTitle) modalTitle.textContent = 'Registrar Ocorrência • Perdido';
+        if (modalTitle) modalTitle.textContent = 'Publicar';
         if (titInp) titInp.placeholder = 'Nome ou identificação do animal';
         if (descInp) descInp.placeholder = 'Características físicas, coleira, comportamento...';
-        if (btn) btn.textContent = 'Registrar Pet Perdido';
+        if (btn) btn.textContent = 'Publicar uma Pegada';
       }
     }
 
@@ -20846,14 +21032,23 @@ let meioAmbienteLayer = null;
       const raca = racaRaw.toLowerCase() === 'srd' ? 'SRD' : racaRaw;
       const cor = (document.getElementById('pet-cor')?.value || '').trim();
       let descComDetalhes = descricao;
+      if (tipo === 'pet_resgatado') {
+        const prenhaCheck = Boolean(document.getElementById('pet-resgate-prenha')?.checked);
+        const prenhaObs = (document.getElementById('pet-resgate-prenha-obs')?.value || '').trim();
+        if (prenhaCheck) {
+          const tagPrenha = prenhaObs ? `[Fêmea prenha / com filhotes: ${prenhaObs}]` : '[Fêmea prenha / com filhotes]';
+          descComDetalhes = descComDetalhes ? `${tagPrenha} ${descComDetalhes}` : tagPrenha;
+        }
+      }
       if (raca) descComDetalhes = (descComDetalhes ? `[Raça: ${raca}] ` : `Raça: ${raca}. `) + descComDetalhes;
       if (cor) descComDetalhes = (descComDetalhes ? `[Cor: ${cor}] ` : `Cor: ${cor}. `) + descComDetalhes;
       const tituloFinal = (raca && !titulo.toLowerCase().includes(raca.toLowerCase())) ? `${titulo} (${raca})` : titulo;
       const contato = document.getElementById('pet-contato').value.trim();
       const lgpd = document.getElementById('pet-lgpd').checked;
+      const estadoMeuPet = (tipo === 'meu_pet') ? (document.getElementById('pet-meu-pet-estado-input')?.value || 'seguro') : '';
 
       // LGPD + Escudo Antigolpe: WhatsApp é 100% OPCIONAL ao publicar pet (avisos chegam em Minhas Notificações!)
-      if (contato && !lgpd) {
+      if (!(tipo === 'meu_pet' && estadoMeuPet === 'seguro') && contato && !lgpd) {
         mostrarToast('Marque a autorização LGPD para incluir o WhatsApp opcional.');
         return;
       }
@@ -20879,7 +21074,35 @@ let meioAmbienteLayer = null;
 
       try {
         let resp;
-        if (tipo === 'pet_avistado' && petPaiId) {
+        if (tipo === 'meu_pet') {
+          resp = await fetch('/api/meus-pets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              autor_token: state.autorToken,
+              nome: titulo || 'Meu Pet',
+              especie,
+              porte,
+              sexo,
+              cor,
+              raca,
+              observacoes: descricao || descComDetalhes,
+              descricao: descComDetalhes,
+              foto_url: state.fotoUploadUrl,
+              status_ciclo: estadoMeuPet === 'perdido' ? 'perdido' : 'seguro',
+              publicar_perdido: estadoMeuPet === 'perdido',
+              bairro,
+              rua: rua || bairro,
+              cidade,
+              estado,
+              lat: coords[0],
+              lng: coords[1],
+              contato,
+              consentimento_contato: lgpd,
+              autor_nome: (state.perfil && state.perfil.nome) ? state.perfil.nome : ''
+            })
+          });
+        } else if (tipo === 'pet_avistado' && petPaiId) {
           resp = await fetch(`/api/pets/${petPaiId}/avistamento`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -20938,20 +21161,30 @@ let meioAmbienteLayer = null;
         const out = await resp.json();
         if (resp.ok) {
           fecharModal('modal-pet');
-          if (tipo === 'pet_denuncia_maustratos') {
-            mostrarToast('Denúncia sigilosa registrada! Dossiê preparado.');
+          if (tipo === 'meu_pet') {
+            if (typeof atualizarResumoMeusPetsPerfil === 'function') atualizarResumoMeusPetsPerfil();
+            if (estadoMeuPet === 'perdido') {
+              mostrarToast('Pegada publicada no Passeio e salva em Meus Pets!');
+              await carregarDados();
+              trocarAba('pets');
+            } else {
+              mostrarToast('✓ Pet salvo em Meus Pets (Em Casa • Seguro)!');
+            }
+          } else if (tipo === 'pet_denuncia_maustratos') {
+            mostrarToast('Denúncia sigilosa registrada com segurança.');
           } else if (tipo === 'pet_adocao') {
-            mostrarToast('Pet anunciado para adoção responsável em Cascavel!');
-          } else if (tipo === 'pet_sos_rua') {
-            mostrarToast('Alerta de socorro urgente publicado na rede!');
+            mostrarToast('Pegada de adoção responsável publicada no Passeio!');
+            await carregarDados();
+            trocarAba('pets');
+          } else if (tipo === 'pet_resgatado') {
+            mostrarToast('Pegada de resgate publicada no Passeio!');
+            await carregarDados();
+            trocarAba('pets');
           } else {
-            mostrarToast(tipo === 'pet_perdido' ? 'Pet publicado na rede solidária!' : 'Avistamento registrado no mapa!');
+            mostrarToast('Pegada publicada no Passeio!');
+            await carregarDados();
+            trocarAba('pets');
           }
-          await carregarDados();
-          trocarAba('pets');
-          if (tipo === 'pet_adocao') alternarPilarPet('adocao');
-          else if (tipo === 'pet_sos_rua' || tipo === 'pet_denuncia_maustratos') alternarPilarPet('sos');
-          else alternarPilarPet('desaparecidos');
         } else {
           mostrarToast(out.error || 'Erro ao publicar');
         }
@@ -20959,7 +21192,7 @@ let meioAmbienteLayer = null;
         mostrarToast('Erro de conexão ao publicar');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Publicar Registro de Pet';
+        btn.textContent = 'Publicar uma Pegada';
       }
     }
 
@@ -23693,7 +23926,7 @@ let meioAmbienteLayer = null;
       const badgeProtTxt = document.getElementById('perfil-badge-protetor-txt');
       const badgePend = document.getElementById('perfil-badge-pendente');
       const badgePendTxt = document.getElementById('perfil-badge-pendente-txt');
-      const rowProt = document.getElementById('row-minha-pagina-protetor');
+      const rowProt = document.getElementById('btn-perfil-ver-publico') || document.getElementById('row-minha-pagina-protetor');
       const divProt = document.getElementById('div-minha-pagina-protetor');
       const resumoOng = document.getElementById('perfil-resumo-ong');
 
@@ -24444,13 +24677,9 @@ let meioAmbienteLayer = null;
 
       let targetId = '';
       if (tipo === 'editar') targetId = 'modal-subtela-editar-perfil';
-      else if (tipo === 'meus-pets') {
+      else if (tipo === 'meus-pets' || tipo === 'registros') {
         targetId = 'modal-subtela-meus-pets';
         if (typeof carregarMeusPetsCarteira === 'function') carregarMeusPetsCarteira();
-      }
-      else if (tipo === 'registros') {
-        targetId = 'modal-subtela-meus-registros';
-        renderizarMeusPetsPerfil();
       }
       else if (tipo === 'ongs') {
         targetId = 'modal-subtela-rede-ongs';
@@ -24971,13 +25200,13 @@ let meioAmbienteLayer = null;
     }
 
     async function alterarStatusMeuPet(alertaId, acao) {
-      const ehEnc = acao === 'encontrado';
-      const ok = await pedirConfirmacaoApp({
-        tag: 'MEUS REGISTROS',
-        titulo: ehEnc ? 'Confirmar reencontro?' : 'Confirmar adoção?',
-        mensagem: ehEnc ? 'Confirmar que o animal foi reencontrado e encerrar este alerta?' : 'Confirmar que o animal foi adotado e encerrar a publicação?',
-        textoConfirmar: ehEnc ? 'Foi Reencontrado' : 'Foi Adotado'
-      });
+      const cfg = {
+        encontrado: ['Confirmar reencontro?', 'Confirmar que o animal foi reencontrado e celebrar Final Feliz?', 'Foi Reencontrado', 'Parabéns! Reencontro concluído com sucesso.'],
+        adotado: ['Confirmar adoção?', 'Confirmar que o animal foi adotado e encerrar a publicação como Final Feliz?', 'Foi Adotado', 'Parabéns pela adoção responsável!'],
+        adocao: ['Colocar para Adoção?', 'Este animal resgatado passará a aparecer disponível para Adoção Responsável no Passeio e no Mapa.', 'Colocar para Adoção', 'Publicado para Adoção Responsável!'],
+        memorial: ['Mover para Memorial?', 'O alerta público será encerrado e o registro permanecerá guardado com carinho em seu perfil.', 'Confirmar Memorial', 'Registro movido para Memorial.'],
+      }[acao] || ['Alterar status?', 'Confirmar alteração desta publicação?', 'Confirmar', '✓ Status atualizado.'];
+      const ok = await pedirConfirmacaoApp({ tag: 'MEUS PETS & PEGADAS', titulo: cfg[0], mensagem: cfg[1], textoConfirmar: cfg[2] });
       if (!ok) return;
       try {
         const r = await fetch('/api/perfil/postagem/status', {
@@ -24987,8 +25216,9 @@ let meioAmbienteLayer = null;
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { mostrarToast(j.error || 'Erro ao alterar publicação.'); return; }
-        mostrarToast(acao === 'encontrado' ? 'Parabéns! Alerta concluído com sucesso.' : 'Parabéns pela adoção responsável!');
+        mostrarToast(cfg[3]);
         await carregarDados();
+        carregarMeusPetsCarteira();
         renderizarMeusPetsPerfil();
       } catch(_) {
         mostrarToast('Erro de conexão ao atualizar status.');
@@ -25057,7 +25287,56 @@ let meioAmbienteLayer = null;
       return { label: 'Em Casa • Seguro', bg: '#DCFCE7', border: '#16A34A', fg: '#15803D' };
     }
 
+    async function renderizarResgatesAdocoesCarteira() {
+      const box = document.getElementById('lista-carteira-resgates-adocoes');
+      if (!box) return;
+      box.innerHTML = '<div style="padding:12px; text-align:center; color:#15803D; font-weight:700; font-size:12px;">Carregando resgates e adoções...</div>';
+      try {
+        const r = await fetch(`/api/perfil/minhas-postagens?autor_token=${encodeURIComponent(state.autorToken || '')}`);
+        const j = await r.json().catch(() => ({}));
+        const lista = (Array.isArray(j.postagens) ? j.postagens : []).filter(p => !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos');
+        if (!lista.length) {
+          box.innerHTML = '<div style="background:#FFFFFF; border:1px dashed #BBF7D0; border-radius:14px; padding:18px; text-align:center; color:#64748B; font-size:12.5px;">Nenhum resgate ou publicação de adoção ativo.</div>';
+          return;
+        }
+        box.innerHTML = lista.map(p => {
+          const ehAtivo = p.ativo !== 0;
+          const st = String(p.status_pet || 'ativo').toLowerCase();
+          const ehAdocao = (p.tipo === 'pet_adocao' || st === 'adocao');
+          const ehResgate = (p.tipo === 'pet_resgatado' || st === 'resgatado');
+          const badgeSt = !ehAtivo
+            ? (st === 'memorial' ? 'MEMORIAL' : (st === 'adotado' ? 'ADOTADO • FINAL FELIZ' : (st === 'encontrado' || st === 'reencontrado' ? 'ENCONTRADO • FINAL FELIZ' : 'CONCLUÍDO')))
+            : (ehAdocao ? 'PARA ADOÇÃO' : (ehResgate ? 'RESGATADO' : 'PERDIDO'));
+          return `
+            <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:10px; font-weight:900; color:#15803D; letter-spacing:0.3px;">${badgeSt}</div>
+                  <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-top:2px;">${escapeHtml(p.titulo || 'Pegada')}</div>
+                  <div style="font-size:11px; color:#64748B; font-weight:700;">${escapeHtml(p.bairro || 'Cascavel')}</div>
+                </div>
+                ${p.foto_url ? `<img src="${escapeAttr(p.foto_url)}" alt="Foto" loading="lazy" style="width:52px; height:52px; border-radius:10px; object-fit:cover; border:1px solid #DCFCE7; flex-shrink:0;">` : ''}
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-slim" onclick="abrirEditarPet(${p.id})" style="background:#DCFCE7; color:#15803D; border:1px solid #15803D; font-weight:800;">Editar</button>
+                ${ehAtivo && ehResgate ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adocao')" style="background:#0284C7; color:#FFFFFF; border:none; font-weight:900;">Colocar para Adoção</button>` : ''}
+                ${ehAtivo && ehAdocao ? (Number(p.quantidade_adocao) > 1
+                  ? `<button type="button" class="btn-slim" onclick="encerrarMeuPet(${p.id})" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">-1 adotado</button>`
+                  : `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adotado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Adotado (Final Feliz)</button>`) : ''}
+                ${ehAtivo && !ehAdocao && !ehResgate ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'encontrado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Encontrei meu Pet</button>` : ''}
+                ${ehAtivo ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'memorial')" style="background:#EDE9FE; color:#5B21B6; border:1px solid #7C3AED; font-weight:800;">Memorial</button>` : ''}
+                <button type="button" class="btn-slim" onclick="excluirMeuPetDefinitivo(${p.id})" style="background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-weight:800; margin-left:auto;">Excluir</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (_) {
+        box.innerHTML = '<div style="padding:12px; text-align:center; color:#B91C1C; font-weight:700;">Erro ao carregar resgates e adoções.</div>';
+      }
+    }
+
     async function carregarMeusPetsCarteira() {
+      renderizarResgatesAdocoesCarteira();
       const box = document.getElementById('lista-carteira-meus-pets');
       if (!box) return;
       box.innerHTML = '<div style="padding:18px; text-align:center; color:#15803D; font-weight:800;">Carregando Meus Pets...</div>';
@@ -25276,7 +25555,7 @@ let meioAmbienteLayer = null;
         }, true);
         fecharModalSumicoMeuPet();
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Ativar Alerta no Feed e Mapa Agora'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Ativar Alerta no Passeio e Mapa Agora'; }
       }
     }
 
@@ -25284,7 +25563,7 @@ let meioAmbienteLayer = null;
       if (!semConfirmacao) {
         const msgs = {
           seguro: ['Voltou para casa?', 'Marcar este pet como Em Casa • Seguro encerrará automaticamente qualquer alerta público ativo dele, mantendo a ficha salva aqui em Meus Pets.', 'Sim, está seguro'],
-          adocao: ['Colocar para Adoção?', 'Será criada uma publicação pública de adoção responsável no feed e no mapa usando os dados e foto já salvos deste pet.', 'Publicar Adoção'],
+          adocao: ['Colocar para Adoção?', 'Será criada uma publicação pública de adoção responsável no Passeio e no Mapa usando os dados e foto já salvos deste pet.', 'Publicar Adoção'],
           memorial: ['Registrar Homenagem / Memorial?', 'O pet permanecerá em seu perfil como Memorial e qualquer alerta ativo será encerrado com cuidado e respeito.', 'Confirmar Memorial'],
         };
         const mInfo = msgs[novoStatus];
@@ -25297,12 +25576,12 @@ let meioAmbienteLayer = null;
         const r = await fetch(`/api/meus-pets/${petId}/ciclo`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.assign({ autor_token: state.autorToken, novo_status: novoStatus }, extra || {})),
+          body: JSON.stringify(Object.assign({ autor_token: state.autorToken, novo_status: novoStatus }, extra || {}))
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { mostrarToast(j.error || 'Erro ao alterar ciclo do pet.'); return; }
         const feedbacks = {
-          perdido: 'Alerta de Pet Perdido ativado no feed e no mapa!',
+          perdido: 'Alerta de Pet Perdido ativado no Passeio e no Mapa!',
           adocao: 'Publicação de Adoção ativada com sucesso!',
           seguro: '✓ Status atualizado: Em Casa • Seguro!',
           memorial: 'Homenagem Memorial registrada com carinho.',
@@ -25774,7 +26053,7 @@ let meioAmbienteLayer = null;
             `);
             if (listaFinalFeliz.length) {
               listaFinalFeliz.forEach((p, idx) => {
-                cardsHtml.push(gerarHtmlSuperCardPet(p, idx, false));
+                cardsHtml.push(gerarHtmlCardPet(p, idx, false));
               });
             } else {
               cardsHtml.push(`
@@ -26952,6 +27231,9 @@ let meioAmbienteLayer = null;
       if (el) {
         el.classList.remove('open');
         el.style.display = 'none';
+      }
+      if (id === 'modal-detalhe') {
+        _setScrollFundoDetalheTravado(false);
       }
       if (id === 'modal-perfil') {
         atualizarIndicadorStatusConta();
@@ -28301,9 +28583,9 @@ let meioAmbienteLayer = null;
     window.alternarUniversoApp = function(uni) {
       state.universoAtual = (uni === 'urbano') ? 'urbano' : 'pet';
       if (state.universoAtual === 'urbano') {
-        abrirModalComunidade('avisar');
+        trocarAba('urbano');
       } else {
-        fecharModalComunidade();
+        trocarAba('inicio');
       }
     };
 
@@ -28567,27 +28849,18 @@ let meioAmbienteLayer = null;
     };
 
     window.abrirModalComunidade = function(aba) {
-      const modal = document.getElementById('modal-comunidade');
-      if (!modal) return;
-      if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
-      const cascavelAtivo = (typeof ehCidadeCascavelPr === 'function') ? ehCidadeCascavelPr() : true;
-      voltarEtapa1Urbano();
-      atualizarLocalGpsUrbano(false);
-      alternarAbaComunidade(cascavelAtivo ? (aba || 'avisar') : 'avisar');
-      modal.style.display = 'flex';
-      try {
-        if (!history.state || history.state.modal !== 'urbano_etapa1') {
-          history.pushState({ modal: 'urbano_etapa1' }, '');
-        }
-      } catch (_) {}
+      window.__urbanoSubAbaPendente = aba || 'avisar';
+      if (typeof trocarAba === 'function') trocarAba('urbano');
     };
 
     window.fecharModalComunidade = function() {
       const subInp = document.getElementById('com-input-subtipo');
       if (subInp) subInp.value = '';
-      const modal = document.getElementById('modal-comunidade');
-      if (modal) modal.style.display = 'none';
+      if (typeof voltarEtapa1Urbano === 'function') voltarEtapa1Urbano();
       state.universoAtual = 'pet';
+      if (state.tab === 'urbano' && typeof trocarAba === 'function') {
+        trocarAba('inicio');
+      }
     };
 
     window.alternarSubmenuServicosCascavel = function(secao) {
@@ -28921,9 +29194,9 @@ let meioAmbienteLayer = null;
           mostrarAlertaCentral('Ocorrência registrada', 'sucesso', '', { autoFecharMs: 2200, apenasMensagem: true });
         }
       } catch (_) {
-        if (typeof mostrarToast === 'function') mostrarToast('Erro de conexão ao registrar ocorrência.');
+        if (typeof mostrarToast === 'function') mostrarToast('Erro de conexão ao publicar alerta urbano.');
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Registrar Ocorrência'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Publicar Alerta Urbano'; }
       }
     };
 
