@@ -11495,10 +11495,7 @@
         <!-- Preenchido dinamicamente via JS -->
       </div>
 
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-        <div style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px;">Minhas Publicações, Resgates, Adoções &amp; Doações</div>
-        <span style="font-size:10.5px; font-weight:700; color:#64748B;">Denúncias ficam em sigilo</span>
-      </div>
+      <div style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Minhas Publicações, Resgates, Adoções &amp; Doações</div>
       <div id="lista-carteira-resgates-adocoes" style="display:flex; flex-direction:column; gap:10px;">
         <!-- Preenchido dinamicamente via JS -->
       </div>
@@ -18101,12 +18098,12 @@ let meioAmbienteLayer = null;
       const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && Boolean(p.ultimo_avistamento_at || p.ultimo_avistamento_bairro || Number(p.qtd_avistamentos || 0) > 0);
       const podeCompartilharPet = !ehSeguro && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
-      // Foto limpa estilo Instagram/Campanha: toque abre a tela exclusiva da Pegada
+      // Foto limpa estilo Instagram/Campanha: toque abre zoom da foto (detalhes completos somente pelo botão abaixo, zero redundância)
       const mediaHtml = p.foto_url
-        ? `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; background:var(--cor-botao-areia, #FFFFFF); cursor:pointer;" onclick="${isModal ? `abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')` : `abrirDetalheById(${p.id})`}">
+        ? `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; background:var(--cor-botao-areia, #FFFFFF); cursor:pointer;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')">
              <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(p.titulo)}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
            </div>`
-        : `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; display:flex;align-items:center;justify-content:center;background:#18181b;color:#71717a;" onclick="${isModal ? '' : `abrirDetalheById(${p.id})`}">
+        : `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; display:flex;align-items:center;justify-content:center;background:#18181b;color:#71717a;">
              <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
            </div>`;
 
@@ -18209,7 +18206,7 @@ let meioAmbienteLayer = null;
 
       const ocultarAutorPerfil = Boolean(opcoes && opcoes.ocultarAutorPerfil);
       const headerEsquerdaHtml = ocultarAutorPerfil
-        ? `<div class="pet-card-author" onclick="abrirDetalheById(${p.id})" style="cursor:pointer;">
+        ? `<div class="pet-card-author">
              <div style="font-size:12px; font-weight:800; color:#475569;">${escapeHtml(autorSub)}</div>
            </div>`
         : `<div class="pet-card-author" onclick="abrirPerfilDoTutorDoPet(${p.id}, event)" style="cursor:pointer;" title="Ver perfil de ${escapeHtml(autorNome)}">
@@ -18225,30 +18222,31 @@ let meioAmbienteLayer = null;
           <!-- Camada de Fundo: Patas Oficiais Grandes Sem Margem -->
           ${patasFundoHtml}
 
-          <!-- Header do Card com Autor (Clicável para Perfil Público) e 3 Pontinhos -->
+          <!-- Header do Card com Autor (Clicável para Perfil Público) e Opções -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
             ${headerEsquerdaHtml}
+            ${ehDoacaoEquip ? '' : `
             <button type="button" class="pet-card-dots-btn" aria-label="Opções" onclick="abrirMenuPetCard(${p.id}, event)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="5" r="2"></circle>
                 <circle cx="12" cy="12" r="2"></circle>
                 <circle cx="12" cy="19" r="2"></circle>
               </svg>
-            </button>
+            </button>`}
           </div>
 
           <!-- Mídia em Destaque (estilo Instagram/Campanha) -->
           ${mediaHtml}
 
           <!-- Conteúdo Unificado: Nome + Status + 1-2 linhas limpas + Botão Destaque de Detalhes -->
-          <div class="pet-card-content" style="position:relative; z-index:2; padding:11px 14px 8px; cursor:pointer;" ${acaoCardClick}>
+          <div class="pet-card-content" style="position:relative; z-index:2; padding:11px 14px 8px;">
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:5px;">
               <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
             <div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:6px;">${escapeHtml(descLimpa)}</div>
             <div style="font-size:11.5px; color:#475569; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(metaCurta)}</div>
-            ${isModal ? '' : `
+            ${(isModal || ehDoado || ehEncontrado || ehAdotado) ? '' : `
               <button type="button" onclick="event.stopPropagation(); abrirDetalheById(${p.id})" style="width:100%; height:38px; margin-top:8px; border-radius:10px; border:1.5px solid #16A34A; background:#F0FDF4; color:#15803D; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
                 <span>${textoBotaoDetalheCard}</span>
               </button>
@@ -19986,13 +19984,14 @@ let meioAmbienteLayer = null;
                 <div class="pet-card-author-sub">${escapeHtml(autorSub)}</div>
               </div>
             </div>
+            ${ehDoacaoEquip ? '' : `
             <button type="button" class="pet-card-dots-btn" aria-label="Opções" onclick="abrirMenuPetCard(${p.id}, event)">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="12" cy="5" r="2"></circle>
                 <circle cx="12" cy="12" r="2"></circle>
                 <circle cx="12" cy="19" r="2"></circle>
               </svg>
-            </button>
+            </button>`}
           </div>
 
           <!-- Mídia Cinematográfica de 270px -->
@@ -21066,31 +21065,7 @@ let meioAmbienteLayer = null;
           </div>
       `;
 
-      if (ehDono && ehDoacaoEquip) {
-        html += `
-          <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirPerfil(false); if (typeof abrirSubtelaPerfil === 'function') abrirSubtelaPerfil('meus-pets');">
-            <div class="menu-icon-wrap">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            </div>
-            <div style="flex:1;">
-              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Gerenciar em Meus Pets &amp; Doações</div>
-              <div style="font-size:11px; color:#15803D;">Editar, marcar como já doado, renovar por +48h ou excluir no seu perfil</div>
-            </div>
-          </button>
-          ${podeCompartilharOpcao ? `
-          <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
-          <button type="button" class="btn-fullscreen-menu-item" onclick="window.__origemMenuPetId=${petId}; fecharMenuPetCard(); abrirGeradorCardPet(${petId});">
-            <div class="menu-icon-wrap">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            </div>
-            <div style="flex:1;">
-              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Divulgar Folder / Compartilhar</div>
-              <div style="font-size:11px; color:#15803D;">Gerar folder oficial para WhatsApp, Status e Redes Sociais</div>
-            </div>
-          </button>
-          ` : ''}
-        `;
-      } else if (ehDono) {
+      if (ehDono) {
         const rotuloResolvido = rotuloDesfechoPet(pet, ehAdocao);
         html += `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); marcarPetResolvido(${petId})">
@@ -26414,6 +26389,12 @@ let meioAmbienteLayer = null;
     }
 
     function abrirPerfil(forcarCadastro = false, modoInicial = '', motivoAcao = '') {
+      if (typeof fecharModal === 'function') {
+        fecharModal('modal-detalhe');
+        fecharModal('modal-perfil-protetor');
+        fecharModal('modal-pet-sheet');
+        fecharModal('modal-parceiro');
+      }
       if (typeof atualizarResumoMinhaBuscaPerfil === 'function') atualizarResumoMinhaBuscaPerfil();
       let p = state.perfil || {};
       if (!p.nome || p.cadastrado === undefined) {
@@ -28119,27 +28100,45 @@ let meioAmbienteLayer = null;
           const badgeSt = !ehAtivo
             ? (st === 'doado' ? 'DOADO • ENTREGUE' : (st === 'memorial' ? 'MEMORIAL' : (st === 'adotado' ? 'ADOTADO • FINAL FELIZ' : (st === 'encontrado' || st === 'reencontrado' ? 'ENCONTRADO • FINAL FELIZ' : 'CONCLUÍDO'))))
             : (ehDoacaoItem ? 'DOAÇÃO' : (ehComunitario ? 'ANIMAL COMUNITÁRIO' : (ehAdocao ? 'PARA ADOÇÃO' : (ehResgate ? 'RESGATADO' : 'PERDIDO'))));
+          const btnsCart = [];
+          if (ehAtivo && ehDoacaoItem) {
+            btnsCart.push({ label: 'Já foi doado / Entregue', onclick: `alterarStatusMeuPet(${p.id}, 'doado')`, estilo: 'background:#15803D; color:#FFFFFF; border:1px solid #15803D; font-weight:900;' });
+          }
+          if (ehAtivo && ehResgate) {
+            btnsCart.push({ label: 'Colocar para Adoção', onclick: `alterarStatusMeuPet(${p.id}, 'adocao')`, estilo: 'background:#0284C7; color:#FFFFFF; border:1px solid #0284C7; font-weight:900;' });
+          }
+          if (ehAtivo && ehAdocao) {
+            btnsCart.push(Number(p.quantidade_adocao) > 1
+              ? { label: '-1 adotado', onclick: `encerrarMeuPet(${p.id})`, estilo: 'background:#15803D; color:#FFFFFF; border:1px solid #15803D; font-weight:900;' }
+              : { label: 'Adotado (Final Feliz)', onclick: `alterarStatusMeuPet(${p.id}, 'adotado')`, estilo: 'background:#15803D; color:#FFFFFF; border:1px solid #15803D; font-weight:900;' });
+          }
+          if (ehAtivo && !ehAdocao && !ehResgate && !ehDoacaoItem && !ehComunitario) {
+            btnsCart.push({ label: 'Encontrei meu Pet', onclick: `alterarStatusMeuPet(${p.id}, 'encontrado')`, estilo: 'background:#15803D; color:#FFFFFF; border:1px solid #15803D; font-weight:900;' });
+          }
+          if (ehAtivo) {
+            btnsCart.push({ label: 'Renovar +48h', onclick: `renovarMeuPet(${p.id})`, estilo: 'background:#F0FDF4; color:#15803D; border:1px solid #16A34A; font-weight:800;' });
+          }
+          btnsCart.push({ label: 'Editar', onclick: `abrirEditarPet(${p.id})`, estilo: 'background:#FFFFFF; color:#15803D; border:1px solid #86EFAC; font-weight:800;' });
+          if (ehAtivo && !ehDoacaoItem) {
+            btnsCart.push({ label: 'Memorial', onclick: `alterarStatusMeuPet(${p.id}, 'memorial')`, estilo: 'background:#EDE9FE; color:#5B21B6; border:1px solid #C4B5FD; font-weight:800;' });
+          }
+          btnsCart.push({ label: 'Excluir', onclick: `excluirMeuPetDefinitivo(${p.id})`, estilo: 'background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-weight:800;' });
+          const gradeCarteiraHtml = btnsCart.map((b, idxB) => {
+            const span2 = (btnsCart.length % 2 === 1 && idxB === 0) ? 'grid-column:span 2;' : '';
+            return `<button type="button" onclick="${b.onclick}" style="${span2} width:100%; height:36px; border-radius:10px; font-size:12px; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0 8px; box-sizing:border-box; ${b.estilo}">${b.label}</button>`;
+          }).join('');
           return `
-            <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px;">
+            <div style="background:#FFFFFF; border:1.5px solid #DCFCE7; border-radius:16px; padding:13px; display:flex; flex-direction:column; gap:10px; box-shadow:0 2px 6px rgba(15,23,42,0.04);">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
                 <div style="min-width:0; flex:1;">
                   <div style="font-size:10px; font-weight:900; color:#15803D; letter-spacing:0.3px;">${badgeSt}</div>
-                  <div style="font-size:14.5px; font-weight:900; color:#0F172A; margin-top:2px;">${escapeHtml(p.titulo || 'Pegada')}</div>
-                  <div style="font-size:11px; color:#64748B; font-weight:700;">${escapeHtml(p.bairro || 'Cascavel')}</div>
+                  <div style="font-size:15px; font-weight:900; color:#0F172A; margin-top:2px;">${escapeHtml(p.titulo || 'Pegada')}</div>
+                  <div style="font-size:11.5px; color:#64748B; font-weight:700;">${escapeHtml(p.bairro || 'Cascavel')}</div>
                 </div>
-                ${p.foto_url ? `<img src="${escapeAttr(p.foto_url)}" alt="Foto" loading="lazy" style="width:52px; height:52px; border-radius:10px; object-fit:cover; border:1px solid #DCFCE7; flex-shrink:0;">` : ''}
+                ${p.foto_url ? `<img src="${escapeAttr(p.foto_url)}" alt="Foto" loading="lazy" style="width:54px; height:54px; border-radius:10px; object-fit:cover; border:1px solid #DCFCE7; flex-shrink:0;">` : ''}
               </div>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn-slim" onclick="abrirEditarPet(${p.id})" style="background:#DCFCE7; color:#15803D; border:1px solid #15803D; font-weight:800;">Editar</button>
-                ${ehAtivo && ehDoacaoItem ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'doado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Já foi doado / Entregue</button>` : ''}
-                ${ehAtivo ? `<button type="button" class="btn-slim" onclick="renovarMeuPet(${p.id})" style="background:#FFFFFF; color:#15803D; border:1px solid #16A34A; font-weight:800;">Renovar +48h</button>` : ''}
-                ${ehAtivo && ehResgate ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adocao')" style="background:#0284C7; color:#FFFFFF; border:none; font-weight:900;">Colocar para Adoção</button>` : ''}
-                ${ehAtivo && ehAdocao ? (Number(p.quantidade_adocao) > 1
-                  ? `<button type="button" class="btn-slim" onclick="encerrarMeuPet(${p.id})" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">-1 adotado</button>`
-                  : `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'adotado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Adotado (Final Feliz)</button>`) : ''}
-                ${ehAtivo && !ehAdocao && !ehResgate && !ehDoacaoItem && !ehComunitario ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'encontrado')" style="background:#15803D; color:#FFFFFF; border:none; font-weight:900;">Encontrei meu Pet</button>` : ''}
-                ${ehAtivo && !ehDoacaoItem ? `<button type="button" class="btn-slim" onclick="alterarStatusMeuPet(${p.id}, 'memorial')" style="background:#EDE9FE; color:#5B21B6; border:1px solid #7C3AED; font-weight:800;">Memorial</button>` : ''}
-                <button type="button" class="btn-slim" onclick="excluirMeuPetDefinitivo(${p.id})" style="background:#FEE2E2; color:#B91C1C; border:1px solid #FCA5A5; font-weight:800; margin-left:auto;">Excluir</button>
+              <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+                ${gradeCarteiraHtml}
               </div>
             </div>
           `;
@@ -31353,8 +31352,8 @@ let meioAmbienteLayer = null;
         const foto = p.foto_url || '/static/patinha_amarela_vazada.png';
         return `
           <div style="background:#FFFFFF; border:1.5px solid #BBF7D0; border-radius:15px; padding:11px 12px; display:flex; align-items:center; gap:11px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-            <img src="${escapeAttr(foto)}" alt="${escapeAttr(nome)}" onclick="abrirDetalheById(${p.id})" style="width:52px; height:52px; border-radius:12px; object-fit:cover; border:1.5px solid #CBD5E1; cursor:pointer; flex-shrink:0;" onerror="this.src='/static/patinha_amarela_vazada.png'" />
-            <div style="flex:1; min-width:0; cursor:pointer;" onclick="abrirDetalheById(${p.id})">
+            <img src="${escapeAttr(foto)}" alt="${escapeAttr(nome)}" onclick="abrirFotoZoom('${escapeAttr(foto)}', '${escapeAttr(nome)}')" style="width:52px; height:52px; border-radius:12px; object-fit:cover; border:1.5px solid #CBD5E1; cursor:pointer; flex-shrink:0;" onerror="this.src='/static/patinha_amarela_vazada.png'" />
+            <div style="flex:1; min-width:0;">
               <div style="font-size:14px; font-weight:900; color:#15803D; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</div>
               <div style="font-size:11.5px; font-weight:700; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(local)}</div>
               <div style="font-size:10.5px; font-weight:800; color:#15803D; margin-top:2px;">Ritmo: ${escapeHtml(ritmo)}</div>
