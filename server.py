@@ -443,7 +443,7 @@ def _setores_permitidos_para_rota(path):
         return {"diretoria", "comercial", "financeiro", "operacao"}
     if path.startswith("/api/mesa/comercial/"):
         return {"diretoria", "comercial"}
-    if path.startswith("/api/admin/ongs/") or path in ("/api/ongs/pendentes", "/api/ong/intervencao-presidencia"):
+    if path.startswith("/api/admin/ongs/") or path.startswith("/api/admin/esteticas/") or path.startswith("/api/mesa/carrosseis/") or path in ("/api/ongs/pendentes", "/api/ong/intervencao-presidencia"):
         return {"diretoria", "operacao"}
     if path.startswith("/api/cockpit/"):
         return {"diretoria", "operacao"}
@@ -758,7 +758,7 @@ def servir_upload_persistente(filename):
 TIPOS_PET = {
     "pet", "pet_perdido", "pet_avistado", "pet_encontrado",
     "pet_resgatado", "pet_adocao", "pet_reencontrado", "pet_memorial", "pet_sos_rua",
-    "pet_denuncia_maustratos", "animal_comunitario", "doacao_equipamento",
+    "pet_denuncia_maustratos", "animal_comunitario", "doacao_equipamento", "carrossel_passeio",
 }
 TIPOS_SEGURANCA = {"seguranca", "assalto", "furto", "suspeito"}
 TIPOS_TRANSITO = {
@@ -1072,6 +1072,12 @@ def init_db():
         ("cor", "TEXT DEFAULT ''"),
         ("ficha_pet_json", "TEXT DEFAULT ''"),
         ("cidade_norm", "TEXT DEFAULT ''"),
+        ("carrossel_fotos_json", "TEXT DEFAULT ''"),
+        ("entidade_tipo", "TEXT DEFAULT ''"),
+        ("entidade_id", "INTEGER DEFAULT 0"),
+        ("expira_em", "TEXT DEFAULT ''"),
+        ("denuncias_qtd", "INTEGER DEFAULT 0"),
+        ("status_moderacao", "TEXT DEFAULT 'ativo'"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -2391,6 +2397,62 @@ def init_db():
     """)
     cur.execute("CREATE INDEX IF NOT EXISTS idx_seguidores_alvo ON seguidores_perfil(seguido_token, seguidor_token)")
 
+    # Novas tabelas de Páginas (Estética Animal / Banho & Tosa) + Membros + Denúncias de Carrossel
+    try:
+        cur.execute("ALTER TABLE parceiros ADD COLUMN admin_token TEXT DEFAULT ''")
+    except Exception:
+        pass
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS esteticas_pet (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome TEXT NOT NULL,
+            cnpj_mei TEXT DEFAULT '',
+            responsavel_nome TEXT DEFAULT '',
+            whatsapp TEXT DEFAULT '',
+            email TEXT DEFAULT '',
+            instagram TEXT DEFAULT '',
+            bairro TEXT DEFAULT 'Centro',
+            cidade TEXT DEFAULT 'Cascavel',
+            estado TEXT DEFAULT 'PR',
+            bio TEXT DEFAULT '',
+            foto_url TEXT DEFAULT '',
+            capa_url TEXT DEFAULT '',
+            admin_token TEXT DEFAULT '',
+            codigo_convite TEXT UNIQUE NOT NULL,
+            codigo_registro TEXT DEFAULT '',
+            status TEXT DEFAULT 'pendente',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_esteticas_status ON esteticas_pet(status, cidade)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_esteticas_admin ON esteticas_pet(admin_token)")
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS estetica_membros (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            estetica_id INTEGER NOT NULL,
+            autor_token TEXT NOT NULL,
+            nome TEXT DEFAULT '',
+            status TEXT DEFAULT 'ativo',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(estetica_id, autor_token)
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_est_membros_tok ON estetica_membros(autor_token, status)")
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS carrossel_denuncias (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alerta_id INTEGER NOT NULL,
+            reporter_token TEXT NOT NULL,
+            motivo TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(alerta_id, reporter_token)
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_carrossel_den_al ON carrossel_denuncias(alerta_id)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_alertas_carrossel_dia ON alertas(tipo, entidade_tipo, entidade_id, created_at)")
+
     # Garante bio expandida oficial do fundador se a conta já existir no banco sem bio personalizada (ou com texto legado)
     try:
         cur.execute("""
@@ -2481,15 +2543,26 @@ def add_header(response):
     return response
 
 
+def _obter_versao_html_atual():
+    try:
+        p_idx = os.path.join(BASE_DIR, "static", "index.html")
+        st = os.stat(p_idx)
+        return f"{int(st.st_mtime)}-{st.st_size}"
+    except Exception:
+        return "v1"
+
+
 @app.route("/api/ping", methods=["GET"])
 @app.route("/health", methods=["GET"])
 def api_ping():
     return jsonify({
         "status": "ok",
+        "ok": True,
         "app": "Alerta Urbano Cascavel",
         "timestamp": int(time.time()),
         "cidade": "Cascavel",
-        "versao": "3.9.1"
+        "versao": "3.14.74",
+        "html_ver": _obter_versao_html_atual(),
     })
 
 
@@ -5168,13 +5241,36 @@ def api_oficial_esteira():
     return resp
 
 
+def _parse_carrossel_fotos(raw_json, fallback_foto=""):
+    """Lê lista JSON de até 10 fotos do Carrossel."""
+    fotos = []
+    if raw_json:
+        try:
+            arr = json.loads(raw_json)
+            if isinstance(arr, list):
+                for item in arr:
+                    u = str(item or "").strip()
+                    if u and u not in fotos:
+                        fotos.append(u)
+                    if len(fotos) >= 10:
+                        break
+        except Exception:
+            pass
+    fb = str(fallback_foto or "").strip()
+    if fb and fb not in fotos and len(fotos) < 10:
+        fotos.insert(0, fb)
+    return fotos[:10]
+
+
 def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0, limit_ani=12):
     """Consulta paginada e totais exatos das publicações públicas do perfil."""
     filtro_base = f"""
         {where_sql} AND ativo = 1 AND pilar = 'pet'
           AND pet_pai_id IS NULL
           AND COALESCE(sigiloso, 0) = 0
+          AND COALESCE(status_moderacao, 'ativo') = 'ativo'
           AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
+          AND NOT (COALESCE(tipo, '') = 'carrossel_passeio' AND COALESCE(expira_em, '') != '' AND datetime(expira_em) <= datetime('now'))
     """
     agg = cur.execute(f"""
         SELECT COUNT(*) AS total_animais,
@@ -5187,7 +5283,9 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
     cur.execute(f"""
         SELECT id, pilar, autor_token, autor_nome, titulo, tipo, status_pet, subtipo_evento, foto_url, especie, raca, cor, porte, sexo,
                faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, cidade, estado, descricao, created_at, ativo,
-               quantidade_adocao, ninhada_itens_json, ultimo_avistamento_at, ultimo_avistamento_bairro, lat, lng
+               quantidade_adocao, ninhada_itens_json, ultimo_avistamento_at, ultimo_avistamento_bairro, lat, lng,
+               carrossel_fotos_json, COALESCE(entidade_tipo, '') as entidade_tipo, COALESCE(entidade_id, 0) as entidade_id,
+               COALESCE(expira_em, '') as expira_em
         FROM alertas
         WHERE {filtro_base}
         ORDER BY id DESC
@@ -5199,6 +5297,7 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
         d_a["pilar"] = d_a.get("pilar") or "pet"
         d_a["ninhada_itens"] = _parse_ninhada_itens(d_a.get("ninhada_itens_json"))
         d_a["ficha_pet"] = _parse_ficha_pet(d_a.get("ficha_pet_json"), incluir_privados=False)
+        d_a["carrossel_fotos"] = _parse_carrossel_fotos(d_a.get("carrossel_fotos_json"), d_a.get("foto_url"))
         animais.append(d_a)
     tem_mais = (offset_ani + len(animais)) < total_animais
     return animais, total_animais, total_adocao, tem_mais
@@ -5341,7 +5440,7 @@ def detalhe_protetor(identificador):
     protetor["badge_perfil"] = _rotulo_badge_perfil_publico(protetor)
 
     animais, tot_ani, tot_ado, tem_mais = _consultar_animais_perfil_publico(
-        cur, "autor_token = ?", (token,), offset_ani, limit_ani
+        cur, "autor_token = ? AND COALESCE(entidade_tipo, '') IN ('', 'protetor')", (token,), offset_ani, limit_ani
     )
     protetor["animais"] = animais
     protetor["total_animais"] = tot_ani
@@ -6869,6 +6968,12 @@ def listar_alertas():
             COALESCE(status_pet, '') = 'memorial'
             AND COALESCE(data_reencontro, '') = ''
           )
+          AND COALESCE(status_moderacao, 'ativo') = 'ativo'
+          AND NOT (
+            COALESCE(tipo, '') = 'carrossel_passeio'
+            AND COALESCE(expira_em, '') != ''
+            AND datetime(expira_em) <= datetime('now')
+          )
           {sigiloso_clause}
         ORDER BY created_at DESC
         LIMIT ? OFFSET ?
@@ -6896,10 +7001,37 @@ def listar_alertas():
                 verif_por_token[orow["admin_token"]] = 1
     except Exception:
         pass
+    ong_ent_map = {}
+    est_ent_map = {}
+    emp_ent_map = {}
+    try:
+        for oe in cur.execute("SELECT id, nome, COALESCE(logo_url, foto_url, '') AS foto FROM ongs WHERE status = 'aprovada'").fetchall():
+            ong_ent_map[int(oe["id"])] = {"nome": oe["nome"], "foto": oe["foto"] or ""}
+        for ee in cur.execute("SELECT id, nome, foto_url FROM esteticas_pet WHERE status = 'aprovada'").fetchall():
+            est_ent_map[int(ee["id"])] = {"nome": ee["nome"], "foto": ee["foto_url"] or ""}
+        for pe in cur.execute("SELECT id, nome, logo_url FROM parceiros WHERE ativo = 1").fetchall():
+            emp_ent_map[int(pe["id"])] = {"nome": pe["nome"], "foto": pe["logo_url"] or ""}
+    except Exception:
+        pass
     for r in rows:
         tok_r = r.get("autor_token") or ""
         r["autor_ong_nome"] = ong_por_token.get(tok_r, "")
         r["autor_verificado"] = int(verif_por_token.get(tok_r, 0))
+        etipo = (r.get("entidade_tipo") or "").strip().lower()
+        eid = int(r.get("entidade_id") or 0)
+        if etipo == "ong" and eid in ong_ent_map:
+            r["entidade_nome"] = ong_ent_map[eid]["nome"]
+            r["entidade_foto"] = ong_ent_map[eid]["foto"]
+            r["autor_verificado"] = 1
+        elif etipo == "estetica" and eid in est_ent_map:
+            r["entidade_nome"] = est_ent_map[eid]["nome"]
+            r["entidade_foto"] = est_ent_map[eid]["foto"]
+        elif etipo == "empresa" and eid in emp_ent_map:
+            r["entidade_nome"] = emp_ent_map[eid]["nome"]
+            r["entidade_foto"] = emp_ent_map[eid]["foto"]
+        else:
+            r["entidade_nome"] = ""
+            r["entidade_foto"] = ""
 
     # Anexa contagem de avistamentos para cada pet desaparecido
     cur.execute("""
@@ -6931,6 +7063,7 @@ def listar_alertas():
         r["total_apoios"] = max(r.get("total_apoios") or 0, apoios_map.get(r["id"], 0))
         r["na_busca_por_mim"] = (r["id"] in user_apoios_set)
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
+        r["carrossel_fotos"] = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url")) if r.get("tipo") == "carrossel_passeio" else []
         eh_dono_linha = bool(autor_token and r.get("autor_token") and r.get("autor_token") == autor_token)
         r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
         r["tem_tutor_notificavel"] = bool(r.get("autor_token")) and r.get("fonte_tipo") != "imprensa"
@@ -7139,6 +7272,35 @@ def criar_alerta():
 
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cidade_norm_ins = normalizar_cidade_busca(cidade or "Cascavel")
+    ent_tipo_req = (data.get("entidade_tipo") or "").strip().lower()[:20]
+    try:
+        ent_id_req = int(data.get("entidade_id") or 0)
+    except (TypeError, ValueError):
+        ent_id_req = 0
+    if ent_tipo_req and ent_id_req and autor_token and not eh_denuncia_sigilosa:
+        if ent_tipo_req == "ong":
+            o_auth = cur.execute("SELECT id, nome FROM ongs WHERE id = ? AND status = 'aprovada' AND admin_token = ?", (ent_id_req, autor_token)).fetchone()
+            if o_auth:
+                autor_nome_req = o_auth["nome"]
+            else:
+                ent_tipo_req, ent_id_req = "", 0
+        elif ent_tipo_req == "estetica":
+            e_auth = cur.execute("SELECT id, nome FROM esteticas_pet WHERE id = ? AND status = 'aprovada' AND (admin_token = ? OR EXISTS (SELECT 1 FROM estetica_membros em WHERE em.estetica_id = esteticas_pet.id AND em.autor_token = ? AND em.status = 'ativo'))", (ent_id_req, autor_token, autor_token)).fetchone()
+            if e_auth:
+                autor_nome_req = e_auth["nome"]
+            else:
+                ent_tipo_req, ent_id_req = "", 0
+        elif ent_tipo_req == "empresa":
+            p_auth = cur.execute("SELECT id, nome FROM parceiros WHERE id = ? AND ativo = 1 AND admin_token = ?", (ent_id_req, autor_token)).fetchone()
+            if p_auth:
+                autor_nome_req = p_auth["nome"]
+            else:
+                ent_tipo_req, ent_id_req = "", 0
+        else:
+            ent_tipo_req, ent_id_req = "", 0
+    else:
+        ent_tipo_req, ent_id_req = "", 0
+
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
@@ -7146,16 +7308,16 @@ def criar_alerta():
             fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-            infrator_nome, status_denuncia, ficha_pet_json, created_at
+            infrator_nome, status_denuncia, ficha_pet_json, entidade_tipo, entidade_id, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?)
     """, (
         tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua, bairro, float(lat), float(lng),
         foto_url, contato, recompensa, link_noticia, autor_token, autor_nome_req,
         fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
         sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-        infrator_nome, ficha_pet_json_str, agora,
+        infrator_nome, ficha_pet_json_str, ent_tipo_req, ent_id_req, agora,
     ))
     novo_id = cur.lastrowid
     if tipo == "pet_adocao":
@@ -8553,7 +8715,7 @@ def api_solicitar_ong():
     ong_id = cur.lastrowid
     if admin_token:
         cur.execute("""
-            UPDATE usuarios SET tipo_perfil = 'ong', ong_id = ?, ong_nome = ? WHERE autor_token = ?
+            UPDATE usuarios SET tipo_perfil = CASE WHEN LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'aquarista') THEN 'protetor' ELSE tipo_perfil END, ong_id = ?, ong_nome = ? WHERE autor_token = ?
         """, (ong_id, nome, admin_token))
     conn.commit()
     conn.close()
@@ -8656,7 +8818,7 @@ def api_admin_aprovar_ong_direto():
     codigo_registro = (row["codigo_registro"] or "").strip() or f"ONG-{uf_reg}-{int(row['id']):04d}"
     cur.execute("UPDATE ongs SET status = 'aprovada', codigo_registro = ? WHERE id = ?", (codigo_registro, ong_id))
     if row["admin_token"]:
-        cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1, tipo_perfil = 'ong', ong_id = ?, ong_nome = ? WHERE autor_token = ?", (row["id"], row["nome"], row["admin_token"]))
+        cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1, tipo_perfil = CASE WHEN LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'aquarista') THEN 'protetor' ELSE tipo_perfil END, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (row["id"], row["nome"], row["admin_token"]))
 
     # NOTIFICAÇÃO OFICIAL NO PERFIL DO PRESIDENTE (Modelo B: Registro Oficial da ONG + Código de Convite da Equipe — SEM link .onrender)
     pres_fcm = ""
@@ -8899,7 +9061,7 @@ def api_ong_transferir_presidencia():
 
     cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ?, codigo_registro = ? WHERE id = ?", (novo_admin_tok, novo_pres["nome"], cod_reg, ong["id"]))
     cur.execute("UPDATE alertas SET autor_token = ?, autor_nome = ? WHERE autor_token = ? AND ativo = 1", (novo_admin_tok, ong["nome"], f"ong_custodia_{int(ong['id'])}"))
-    cur.execute("UPDATE usuarios SET tipo_perfil = 'ong', verificado_ong = 1, verificado = 1, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (ong["id"], ong["nome"], novo_admin_tok))
+    cur.execute("UPDATE usuarios SET tipo_perfil = 'protetor', verificado_ong = 1, verificado = 1, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (ong["id"], ong["nome"], novo_admin_tok))
     cur.execute("UPDATE usuarios SET tipo_perfil = 'protetor', verificado_ong = 1, verificado = 1, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (ong["id"], ong["nome"], admin_tok))
 
     # Notifica ambos em Minhas Notificações com o Registro Oficial da ONG
@@ -8966,7 +9128,7 @@ def api_ong_intervencao_presidencia():
 
     cur.execute("UPDATE ongs SET admin_token = ?, responsavel_nome = ?, codigo_registro = ? WHERE id = ?", (novo_pres["autor_token"], novo_pres["nome"], cod_reg, ong["id"]))
     cur.execute("UPDATE alertas SET autor_token = ?, autor_nome = ? WHERE autor_token = ? AND ativo = 1", (novo_pres["autor_token"], ong["nome"], f"ong_custodia_{int(ong['id'])}"))
-    cur.execute("UPDATE usuarios SET ong_id = ?, ong_nome = ?, verificado_ong = 1, verificado = 1, tipo_perfil = 'ong' WHERE autor_token = ?", (ong["id"], ong["nome"], novo_pres["autor_token"]))
+    cur.execute("UPDATE usuarios SET ong_id = ?, ong_nome = ?, verificado_ong = 1, verificado = 1, tipo_perfil = 'protetor' WHERE autor_token = ?", (ong["id"], ong["nome"], novo_pres["autor_token"]))
 
     if ex_admin_tok and ex_admin_tok != novo_pres["autor_token"]:
         if desvincular_anterior:
@@ -10552,10 +10714,25 @@ def api_mesa_diretoria_resumo():
         ).fetchone()[0]
     except Exception:
         pass
+    esteticas_pendentes_cnt = 0
+    carrosseis_den_cnt = 0
     try:
-        alertas_setores["operacao"] = cur.execute(
+        ongs_pend_cnt = cur.execute(
             "SELECT COUNT(*) FROM ongs WHERE status = 'pendente'"
         ).fetchone()[0]
+        try:
+            esteticas_pendentes_cnt = cur.execute(
+                "SELECT COUNT(*) FROM esteticas_pet WHERE LOWER(COALESCE(status, 'pendente')) = 'pendente'"
+            ).fetchone()[0]
+        except Exception:
+            esteticas_pendentes_cnt = 0
+        try:
+            carrosseis_den_cnt = cur.execute(
+                "SELECT COUNT(*) FROM alertas WHERE tipo = 'carrossel_passeio' AND COALESCE(status_moderacao, 'ativo') = 'suspenso_denuncia'"
+            ).fetchone()[0]
+        except Exception:
+            carrosseis_den_cnt = 0
+        alertas_setores["operacao"] = int(ongs_pend_cnt or 0) + int(esteticas_pendentes_cnt or 0) + int(carrosseis_den_cnt or 0)
     except Exception:
         pass
     try:
@@ -12018,6 +12195,769 @@ def api_copiloto_urbano_audio():
 def api_health_check():
     """Health check ultraleve para Zero-Downtime Deploy do Render (evita Erro 520)."""
     return jsonify({"ok": True, "service": "alerta-pet-brasil"}), 200
+
+
+# =========================================================================
+# MÓDULO PÁGINAS (ONG / ESTÉTICA ANIMAL / EMPRESA) + CHAVINHA + CARROSSEL
+# =========================================================================
+import secrets as _apb_secrets
+
+_TERMOS_PRECO_ESTETICA_RE = re.compile(
+    r"(\br\$\s*\d|\bpix\b|\bvalor(?:es)?\b|\bpre[çc]o|\bpromo[çc][aã]o|\bdesconto|\bcombo\b|\bparcel|\bpagamento|\bcobra[nr]|\btaxa\s+de\b|\bapenas\s*\d+\s*reais|\bpor\s+\d+(?:,\d{2})?\s*reais)",
+    re.IGNORECASE,
+)
+
+
+def _gerar_codigo_estetica(nome):
+    prefixo = re.sub(r"[^A-Z0-9]", "", (nome or "EST").upper())[:6] or "EST"
+    return f"EST-{prefixo}-{_apb_secrets.token_hex(2).upper()}"
+
+
+def _listar_paginas_do_usuario(cur, token):
+    """Lista todas as páginas (ONG, Estética Animal, Empresa Parceira) administradas/acessíveis pelo token."""
+    if not token:
+        return [], [], False
+    paginas = []
+    pendentes = []
+
+    # 1. Páginas de ONG onde é Presidente
+    for o in cur.execute("""
+        SELECT id, nome, bairro, cidade, estado, cnpj, logo_url, foto_url, bio, instagram,
+               whatsapp, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, status
+        FROM ongs
+        WHERE admin_token = ?
+        ORDER BY id DESC
+    """, (token,)).fetchall():
+        od = dict(o)
+        item = {
+            "entidade_tipo": "ong",
+            "entidade_id": int(od["id"]),
+            "nome": od["nome"],
+            "papel": "Presidente",
+            "cidade": od.get("cidade") or "Cascavel",
+            "estado": od.get("estado") or "PR",
+            "bairro": od.get("bairro") or "",
+            "foto_url": od.get("logo_url") or od.get("foto_url") or "",
+            "capa_url": od.get("foto_url") or "",
+            "codigo_convite": od.get("codigo_convite") or "",
+            "codigo_registro": od.get("codigo_registro") or "",
+            "status": od.get("status") or "pendente",
+            "pode_carrossel": od.get("status") == "aprovada",
+        }
+        if od.get("status") == "aprovada":
+            paginas.append(item)
+        else:
+            pendentes.append(item)
+
+    # 2. Páginas de Estética Animal / Banho & Tosa (Admin ou membro autorizado)
+    vistos_est = set()
+    for e in cur.execute("""
+        SELECT e.*, 1 as eh_admin
+        FROM esteticas_pet e
+        WHERE e.admin_token = ?
+        UNION ALL
+        SELECT e.*, 0 as eh_admin
+        FROM esteticas_pet e
+        JOIN estetica_membros em ON em.estetica_id = e.id AND em.autor_token = ? AND em.status = 'ativo'
+        WHERE e.admin_token != ?
+    """, (token, token, token)).fetchall():
+        ed = dict(e)
+        eid = int(ed["id"])
+        if eid in vistos_est:
+            continue
+        vistos_est.add(eid)
+        item_e = {
+            "entidade_tipo": "estetica",
+            "entidade_id": eid,
+            "nome": ed["nome"],
+            "papel": "Responsável" if ed.get("eh_admin") else "Equipe Banho & Tosa",
+            "cidade": ed.get("cidade") or "Cascavel",
+            "estado": ed.get("estado") or "PR",
+            "bairro": ed.get("bairro") or "",
+            "foto_url": ed.get("foto_url") or "",
+            "capa_url": ed.get("capa_url") or "",
+            "codigo_convite": ed.get("codigo_convite") or "" if ed.get("eh_admin") else "",
+            "codigo_registro": ed.get("codigo_registro") or "",
+            "status": ed.get("status") or "pendente",
+            "pode_carrossel": ed.get("status") == "aprovada",
+        }
+        if ed.get("status") == "aprovada":
+            paginas.append(item_e)
+        else:
+            pendentes.append(item_e)
+
+    # 3. Empresas Parceiras / Patrocinadoras Comerciais vinculadas ao usuário
+    try:
+        for pr in cur.execute("""
+            SELECT id, nome, categoria, bairro, cidade, logo_url, foto_capa, ativo
+            FROM parceiros
+            WHERE COALESCE(admin_token, '') = ? AND ativo = 1
+            ORDER BY id DESC
+        """, (token,)).fetchall():
+            prd = dict(pr)
+            paginas.append({
+                "entidade_tipo": "empresa",
+                "entidade_id": int(prd["id"]),
+                "nome": prd["nome"],
+                "papel": "Empresa Parceira",
+                "cidade": prd.get("cidade") or "Cascavel",
+                "estado": "PR",
+                "bairro": prd.get("bairro") or "",
+                "foto_url": prd.get("logo_url") or "",
+                "capa_url": prd.get("foto_capa") or "",
+                "codigo_convite": "",
+                "codigo_registro": "",
+                "status": "aprovada",
+                "pode_carrossel": True,
+            })
+    except Exception:
+        pass
+
+    u_row = cur.execute("""
+        SELECT tipo_perfil, COALESCE(verificado, 0) as verificado, COALESCE(verificado_ong, 0) as verificado_ong, COALESCE(ong_id, 0) as ong_id, COALESCE(ong_nome, '') as ong_nome
+        FROM usuarios WHERE autor_token = ? LIMIT 1
+    """, (token,)).fetchone()
+    eh_prot_verif = False
+    if u_row:
+        tp_u = (u_row["tipo_perfil"] or "").lower()
+        eh_prot_verif = bool(
+            (tp_u in ("protetor", "ong") and (int(u_row["verificado"] or 0) == 1 or int(u_row["verificado_ong"] or 0) == 1))
+            or int(u_row["verificado"] or 0) == 1
+        )
+    return paginas, pendentes, eh_prot_verif
+
+
+@app.route("/api/paginas/minhas", methods=["GET"])
+def api_paginas_minhas():
+    token = (request.args.get("autor_token") or request.headers.get("X-User-Token") or "").strip()[:100]
+    if not token:
+        return jsonify({"paginas": [], "pendentes": [], "eh_protetor_verificado": False, "pode_publicar_carrossel": False})
+    conn = get_db()
+    cur = conn.cursor()
+    paginas, pendentes, eh_prot_verif = _listar_paginas_do_usuario(cur, token)
+    conn.close()
+    pode_car = bool(eh_prot_verif or any(p.get("pode_carrossel") for p in paginas))
+    return jsonify({
+        "ok": True,
+        "paginas": paginas,
+        "pendentes": pendentes,
+        "eh_protetor_verificado": eh_prot_verif,
+        "pode_publicar_carrossel": pode_car,
+    })
+
+
+@app.route("/api/esteticas/solicitar", methods=["POST"])
+def api_solicitar_estetica():
+    """Solicitação gratuita de Página Estética Animal / Banho & Tosa (sem arquivo de RG/CNH; validação pela Mesa)."""
+    data = request.get_json(silent=True) or {}
+    nome = (data.get("nome") or "").strip()[:120]
+    cnpj_mei = (data.get("cnpj_mei") or data.get("cnpj") or "").strip()[:30]
+    responsavel = (data.get("responsavel_nome") or "").strip()[:100]
+    whatsapp = normalizar_telefone(data.get("whatsapp") or "")
+    email = (data.get("email") or "").strip()[:120]
+    instagram = (data.get("instagram") or "").strip()[:80]
+    bairro = (data.get("bairro") or "Centro").strip()[:80]
+    cidade = (data.get("cidade") or "Cascavel").strip()[:80]
+    estado = (data.get("estado") or "PR").strip()[:10]
+    bio = (data.get("bio") or "").strip()[:500]
+    foto_url = (data.get("foto_url") or "").strip()
+    capa_url = (data.get("capa_url") or "").strip()
+    admin_token = (data.get("autor_token") or "").strip()[:100]
+
+    if not nome or not whatsapp or not admin_token:
+        return jsonify({"error": "Informe o nome do espaço, WhatsApp e esteja com cadastro ativo no app."}), 400
+    ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, estado)
+    if not ok_ibge:
+        return jsonify({"error": err_ibge}), 400
+    cidade, estado = cid_ibge, uf_ibge
+
+    conn = get_db()
+    cur = conn.cursor()
+    codigo = _gerar_codigo_estetica(nome)
+    cur.execute("""
+        INSERT INTO esteticas_pet (
+            nome, cnpj_mei, responsavel_nome, whatsapp, email, instagram,
+            bairro, cidade, estado, bio, foto_url, capa_url, admin_token, codigo_convite, status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente')
+    """, (nome, cnpj_mei, responsavel, whatsapp, email, instagram, bairro, cidade, estado, bio, foto_url, capa_url, admin_token, codigo))
+    est_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "status": "pendente",
+        "estetica_id": est_id,
+        "nome": nome,
+        "codigo_convite": codigo,
+        "mensagem": f"Solicitação da estética '{nome}' enviada para análise na Mesa Operacional! Quando aprovada, sua Página e o Carrossel diário no Passeio serão liberados no aplicativo."
+    }), 201
+
+
+@app.route("/api/esteticas/vincular", methods=["POST"])
+def api_vincular_estetica_codigo():
+    """Vincula uma tosadora/sócia a uma Estética Animal aprovada usando o código oficial EST-..."""
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()[:100]
+    codigo = (data.get("codigo_convite") or "").strip().upper()
+    if not token or not codigo:
+        return jsonify({"error": "Informe o código da página."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    est = cur.execute("SELECT id, nome, status FROM esteticas_pet WHERE UPPER(codigo_convite) = ?", (codigo,)).fetchone()
+    if not est:
+        conn.close()
+        return jsonify({"error": "Código de Estética Animal não encontrado."}), 404
+    if est["status"] != "aprovada":
+        conn.close()
+        return jsonify({"error": "Esta Estética Animal ainda aguarda aprovação da Mesa ou está suspensa."}), 403
+    u_row = cur.execute("SELECT nome FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+    nome_u = u_row["nome"] if u_row else "Equipe Estética"
+    cur.execute("""
+        INSERT INTO estetica_membros (estetica_id, autor_token, nome, status)
+        VALUES (?, ?, ?, 'pendente')
+        ON CONFLICT(estetica_id, autor_token) DO UPDATE SET status = CASE WHEN estetica_membros.status = 'ativo' THEN 'ativo' ELSE 'pendente' END, nome = excluded.nome
+    """, (est["id"], token, nome_u))
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "estetica_id": est["id"],
+        "nome": est["nome"],
+        "mensagem": f"Solicitação enviada para a equipe '{est['nome']}'! Aguarde a aprovação da responsável."
+    })
+
+
+@app.route("/api/estetica/minha-rede", methods=["GET"])
+def api_estetica_minha_rede():
+    token = (request.args.get("autor_token") or "").strip()[:100]
+    if not token:
+        return jsonify({"estetica": None, "membros": [], "eh_dono": False})
+    conn = get_db()
+    cur = conn.cursor()
+    est = cur.execute("SELECT * FROM esteticas_pet WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
+    eh_dono = bool(est)
+    if not est:
+        est = cur.execute("""
+            SELECT e.* FROM esteticas_pet e
+            JOIN estetica_membros em ON em.estetica_id = e.id
+            WHERE em.autor_token = ? AND em.status IN ('pendente', 'ativo')
+            ORDER BY e.id DESC LIMIT 1
+        """, (token,)).fetchone()
+    if not est:
+        conn.close()
+        return jsonify({"estetica": None, "membros": [], "eh_dono": False})
+    est_d = dict(est)
+    est_d["cnpj"] = est_d.get("cnpj_mei") or ""
+    membros = [dict(m) for m in cur.execute("""
+        SELECT em.id, em.autor_token, COALESCE(u.nome, em.nome) as nome, em.status,
+               CASE WHEN em.status = 'ativo' THEN 1 ELSE 0 END as verificado,
+               em.created_at
+        FROM estetica_membros em
+        LEFT JOIN usuarios u ON u.autor_token = em.autor_token
+        WHERE em.estetica_id = ? AND em.status IN ('pendente', 'ativo')
+        ORDER BY CASE WHEN em.status = 'pendente' THEN 0 ELSE 1 END, em.id DESC
+    """, (est["id"],)).fetchall()]
+    conn.close()
+    return jsonify({"estetica": est_d, "membros": membros, "eh_dono": eh_dono})
+
+
+@app.route("/api/estetica/gerenciar-membro", methods=["POST"])
+def api_estetica_gerenciar_membro():
+    data = request.get_json(silent=True) or {}
+    admin_tok = (data.get("autor_token") or "").strip()[:100]
+    membro_tok = (data.get("membro_token") or data.get("protetor_token") or "").strip()[:100]
+    acao = (data.get("acao") or "").strip().lower()
+    conn = get_db()
+    cur = conn.cursor()
+    est = cur.execute("SELECT id, nome, status FROM esteticas_pet WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (admin_tok,)).fetchone()
+    if not est:
+        conn.close()
+        return jsonify({"error": "Apenas o responsável da estética pode gerenciar a equipe."}), 403
+    if acao == "renovar_codigo":
+        novo = _gerar_codigo_estetica(est["nome"])
+        cur.execute("UPDATE esteticas_pet SET codigo_convite = ? WHERE id = ?", (novo, est["id"]))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True, "codigo_convite": novo})
+    if acao == "aprovar" and membro_tok:
+        cur.execute("UPDATE estetica_membros SET status = 'ativo' WHERE estetica_id = ? AND autor_token = ?", (est["id"], membro_tok))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True})
+    if acao in ("remover", "expulsar") and membro_tok:
+        cur.execute("UPDATE estetica_membros SET status = 'removido' WHERE estetica_id = ? AND autor_token = ?", (est["id"], membro_tok))
+        conn.commit()
+        conn.close()
+        return jsonify({"ok": True})
+    conn.close()
+    return jsonify({"error": "Ação inválida."}), 400
+
+
+@app.route("/api/admin/esteticas/pendentes", methods=["GET"])
+def api_admin_esteticas_pendentes():
+    conn = get_db()
+    cur = conn.cursor()
+    rows = []
+    for r in cur.execute("""
+        SELECT * FROM esteticas_pet
+        ORDER BY CASE status WHEN 'pendente' THEN 0 WHEN 'suspensa' THEN 1 WHEN 'aprovada' THEN 2 ELSE 3 END, id DESC
+        LIMIT 300
+    """).fetchall():
+        rd = dict(r)
+        rd["cnpj"] = rd.get("cnpj_mei") or ""
+        rows.append(rd)
+    conn.close()
+    pendentes = [r for r in rows if r.get("status") == "pendente"]
+    ativas = [r for r in rows if r.get("status") != "pendente"]
+    return jsonify({"ok": True, "esteticas": rows, "pendentes": pendentes, "ativas": ativas})
+
+
+@app.route("/api/admin/esteticas/aprovar", methods=["POST"])
+def api_admin_aprovar_estetica():
+    data = request.get_json(silent=True) or {}
+    est_id = data.get("estetica_id")
+    if not est_id:
+        return jsonify({"error": "ID da estética ausente."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    est = cur.execute("SELECT * FROM esteticas_pet WHERE id = ?", (est_id,)).fetchone()
+    if not est:
+        conn.close()
+        return jsonify({"error": "Estética não encontrada."}), 404
+    uf_r = ((est["estado"] or "PR").strip().upper()[:2]) or "PR"
+    cod_reg = (est["codigo_registro"] or "").strip() or f"EST-{uf_r}-{int(est['id']):04d}"
+    cur.execute("UPDATE esteticas_pet SET status = 'aprovada', codigo_registro = ? WHERE id = ?", (cod_reg, est["id"]))
+    if est["admin_token"]:
+        msg = (
+            f"Parabéns, {est['responsavel_nome'] or est['nome']}! A página da Estética Animal '{est['nome']}' ({cod_reg}) foi homologada! "
+            f"Use a chavinha em Minhas Páginas ou em Pets -> Publicar para postar até 10 fotos/dia no Carrossel do Passeio (gratuito, sem valores comerciais; expira após 30 dias)."
+        )
+        cur.execute("""
+            INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+            VALUES (?, 'estetica_homologada', ?, ?, ?, ?, 0)
+        """, (est["admin_token"], f"Estética Homologada • {est['nome']}", msg, est["codigo_convite"] or "", cod_reg))
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "codigo_registro": cod_reg,
+        "codigo_convite": est["codigo_convite"],
+        "mensagem": f"Estética '{est['nome']}' aprovada com sucesso! Página e Carrossel ativados no app."
+    })
+
+
+@app.route("/api/admin/esteticas/recusar", methods=["POST"])
+def api_admin_recusar_estetica():
+    data = request.get_json(silent=True) or {}
+    est_id = data.get("estetica_id")
+    if not est_id:
+        return jsonify({"error": "ID ausente."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM esteticas_pet WHERE id = ? AND LOWER(COALESCE(status, '')) != 'aprovada'", (est_id,))
+    removidas = cur.rowcount
+    conn.commit()
+    conn.close()
+    if removidas <= 0:
+        return jsonify({"error": "Solicitação pendente não encontrada."}), 404
+    return jsonify({"ok": True})
+
+
+@app.route("/api/admin/esteticas/status", methods=["POST"])
+def api_admin_status_estetica():
+    data = request.get_json(silent=True) or {}
+    est_id = data.get("estetica_id")
+    novo_status = (data.get("status") or "").strip().lower()
+    if not est_id or novo_status not in ("aprovada", "suspensa", "recusada"):
+        return jsonify({"error": "Dados inválidos."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE esteticas_pet SET status = ? WHERE id = ?", (novo_status, est_id))
+    if novo_status in ("suspensa", "recusada"):
+        cur.execute("UPDATE alertas SET ativo = 0, status_moderacao = 'removido_mesa' WHERE entidade_tipo = 'estetica' AND entidade_id = ?", (est_id,))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "status": novo_status})
+
+
+@app.route("/api/pagina/<entidade_tipo>/<int:entidade_id>", methods=["GET"])
+def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
+    """Página Pública própria de ONG, Estética Animal ou Empresa Parceira (separada do perfil pessoal do administrador)."""
+    etipo = (entidade_tipo or "").strip().lower()
+    if etipo == "parceiro":
+        etipo = "empresa"
+    if etipo not in ("ong", "estetica", "empresa"):
+        return jsonify({"error": "Tipo de página inválido."}), 400
+    viewer_token = (request.args.get("viewer_token") or request.args.get("autor_token") or "").strip()[:100]
+    try:
+        offset_ani = max(0, int(request.args.get("offset") or 0))
+    except (TypeError, ValueError):
+        offset_ani = 0
+    try:
+        limit_ani = max(4, min(30, int(request.args.get("limit") or 12)))
+    except (TypeError, ValueError):
+        limit_ani = 12
+
+    conn = get_db()
+    cur = conn.cursor()
+    ent = None
+    membros_cnt = 0
+    if etipo == "ong":
+        row = cur.execute("SELECT * FROM ongs WHERE id = ? AND status = 'aprovada'", (entidade_id,)).fetchone()
+        if not row:
+            conn.close()
+            return jsonify({"error": "Página de ONG não encontrada ou aguardando homologação."}), 404
+        rd = dict(row)
+        membros_cnt = int(cur.execute("SELECT COUNT(*) FROM usuarios WHERE ong_id = ? AND verificado_ong = 1", (entidade_id,)).fetchone()[0] or 0)
+        ent = {
+            "id": int(rd["id"]),
+            "entidade_tipo": "ong",
+            "autor_token": f"pagina_ong_{int(rd['id'])}",
+            "admin_token": rd.get("admin_token") or "",
+            "nome": rd["nome"],
+            "cidade": rd.get("cidade") or "Cascavel",
+            "estado": rd.get("estado") or "PR",
+            "bairro": rd.get("bairro") or "",
+            "bio": rd.get("bio") or "Instituição de proteção animal homologada no Alerta Pet Brasil.",
+            "foto_url": rd.get("logo_url") or rd.get("foto_url") or "",
+            "capa_url": rd.get("foto_url") or "/static/brand/capa_perfil_01.jpg",
+            "whatsapp": rd.get("whatsapp") or "",
+            "instagram": rd.get("instagram") or "",
+            "verificado": 1,
+            "badge_perfil": f"ONG Homologada • {rd.get('codigo_registro') or ''}".strip(" •"),
+            "eh_admin": bool(viewer_token and rd.get("admin_token") == viewer_token),
+            "membros_count": membros_cnt,
+        }
+    elif etipo == "estetica":
+        row = cur.execute("SELECT * FROM esteticas_pet WHERE id = ? AND status = 'aprovada'", (entidade_id,)).fetchone()
+        if not row:
+            conn.close()
+            return jsonify({"error": "Página de Estética Animal não encontrada ou suspensa."}), 404
+        rd = dict(row)
+        eh_membro = bool(viewer_token and (rd.get("admin_token") == viewer_token or cur.execute("SELECT 1 FROM estetica_membros WHERE estetica_id = ? AND autor_token = ? AND status = 'ativo'", (entidade_id, viewer_token)).fetchone()))
+        ent = {
+            "id": int(rd["id"]),
+            "entidade_tipo": "estetica",
+            "autor_token": f"pagina_estetica_{int(rd['id'])}",
+            "admin_token": rd.get("admin_token") or "",
+            "nome": rd["nome"],
+            "cidade": rd.get("cidade") or "Cascavel",
+            "estado": rd.get("estado") or "PR",
+            "bairro": rd.get("bairro") or "",
+            "bio": rd.get("bio") or "Estética Animal / Banho & Tosa integrante da comunidade Alerta Pet Brasil.",
+            "foto_url": rd.get("foto_url") or "",
+            "capa_url": rd.get("capa_url") or "/static/brand/capa_perfil_01.jpg",
+            "whatsapp": "",  # Estética gratuita não vira vitrine comercial paga
+            "instagram": rd.get("instagram") or "",
+            "verificado": 0,
+            "badge_perfil": "Estética Animal • Banho & Tosa",
+            "eh_admin": eh_membro,
+            "membros_count": 0,
+        }
+    else:
+        row = cur.execute("SELECT * FROM parceiros WHERE id = ? AND ativo = 1", (entidade_id,)).fetchone()
+        if not row:
+            conn.close()
+            return jsonify({"error": "Página da empresa não encontrada."}), 404
+        rd = dict(row)
+        ent = {
+            "id": int(rd["id"]),
+            "entidade_tipo": "empresa",
+            "autor_token": f"pagina_empresa_{int(rd['id'])}",
+            "admin_token": rd.get("admin_token") or "",
+            "nome": rd["nome"],
+            "cidade": rd.get("cidade") or "Cascavel",
+            "estado": "PR",
+            "bairro": rd.get("bairro") or "",
+            "bio": rd.get("descricao") or rd.get("subtitulo") or "Empresa Parceira oficial no Alerta Pet Brasil.",
+            "foto_url": rd.get("logo_url") or "",
+            "capa_url": rd.get("foto_capa") or "/static/brand/capa_perfil_01.jpg",
+            "whatsapp": rd.get("telefone_whatsapp") or "",
+            "instagram": "",
+            "verificado": 1,
+            "badge_perfil": "Empresa Parceira",
+            "eh_admin": bool(viewer_token and rd.get("admin_token") == viewer_token),
+            "membros_count": 0,
+        }
+
+    animais, tot_ani, tot_ado, tem_mais = _consultar_animais_perfil_publico(
+        cur, "entidade_tipo = ? AND entidade_id = ?", (etipo, entidade_id), offset_ani, limit_ani
+    )
+    seg_tok = ent["autor_token"]
+    seg_count = int(cur.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguido_token = ?", (seg_tok,)).fetchone()[0] or 0)
+    eu_sigo = bool(viewer_token and cur.execute("SELECT 1 FROM seguidores_perfil WHERE seguidor_token = ? AND seguido_token = ? LIMIT 1", (viewer_token, seg_tok)).fetchone())
+    conn.close()
+
+    ent["animais"] = animais
+    ent["total_animais"] = tot_ani
+    ent["total_adocao"] = tot_ado
+    ent["tem_mais"] = tem_mais
+    ent["seguidores_count"] = seg_count
+    ent["eu_sigo"] = eu_sigo
+    return jsonify({"ok": True, "entidade": ent})
+
+
+@app.route("/api/carrossel/publicar", methods=["POST"])
+def api_publicar_carrossel_passeio():
+    """Publica/agrupa até 10 fotos no dia no Card Carrossel do Passeio (1 carrossel/dia por página/protetor; 30d p/ Estética, permanente p/ ONG e Protetor)."""
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or "").strip()[:100]
+    ctx_tipo = (data.get("contexto_tipo") or data.get("entidade_tipo") or "protetor").strip().lower() or "protetor"
+    if ctx_tipo == "parceiro":
+        ctx_tipo = "empresa"
+    try:
+        ctx_id = int(data.get("contexto_id") or data.get("entidade_id") or 0)
+    except (TypeError, ValueError):
+        ctx_id = 0
+    titulo_raw = (data.get("titulo") or "").strip()[:120]
+    desc_raw = (data.get("descricao") or "").strip()[:900]
+    fotos_raw = data.get("fotos") or []
+    if isinstance(fotos_raw, str):
+        fotos_raw = [fotos_raw]
+    fotos_novas = []
+    for f in fotos_raw:
+        u = str(f.get("url") if isinstance(f, dict) else f or "").strip()
+        if u and u not in fotos_novas:
+            fotos_novas.append(u)
+    if not autor_token:
+        return jsonify({"error": "Faça login para publicar no Carrossel."}), 401
+    if ctx_tipo not in ("ong", "protetor", "estetica", "empresa"):
+        return jsonify({"error": "Contexto de publicação inválido."}), 400
+    if not fotos_novas:
+        return jsonify({"error": "Adicione pelo menos 1 foto para o Carrossel."}), 400
+    if len(fotos_novas) > 10:
+        return jsonify({"error": "Limite máximo de 10 fotos por Carrossel diário."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    ent_nome = ""
+    cid_p = (data.get("cidade") or "").strip()[:80]
+    uf_p = (data.get("estado") or "PR").strip().upper()[:10]
+    bairro_p = (data.get("bairro") or "").strip()[:80]
+
+    if ctx_tipo == "ong":
+        o_row = cur.execute("SELECT id, nome, cidade, estado, bairro, status FROM ongs WHERE id = ? AND admin_token = ?", (ctx_id, autor_token)).fetchone()
+        if not o_row or o_row["status"] != "aprovada":
+            conn.close()
+            return jsonify({"error": "Apenas o presidente de uma ONG homologada pode postar pela página da ONG."}), 403
+        ent_nome = o_row["nome"]
+        cid_p = cid_p or o_row["cidade"] or "Cascavel"
+        uf_p = uf_p or o_row["estado"] or "PR"
+        bairro_p = bairro_p or o_row["bairro"] or "Centro"
+    elif ctx_tipo == "estetica":
+        e_row = cur.execute("""
+            SELECT id, nome, cidade, estado, bairro, status FROM esteticas_pet
+            WHERE id = ? AND (admin_token = ? OR EXISTS (SELECT 1 FROM estetica_membros em WHERE em.estetica_id = esteticas_pet.id AND em.autor_token = ? AND em.status = 'ativo'))
+        """, (ctx_id, autor_token, autor_token)).fetchone()
+        if not e_row:
+            conn.close()
+            return jsonify({"error": "Sem permissão para postar nesta Estética Animal."}), 403
+        if e_row["status"] != "aprovada":
+            conn.close()
+            return jsonify({"error": "Esta página de Estética Animal ainda não está ativa ou foi suspensa pela moderação."}), 403
+        txt_audit = f"{titulo_raw} {desc_raw}"
+        if _TERMOS_PRECO_ESTETICA_RE.search(txt_audit):
+            conn.close()
+            return jsonify({"error": "Perfil gratuito de Banho & Tosa divulga apenas os cuidados com os pets — não é permitido incluir preços, valores, PIX ou promoções comerciais."}), 400
+        ent_nome = e_row["nome"]
+        cid_p = cid_p or e_row["cidade"] or "Cascavel"
+        uf_p = uf_p or e_row["estado"] or "PR"
+        bairro_p = bairro_p or e_row["bairro"] or "Centro"
+    elif ctx_tipo == "empresa":
+        p_row = cur.execute("SELECT id, nome, cidade, bairro, ativo FROM parceiros WHERE id = ? AND admin_token = ? AND ativo = 1", (ctx_id, autor_token)).fetchone()
+        if not p_row:
+            conn.close()
+            return jsonify({"error": "Empresa parceira não autorizada."}), 403
+        ent_nome = p_row["nome"]
+        cid_p = (cid_p or (p_row["cidade"] or "Cascavel").split(" - ")[0]).strip()
+        bairro_p = bairro_p or p_row["bairro"] or "Centro"
+    else:
+        u_row = cur.execute("SELECT id, nome, cidade, COALESCE(estado, uf, 'PR') as uf, bairro, tipo_perfil, COALESCE(verificado, 0) as verificado, COALESCE(verificado_ong, 0) as verificado_ong FROM usuarios WHERE autor_token = ?", (autor_token,)).fetchone()
+        if not u_row or not (int(u_row["verificado"] or 0) == 1 or int(u_row["verificado_ong"] or 0) == 1):
+            conn.close()
+            return jsonify({"error": "O Carrossel de protetor exige verificação pela sua ONG ou pela Diretoria na Mesa."}), 403
+        ctx_id = int(u_row["id"])
+        ent_nome = u_row["nome"] or "Protetor Verificado"
+        cid_p = cid_p or u_row["cidade"] or "Cascavel"
+        uf_p = uf_p or u_row["uf"] or "PR"
+        bairro_p = bairro_p or u_row["bairro"] or "Centro"
+
+    hoje_prefix = datetime.now().strftime("%Y-%m-%d")
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    expira_em = (datetime.now() + timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S") if ctx_tipo == "estetica" else ""
+
+    if ctx_tipo == "protetor":
+        existente = cur.execute("""
+            SELECT id, titulo, descricao, foto_url, carrossel_fotos_json
+            FROM alertas
+            WHERE tipo = 'carrossel_passeio' AND entidade_tipo = 'protetor' AND autor_token = ?
+              AND ativo = 1 AND COALESCE(status_moderacao, 'ativo') = 'ativo'
+              AND substr(created_at, 1, 10) = ?
+            ORDER BY id DESC LIMIT 1
+        """, (autor_token, hoje_prefix)).fetchone()
+    else:
+        existente = cur.execute("""
+            SELECT id, titulo, descricao, foto_url, carrossel_fotos_json
+            FROM alertas
+            WHERE tipo = 'carrossel_passeio' AND entidade_tipo = ? AND entidade_id = ?
+              AND ativo = 1 AND COALESCE(status_moderacao, 'ativo') = 'ativo'
+              AND substr(created_at, 1, 10) = ?
+            ORDER BY id DESC LIMIT 1
+        """, (ctx_tipo, ctx_id, hoje_prefix)).fetchone()
+
+    titulo_final = titulo_raw or (f"Banho & Tosa do Dia • {ent_nome}" if ctx_tipo == "estetica" else (f"Dia na ONG • {ent_nome}" if ctx_tipo == "ong" else f"Carrossel de Cuidado • {ent_nome}"))
+    desc_final = desc_raw or (f"Pets atendidos com carinho hoje no {ent_nome}." if ctx_tipo == "estetica" else f"Atualização do dia de {ent_nome}.")
+
+    if existente:
+        fotos_existentes = _parse_carrossel_fotos(existente["carrossel_fotos_json"], existente["foto_url"])
+        combinadas = list(fotos_existentes)
+        adicionadas = 0
+        for fn in fotos_novas:
+            if fn not in combinadas:
+                if len(combinadas) >= 10:
+                    conn.close()
+                    return jsonify({"error": f"O Carrossel de hoje já atingiu o limite máximo de 10 fotos ({len(combinadas)}/10)."}), 400
+                combinadas.append(fn)
+                adicionadas += 1
+        nova_desc = existente["descricao"] or desc_final
+        if desc_raw and desc_raw not in nova_desc:
+            nova_desc = f"{nova_desc}\n• {desc_raw}"[:900]
+        cur.execute("""
+            UPDATE alertas
+            SET foto_url = ?, carrossel_fotos_json = ?, descricao = ?, titulo = ?, created_at = ?
+            WHERE id = ?
+        """, (combinadas[0], json.dumps(combinadas, ensure_ascii=False), nova_desc, titulo_raw or existente["titulo"], agora, existente["id"]))
+        alerta_id = int(existente["id"])
+        total_fotos = len(combinadas)
+        agrupado = True
+    else:
+        combinadas = fotos_novas[:10]
+        cid_norm = normalizar_cidade_busca(cid_p)
+        cur.execute("""
+            INSERT INTO alertas (
+                tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
+                peso, foto_url, autor_token, autor_nome, fonte_tipo, fonte_nome,
+                especie, porte, status_pet, sigiloso, total_apoios,
+                carrossel_fotos_json, entidade_tipo, entidade_id, expira_em, denuncias_qtd, status_moderacao, created_at
+            )
+            VALUES ('carrossel_passeio', 'pet', ?, ?, ?, ?, ?, ?, '', ?, 0, 0,
+                    1, ?, ?, ?, 'comunidade_pet', ?,
+                    'Pet', 'Carrossel', 'carrossel', 0, 1,
+                    ?, ?, ?, ?, 0, 'ativo', ?)
+        """, (
+            cid_p, cid_norm, uf_p, uf_p, titulo_final, desc_final, bairro_p,
+            combinadas[0], autor_token, ent_nome, ent_nome,
+            json.dumps(combinadas, ensure_ascii=False), ctx_tipo, ctx_id, expira_em, agora
+        ))
+        alerta_id = cur.lastrowid
+        total_fotos = len(combinadas)
+        agrupado = False
+
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({
+        "ok": True,
+        "alerta_id": alerta_id,
+        "agrupado": agrupado,
+        "total_fotos": total_fotos,
+        "expira_em": expira_em,
+        "mensagem": f"Carrossel publicado no Passeio com {total_fotos}/10 fotos!" if not agrupado else f"Novas fotos agrupadas no Carrossel de hoje ({total_fotos}/10 fotos)!"
+    }), 200
+
+
+@app.route("/api/carrossel/<int:alerta_id>/denunciar", methods=["POST"])
+def api_denunciar_carrossel(alerta_id):
+    """Denúncia comunitária do Carrossel: com 3 denúncias únicas, pausa preventivamente e envia à Mesa Operacional."""
+    data = request.get_json(silent=True) or {}
+    reporter = (data.get("autor_token") or "").strip()[:100]
+    motivo = (data.get("motivo") or "Uso indevido / propaganda comercial").strip()[:240]
+    if not reporter:
+        return jsonify({"error": "Login necessário para reportar."}), 401
+    conn = get_db()
+    cur = conn.cursor()
+    al = cur.execute("SELECT id, tipo, autor_token, entidade_tipo FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    if not al or al["tipo"] != "carrossel_passeio":
+        conn.close()
+        return jsonify({"error": "Carrossel não encontrado."}), 404
+    cur.execute("""
+        INSERT OR IGNORE INTO carrossel_denuncias (alerta_id, reporter_token, motivo)
+        VALUES (?, ?, ?)
+    """, (alerta_id, reporter, motivo))
+    total_den = int(cur.execute("SELECT COUNT(*) FROM carrossel_denuncias WHERE alerta_id = ?", (alerta_id,)).fetchone()[0] or 0)
+    suspenso = total_den >= 3
+    if suspenso:
+        cur.execute("""
+            UPDATE alertas SET denuncias_qtd = ?, ativo = 0, status_moderacao = 'suspenso_denuncia'
+            WHERE id = ?
+        """, (total_den, alerta_id))
+    else:
+        cur.execute("UPDATE alertas SET denuncias_qtd = ? WHERE id = ?", (total_den, alerta_id))
+    conn.commit()
+    conn.close()
+    if suspenso:
+        invalidar_cache_alertas()
+    return jsonify({
+        "ok": True,
+        "denuncias_qtd": total_den,
+        "suspenso": suspenso,
+        "suspenso_para_mesa": suspenso,
+        "mensagem": "Este Carrossel atingiu 3 denúncias e foi pausado preventivamente para análise da equipe." if suspenso else f"Denúncia registrada ({total_den}/3 para pausa automática de revisão)."
+    })
+
+
+@app.route("/api/mesa/carrosseis/denunciados", methods=["GET"])
+def api_mesa_carrosseis_denunciados():
+    conn = get_db()
+    cur = conn.cursor()
+    rows = [dict(r) for r in cur.execute("""
+        SELECT a.id, a.titulo, a.descricao, a.autor_nome, a.cidade, a.estado, a.bairro,
+               a.carrossel_fotos_json, a.foto_url, COALESCE(a.entidade_tipo, '') as entidade_tipo,
+               COALESCE(a.entidade_id, 0) as entidade_id, COALESCE(a.denuncias_qtd, 0) as denuncias_qtd,
+               COALESCE(a.status_moderacao, 'ativo') as status_moderacao, a.created_at
+        FROM alertas a
+        WHERE a.tipo = 'carrossel_passeio'
+          AND (COALESCE(a.status_moderacao, 'ativo') = 'suspenso_denuncia' OR COALESCE(a.denuncias_qtd, 0) > 0)
+        ORDER BY CASE WHEN COALESCE(a.status_moderacao, 'ativo') = 'suspenso_denuncia' THEN 0 ELSE 1 END, a.id DESC
+        LIMIT 120
+    """).fetchall()]
+    for r in rows:
+        r["carrossel_fotos"] = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url"))
+        dens = [dict(d) for d in cur.execute("SELECT motivo, created_at FROM carrossel_denuncias WHERE alerta_id = ? ORDER BY id DESC LIMIT 10", (r["id"],)).fetchall()]
+        r["motivos"] = dens
+    conn.close()
+    return jsonify({"ok": True, "carrosseis": rows})
+
+
+@app.route("/api/mesa/carrosseis/<int:alerta_id>/moderar", methods=["POST"])
+def api_mesa_moderar_carrossel(alerta_id):
+    data = request.get_json(silent=True) or {}
+    acao = (data.get("acao") or "").strip().lower()
+    if acao not in ("reativar", "remover", "suspender_estetica"):
+        return jsonify({"error": "Ação inválida."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    al = cur.execute("SELECT id, entidade_tipo, entidade_id FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    if not al:
+        conn.close()
+        return jsonify({"error": "Carrossel não encontrado."}), 404
+    if acao == "reativar":
+        cur.execute("UPDATE alertas SET ativo = 1, status_moderacao = 'ativo', denuncias_qtd = 0 WHERE id = ?", (alerta_id,))
+        cur.execute("DELETE FROM carrossel_denuncias WHERE alerta_id = ?", (alerta_id,))
+    elif acao == "remover":
+        cur.execute("UPDATE alertas SET ativo = 0, status_moderacao = 'removido_mesa' WHERE id = ?", (alerta_id,))
+    elif acao == "suspender_estetica":
+        cur.execute("UPDATE alertas SET ativo = 0, status_moderacao = 'removido_mesa' WHERE id = ?", (alerta_id,))
+        if (al["entidade_tipo"] or "") == "estetica" and int(al["entidade_id"] or 0) > 0:
+            cur.execute("UPDATE esteticas_pet SET status = 'suspensa' WHERE id = ?", (int(al["entidade_id"]),))
+            cur.execute("UPDATE alertas SET ativo = 0, status_moderacao = 'removido_mesa' WHERE entidade_tipo = 'estetica' AND entidade_id = ?", (int(al["entidade_id"]),))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "acao": acao})
 
 
 if __name__ == "__main__":

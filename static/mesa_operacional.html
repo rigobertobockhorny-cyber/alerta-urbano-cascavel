@@ -1870,6 +1870,75 @@
         </div>
       </div>
 
+      <!-- Bloco 2B: Estética Animal / Banho & Tosa (Gratuitas — Carrossel 30 dias) -->
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="font-size:12.5px; font-weight:900; color:#0F766E; margin:0; text-transform:uppercase;">Estética Animal / Banho &amp; Tosa (Pendentes: <span id="op-count-esteticas-pend">0</span> • Aprovadas: <span id="op-count-esteticas-ativas">0</span>)</h3>
+          <button type="button" class="btn-excel-tool" onclick="carregarEsteticasECarrosseisMesa()">Atualizar Filas</button>
+        </div>
+        <div class="sheet-wrap" style="margin-bottom:12px;">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Estética / Banho &amp; Tosa</th>
+                <th>Responsável</th>
+                <th>CNPJ / MEI</th>
+                <th>Cidade / UF / Bairro</th>
+                <th>WhatsApp</th>
+                <th>Status</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-op-esteticas-pend">
+              <tr><td colspan="7" style="text-align:center; padding:12px; color:#64748B;">Carregando solicitações de estética...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11.5px; font-weight:800; color:#0F172A; margin-bottom:6px;">Estéticas Aprovadas / Suspensas (Não aparecem em Empresas/Mapa — Apenas Carrossel 30d):</div>
+        <div class="sheet-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Estética</th>
+                <th>Responsável</th>
+                <th>CNPJ / MEI</th>
+                <th>Cidade / Bairro</th>
+                <th>Status</th>
+                <th>Governança</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-op-esteticas-ativas">
+              <tr><td colspan="7" style="text-align:center; padding:12px; color:#64748B;">Nenhuma estética cadastrada ainda.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bloco 2C: Auditoria de Carrosséis Denunciados (3+ Denúncias) -->
+      <div style="background:#FFFFFF; border:1px solid #FECACA; border-radius:4px; padding:14px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="font-size:12.5px; font-weight:900; color:#991B1B; margin:0; text-transform:uppercase;">Auditoria de Carrosséis Suspensos por 3+ Denúncias (<span id="op-count-carrosseis-den">0</span>)</h3>
+        </div>
+        <div class="sheet-wrap">
+          <table class="sheet-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Página / Autor</th>
+                <th>Título &amp; Legenda</th>
+                <th>Fotos</th>
+                <th>Denúncias</th>
+                <th>Decisão da Mesa</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-op-carrosseis-den">
+              <tr><td colspan="6" style="text-align:center; padding:12px; color:#64748B;">Nenhum carrossel retido para análise no momento.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Bloco 3: Animais Reais do Banco de Dados (Planilha Excel Separada) -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -7991,6 +8060,9 @@
     window.__opAnimaisFiltradosCache = [];
 
     window.carregarOperacaoRealMesa = async function() {
+      if (typeof window.carregarEsteticasECarrosseisMesa === 'function') {
+        window.carregarEsteticasECarrosseisMesa();
+      }
       try {
         const [rPend, rOngs, rPets] = await Promise.all([
           fetch('/api/admin/ongs/pendentes?_t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
@@ -8208,6 +8280,135 @@
       } catch (err) {
         alert('Erro de conexão ao transferir presidência.');
       }
+    };
+
+    window.carregarEsteticasECarrosseisMesa = async function() {
+      try {
+        const [rEst, rCar] = await Promise.all([
+          fetch('/api/admin/esteticas/pendentes?_t=' + Date.now(), { cache: 'no-store' }).catch(() => null),
+          fetch('/api/mesa/carrosseis/denunciados?_t=' + Date.now(), { cache: 'no-store' }).catch(() => null)
+        ]);
+        const dEst = (rEst && rEst.ok) ? await rEst.json() : { pendentes: [], ativas: [] };
+        const dCar = (rCar && rCar.ok) ? await rCar.json() : { carrosseis: [] };
+        const pends = Array.isArray(dEst.pendentes) ? dEst.pendentes : [];
+        const todasEst = Array.isArray(dEst.ativas) ? dEst.ativas : [];
+        const cars = Array.isArray(dCar.carrosseis) ? dCar.carrosseis : [];
+
+        const cP = document.getElementById('op-count-esteticas-pend');
+        const cA = document.getElementById('op-count-esteticas-ativas');
+        const cC = document.getElementById('op-count-carrosseis-den');
+        if (cP) cP.textContent = pends.length;
+        if (cA) cA.textContent = todasEst.filter(e => e.status === 'aprovada').length;
+        if (cC) cC.textContent = cars.length;
+
+        const tbP = document.getElementById('tbody-op-esteticas-pend');
+        if (tbP) {
+          tbP.innerHTML = pends.length ? pends.map(e => {
+            const cnpjDig = String(e.cnpj || '').replace(/\D/g, '');
+            const zapDig = String(e.whatsapp || '').replace(/\D/g, '');
+            const linkReceita = cnpjDig.length >= 11 ? `https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp?cnpj=${cnpjDig}` : 'https://solucoes.receita.fazenda.gov.br/Servicos/cnpjreva/Cnpjreva_Solicitacao.asp';
+            return `
+              <tr>
+                <td><strong>${_escMesa(e.nome)}</strong></td>
+                <td>${_escMesa(e.responsavel_nome || '-')}</td>
+                <td><code>${_escMesa(e.cnpj || '-')}</code> <a href="${linkReceita}" target="_blank" style="font-size:10px; font-weight:800; color:#0284C7; margin-left:4px;">Receita</a></td>
+                <td>${_escMesa(e.cidade || '')}/${_escMesa(e.estado || '')} • ${_escMesa(e.bairro || '-')}</td>
+                <td>${zapDig ? `<a href="https://wa.me/55${zapDig}" target="_blank" style="color:#15803D; font-weight:800;">${_escMesa(e.whatsapp)}</a>` : '-'}</td>
+                <td><span style="color:#D97706; font-weight:800;">Pendente</span></td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:4px 9px;" onclick="aprovarEsteticaMesa(${e.id}, '${_escMesa(e.nome)}')">Aprovar</button>
+                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#B91C1C;" onclick="recusarEsteticaMesa(${e.id}, '${_escMesa(e.nome)}')">Recusar</button>
+                </td>
+              </tr>`;
+          }).join('') : '<tr><td colspan="7" style="text-align:center; padding:12px; color:#64748B;">Nenhuma solicitação de Estética Animal pendente no momento.</td></tr>';
+        }
+
+        const tbA = document.getElementById('tbody-op-esteticas-ativas');
+        if (tbA) {
+          const semPend = todasEst.filter(e => e.status !== 'pendente');
+          tbA.innerHTML = semPend.length ? semPend.map(e => {
+            const ativa = e.status === 'aprovada';
+            return `
+              <tr>
+                <td><code>${_escMesa(e.codigo_convite || '-')}</code></td>
+                <td><strong>${_escMesa(e.nome)}</strong></td>
+                <td>${_escMesa(e.responsavel_nome || '-')}</td>
+                <td>${_escMesa(e.cnpj || '-')}</td>
+                <td>${_escMesa(e.cidade || '')}/${_escMesa(e.estado || '')} • ${_escMesa(e.bairro || '-')}</td>
+                <td><span style="font-weight:800; color:${ativa ? '#15803D' : '#DC2626'};">${_escMesa((e.status || '').toUpperCase())}</span></td>
+                <td style="white-space:nowrap;">
+                  ${ativa
+                    ? `<button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#B91C1C;" onclick="alternarStatusEsteticaMesa(${e.id}, 'suspensa')">Suspender</button>`
+                    : `<button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:4px 9px;" onclick="alternarStatusEsteticaMesa(${e.id}, 'aprovada')">Reativar</button>`}
+                </td>
+              </tr>`;
+          }).join('') : '<tr><td colspan="7" style="text-align:center; padding:12px; color:#64748B;">Nenhuma estética aprovada ou suspensa ainda.</td></tr>';
+        }
+
+        const tbC = document.getElementById('tbody-op-carrosseis-den');
+        if (tbC) {
+          tbC.innerHTML = cars.length ? cars.map(c => {
+            const motivosTxt = (c.motivos || []).map(m => `${m.motivo || 'Denúncia'}`).join(' • ');
+            return `
+              <tr>
+                <td>#${c.id}</td>
+                <td><strong>${_escMesa(c.entidade_nome || c.autor_nome || '-')}</strong><br><span style="font-size:10px; color:#64748B;">${_escMesa(c.entidade_tipo || 'protetor')}</span></td>
+                <td style="max-width:260px;"><strong>${_escMesa(c.titulo || '')}</strong><br><span style="font-size:11px; color:#334155;">${_escMesa(c.descricao || '')}</span></td>
+                <td style="text-align:center; font-weight:800;">${(c.carrossel_fotos || []).length} foto(s)</td>
+                <td><span style="color:#DC2626; font-weight:900;">${c.denuncias_qtd || 0}x</span><br><span style="font-size:10px; color:#475569;">${_escMesa(motivosTxt)}</span></td>
+                <td style="white-space:nowrap;">
+                  <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:4px 9px;" onclick="moderarCarrosselMesa(${c.id}, 'reativar')">Reativar (Falsa Denúncia)</button>
+                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#B91C1C;" onclick="moderarCarrosselMesa(${c.id}, 'remover')">Remover</button>
+                  ${c.entidade_tipo === 'estetica' ? `<button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#7F1D1D;" onclick="moderarCarrosselMesa(${c.id}, 'suspender_estetica')">Suspender Estética</button>` : ''}
+                </td>
+              </tr>`;
+          }).join('') : '<tr><td colspan="6" style="text-align:center; padding:12px; color:#64748B;">Nenhum carrossel aguardando auditoria.</td></tr>';
+        }
+      } catch (_) {}
+    };
+
+    window.aprovarEsteticaMesa = async function(id, nome) {
+      if (!confirm(`Confirmar aprovação gratuita da estética "${nome}"?`)) return;
+      const r = await fetch('/api/admin/esteticas/aprovar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estetica_id: id })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { alert(j.error || 'Erro ao aprovar estética.'); return; }
+      alert(j.mensagem || 'Estética aprovada!');
+      await carregarEsteticasECarrosseisMesa();
+    };
+
+    window.recusarEsteticaMesa = async function(id, nome) {
+      if (!confirm(`Recusar solicitação de "${nome}"?`)) return;
+      const r = await fetch('/api/admin/esteticas/recusar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estetica_id: id })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { alert(j.error || 'Erro ao recusar.'); return; }
+      await carregarEsteticasECarrosseisMesa();
+    };
+
+    window.alternarStatusEsteticaMesa = async function(id, status) {
+      const r = await fetch('/api/admin/esteticas/status', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estetica_id: id, status })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { alert(j.error || 'Erro ao atualizar status.'); return; }
+      await carregarEsteticasECarrosseisMesa();
+    };
+
+    window.moderarCarrosselMesa = async function(alertaId, acao) {
+      const r = await fetch(`/api/mesa/carrosseis/${alertaId}/moderar`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ acao })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { alert(j.error || 'Erro ao moderar carrossel.'); return; }
+      alert(j.mensagem || 'Carrossel atualizado pela Mesa!');
+      await carregarEsteticasECarrosseisMesa();
     };
 
     window.limparFiltrosOperacaoAnimais = function() {
