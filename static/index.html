@@ -8951,6 +8951,43 @@
       justify-content: center;
     }
 
+    /* Pull-to-Refresh nos feeds ao puxar para baixo */
+    .ptr-indicador {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: height 0.2s ease, opacity 0.2s ease;
+      color: #15803D;
+      font-size: 12px;
+      font-weight: 800;
+      pointer-events: none;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .ptr-indicador.pulling {
+      transition: none;
+    }
+    .ptr-indicador .ptr-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+    .ptr-indicador.ready .ptr-ico {
+      transform: rotate(180deg);
+    }
+    .ptr-indicador.loading .ptr-ico {
+      animation: ptrSpin 0.8s linear infinite;
+    }
+    @keyframes ptrSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
 </style>
   <script>
     // Limpeza Total de Service Workers e Caches Legados (Garante carregamento 100% fresco e instantâneo)
@@ -15181,7 +15218,7 @@ let meioAmbienteLayer = null;
       }
     }
 
-    async function carregarDados() {
+    async function carregarDados(forcarFresh = false) {
       try {
       // DIRETRIZ RIGO: Antes de concluir o 1º acesso (cadastro ou escolha da cidade), NUNCA carrega Cascavel atrás da tela de cadastro!
       if (precisaConcluirPrimeiroAcesso() && !window.__espiandoPiloto) {
@@ -15239,13 +15276,21 @@ let meioAmbienteLayer = null;
       const [resClima, _resCidStatus, resAlertas, resParceiros, resPat, resProt, resOngs, resOficial] = await Promise.allSettled([
         fetch(urlClima, { cache: 'no-store' }),
         sincronizarStatusCidadeAtiva(false),
-        fetch('/api/alertas?cidade=' + qsCidadeRede + '&autor_token=' + encodeURIComponent(state.autorToken || '')),
+        fetch(`/api/alertas?cidade=${qsCidadeRede}&autor_token=${encodeURIComponent(state.autorToken || '')}&_t=${Date.now()}`, { cache: 'no-store' }),
         fetch(`/api/parceiros?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }),
         fetch(`/api/patrocinadores/ativos?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }),
         fetch(`/api/protetores?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }),
         fetch(`/api/ongs?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }),
         fetch(`/api/oficial/esteira?_t=${Date.now()}`, { cache: 'no-store' })
       ]);
+      if (forcarFresh) {
+        if (typeof carregarAlertasComunidade === 'function') {
+          try { carregarAlertasComunidade(); } catch (_) {}
+        }
+        if (state.autorToken && typeof carregarNotificacoesUsuario === 'function') {
+          try { carregarNotificacoesUsuario(); } catch (_) {}
+        }
+      }
 
       try {
         if (resClima.status === 'fulfilled' && resClima.value && resClima.value.ok) {
@@ -28705,8 +28750,33 @@ let meioAmbienteLayer = null;
         }
       } catch (_) {}
 
+      // Propaga novo nome imediatamente para todos os cards em memória / cache do Passeio e recarrega do servidor
+      try {
+        if (Array.isArray(state.alertas) && state.autorToken && nome) {
+          state.alertas.forEach(item => {
+            if (item && item.autor_token === state.autorToken && !item.entidade_tipo && item.fonte_tipo !== 'imprensa') {
+              item.autor_nome = nome;
+            }
+          });
+          localStorage.setItem('apb_cached_alertas', JSON.stringify(state.alertas));
+        }
+        if (Array.isArray(state.comunidadeAlertas) && state.autorToken && nome) {
+          state.comunidadeAlertas.forEach(itemCom => {
+            if (itemCom && itemCom.autor_token === state.autorToken) {
+              itemCom.autor_nome = nome;
+            }
+          });
+        }
+      } catch (_) {}
+
       atualizarIndicadorStatusConta();
       atualizarVisualLogado();
+      if (typeof renderizarFeedComunidadeInicio === 'function') renderizarFeedComunidadeInicio();
+      if (typeof renderizarDashboard === 'function') renderizarDashboard();
+      if (typeof renderizarEsteiraProtetores === 'function') renderizarEsteiraProtetores();
+      if (typeof carregarDados === 'function') {
+        try { carregarDados(true); } catch (_) {}
+      }
 
       fecharSubtelaPerfil(true);
       mostrarToast('✓ Perfil atualizado com sucesso.');
@@ -32397,6 +32467,7 @@ let meioAmbienteLayer = null;
       carregarPerfilUsuario();
       carregarPrefsCopiloto();
       carregarDados();
+      if (typeof inicializarPullToRefreshAbas === 'function') inicializarPullToRefreshAbas();
       tentarReconectarGPS(false);
       iniciarCicloQuatroMovimentosPatinha();
       iniciarRotacaoCampanhas();
@@ -32443,6 +32514,153 @@ let meioAmbienteLayer = null;
         fecharSplashImediato();
       }, 1500);
     });
+
+    function _ptrAlgumModalAberto() {
+      const overlays = document.querySelectorAll('.full-screen-view, .modal-overlay');
+      for (const el of overlays) {
+        if (!el) continue;
+        if (el.classList.contains('open')) return true;
+        const st = el.style && el.style.display;
+        if (st && st !== 'none') return true;
+      }
+      return false;
+    }
+
+    function _ptrInlineBloqueado(container) {
+      if (!container) return true;
+      if (container.classList.contains('pets-scroll-viewport')) {
+        const pub = document.getElementById('pets-inline-publicar-host');
+        const far = document.getElementById('pets-inline-farejar-host');
+        if ((pub && pub.style.display !== 'none') || (far && far.style.display !== 'none')) return true;
+      }
+      if (container.classList.contains('rede-scroll-viewport')) {
+        const cred = document.getElementById('rede-inline-credenciar-host');
+        if (cred && cred.style.display !== 'none') return true;
+      }
+      return false;
+    }
+
+    async function executarPullToRefreshManual(ind) {
+      if (window.__ptrAtualizando) return;
+      window.__ptrAtualizando = true;
+      const txtEl = ind ? ind.querySelector('.ptr-txt') : null;
+      if (ind) {
+        ind.classList.remove('pulling', 'ready');
+        ind.classList.add('loading');
+        ind.style.height = '46px';
+        ind.style.opacity = '1';
+      }
+      if (txtEl) txtEl.textContent = 'Atualizando...';
+      try {
+        if (typeof verificarAtualizacaoHtmlNuvem === 'function') {
+          await verificarAtualizacaoHtmlNuvem();
+        }
+        await carregarDados(true);
+        if (state.autorToken && typeof carregarMeusPetsCarteira === 'function') {
+          await carregarMeusPetsCarteira();
+        }
+        if (txtEl) txtEl.textContent = '✓ Atualizado!';
+        await new Promise(r => setTimeout(r, 320));
+      } catch (_) {
+        if (txtEl) txtEl.textContent = 'Tente novamente';
+        await new Promise(r => setTimeout(r, 250));
+      } finally {
+        if (ind) {
+          ind.classList.remove('loading', 'ready', 'pulling');
+          ind.style.height = '0px';
+          ind.style.opacity = '0';
+        }
+        window.__ptrAtualizando = false;
+      }
+    }
+
+    function inicializarPullToRefreshAbas() {
+      const seletores = [
+        '#home-scroll-container',
+        '.pets-scroll-viewport',
+        '.rede-scroll-viewport',
+        '.urbano-scroll-viewport'
+      ];
+      seletores.forEach(sel => {
+        const cont = document.querySelector(sel);
+        if (!cont || cont.dataset.ptrInit === '1') return;
+        cont.dataset.ptrInit = '1';
+
+        const ind = document.createElement('div');
+        ind.className = 'ptr-indicador';
+        ind.innerHTML = '<span class="ptr-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg></span><span class="ptr-txt">Puxe para atualizar...</span>';
+        cont.insertBefore(ind, cont.firstChild);
+
+        let tracking = false;
+        let startX = 0;
+        let startY = 0;
+        let puxada = 0;
+        let vibrou = false;
+        const txtEl = ind.querySelector('.ptr-txt');
+
+        cont.addEventListener('touchstart', (e) => {
+          if (window.__ptrAtualizando) return;
+          if (!e.touches || e.touches.length !== 1) return;
+          if (cont.scrollTop > 2) return;
+          if (_ptrAlgumModalAberto() || _ptrInlineBloqueado(cont)) return;
+          const t = e.target;
+          if (t && t.closest('.stories-reel-viewport, .carrossel-passeio-viewport, .leaflet-container, input, textarea, select')) return;
+          tracking = true;
+          puxada = 0;
+          vibrou = false;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        }, { passive: true });
+
+        cont.addEventListener('touchmove', (e) => {
+          if (!tracking || window.__ptrAtualizando) return;
+          if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+          if (cont.scrollTop > 2) {
+            tracking = false;
+            puxada = 0;
+            ind.classList.remove('pulling', 'ready');
+            ind.style.height = '0px';
+            ind.style.opacity = '0';
+            return;
+          }
+          const dx = e.touches[0].clientX - startX;
+          const dy = e.touches[0].clientY - startY;
+          if (dy <= 0 || (puxada === 0 && Math.abs(dx) > dy * 1.1)) {
+            if (puxada === 0 && Math.abs(dx) > 10) tracking = false;
+            return;
+          }
+          if (dy > 8) {
+            puxada = Math.min(84, (dy - 8) * 0.55);
+            ind.classList.add('pulling');
+            ind.style.height = puxada + 'px';
+            ind.style.opacity = String(Math.min(1, puxada / 45));
+            const pronto = puxada >= 52;
+            ind.classList.toggle('ready', pronto);
+            if (txtEl) txtEl.textContent = pronto ? 'Solte para atualizar' : 'Puxe para atualizar...';
+            if (pronto && !vibrou) {
+              vibrou = true;
+              try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+            }
+          }
+        }, { passive: true });
+
+        const finalizarGesto = () => {
+          if (!tracking) return;
+          tracking = false;
+          ind.classList.remove('pulling');
+          if (puxada >= 52 && !window.__ptrAtualizando) {
+            executarPullToRefreshManual(ind);
+          } else {
+            ind.classList.remove('ready');
+            ind.style.height = '0px';
+            ind.style.opacity = '0';
+          }
+          puxada = 0;
+        };
+        cont.addEventListener('touchend', finalizarGesto, { passive: true });
+        cont.addEventListener('touchcancel', finalizarGesto, { passive: true });
+      });
+    }
   </script>
 
 

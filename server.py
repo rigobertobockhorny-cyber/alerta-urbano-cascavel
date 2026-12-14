@@ -3926,7 +3926,27 @@ def api_perfil():
             updated_at = excluded.updated_at
     """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, capa_url, tipo_perfil, categorias_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
 
-    # Atualiza a foto do perfil retroativamente em todos os posts e comentarios do usuario
+    # Atualiza o nome e a foto do perfil retroativamente em todos os posts, pets, alertas e comentários pessoais do usuário
+    if nome:
+        try:
+            cur.execute(
+                "UPDATE alertas SET autor_nome = ? WHERE autor_token = ? AND COALESCE(entidade_tipo, '') = '' AND COALESCE(fonte_tipo, '') != 'imprensa'",
+                (nome, token),
+            )
+        except Exception:
+            pass
+        try:
+            cur.execute("UPDATE alertas_comunidade SET autor_nome = ? WHERE autor_token = ?", (nome, token))
+        except Exception:
+            pass
+        try:
+            cur.execute("UPDATE comentarios_pets SET autor_nome = ? WHERE autor_token = ?", (nome, token))
+        except Exception:
+            pass
+        try:
+            cur.execute("UPDATE meus_pets SET tutor_responsavel_nome = ? WHERE autor_token = ?", (nome, token))
+        except Exception:
+            pass
     if foto_url:
         try:
             cur.execute("UPDATE alertas_comunidade SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
@@ -5442,6 +5462,11 @@ def detalhe_protetor(identificador):
     animais, tot_ani, tot_ado, tem_mais = _consultar_animais_perfil_publico(
         cur, "autor_token = ? AND COALESCE(entidade_tipo, '') IN ('', 'protetor')", (token,), offset_ani, limit_ani
     )
+    nome_atual_u = (protetor.get("nome") or "").strip()
+    if nome_atual_u and token != "alerta_pet_brasil_oficial":
+        for _ani in animais:
+            if not _ani.get("entidade_tipo") and (_ani.get("fonte_tipo") or "") != "imprensa":
+                _ani["autor_nome"] = nome_atual_u
     protetor["animais"] = animais
     protetor["total_animais"] = tot_ani
     protetor["tem_mais"] = tem_mais
@@ -6980,16 +7005,19 @@ def listar_alertas():
     """, params)
     rows = [dict(r) for r in cur.fetchall()]
 
-    # Anexa nome da ONG vinculada e status oficial de validação (Patinha Amarela) por autor
+    # Anexa nome atual do usuário, nome da ONG vinculada e status oficial de validação (Patinha Amarela) por autor
+    nome_por_token = {}
     ong_por_token = {}
     verif_por_token = {"alerta_pet_brasil_oficial": 1}
     try:
         for ur in cur.execute("""
-            SELECT autor_token, ong_nome, COALESCE(verificado, 0) AS verificado, COALESCE(verificado_ong, 0) AS verificado_ong
+            SELECT autor_token, nome, ong_nome, COALESCE(verificado, 0) AS verificado, COALESCE(verificado_ong, 0) AS verificado_ong
             FROM usuarios
             WHERE COALESCE(autor_token, '') != ''
         """).fetchall():
             tok_u = ur["autor_token"]
+            if (ur["nome"] or "").strip():
+                nome_por_token[tok_u] = (ur["nome"] or "").strip()
             if ur["ong_nome"]:
                 ong_por_token[tok_u] = ur["ong_nome"]
             if int(ur["verificado"] or 0) == 1 or int(ur["verificado_ong"] or 0) == 1:
@@ -7019,6 +7047,8 @@ def listar_alertas():
         r["autor_verificado"] = int(verif_por_token.get(tok_r, 0))
         etipo = (r.get("entidade_tipo") or "").strip().lower()
         eid = int(r.get("entidade_id") or 0)
+        if not etipo and tok_r and tok_r in nome_por_token and (r.get("fonte_tipo") or "") != "imprensa":
+            r["autor_nome"] = nome_por_token[tok_r]
         if etipo == "ong" and eid in ong_ent_map:
             r["entidade_nome"] = ong_ent_map[eid]["nome"]
             r["entidade_foto"] = ong_ent_map[eid]["foto"]
@@ -11052,8 +11082,12 @@ def api_listar_comentarios_pet(alerta_id):
     """, (alerta_id, limit, offset))
     itens = [dict(r) for r in cur.fetchall()]
     fotos_u = {}
+    nomes_u = {}
     try:
-        for ur in cur.execute("SELECT autor_token, foto_url FROM usuarios WHERE COALESCE(foto_url, '') != ''").fetchall():
+        for ur in cur.execute("SELECT autor_token, nome, foto_url FROM usuarios WHERE COALESCE(autor_token, '') != ''").fetchall():
+            nv = (ur["nome"] or "").strip()
+            if nv:
+                nomes_u[ur["autor_token"]] = nv
             fv = (ur["foto_url"] or "").strip()
             if fv and not (fv.startswith("data:image/") and len(fv) <= 350):
                 fotos_u[ur["autor_token"]] = fv
@@ -11061,6 +11095,8 @@ def api_listar_comentarios_pet(alerta_id):
         pass
     for it in itens:
         tok_c = it.get("autor_token") or ""
+        if tok_c in nomes_u:
+            it["autor_nome"] = nomes_u[tok_c]
         if tok_c in fotos_u:
             it["autor_foto"] = fotos_u[tok_c]
     conn.close()
@@ -11940,8 +11976,12 @@ def api_comunidade_alertas():
         LIMIT 500
     """, com_params).fetchall()
     fotos_usuarios = {}
+    nomes_usuarios = {}
     try:
-        for ur in cur.execute("SELECT autor_token, foto_url FROM usuarios WHERE COALESCE(foto_url, '') != ''").fetchall():
+        for ur in cur.execute("SELECT autor_token, nome, foto_url FROM usuarios WHERE COALESCE(autor_token, '') != ''").fetchall():
+            nv = (ur["nome"] or "").strip()
+            if nv:
+                nomes_usuarios[ur["autor_token"]] = nv
             fv = (ur["foto_url"] or "").strip()
             if fv and not (fv.startswith("data:image/") and len(fv) <= 350):
                 fotos_usuarios[ur["autor_token"]] = fv
@@ -11955,6 +11995,8 @@ def api_comunidade_alertas():
         if f_cat and f_cat != "todos" and d.get("categoria") != f_cat:
             continue
         tok_autor = (d.get("autor_token") or "").strip()
+        if tok_autor and tok_autor in nomes_usuarios:
+            d["autor_nome"] = nomes_usuarios[tok_autor]
         if tok_autor and tok_autor in fotos_usuarios:
             d["autor_foto"] = fotos_usuarios[tok_autor]
         meta = COMUNIDADE_CATEGORIAS.get(d.get("categoria"), {"label": "Utilidade Pública", "horas": 12, "cor": "#7A6343"})
