@@ -2345,11 +2345,32 @@
     }
     .perfil-capa-wrap {
       width: 100%;
-      height: 170px;
+      height: calc(env(safe-area-inset-top, 0px) + 186px);
       position: relative;
       background: linear-gradient(135deg, #FFFFFF 0%, #C8B69B 100%);
       overflow: hidden;
       flex-shrink: 0;
+    }
+    .btn-voltar-sobre-capa {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 12px;
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 34px;
+      padding: 0 12px 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
     }
     .perfil-capa-wrap img {
       width: 100%;
@@ -8565,6 +8586,67 @@
       font-weight: 900;
       box-shadow: 0 2px 6px rgba(21, 128, 61, 0.16);
     }
+    .pet-u-card {
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 10px 11px;
+      margin-top: 9px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+    }
+    .pet-u-card-lbl {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #15803D;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      margin: 0 0 6px;
+    }
+    .pet-u-top-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .pet-u-top-row.com-extra {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+    }
+    .pet-u-val-box {
+      min-height: 36px;
+      border-radius: 9px;
+      border: 1px dashed #CBD5E1;
+      background: #F8FAFC;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748B;
+      display: flex;
+      align-items: center;
+      line-height: 1.25;
+      box-sizing: border-box;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pet-u-val-box.filled {
+      border: 1.5px solid #16A34A;
+      background: #F0FDF4;
+      color: #14532D;
+      font-weight: 900;
+    }
+    .pet-u-extra-inp {
+      width: 100%;
+      min-height: 36px;
+      height: 36px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1.5px solid #16A34A;
+      background: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0F172A;
+      box-sizing: border-box;
+    }
     .pet-espelho-wrap {
       margin: 6px 14px 12px;
       position: relative;
@@ -9847,8 +9929,8 @@
             <input type="text" class="form-input" id="pet-titulo" name="animal_apelido_pet" autocomplete="off" autocapitalize="words" placeholder="Nome do pet (ex.: Mary, Thor, Gatinha branca)" required style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
           </div>
 
-          <!-- Espécie e Raça (Com atalho SRD sem digitar) -->
-          <div id="wrap-pet-especie-raca" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+          <!-- Espécie (Raça agora fica em card uniforme adaptativo logo abaixo na Seção 1) -->
+          <div id="wrap-pet-especie-raca" style="display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:12px;">
             <div class="form-group">
               <label class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Espécie *</label>
               <select class="form-select" id="pet-especie" required onchange="alternarCampoEspecieOutro(this.value)" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
@@ -9863,14 +9945,7 @@
                 <option value="Outro">Outro</option>
               </select>
             </div>
-            <div class="form-group">
-              <label class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Raça (Opcional)</label>
-              <input type="text" class="form-input" id="pet-raca" placeholder="Raça ou toque SRD abaixo" style="width:100%; height:44px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(21, 128, 61, 0.35); background:#FFFFFF; font-size:13.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
-              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:5px;">
-                <button type="button" class="pet-chip-btn" style="padding:4px 9px; font-size:11px;" onclick="document.getElementById('pet-raca').value='SRD'">SRD (Sem raça)</button>
-                <button type="button" class="pet-chip-btn" style="padding:4px 9px; font-size:11px;" onclick="document.getElementById('pet-raca').value='Não sei informar'">Não sei</button>
-              </div>
-            </div>
+            <input type="hidden" id="pet-raca" value="">
           </div>
 
           <!-- Valores sincronizados pelos botões estruturados + compatibilidade -->
@@ -10087,26 +10162,21 @@
         <input type="text" class="form-input" id="edit-pet-titulo" name="edit_animal_apelido" autocomplete="off" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:14px; font-weight:700; color:#15803D; box-sizing:border-box;">
       </div>
 
-      <!-- Espécie e Raça -->
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
-        <div>
-          <label class="form-label" for="edit-pet-especie" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Espécie *</label>
-          <select class="form-select" id="edit-pet-especie" onchange="alternarEspecieOutroEdicao(this.value)" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:13.5px; font-weight:700; color:#15803D; box-sizing:border-box;">
-            <option value="Cachorro">Cachorro / Cão</option>
-            <option value="Gato">Gato</option>
-            <option value="Ave">Ave / Pássaro</option>
-            <option value="Peixe">Peixe</option>
-            <option value="Coelho">Coelho</option>
-            <option value="Roedor">Roedor</option>
-            <option value="Cavalo">Cavalo / Equino</option>
-            <option value="Reptil">Réptil</option>
-            <option value="Outro">Outro</option>
-          </select>
-        </div>
-        <div>
-          <label class="form-label" for="edit-pet-raca" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Raça</label>
-          <input type="text" class="form-input" id="edit-pet-raca" placeholder="Ex.: SRD, Poodle..." style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:13.5px; font-weight:700; color:#15803D; box-sizing:border-box;">
-        </div>
+      <!-- Espécie (Raça agora fica em card uniforme adaptativo abaixo) -->
+      <div style="margin-bottom:12px;">
+        <label class="form-label" for="edit-pet-especie" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Espécie *</label>
+        <select class="form-select" id="edit-pet-especie" onchange="alternarEspecieOutroEdicao(this.value)" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid rgba(21, 128, 61,0.3); background:#DCFCE7; font-size:13.5px; font-weight:700; color:#15803D; box-sizing:border-box;">
+          <option value="Cachorro">Cachorro / Cão</option>
+          <option value="Gato">Gato</option>
+          <option value="Ave">Ave / Pássaro</option>
+          <option value="Peixe">Peixe</option>
+          <option value="Coelho">Coelho</option>
+          <option value="Roedor">Roedor</option>
+          <option value="Cavalo">Cavalo / Equino</option>
+          <option value="Reptil">Réptil</option>
+          <option value="Outro">Outro</option>
+        </select>
+        <input type="hidden" id="edit-pet-raca" value="">
       </div>
 
       <input type="hidden" id="edit-pet-porte" value="Médio">
@@ -10613,8 +10683,8 @@
 
   <!-- ==================== TELA COMPLETA: MEU PERFIL & CADASTRO ==================== -->
   <div class="full-screen-view" id="modal-perfil">
-    <!-- Topo Limpo do Perfil com Botão Voltar (Diretriz Oficial Rigo) -->
-    <div class="perfil-topo-fb" style="display:flex; align-items:center; justify-content:space-between; padding:max(48px, calc(env(safe-area-inset-top, 0px) + 38px)) 16px 12px; background:#DCFCE7; border-bottom:1px solid rgba(21, 128, 61,0.18); box-sizing:border-box;">
+    <!-- Topo para Acesso/Cadastro (Oculto quando logado: Banner vai direto até o topo!) -->
+    <div id="perfil-topo-barra-branca" class="perfil-topo-fb" style="display:flex; align-items:center; justify-content:space-between; padding:max(48px, calc(env(safe-area-inset-top, 0px) + 38px)) 16px 12px; background:#DCFCE7; border-bottom:1px solid rgba(21, 128, 61,0.18); box-sizing:border-box;">
       <button type="button" id="btn-perfil-voltar-topo" class="btn-subtela-voltar" onclick="fecharModalPerfil()">‹ Voltar</button>
       <div style="font-size:16px; font-weight:900; color:#15803D;" id="perfil-header-title">Meu Perfil</div>
       <div style="width:60px;"></div>
@@ -10848,8 +10918,12 @@
       <!-- ESTADO 2: TELA DE PERFIL DO USUÁRIO LOGADO (ESTILO FACEBOOK OFICIAL RIGO) -->
       <div id="perfil-view-logado" style="display:none; padding:0 0 32px; width:100%;">
         
-        <!-- 1. Banner de Capa de Fora a Fora (Edge-to-Edge sem margem branca) -->
+        <!-- 1. Banner de Capa de Fora a Fora no Topo (Pílula Voltar embutida na imagem) -->
         <div class="perfil-capa-wrap">
+          <button type="button" id="btn-perfil-voltar-capa" class="btn-voltar-sobre-capa" onclick="fecharModalPerfil()" aria-label="Voltar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            <span>Voltar</span>
+          </button>
           <img id="perfil-cover-img" src="/static/brand/capa_perfil_01.jpg" onerror="this.onerror=null; this.src='/static/brand/banner_padrao_capa.jpg';" alt="Foto de Capa" />
           <button type="button" class="btn-trocar-capa-fb" onclick="abrirModalEscolherCapaPerfil()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E1B18" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -11430,25 +11504,20 @@
           <input type="text" id="meu-pet-nome" maxlength="80" placeholder="Ex: Pipoca, Thor, Nina..." style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:13.5px; font-weight:700; box-sizing:border-box;">
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div>
-            <label style="display:block; font-size:11.5px; font-weight:800; color:#15803D; margin-bottom:4px;">ESPÉCIE</label>
-            <select id="meu-pet-especie" onchange="if(typeof alternarEspecieMeuPet==='function') alternarEspecieMeuPet(this.value);" style="width:100%; height:42px; padding:6px 10px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; background:#FFFFFF; box-sizing:border-box;">
-              <option value="cachorro">Cachorro</option>
-              <option value="gato">Gato</option>
-              <option value="ave">Ave / Pássaro</option>
-              <option value="coelho">Coelho</option>
-              <option value="roedor">Roedor / Porquinho-da-índia</option>
-              <option value="cavalo">Cavalo / Equino</option>
-              <option value="reptil">Réptil / Tartaruga</option>
-              <option value="peixe">Peixe / Aquário</option>
-              <option value="outro">Outro</option>
-            </select>
-          </div>
-          <div>
-            <label style="display:block; font-size:11.5px; font-weight:800; color:#15803D; margin-bottom:4px;">RAÇA (OPCIONAL)</label>
-            <input type="text" id="meu-pet-raca" maxlength="60" placeholder="Ex: SRD, Poodle, Siamês" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box;">
-          </div>
+        <div>
+          <label style="display:block; font-size:11.5px; font-weight:800; color:#15803D; margin-bottom:4px;">ESPÉCIE</label>
+          <select id="meu-pet-especie" onchange="if(typeof alternarEspecieMeuPet==='function') alternarEspecieMeuPet(this.value);" style="width:100%; height:42px; padding:6px 10px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; background:#FFFFFF; box-sizing:border-box;">
+            <option value="cachorro">Cachorro</option>
+            <option value="gato">Gato</option>
+            <option value="ave">Ave / Pássaro</option>
+            <option value="coelho">Coelho</option>
+            <option value="roedor">Roedor / Porquinho-da-índia</option>
+            <option value="cavalo">Cavalo / Equino</option>
+            <option value="reptil">Réptil / Tartaruga</option>
+            <option value="peixe">Peixe / Aquário</option>
+            <option value="outro">Outro</option>
+          </select>
+          <input type="hidden" id="meu-pet-raca" value="">
         </div>
 
         <input type="hidden" id="meu-pet-porte" value="medio">
@@ -16827,8 +16896,18 @@ let meioAmbienteLayer = null;
           ? `<img src="${escapeAttr(p.foto_url)}" style="width:74px; height:74px; border-radius:50%; object-fit:${ehOficial ? 'contain' : 'cover'}; background:${ehOficial ? '#063D1C' : '#FFFFFF'}; padding:${ehOficial ? '10px' : '0'}; box-sizing:border-box; border:3px solid ${ehOficial ? '#FED700' : '#16A34A'}; box-shadow:0 4px 12px rgba(0,0,0,0.18);" alt="${escapeAttr(p.nome)}">`
           : `<div style="width:74px; height:74px; border-radius:50%; background:#16A34A; color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:28px; border:3px solid #FFFFFF; box-shadow:0 4px 12px rgba(0,0,0,0.18);">${escapeHtml((p.nome || 'A').charAt(0))}</div>`;
 
+        const ehProprioPerfilPre = Boolean(state.autorToken && p.autor_token && state.autorToken === p.autor_token);
         const capas = Array.isArray(p.capas_perfil) ? p.capas_perfil : [];
-        let capaHtml = `<div style="height:calc(env(safe-area-inset-top, 0px) + 128px); background:linear-gradient(135deg, #063D1C 0%, #15803D 100%); position:relative; overflow:hidden;"></div>`;
+        const capaSalvaPub = String(p.capa_url || '').trim();
+        const capaLocalProp = ehProprioPerfilPre ? String((state.perfil && state.perfil.capa_url) || localStorage.getItem('au_perfil_capa_base64') || '').trim() : '';
+        const capaValidaPub = (capaSalvaPub && capaSalvaPub.length > 15 && !capaSalvaPub.includes('unsplash.com'))
+          ? capaSalvaPub
+          : ((capaLocalProp && capaLocalProp.length > 15 && !capaLocalProp.includes('unsplash.com')) ? capaLocalProp : '/static/brand/capa_perfil_01.jpg');
+        let capaHtml = `
+          <div class="perfil-capa-pub-wrap" style="position:relative; width:100%; height:calc(env(safe-area-inset-top, 0px) + 186px); overflow:hidden; background:#FFFFFF;">
+            <img src="${escapeAttr(capaValidaPub)}" onerror="this.onerror=null; this.src='/static/brand/banner_padrao_capa.jpg';" alt="Banner de Capa do Perfil" style="width:100%; height:100%; object-fit:cover; display:block;">
+          </div>
+        `;
         if (capas.length > 0) {
           capaHtml = `
             <div style="position:relative; width:100%; aspect-ratio:16/9; padding-top:env(safe-area-inset-top, 0px); background:#063D1C; overflow:hidden;">
@@ -16954,7 +17033,7 @@ let meioAmbienteLayer = null;
              </div>`
           : (!ehOficial && segCount > 0 ? `<div style="font-size:11.5px; font-weight:800; color:#475569; margin-bottom:10px;">${segCount} ${segCount === 1 ? 'seguidor' : 'seguidores'}</div>` : '');
 
-        const localLinhaTxt = (p.bairro || p.cidade) ? escapeHtml((p.bairro ? p.bairro + (p.cidade ? ' • ' : '') : '') + (p.cidade || '')) : '';
+        const localLinhaTxt = (!ehOficial && p.bairro) ? escapeHtml(p.bairro + (p.cidade ? ' • ' + p.cidade : '')) : '';
 
         const bioTexto = String(p.bio || 'Participante da rede colaborativa Alerta Pet Brasil.');
         const bioEhLonga = bioTexto.length > 165 || bioTexto.split('\n').length > 3;
@@ -17880,238 +17959,249 @@ let meioAmbienteLayer = null;
       if (k === 'peixe') {
         return {
           chave: 'peixe',
+          racas: ['Betta', 'Kinguio / Carpa', 'Neon / Tetra', 'Guppy / Lebiste', 'Acará Bandeira', 'Oscar / Ciclídeo', 'Cascudo', 'Molinésia / Plati', 'Outros'],
           porteOpts: [{ v: 'Pequeno', l: 'Pequeno (até 5 cm)' }, { v: 'Médio', l: 'Médio (5 a 15 cm)' }, { v: 'Grande', l: 'Grande (+ de 15 cm)' }],
           mostrarPeso: false, mostrarEstrutura: false, mostrarSexo: false, mostrarReprodutivo: false, mostrarIdade: false,
-          cores: ['Vermelho', 'Laranja', 'Azul', 'Verde', 'Amarelo', 'Dourado', 'Branco', 'Preto', 'Prateado', 'Neon / Colorido'],
-          padroes: ['Liso', 'Listrado', 'Manchado (Koi/Cálico)', 'Cauda colorida', 'Metálico'],
+          cores: ['Vermelho', 'Laranja', 'Azul', 'Verde', 'Amarelo', 'Dourado', 'Branco', 'Preto', 'Outros'],
+          padroes: ['Liso', 'Listrado', 'Manchado (Koi/Cálico)', 'Cauda colorida', 'Metálico', 'Outros'],
           lblPelagem: 'Nadadeiras & Traços do Corpo',
-          pelagemOpts: ['Cauda longa / Véu', 'Cauda curta / Leque', 'Corpo alongado', 'Bigodes (Cascudo)', 'Barbatanas coloridas'],
+          pelagemOpts: ['Cauda longa / Véu', 'Cauda curta / Leque', 'Corpo alongado', 'Bigodes (Cascudo)', 'Barbatanas coloridas', 'Outros'],
           mostrarTosa: false, mostrarOrelhas: false, mostrarCauda: false, mostrarOlhos: false,
           lblMarcas: 'Marcas Únicas (Opcional)',
-          marcasOpts: ['Mancha na cabeça', 'Pintinha na nadadeira', 'Olhos saltados / Telescópio', 'Crista / Coroa'],
+          marcasOpts: ['Mancha na cabeça', 'Pintinha na nadadeira', 'Olhos saltados / Telescópio', 'Crista / Coroa', 'Outros'],
           lblAgua: 'Tipo de Água & Aquário',
-          aguaOpts: ['Água Doce (Aquário/Lago)', 'Água Salgada / Marinho', 'Beteira'],
+          aguaOpts: ['Água Doce (Aquário/Lago)', 'Água Salgada / Marinho', 'Beteira', 'Outros'],
           mostrarBlocoId: false,
           mostrarCastrado: false, mostrarVacinas: false, mostrarExames: false, mostrarParasitas: false, mostrarTipoSangue: false,
           lblCondicoes: 'Estado de Saúde & Condições do Aquário',
-          condicoesOpts: ['Ativo e comendo bem', 'Íctio / Fungo em tratamento', 'Nadadeira ferida', 'Precisa aquecedor / filtro'],
+          condicoesOpts: ['Ativo e comendo bem', 'Íctio / Fungo em tratamento', 'Nadadeira ferida', 'Precisa aquecedor / filtro', 'Outros'],
           mostrarAtendeNome: false, mostrarMedos: false, mostrarEnergia: false,
           lblAbordagem: 'Temperamento no Aquário',
-          abordagemOpts: ['Pacífico (comunitário)', 'Territorial / Fica sozinho (Betta)', 'Morde nadadeiras de outros'],
+          abordagemOpts: ['Pacífico (comunitário)', 'Territorial / Fica sozinho (Betta)', 'Morde nadadeiras de outros', 'Outros'],
           conviveOpts: ['Outros peixes pacíficos', 'Peixes da mesma espécie'],
           rotinaOpts: ['Requer aquário grande', 'Planta natural no aquário'],
-          alimOpts: ['Ração flocos/bolinhas', 'Ração de fundo', 'Alimento vivo / Larvas'],
-          gatilhosOc: ['Doação de aquário', 'Mudança / Falta de espaço']
+          alimOpts: ['Ração flocos/bolinhas', 'Ração de fundo', 'Alimento vivo / Larvas', 'Outros'],
+          gatilhosOc: ['Doação de aquário', 'Mudança / Falta de espaço', 'Outros']
         };
       }
       if (k === 'ave') {
         return {
           chave: 'ave',
+          racas: ['Calopsita', 'Periquito', 'Papagaio', 'Canário', 'Agapornis', 'Cacatua', 'Pombo / Rolinha', 'Galinha / Galo', 'Outros'],
           porteOpts: [{ v: 'Pequeno', l: 'Pequeno (Canário/Periquito)' }, { v: 'Médio', l: 'Médio (Calopsita/Agapornis)' }, { v: 'Grande', l: 'Grande (Papagaio/Arara)' }],
-          mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 100 g', '100 g a 500 g', '+ de 500 g'], placeholderKg: 'Peso em gramas/kg (opcional)', mostrarEstrutura: false,
+          mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 100 g', '100 g a 500 g', '+ de 500 g', 'Outros'], placeholderKg: 'Peso em gramas/kg (opcional)', mostrarEstrutura: false,
           mostrarSexo: true, mostrarReprodutivo: false, mostrarIdade: true,
-          cores: ['Verde', 'Amarelo', 'Azul', 'Branco', 'Cinza', 'Vermelho', 'Laranja', 'Preto', 'Colorido / Arlequim'],
-          padroes: ['Liso', 'Lutino / Cara amarela', 'Cara branca', 'Pérola', 'Asa rendada / Malhado', 'Bochecha laranja/vermelha'],
+          cores: ['Verde', 'Amarelo', 'Azul', 'Branco', 'Cinza', 'Vermelho', 'Preto', 'Arlequim', 'Outros'],
+          padroes: ['Liso', 'Lutino', 'Cara branca', 'Pérola', 'Malhado', 'Outros'],
           lblPelagem: 'Plumagem & Asas',
-          pelagemOpts: ['Asas inteiras (voa)', 'Asas aparadas / cortadas', 'Topete / Crista', 'Em muda / Penas falhadas'],
+          pelagemOpts: ['Asas inteiras (voa)', 'Asas aparadas', 'Topete / Crista', 'Penas falhadas', 'Outros'],
           mostrarTosa: false,
-          mostrarOrelhas: true, lblOrelhas: 'Formato / Cor do Bico', orelhasOpts: ['Bico escuro / preto', 'Bico claro / rosado', 'Bico amarelo / laranja', 'Bico ganchudo / lascado'],
-          mostrarCauda: true, lblCauda: 'Cauda / Rabo', caudaOpts: ['Cauda longa', 'Cauda curta', 'Pena da cauda faltando'],
-          mostrarOlhos: true, olhosOpts: ['Escuros', 'Claros / Vermelhos', 'Anel colorido ao redor dos olhos'],
+          mostrarOrelhas: true, lblOrelhas: 'Formato / Cor do Bico', orelhasOpts: ['Bico escuro / preto', 'Bico claro / rosado', 'Bico amarelo / laranja', 'Bico ganchudo / lascado', 'Outros'],
+          mostrarCauda: true, lblCauda: 'Cauda / Rabo', caudaOpts: ['Cauda longa', 'Cauda curta', 'Pena da cauda faltando', 'Outros'],
+          mostrarOlhos: true, olhosOpts: ['Escuros', 'Claros / Vermelhos', 'Anel colorido ao redor dos olhos', 'Outros'],
           lblMarcas: 'Sinais & Marcas na Ave',
-          marcasOpts: ['Bochecha vermelha/laranja', 'Mancha na asa', 'Falta pena/unha', 'Pata machucada'],
+          marcasOpts: ['Bochecha vermelha/laranja', 'Mancha na asa', 'Falta pena/unha', 'Pata machucada', 'Outros'],
           mostrarBlocoId: true, modoId: 'ave',
           mostrarCastrado: false, mostrarVacinas: false,
-          mostrarExames: true, examesOpts: ['Não testado', 'Check-up vet / Livre de Clamídia', 'Em tratamento'],
+          mostrarExames: true, examesOpts: ['Não testado', 'Check-up vet / Livre de Clamídia', 'Em tratamento', 'Outros'],
           mostrarParasitas: false, mostrarTipoSangue: false,
           lblCondicoes: 'Estado Físico & Alertas Médicos',
-          condicoesOpts: ['Medicação contínua', 'Asa ou pata ferida', 'Penas arrepiadas / fraco', 'Filhote na papinha'],
+          condicoesOpts: ['Medicação contínua', 'Asa ou pata ferida', 'Penas arrepiadas / fraco', 'Filhote na papinha', 'Outros'],
           mostrarAtendeNome: true, mostrarMedos: true, medosOpts: ['Barulhos altos / Fogos', 'Gatos / Cães', 'Movimentos bruscos'], mostrarEnergia: true,
           lblAbordagem: 'Comportamento & Abordagem',
-          abordagemOpts: ['Manso — sobe no dedo/ombro', 'Arisco — voa se aproximar', 'Só desce com semente/comida', 'Canta / Assobia / Fala'],
+          abordagemOpts: ['Manso — sobe no dedo/ombro', 'Arisco — voa se aproximar', 'Só desce com semente/comida', 'Canta / Assobia / Fala', 'Outros'],
           conviveOpts: ['Outras aves', 'Pessoas / Crianças'],
           rotinaOpts: ['Vive solto em casa telada', 'Dorme na gaiola/viveiro'],
-          alimOpts: ['Mix de sementes', 'Ração extrusada', 'Papinha (filhote)', 'Frutas e verduras'],
-          gatilhosOc: ['Voou pela porta / janela', 'Gaiola abriu ou caiu', 'Assustou com barulho', 'Encontrado na rua / quintal']
+          alimOpts: ['Mix de sementes', 'Ração extrusada', 'Papinha (filhote)', 'Frutas e verduras', 'Outros'],
+          gatilhosOc: ['Voou pela porta / janela', 'Gaiola abriu ou caiu', 'Assustou com barulho', 'Encontrado na rua / quintal', 'Outros']
         };
       }
       if (k === 'cavalo') {
         return {
           chave: 'cavalo',
+          racas: ['SRD / Mestiço', 'Crioulo', 'Mangalarga', 'Quarto de Milha', 'Pônei', 'Appaloosa', 'Árabe', 'Outros'],
           porteOpts: [{ v: 'Pequeno', l: 'Pônei / Mini' }, { v: 'Médio', l: 'Médio (Sela)' }, { v: 'Grande', l: 'Grande (Tração)' }],
-          mostrarPeso: true, pesoLabel: 'Faixa de Peso', pesoOpts: ['Até 200 kg (Potro/Pônei)', '200 a 400 kg', '+ de 400 kg'], placeholderKg: 'Peso aprox. kg (opcional)', mostrarEstrutura: true,
-          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Garanhão (Inteiro)', 'Capão (Castrado)', 'Égua em cio', 'Égua prenha'], mostrarIdade: true,
-          cores: ['Alazão', 'Castanho', 'Preto / Zaino', 'Tordilho (Branco/Cinza)', 'Pampa (Malhado)', 'Baio', 'Palomino / Dourado', 'Rosilho'],
-          padroes: ['Liso', 'Calçado (patas brancas)', 'Estrela / Lista na testa', 'Malhado / Pampa'],
+          mostrarPeso: true, pesoLabel: 'Faixa de Peso', pesoOpts: ['Até 200 kg', '200 a 400 kg', '+ de 400 kg', 'Outros'], placeholderKg: 'Peso aprox. kg (opcional)', mostrarEstrutura: false,
+          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Garanhão (Inteiro)', 'Capão (Castrado)', 'Égua em cio', 'Égua prenha', 'Outros'], mostrarIdade: true,
+          cores: ['Alazão', 'Castanho', 'Preto / Zaino', 'Tordilho', 'Pampa (Malhado)', 'Baio', 'Palomino / Dourado', 'Rosilho', 'Outros'],
+          padroes: ['Liso', 'Calçado (patas brancas)', 'Estrela / Lista na testa', 'Malhado / Pampa', 'Outros'],
           lblPelagem: 'Crina & Pelagem',
-          pelagemOpts: ['Crina longa', 'Crina aparada / tosquiada', 'Pelo curto', 'Pelo longo'],
+          pelagemOpts: ['Crina longa', 'Crina aparada / tosquiada', 'Pelo curto', 'Pelo longo', 'Outros'],
           mostrarTosa: false,
-          mostrarOrelhas: true, lblOrelhas: 'Orelhas', orelhasOpts: ['Eretas / Normais', 'Ponta cortada / Marcada'],
-          mostrarCauda: true, lblCauda: 'Cauda / Cola', caudaOpts: ['Longa e cheia', 'Aparada / Curta'],
-          mostrarOlhos: true, olhosOpts: ['Castanho / Escuro', 'Olho gázeo (Azulado)', 'Um de cada cor'],
+          mostrarOrelhas: true, lblOrelhas: 'Orelhas', orelhasOpts: ['Eretas / Normais', 'Ponta cortada / Marcada', 'Outros'],
+          mostrarCauda: true, lblCauda: 'Cauda / Cola', caudaOpts: ['Longa e cheia', 'Aparada / Curta', 'Outros'],
+          mostrarOlhos: true, olhosOpts: ['Castanho / Escuro', 'Olho gázeo (Azulado)', 'Um de cada cor', 'Outros'],
           lblMarcas: 'Sinais, Ferra & Cicatrizes',
-          marcasOpts: ['Estrela na testa', 'Patas calçadas (brancas)', 'Marca a fogo / Ferra', 'Cicatriz de arreio', 'Com ferraduras'],
+          marcasOpts: ['Estrela na testa', 'Patas calçadas', 'Marca a fogo / Ferra', 'Cicatriz de arreio', 'Com ferraduras', 'Outros'],
           mostrarBlocoId: true, modoId: 'cavalo',
           mostrarCastrado: true, mostrarVacinas: true,
-          vacinasOpts: ['Raiva Equina', 'Tétano', 'Influenza Equina', 'Encefalomielite'],
-          mostrarExames: true, examesOpts: ['Não testado', 'AIE / Mormo em dia', 'Em tratamento vet'],
+          vacinasOpts: ['Raiva Equina', 'Tétano', 'Influenza Equina', 'Encefalomielite', 'Outros'],
+          mostrarExames: true, examesOpts: ['Não testado', 'AIE / Mormo em dia', 'Em tratamento vet', 'Outros'],
           mostrarParasitas: true, mostrarTipoSangue: false,
           lblCondicoes: 'Alertas Médicos & Cascos',
-          condicoesOpts: ['Medicação contínua', 'Histórico de cólica', 'Casco ferido / Mancando', 'Ferimento na pele / dorso'],
+          condicoesOpts: ['Medicação contínua', 'Histórico de cólica', 'Casco ferido / Mancando', 'Ferimento na pele / dorso', 'Outros'],
           mostrarAtendeNome: true, mostrarMedos: true, medosOpts: ['Fogos / Trovões', 'Veículos / Motos', 'Chegar por trás'], mostrarEnergia: true,
           lblAbordagem: 'Manejo & Comportamento',
-          abordagemOpts: ['Manso — aceita cabresto e criança', 'Assustado / Chucro — NÃO chegar por trás!', 'Só aproxima com ração/capim'],
+          abordagemOpts: ['Manso — aceita cabresto', 'Assustado — NÃO chegar por trás!', 'Só aproxima com ração/capim', 'Outros'],
           conviveOpts: ['Outros cavalos', 'Cães / Boi', 'Crianças'],
           rotinaOpts: ['Fica em baia/cocheira', 'Fica solto em pasto', 'Usa ferraduras'],
-          alimOpts: ['Pasto / Capim', 'Feno / Alfafa', 'Ração equina'],
-          gatilhosOc: ['Cerca / Porteiras abertas', 'Fogos / Tempestade', 'Solto em via / estrada', 'Resgatado em área urbana']
+          alimOpts: ['Pasto / Capim', 'Feno / Alfafa', 'Ração equina', 'Outros'],
+          gatilhosOc: ['Cerca / Porteiras abertas', 'Fogos / Tempestade', 'Solto em via / estrada', 'Resgatado em área urbana', 'Outros']
         };
       }
       if (k === 'reptil') {
         return {
           chave: 'reptil',
+          racas: ['Jabuti Piranga', 'Tigre d\'água', 'Cágado', 'Iguana', 'Pogona / Dragão', 'Gecko / Lagartixa', 'Cobra / Jiboia', 'Outros'],
           porteOpts: [{ v: 'Pequeno', l: 'Pequeno (até 15 cm)' }, { v: 'Médio', l: 'Médio (15 a 30 cm)' }, { v: 'Grande', l: 'Grande (+ de 30 cm)' }],
-          mostrarPeso: true, pesoLabel: 'Tamanho / Peso', pesoOpts: ['Até 500 g', '500 g a 2 kg', '+ de 2 kg'], placeholderKg: 'Tamanho cm ou peso (opcional)', mostrarEstrutura: false,
+          mostrarPeso: true, pesoLabel: 'Tamanho / Peso', pesoOpts: ['Até 500 g', '500 g a 2 kg', '+ de 2 kg', 'Outros'], placeholderKg: 'Tamanho cm ou peso (opcional)', mostrarEstrutura: false,
           mostrarSexo: true, mostrarReprodutivo: false, mostrarIdade: true,
-          cores: ['Verde', 'Marrom / Terracota', 'Amarelo / Dourado', 'Cinza', 'Preto', 'Colorido'],
-          padroes: ['Liso', 'Listrado / Manchas geométricas', 'Pintinhas amarelas/vermelhas'],
+          cores: ['Verde', 'Marrom / Terracota', 'Amarelo / Dourado', 'Cinza', 'Preto', 'Colorido', 'Outros'],
+          padroes: ['Liso', 'Listrado / Geométrico', 'Pintinhas amarelas/vermelhas', 'Outros'],
           lblPelagem: 'Casco / Escamas',
-          pelagemOpts: ['Casco liso', 'Casco alto (piramidismo)', 'Escamas lisas', 'Crista / Espinhos dorsais'],
-          mostrarTosa: false, mostrarOrelhas: false, mostrarCauda: true, lblCauda: 'Cauda', caudaOpts: ['Inteira', 'Cauda regenerada / cortada', 'Sem cauda'],
-          mostrarOlhos: true, olhosOpts: ['Escuros', 'Dourados / Âmbar', 'Olho inchado / ferido'],
+          pelagemOpts: ['Casco liso', 'Casco alto (piramidismo)', 'Escamas lisas', 'Crista / Espinhos dorsais', 'Outros'],
+          mostrarTosa: false, mostrarOrelhas: false, mostrarCauda: true, lblCauda: 'Cauda', caudaOpts: ['Inteira', 'Cauda regenerada', 'Sem cauda', 'Outros'],
+          mostrarOlhos: true, olhosOpts: ['Escuros', 'Dourados / Âmbar', 'Olho inchado / ferido', 'Outros'],
           lblMarcas: 'Marcas no Casco / Sinais',
-          marcasOpts: ['Marca pintada no casco', 'Lasca / falha no casco', 'Pata com dedo faltando'],
+          marcasOpts: ['Marca pintada no casco', 'Lasca / falha no casco', 'Pata com dedo faltando', 'Outros'],
           mostrarBlocoId: true, modoId: 'reptil',
           mostrarCastrado: false, mostrarVacinas: false, mostrarExames: false, mostrarParasitas: false, mostrarTipoSangue: false,
           lblCondicoes: 'Estado Físico & Cuidados Vet',
-          condicoesOpts: ['Casco firme e ativo', 'Casco trincado / atropelamento', 'Precisa de sol / lâmpada UVB', 'Ferido / Debilitado'],
+          condicoesOpts: ['Casco firme e ativo', 'Casco trincado / atropelamento', 'Precisa de sol / lâmpada UVB', 'Ferido / Debilitado', 'Outros'],
           mostrarAtendeNome: false, mostrarMedos: false, mostrarEnergia: false,
           lblAbordagem: 'Comportamento & Manuseio',
-          abordagemOpts: ['Calmo ao manuseio', 'Assustado — se recolhe no casco', 'Pode tentar morder (lagarto/cágado)'],
+          abordagemOpts: ['Calmo ao manuseio', 'Assustado — recolhe no casco', 'Pode tentar morder', 'Outros'],
           conviveOpts: ['Outros jabutis/tartarugas'],
           rotinaOpts: ['Terrestre (Jabuti)', 'Semiaquático (Tigre d\'água)', 'Terrário com UVB'],
-          alimOpts: ['Verduras / Folhas escuras', 'Frutas', 'Ração para réptil', 'Insetos / Proteína'],
-          gatilhosOc: ['Fugiu pelo portão / muro', 'Encontrado atravessando a rua', 'Doação responsável legalizada']
+          alimOpts: ['Verduras / Folhas escuras', 'Frutas', 'Ração para réptil', 'Insetos / Proteína', 'Outros'],
+          gatilhosOc: ['Fugiu pelo portão / muro', 'Encontrado atravessando a rua', 'Doação responsável legalizada', 'Outros']
         };
       }
       if (k === 'coelho' || k === 'roedor') {
+        const racasCR = (k === 'coelho')
+          ? ['SRD', 'Mini Lop', 'Lionhead', 'Angorá', 'Fuzzy Lop', 'Rex', 'Nova Zelândia', 'Outros']
+          : ['Porquinho-da-índia', 'Hamster Sírio', 'Hamster Anão', 'Chinchila', 'Twister / Ratazana', 'Gerbil / Esquilo', 'Outros'];
         return {
           chave: k,
-          porteOpts: [{ v: 'Pequeno', l: 'Mini / Pequeno' }, { v: 'Médio', l: 'Médio' }, { v: 'Grande', l: 'Grande (Gigante/Adulto)' }],
-          mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 500 g', '500 g a 2 kg', '2 a 5 kg'], placeholderKg: 'Peso em kg/g (opcional)', mostrarEstrutura: false,
-          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Prenha / Gestante', 'Amamentando', 'Recém-operado(a)'], mostrarIdade: true,
-          cores: ['Branco', 'Caramelo / Fulvo', 'Preto', 'Cinza / Chinchila', 'Marrom', 'Dourado', 'Malhado'],
-          padroes: ['Liso', 'Holandês (faixa)', 'Tricolor / Abissínio', 'Mesclado'],
+          racas: racasCR,
+          porteOpts: [{ v: 'Pequeno', l: 'Mini / Pequeno' }, { v: 'Médio', l: 'Médio' }, { v: 'Grande', l: 'Grande' }],
+          mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 500 g', '500 g a 2 kg', '2 a 5 kg', 'Outros'], placeholderKg: 'Peso em kg/g (opcional)', mostrarEstrutura: false,
+          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
+          cores: ['Branco', 'Caramelo / Fulvo', 'Preto', 'Cinza', 'Marrom', 'Dourado', 'Malhado', 'Outros'],
+          padroes: ['Liso', 'Holandês (faixa)', 'Tricolor / Abissínio', 'Mesclado', 'Outros'],
           lblPelagem: 'Tipo de Pelo',
-          pelagemOpts: ['Curto', 'Longo (Angorá/Peruano)', 'Arrepiado / Rosetas', 'Rex (aveludado)'],
+          pelagemOpts: ['Curto', 'Longo (Angorá)', 'Arrepiado / Rosetas', 'Rex (aveludado)', 'Outros'],
           mostrarTosa: false,
-          mostrarOrelhas: true, lblOrelhas: 'Orelhas', orelhasOpts: ['Em pé / Eretas', 'Caídas (Mini Lop)', 'Pequenas / Arredondadas'],
-          mostrarCauda: false, mostrarOlhos: true, olhosOpts: ['Escuros / Castanho', 'Vermelhos / Rubi (Albino)', 'Azuis'],
+          mostrarOrelhas: true, lblOrelhas: 'Orelhas', orelhasOpts: ['Em pé / Eretas', 'Caídas (Mini Lop)', 'Pequenas / Arredondadas', 'Outros'],
+          mostrarCauda: false, mostrarOlhos: true, olhosOpts: ['Escuros / Castanho', 'Vermelhos / Rubi (Albino)', 'Azuis', 'Outros'],
           lblMarcas: 'Marcas & Sinais Únicos',
-          marcasOpts: ['Mancha no focinho', 'Patas brancas', 'Dente grande/desalinhado', 'Cicatriz'],
+          marcasOpts: ['Mancha no focinho', 'Patas brancas', 'Dente grande/desalinhado', 'Cicatriz', 'Outros'],
           mostrarBlocoId: true, modoId: 'padrao',
           mostrarCastrado: (k === 'coelho'), mostrarVacinas: false, mostrarExames: false, mostrarParasitas: true, mostrarTipoSangue: false,
           lblCondicoes: 'Saúde Dentária & Alertas',
-          condicoesOpts: ['Medicação contínua', 'Problema dentário', 'Pata ferida', 'Sarna / Ácaros em tratamento'],
+          condicoesOpts: ['Medicação contínua', 'Problema dentário', 'Pata ferida', 'Sarna / Ácaros em tratamento', 'Outros'],
           mostrarAtendeNome: true, mostrarMedos: true, medosOpts: ['Barulhos altos', 'Cães / Gatos', 'Movimentos bruscos'], mostrarEnergia: true,
           lblAbordagem: 'Comportamento & Manuseio',
-          abordagemOpts: ['Dócil — aceita colo', 'Assustado — corre e se esconde em frestas', 'Só sai com feno / verdura'],
+          abordagemOpts: ['Dócil — aceita colo', 'Assustado — corre e se esconde', 'Só sai com feno / verdura', 'Outros'],
           conviveOpts: ['Outros da mesma espécie', 'Crianças calmas'],
           rotinaOpts: ['Usa caixinha com feno', 'Vive solto em cômodo seguro'],
-          alimOpts: ['Feno + Ração + Verduras', 'Ração para roedores'],
-          gatilhosOc: ['Escapou do quintal / cercado', 'Encontrado escondido', 'Para adoção responsável']
+          alimOpts: ['Feno + Ração + Verduras', 'Ração para roedores', 'Outros'],
+          gatilhosOc: ['Escapou do quintal / cercado', 'Encontrado escondido', 'Para adoção responsável', 'Outros']
         };
       }
       if (k === 'gato') {
         return {
           chave: 'gato',
-          porteOpts: [{ v: 'Pequeno', l: 'Pequeno / Filhote' }, { v: 'Médio', l: 'Médio' }, { v: 'Grande', l: 'Grande' }],
-          mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 2 kg', '2 a 4 kg', '4 a 6 kg', '+ de 6 kg'], placeholderKg: 'Peso exato kg (opcional)', mostrarEstrutura: true,
-          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)'], mostrarIdade: true,
-          cores: ['Preto', 'Branco', 'Laranja / Amarelo', 'Cinza / Azul', 'Marrom', 'Escaminha / Tartaruga', 'Siamês (Pontas escuras)'],
-          padroes: ['Liso', 'Frajola / Tuxedo', 'Tigrado / Tabby', 'Tricolor', 'Bicolor / Manchas'],
-          lblPelagem: 'Tipo de Pelo',
-          pelagemOpts: ['Curto', 'Médio', 'Longo', 'Sem pelo (Sphynx)'],
+          racas: ['SRD (Sem raça)', 'Siamês', 'Persa', 'Angorá', 'Maine Coon', 'Bengal', 'Sphynx', 'Ragdoll', 'Outros'],
+          porteOpts: [{ v: 'Pequeno', l: 'Pequeno' }, { v: 'Médio', l: 'Médio' }, { v: 'Grande', l: 'Grande' }],
+          mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 2 kg', '2 a 4 kg', '4 a 6 kg', '+ de 6 kg', 'Outros'], placeholderKg: 'Peso exato kg (opcional)', mostrarEstrutura: false,
+          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
+          cores: ['Preto', 'Branco', 'Laranja / Amarelo', 'Cinza / Azul', 'Siamês', 'Frajola', 'Tricolor', 'Escaminha', 'Outros'],
+          padroes: ['Liso', 'Tigrado / Tabby', 'Manchado', 'Bicolor', 'Outros'],
+          lblPelagem: 'Tipo de Pelo & Tosa',
+          pelagemOpts: ['Curto', 'Médio', 'Longo', 'Sem pelo (Sphynx)', 'Outros'],
           mostrarTosa: true,
-          mostrarOrelhas: true, lblOrelhas: 'Orelhas', orelhasOpts: ['Em pé / Normais', 'Dobradas', 'Ponta cortada (CED - Castrado)'],
-          mostrarCauda: true, lblCauda: 'Rabo / Cauda', caudaOpts: ['Longo', 'Curto natural / Pompom', 'Sem rabo', 'Ponta branca / dobrada'],
-          mostrarOlhos: true, olhosOpts: ['Verde', 'Âmbar / Dourado', 'Azul', 'Um de cada cor', 'Catarata / Olho turvo'],
+          mostrarOrelhas: true, lblOrelhas: 'Orelhas', orelhasOpts: ['Em pé / Normais', 'Dobradas', 'Ponta cortada (CED)', 'Outros'],
+          mostrarCauda: true, lblCauda: 'Rabo / Cauda', caudaOpts: ['Longo', 'Curto natural / Pompom', 'Sem rabo', 'Ponta dobrada', 'Outros'],
+          mostrarOlhos: true, olhosOpts: ['Verde', 'Âmbar / Dourado', 'Azul', 'Um de cada cor', 'Catarata / Olho turvo', 'Outros'],
           lblMarcas: 'Sinais & Marcas Únicas',
-          marcasOpts: ['Mancha no peito', 'Luvas/Meias brancas', 'Mancha no nariz', 'Cicatriz', 'Falta olho/pata', 'Dedo extra (Polidactilia)'],
+          marcasOpts: ['Mancha no peito', 'Luvas/Meias brancas', 'Mancha no nariz', 'Cicatriz', 'Falta olho/pata', 'Dedo extra', 'Outros'],
           mostrarBlocoId: true, modoId: 'padrao',
           mostrarCastrado: true, mostrarVacinas: true,
-          vacinasOpts: ['V3 / V4 / V5 Felina', 'Antirrábica'],
-          mostrarExames: true, examesOpts: ['Não testado', 'FIV / FeLV Negativo', 'FIV Positivo', 'FeLV Positivo'],
+          vacinasOpts: ['V3 / V4 / V5 Felina', 'Antirrábica', 'Outros'],
+          mostrarExames: true, examesOpts: ['Não testado', 'FIV / FeLV Negativo', 'FIV Positivo', 'FeLV Positivo', 'Outros'],
           mostrarParasitas: true, mostrarTipoSangue: true, sangueOpts: ['Tipo A', 'Tipo B', 'Tipo AB'],
           lblCondicoes: 'Alertas Médicos & Medicação Contínua',
-          condicoesOpts: ['Medicação contínua', 'Insuficiência renal / Urinária', 'FIV/FeLV', 'Cego / Surdo', 'Alergia alimentar', 'Recém-operado'],
+          condicoesOpts: ['Medicação contínua', 'Insuficiência renal / Urinária', 'FIV/FeLV', 'Cego / Surdo', 'Alergia alimentar', 'Recém-operado', 'Outros'],
           mostrarAtendeNome: true, mostrarMedos: true, medosOpts: ['Fogos / Trovões', 'Cães', 'Motos / Ruas', 'Pessoas estranhas'], mostrarEnergia: true,
-          lblAbordagem: 'Como Abordar na Rua / Comportamento',
-          abordagemOpts: ['Dócil, vem fácil', 'Assustado — esconde em motores/telhados/bueiro!', 'Arisco — NÃO tente agarrar à força', 'Só sai com sachê / petisco'],
+          lblAbordagem: 'Como Abordar / Comportamento',
+          abordagemOpts: ['Dócil, vem fácil', 'Assustado — esconde em motores/telhados', 'Arisco — NÃO agarrar à força', 'Só sai com sachê / petisco', 'Outros'],
           conviveOpts: ['Outros gatos', 'Cães', 'Crianças', 'Idosos'],
           rotinaOpts: ['Usa caixa de areia', 'Apto / Casa telado obrigatório', 'Chora se ficar só', 'Só dentro de casa'],
-          alimOpts: ['Ração comercial', 'Sachê / Úmida', 'Ração urinária / especial'],
-          gatilhosOc: ['Janela / Tela abriu', 'Portão aberto', 'Fogos / Chuva / Barulho', 'Mudança recente — não conhece o bairro', 'Encontrado na rua']
+          alimOpts: ['Ração comercial', 'Sachê / Úmida', 'Ração urinária / especial', 'Outros'],
+          gatilhosOc: ['Janela / Tela abriu', 'Portão aberto', 'Fogos / Chuva / Barulho', 'Mudança recente', 'Encontrado na rua', 'Outros']
         };
       }
       if (k === 'outro') {
         return {
           chave: 'outro',
+          racas: ['Doméstico', 'Silvestre legalizado', 'Não sei informar', 'Outros'],
           porteOpts: ['Pequeno', 'Médio', 'Grande'],
-          mostrarPeso: true, pesoLabel: 'Peso / Tamanho', pesoOpts: ['Leve (-5 kg)', 'Médio (5-20 kg)', 'Pesado (+20 kg)'], placeholderKg: 'Peso/medida aprox. (opcional)', mostrarEstrutura: false,
-          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Prenha / Gestante', 'Amamentando', 'Recém-operado(a)'], mostrarIdade: true,
-          cores: ['Caramelo', 'Preto', 'Branco', 'Marrom', 'Cinza', 'Vermelho', 'Verde', 'Azul', 'Amarelo / Dourado', 'Laranja'],
-          padroes: ['Liso', 'Malhado', 'Listrado', 'Tricolor'],
+          mostrarPeso: true, pesoLabel: 'Peso / Tamanho', pesoOpts: ['Leve (-5 kg)', 'Médio (5-20 kg)', 'Pesado (+20 kg)', 'Outros'], placeholderKg: 'Peso/medida aprox. (opcional)', mostrarEstrutura: false,
+          mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
+          cores: ['Caramelo', 'Preto', 'Branco', 'Marrom', 'Cinza', 'Verde', 'Azul', 'Amarelo', 'Outros'],
+          padroes: ['Liso', 'Malhado', 'Listrado', 'Tricolor', 'Outros'],
           lblPelagem: 'Revestimento (Pelo / Penas / Casco)',
-          pelagemOpts: ['Pelo curto', 'Pelo longo', 'Penas', 'Casco / Escamas'],
-          mostrarTosa: false, mostrarOrelhas: true, lblOrelhas: 'Orelhas / Cabeça', orelhasOpts: ['Eretas', 'Caídas', 'Com chifre / crista'],
-          mostrarCauda: true, lblCauda: 'Cauda / Rabo', caudaOpts: ['Longa', 'Curta', 'Sem cauda'],
-          mostrarOlhos: true, olhosOpts: ['Escuros', 'Claros / Azuis', 'Vermelhos / Âmbar'],
+          pelagemOpts: ['Pelo curto', 'Pelo longo', 'Penas', 'Casco / Escamas', 'Outros'],
+          mostrarTosa: false, mostrarOrelhas: true, lblOrelhas: 'Orelhas / Cabeça', orelhasOpts: ['Eretas', 'Caídas', 'Com chifre / crista', 'Outros'],
+          mostrarCauda: true, lblCauda: 'Cauda / Rabo', caudaOpts: ['Longa', 'Curta', 'Sem cauda', 'Outros'],
+          mostrarOlhos: true, olhosOpts: ['Escuros', 'Claros / Azuis', 'Vermelhos / Âmbar', 'Outros'],
           lblMarcas: 'Marcas & Sinais Únicos',
-          marcasOpts: ['Mancha visível', 'Cicatriz', 'Brinco / Marca na orelha', 'Deficiência física'],
+          marcasOpts: ['Mancha visível', 'Cicatriz', 'Brinco / Marca na orelha', 'Deficiência física', 'Outros'],
           mostrarBlocoId: true, modoId: 'padrao',
           mostrarCastrado: true, mostrarVacinas: false, mostrarExames: false, mostrarParasitas: true, mostrarTipoSangue: false,
           lblCondicoes: 'Saúde & Cuidados Específicos',
-          condicoesOpts: ['Medicação contínua', 'Ferimento', 'Alergia / Dieta especial'],
+          condicoesOpts: ['Medicação contínua', 'Ferimento', 'Alergia / Dieta especial', 'Outros'],
           mostrarAtendeNome: true, mostrarMedos: true, medosOpts: ['Barulhos altos', 'Cães / Carros'], mostrarEnergia: true,
           lblAbordagem: 'Comportamento & Abordagem',
-          abordagemOpts: ['Dócil / Manso', 'Assustado — NÃO perseguir!', 'Reativo — cuidado ao segurar'],
+          abordagemOpts: ['Dócil / Manso', 'Assustado — NÃO perseguir!', 'Reativo — cuidado ao segurar', 'Outros'],
           conviveOpts: ['Outros animais', 'Crianças'],
           rotinaOpts: ['Fica solto em quintal/sítio', 'Recinto / Viveiro próprio'],
-          alimOpts: ['Ração específica', 'Verduras / Frutas / Pasto'],
-          gatilhosOc: ['Escapou do quintal / recinto', 'Encontrado em via pública']
+          alimOpts: ['Ração específica', 'Verduras / Frutas / Pasto', 'Outros'],
+          gatilhosOc: ['Escapou do quintal / recinto', 'Encontrado em via pública', 'Outros']
         };
       }
-      // Padrão: Cachorro
+      // Padrão: Cachorro (máximo 8 opções específicas + Outros em cada pergunta)
       return {
         chave: 'cachorro',
+        racas: ['SRD (Vira-lata)', 'Shih Tzu', 'Poodle', 'Pinscher', 'Yorkshire', 'Lhasa Apso', 'Pitbull', 'Golden / Labrador', 'Outros'],
         porteOpts: ['Pequeno', 'Médio', 'Grande'],
-        mostrarPeso: true, pesoLabel: 'Peso Aproximado & Estrutura', pesoOpts: ['Até 5 kg', '5 a 10 kg', '10 a 20 kg', '20 a 35 kg', '+ de 35 kg'], placeholderKg: 'Peso exato kg (opcional)', mostrarEstrutura: true,
-        mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)'], mostrarIdade: true,
-        cores: ['Caramelo', 'Preto', 'Branco', 'Marrom', 'Cinza', 'Dourado', 'Rajado', 'Tricolor', 'Chocolate'],
-        padroes: ['Liso', 'Malhado', 'Tigrado', 'Manchado', 'Mesclado'],
-        lblPelagem: 'Tipo de Pelo & Tosa',
-        pelagemOpts: ['Curto', 'Médio', 'Longo', 'Encaracolado', 'Duro / Arame', 'Sem pelo'],
+        mostrarPeso: true, pesoLabel: 'Peso Aproximado', pesoOpts: ['Até 5 kg', '5 a 10 kg', '10 a 20 kg', '20 a 35 kg', '+ de 35 kg', 'Outros'], placeholderKg: 'Peso exato kg (opcional)', mostrarEstrutura: false,
+        mostrarSexo: true, mostrarReprodutivo: true, reprodutivoOpts: ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'], mostrarIdade: true,
+        cores: ['Caramelo', 'Preto', 'Branco', 'Marrom', 'Cinza', 'Dourado', 'Tricolor', 'Chocolate', 'Outros'],
+        padroes: ['Liso', 'Malhado', 'Tigrado / Rajado', 'Manchado', 'Outros'],
+        lblPelagem: 'Tipo de Pelo',
+        pelagemOpts: ['Curto', 'Médio', 'Longo', 'Encaracolado', 'Duro / Arame', 'Sem pelo', 'Outros'],
         mostrarTosa: true,
-        mostrarOrelhas: true, lblOrelhas: 'Orelhas', orelhasOpts: ['Em pé / Eretas', 'Caídas / Pendentes', 'Semi-dobradas', 'Cortadas'],
-        mostrarCauda: true, lblCauda: 'Rabo / Cauda', caudaOpts: ['Longo', 'Curto natural', 'Cortado / Sem rabo', 'Enrolado no dorso'],
-        mostrarOlhos: true, olhosOpts: ['Castanho / Mel', 'Azul', 'Verde', 'Âmbar', 'Um de cada cor', 'Catarata / Branco'],
+        mostrarOrelhas: true, lblOrelhas: 'Orelhas', orelhasOpts: ['Em pé / Eretas', 'Caídas / Pendentes', 'Semi-dobradas', 'Cortadas', 'Outros'],
+        mostrarCauda: true, lblCauda: 'Rabo / Cauda', caudaOpts: ['Longo', 'Curto natural', 'Cortado / Sem rabo', 'Enrolado no dorso', 'Outros'],
+        mostrarOlhos: true, olhosOpts: ['Castanho / Mel', 'Azul', 'Verde', 'Âmbar', 'Um de cada cor', 'Catarata / Branco', 'Outros'],
         lblMarcas: 'Sinais & Marcas Únicas (Pode marcar vários)',
-        marcasOpts: ['Mancha no peito', 'Patas de meia', 'Focinho manchado', 'Cicatriz', 'Falta dente/olho/pata', 'Dedo extra', 'Língua pigmentada'],
+        marcasOpts: ['Mancha no peito', 'Patas de meia', 'Focinho manchado', 'Cicatriz', 'Falta olho/pata', 'Dedo extra', 'Língua pigmentada', 'Outros'],
         mostrarBlocoId: true, modoId: 'padrao',
         mostrarCastrado: true, mostrarVacinas: true,
-        vacinasOpts: ['V8 / V10 / V12', 'Antirrábica', 'Gripe Canina', 'Giárdia', 'Leishmaniose'],
-        mostrarExames: true, examesOpts: ['Não testado', 'Leishmaniose Negativo', 'Doença do carrapato tratado'],
+        vacinasOpts: ['V8 / V10 / V12', 'Antirrábica', 'Gripe Canina', 'Giárdia', 'Leishmaniose', 'Outros'],
+        mostrarExames: true, examesOpts: ['Não testado', 'Leishmaniose Negativo', 'Doença do carrapato tratado', 'Outros'],
         mostrarParasitas: true, mostrarTipoSangue: true, sangueOpts: ['DEA 1.1+', 'DEA 1.1-'],
         lblCondicoes: 'Alertas Médicos & Medicação Contínua (Urgência se perdido)',
-        condicoesOpts: ['Medicação contínua', 'Epilepsia / Convulsão', 'Cardiopatia', 'Diabetes / Renal', 'Cego / Baixa visão', 'Surdo', 'Dificuldade locomoção', 'Alergia alimentar/remédio'],
+        condicoesOpts: ['Medicação contínua', 'Epilepsia / Convulsão', 'Cardiopatia', 'Diabetes / Renal', 'Cego / Baixa visão', 'Surdo', 'Dificuldade locomoção', 'Alergia alimentar', 'Outros'],
         mostrarAtendeNome: true, mostrarMedos: true, medosOpts: ['Fogos / Trovões', 'Motos / Carros', 'Pessoas estranhas', 'Vassoura / Água'], mostrarEnergia: true,
         lblAbordagem: 'Como se aproximar / Reação com desconhecidos',
-        abordagemOpts: ['Dócil, vem fácil', 'Assustado — NÃO perseguir!', 'Só vem com petisco/comida', 'Esconde em mato/bueiro', 'Reativo / Pode morder'],
+        abordagemOpts: ['Dócil, vem fácil', 'Assustado — NÃO perseguir!', 'Só vem com petisco/comida', 'Esconde em mato/bueiro', 'Reativo / Pode morder', 'Outros'],
         conviveOpts: ['Outros cães', 'Gatos', 'Crianças', 'Idosos'],
         rotinaOpts: ['Faz na rua', 'Tapete higiênico', 'Chora se ficar só', 'Quintal murado', 'Apto telado'],
-        alimOpts: ['Ração comercial', 'Alimentação Natural', 'Dieta especial'],
-        gatilhosOc: ['Portão / Porta aberta', 'Fogos / Chuva / Barulho', 'Escapou no passeio', 'Cio / Outro animal', 'Mudança / Bairro novo', 'Acidente / Carro', 'Encontrado na rua']
+        alimOpts: ['Ração comercial', 'Alimentação Natural', 'Dieta especial', 'Outros'],
+        gatilhosOc: ['Portão / Porta aberta', 'Fogos / Chuva / Barulho', 'Escapou no passeio', 'Cio / Outro animal', 'Mudança / Bairro novo', 'Acidente / Carro', 'Encontrado na rua', 'Outros']
       };
     }
 
@@ -18149,19 +18239,35 @@ let meioAmbienteLayer = null;
     function _coletarInputsTextoFicha(ctx) {
       const st = window.__petFichaEstado[ctx] || {};
       const mapaIds = {
+        raca_outro: `${ctx}-ficha-raca-outro`,
         peso_kg: `${ctx}-ficha-peso-kg`,
+        peso_outro: `${ctx}-ficha-peso-outro`,
         idade_exata: `${ctx}-ficha-idade-exata`,
+        fase_outro: `${ctx}-ficha-fase-outro`,
+        cor_outro: `${ctx}-ficha-cor-outro`,
+        padrao_cor_outro: `${ctx}-ficha-padrao-outro`,
         cor_secundaria: `${ctx}-ficha-cor-sec`,
+        pelagem_outro: `${ctx}-ficha-pelagem-outro`,
+        orelhas_outro: `${ctx}-ficha-orelhas-outro`,
+        cauda_outro: `${ctx}-ficha-cauda-outro`,
+        olhos_outro: `${ctx}-ficha-olhos-outro`,
         marcas_detalhe: `${ctx}-ficha-marcas-det`,
         acessorio_cor: `${ctx}-ficha-acessorio-cor`,
+        acessorio_outro: `${ctx}-ficha-acessorio-outro`,
         medalhinha_texto: `${ctx}-ficha-medalhinha-txt`,
+        medalhinha_outro: `${ctx}-ficha-medalhinha-outro`,
         microchip_numero: `${ctx}-ficha-chip-num`,
         microchip_registro: `${ctx}-ficha-chip-reg`,
         rga_sinpatinhas: `${ctx}-ficha-rga`,
         vacina_data: `${ctx}-ficha-vacina-data`,
+        vacina_outro: `${ctx}-ficha-vacina-outro`,
+        exame_outro: `${ctx}-ficha-exame-outro`,
         parasitas_produto: `${ctx}-ficha-parasitas-prod`,
+        parasitas_outro: `${ctx}-ficha-parasitas-outro`,
         medicacao_detalhe: `${ctx}-ficha-medicacao-det`,
+        abordagem_outro: `${ctx}-ficha-abordagem-outro`,
         alimentacao_detalhe: `${ctx}-ficha-alimentacao-det`,
+        gatilho_outro: `${ctx}-ficha-gatilho-outro`,
         clinica_vet_nome: `${ctx}-ficha-vet-nome`,
         clinica_vet_tel: `${ctx}-ficha-vet-tel`,
         pet_shop_nome: `${ctx}-ficha-petshop`,
@@ -18183,13 +18289,16 @@ let meioAmbienteLayer = null;
       const pref = (ctx === 'pub') ? 'pet' : (ctx === 'edit' ? 'edit-pet' : 'meu-pet');
       const pVal = st.porte || 'Médio';
       const sxVal = st.sexo || 'Indefinido';
-      const corVal = st.cor || '';
+      const corVal = (st.cor === 'Outros') ? (st.cor_outro || 'Outros') : (st.cor || '');
+      const racaVal = (st.raca_sel === 'Outros') ? String(st.raca_outro || '').trim() : String(st.raca_sel || '').trim();
       const elP = document.getElementById(`${pref}-porte`);
       const elS = document.getElementById(`${pref}-sexo`);
       const elC = document.getElementById(`${pref}-cor`);
+      const elR = document.getElementById(`${pref}-raca`);
       if (elP) elP.value = (ctx === 'mp' && pVal !== 'Ninhada') ? pVal.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : pVal;
       if (elS) elS.value = (ctx === 'mp') ? (sxVal === 'Macho' ? 'macho' : (sxVal === 'Fêmea' ? 'femea' : 'indefinido')) : sxVal;
       if (elC) elC.value = corVal;
+      if (elR) elR.value = racaVal;
       const elId = document.getElementById('meu-pet-idade');
       if (ctx === 'mp' && elId) elId.value = st.idade_exata || st.idade_faixa || '';
     }
@@ -18234,6 +18343,39 @@ let meioAmbienteLayer = null;
       }).join('')}</div>`;
     }
 
+    function _formatarResumoCardFicha(atualVal, opcoes, extraTxt) {
+      if (Array.isArray(atualVal)) {
+        if (!atualVal.length) return extraTxt ? String(extraTxt).trim() : '';
+        const txt = atualVal.join(', ');
+        return (extraTxt && atualVal.includes('Outros')) ? `${txt} (${String(extraTxt).trim()})` : txt;
+      }
+      const s = String(atualVal || '').trim();
+      if (!s) return extraTxt ? String(extraTxt).trim() : '';
+      let lbl = s;
+      if (Array.isArray(opcoes)) {
+        const ach = opcoes.find(o => (typeof o === 'object' ? o.v === s : o === s));
+        if (ach && typeof ach === 'object') lbl = ach.l;
+      }
+      if (s === 'Outros' && extraTxt) return String(extraTxt).trim();
+      return lbl;
+    }
+
+    function _renderUniformCardHtml(ctx, { titulo, campo, opcoes, valor, isMulti = false, extraInputHtml = '', extraTextoResumo = '' }) {
+      const resumo = _formatarResumoCardFicha(valor, opcoes, extraTextoResumo);
+      const hasVal = Boolean(resumo);
+      const temExtra = Boolean(extraInputHtml);
+      return `
+        <div class="pet-u-card">
+          <label class="pet-u-card-lbl">${escapeHtml(titulo)}</label>
+          <div class="pet-u-top-row ${temExtra ? 'com-extra' : ''}">
+            <div class="pet-u-val-box ${hasVal ? 'filled' : ''}">${hasVal ? escapeHtml(resumo) : 'Toque em uma opção abaixo'}</div>
+            ${extraInputHtml}
+          </div>
+          ${_renderChipsHtml(ctx, campo, opcoes, valor, isMulti)}
+        </div>
+      `;
+    }
+
     window.alternarEspecieMeuPet = function(val) {
       if (typeof renderizarFichaPetForm === 'function') {
         renderizarFichaPetForm('mp', null, 'meus_pets', val);
@@ -18246,6 +18388,10 @@ let meioAmbienteLayer = null;
       if (!host) return;
       const modoEfetivo = modo || window.__petFichaModo[ctx] || 'meu_pet';
       window.__petFichaModo[ctx] = modoEfetivo;
+      const prefCtx = (ctx === 'pub') ? 'pet' : (ctx === 'edit' ? 'edit-pet' : 'meu-pet');
+
+      const especieAtualPrev = especieForcada || (valoresInicial && valoresInicial.especie) || _lerEspecieAtualCtx(ctx);
+      const cfgPrev = _obterConfigFichaEspecie(especieAtualPrev);
 
       if (valoresInicial !== null && valoresInicial !== undefined) {
         const base = _parseFichaObj(valoresInicial.ficha_pet || valoresInicial.ficha_pet_json);
@@ -18262,6 +18408,22 @@ let meioAmbienteLayer = null;
         }
         if (Number(valoresInicial.castrado) === 1 && !st.castrado_status) st.castrado_status = 'sim';
         if (Number(valoresInicial.vacinado) === 1 && !st.vacinado_status) st.vacinado_status = 'em_dia';
+        const racaIni = String(valoresInicial.raca || document.getElementById(`${prefCtx}-raca`)?.value || '').trim();
+        if (racaIni) {
+          const listaR = Array.isArray(cfgPrev.racas) ? cfgPrev.racas : [];
+          const matchR = listaR.find(x => x !== 'Outros' && x.toLowerCase() === racaIni.toLowerCase());
+          if (matchR) {
+            st.raca_sel = matchR;
+            st.raca_outro = '';
+          } else if (racaIni.toLowerCase() === 'srd') {
+            const matchSrd = listaR.find(x => x.toLowerCase().startsWith('srd'));
+            st.raca_sel = matchSrd || 'Outros';
+            st.raca_outro = matchSrd ? '' : racaIni;
+          } else {
+            st.raca_sel = 'Outros';
+            st.raca_outro = (racaIni === 'Outros') ? '' : racaIni;
+          }
+        }
         window.__petFichaEstado[ctx] = st;
 
         const ehDen = (modoEfetivo === 'pet_denuncia_maustratos');
@@ -18274,20 +18436,21 @@ let meioAmbienteLayer = null;
         window.__petFichaSecAbertas[`${ctx}_vet`] = ehMP || Boolean(st.clinica_vet_nome || st.pet_shop_nome);
         window.__petFichaSecAbertas[`${ctx}_oc`] = !ehDen && !ehAdo && !ehMP;
       } else if (especieForcada) {
-        // Ao trocar de espécie, limpa seleções incompatíveis mantendo porte/idade/vet
         _coletarInputsTextoFicha(ctx);
         const stPrev = window.__petFichaEstado[ctx] || {};
-        ['cor', 'padrao_cor', 'cor_secundaria', 'pelagem', 'recem_tosado', 'orelhas', 'cauda', 'olhos', 'marcas', 'marcas_detalhe', 'acessorio', 'acessorio_cor', 'medalhinha', 'medalhinha_texto', 'vacinas_lista', 'teste_viral', 'tipo_sanguineo', 'abordagem', 'medos', 'rotina_habitos', 'alimentacao', 'alimentacao_detalhe'].forEach(campoLimpar => {
+        ['raca_sel', 'raca_outro', 'cor', 'cor_outro', 'padrao_cor', 'padrao_cor_outro', 'cor_secundaria', 'pelagem', 'pelagem_outro', 'recem_tosado', 'orelhas', 'orelhas_outro', 'cauda', 'cauda_outro', 'olhos', 'olhos_outro', 'marcas', 'marcas_detalhe', 'acessorio', 'acessorio_cor', 'acessorio_outro', 'medalhinha', 'medalhinha_texto', 'medalhinha_outro', 'vacinas_lista', 'vacina_outro', 'teste_viral', 'exame_outro', 'tipo_sanguineo', 'abordagem', 'abordagem_outro', 'medos', 'rotina_habitos', 'alimentacao', 'alimentacao_detalhe', 'gatilho_outro'].forEach(campoLimpar => {
           delete stPrev[campoLimpar];
         });
         window.__petFichaEstado[ctx] = stPrev;
+        const elRClr = document.getElementById(`${prefCtx}-raca`);
+        if (elRClr) elRClr.value = '';
       }
 
       const st = window.__petFichaEstado[ctx] || { porte: 'Médio', sexo: 'Indefinido' };
       _sincronizarHiddenFicha(ctx);
 
-      const especieAtual = especieForcada || (valoresInicial && valoresInicial.especie) || _lerEspecieAtualCtx(ctx);
-      const cfg = _obterConfigFichaEspecie(especieAtual);
+      const especieAtual = especieAtualPrev;
+      const cfg = cfgPrev;
       const ehDenuncia = (modoEfetivo === 'pet_denuncia_maustratos');
       const ehAdocaoForm = (modoEfetivo === 'pet_adocao') || (ctx === 'edit' && Boolean(typeof petEdicaoEhAdocao !== 'undefined' && petEdicaoEhAdocao));
       const estadoMeuPetPub = (ctx === 'pub' && modoEfetivo === 'meu_pet') ? (document.getElementById('pet-meu-pet-estado-input')?.value || 'seguro') : '';
@@ -18295,8 +18458,168 @@ let meioAmbienteLayer = null;
       const secOpen = (k) => Boolean(window.__petFichaSecAbertas[`${ctx}_${k}`]);
 
       const porteOpts = cfg.porteOpts.concat(ehAdocaoForm ? [{ v: 'Ninhada', l: 'Ninhada / Vários' }] : []);
+      const syncInpHandler = `_coletarInputsTextoFicha('${ctx}');_sincronizarHiddenFicha('${ctx}');`;
+      const extraInp = (idSuffix, val, ph, maxLen = 80) =>
+        `<input type="text" id="${ctx}-ficha-${idSuffix}" class="pet-u-extra-inp" value="${escapeAttr(val || '')}" maxlength="${maxLen}" placeholder="${escapeAttr(ph)}" oninput="${syncInpHandler}">`;
 
-      // Bloco 1 dinâmico pela espécie escolhida
+      // Cards Uniformes da Seção 1
+      const cardRacaHtml = (Array.isArray(cfg.racas) && cfg.racas.length)
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Raça (Opcional)',
+            campo: 'raca_sel',
+            opcoes: cfg.racas,
+            valor: st.raca_sel || '',
+            extraTextoResumo: st.raca_outro || '',
+            extraInputHtml: (st.raca_sel === 'Outros') ? extraInp('raca-outro', st.raca_outro, 'Digite a raça...', 60) : ''
+          })
+        : '';
+
+      const cardPorteHtml = _renderUniformCardHtml(ctx, {
+        titulo: 'Porte / Tamanho',
+        campo: 'porte',
+        opcoes: porteOpts,
+        valor: st.porte || 'Médio'
+      });
+
+      const cardAguaHtml = cfg.lblAgua
+        ? _renderUniformCardHtml(ctx, {
+            titulo: cfg.lblAgua,
+            campo: 'estrutura',
+            opcoes: cfg.aguaOpts,
+            valor: st.estrutura || ''
+          })
+        : '';
+
+      const mostraPesoInp = cfg.mostrarPeso && (Boolean(st.peso_faixa) || Boolean(st.peso_kg));
+      const cardPesoHtml = cfg.mostrarPeso
+        ? _renderUniformCardHtml(ctx, {
+            titulo: cfg.pesoLabel || 'Peso Aproximado',
+            campo: 'peso_faixa',
+            opcoes: cfg.pesoOpts || ['Até 5 kg', '5 a 10 kg', '10 a 20 kg', '20 a 35 kg', '+ de 35 kg', 'Outros'],
+            valor: st.peso_faixa || '',
+            extraTextoResumo: st.peso_kg || '',
+            extraInputHtml: mostraPesoInp ? extraInp('peso-kg', st.peso_kg, cfg.placeholderKg || 'Peso exato (opcional)', 25) : ''
+          })
+        : '';
+
+      const cardSexoHtml = cfg.mostrarSexo
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Sexo',
+            campo: 'sexo',
+            opcoes: [{ v: 'Macho', l: 'Macho' }, { v: 'Fêmea', l: 'Fêmea' }, { v: 'Indefinido', l: 'Não sei informar' }],
+            valor: st.sexo || 'Indefinido'
+          })
+        : '';
+
+      const cardFaseHtml = cfg.mostrarReprodutivo
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Estado / Fase (Opcional)',
+            campo: 'estado_reprodutivo',
+            opcoes: cfg.reprodutivoOpts || ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)', 'Outros'],
+            valor: st.estado_reprodutivo || '',
+            extraTextoResumo: st.fase_outro || '',
+            extraInputHtml: (st.estado_reprodutivo === 'Outros') ? extraInp('fase-outro', st.fase_outro, 'Especifique o estado...', 60) : ''
+          })
+        : '';
+
+      const mostraIdadeInp = cfg.mostrarIdade && (Boolean(st.idade_faixa) || Boolean(st.idade_exata));
+      const cardIdadeHtml = cfg.mostrarIdade
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Idade',
+            campo: 'idade_faixa',
+            opcoes: ['Filhote', 'Jovem/Adulto', 'Idoso', 'Outros'],
+            valor: st.idade_faixa || '',
+            extraTextoResumo: st.idade_exata || '',
+            extraInputHtml: mostraIdadeInp ? extraInp('idade-exata', st.idade_exata, 'Idade exata (ex.: 4 anos)', 40) : ''
+          })
+        : '';
+
+      const cardCorHtml = _renderUniformCardHtml(ctx, {
+        titulo: 'Cor Predominante',
+        campo: 'cor',
+        opcoes: cfg.cores,
+        valor: st.cor || '',
+        extraTextoResumo: st.cor_outro || '',
+        extraInputHtml: (st.cor === 'Outros') ? extraInp('cor-outro', st.cor_outro, 'Digite a cor...', 50) : ''
+      });
+
+      const mostraPadraoExtra = Boolean(st.padrao_cor === 'Outros' || st.padrao_cor || st.cor_secundaria);
+      const cardPadraoHtml = _renderUniformCardHtml(ctx, {
+        titulo: 'Padrão & Segunda Cor',
+        campo: 'padrao_cor',
+        opcoes: cfg.padroes,
+        valor: st.padrao_cor || '',
+        extraTextoResumo: (st.padrao_cor === 'Outros') ? (st.padrao_cor_outro || st.cor_secundaria || '') : (st.cor_secundaria || ''),
+        extraInputHtml: mostraPadraoExtra
+          ? ((st.padrao_cor === 'Outros')
+              ? extraInp('padrao-outro', st.padrao_cor_outro, 'Descreva padrão/cor...', 60)
+              : extraInp('cor-sec', st.cor_secundaria, 'Segunda cor (opcional)', 60))
+          : ''
+      });
+
+      const cardPelagemHtml = _renderUniformCardHtml(ctx, {
+        titulo: cfg.lblPelagem,
+        campo: 'pelagem',
+        opcoes: cfg.pelagemOpts,
+        valor: st.pelagem || '',
+        extraTextoResumo: st.pelagem_outro || '',
+        extraInputHtml: (st.pelagem === 'Outros') ? extraInp('pelagem-outro', st.pelagem_outro, 'Descreva o pelo...', 60) : ''
+      });
+
+      const cardTosaHtml = cfg.mostrarTosa
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Estado da Pelagem (Tosa)',
+            campo: 'recem_tosado',
+            opcoes: ['Recém-tosado', 'Pelo natural'],
+            valor: st.recem_tosado || ''
+          })
+        : '';
+
+      const cardOrelhasHtml = cfg.mostrarOrelhas
+        ? _renderUniformCardHtml(ctx, {
+            titulo: cfg.lblOrelhas || 'Orelhas',
+            campo: 'orelhas',
+            opcoes: cfg.orelhasOpts,
+            valor: st.orelhas || '',
+            extraTextoResumo: st.orelhas_outro || '',
+            extraInputHtml: (st.orelhas === 'Outros') ? extraInp('orelhas-outro', st.orelhas_outro, 'Detalhe das orelhas...', 60) : ''
+          })
+        : '';
+
+      const cardCaudaHtml = cfg.mostrarCauda
+        ? _renderUniformCardHtml(ctx, {
+            titulo: cfg.lblCauda || 'Rabo / Cauda',
+            campo: 'cauda',
+            opcoes: cfg.caudaOpts,
+            valor: st.cauda || '',
+            extraTextoResumo: st.cauda_outro || '',
+            extraInputHtml: (st.cauda === 'Outros') ? extraInp('cauda-outro', st.cauda_outro, 'Detalhe do rabo/cauda...', 60) : ''
+          })
+        : '';
+
+      const cardOlhosHtml = cfg.mostrarOlhos
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Olhos',
+            campo: 'olhos',
+            opcoes: cfg.olhosOpts,
+            valor: st.olhos || '',
+            extraTextoResumo: st.olhos_outro || '',
+            extraInputHtml: (st.olhos === 'Outros') ? extraInp('olhos-outro', st.olhos_outro, 'Detalhe dos olhos...', 60) : ''
+          })
+        : '';
+
+      const marcasArr = Array.isArray(st.marcas) ? st.marcas : [];
+      const mostraMarcasInp = marcasArr.length > 0 || Boolean(st.marcas_detalhe);
+      const cardMarcasHtml = _renderUniformCardHtml(ctx, {
+        titulo: cfg.lblMarcas || 'Sinais & Marcas Únicas',
+        campo: 'marcas',
+        opcoes: cfg.marcasOpts,
+        valor: marcasArr,
+        isMulti: true,
+        extraTextoResumo: st.marcas_detalhe || '',
+        extraInputHtml: mostraMarcasInp ? extraInp('marcas-det', st.marcas_detalhe, 'Detalhe da marca...', 120) : ''
+      });
+
       const htmlApar = `
         <div class="pet-ficha-sec">
           <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','apar')">
@@ -18304,72 +18627,7 @@ let meioAmbienteLayer = null;
             <span class="pet-ficha-sec-badge">${secOpen('apar') ? '▲ Recolher' : '▼ Abrir'}</span>
           </div>
           <div style="display:${secOpen('apar') ? 'block' : 'none'}; margin-top:4px;">
-            <label class="pet-ficha-field-lbl">Porte / Tamanho</label>
-            ${_renderChipsHtml(ctx, 'porte', porteOpts, st.porte || 'Médio', false)}
-
-            ${cfg.lblAgua ? `
-              <label class="pet-ficha-field-lbl">${escapeHtml(cfg.lblAgua)}</label>
-              ${_renderChipsHtml(ctx, 'estrutura', cfg.aguaOpts, st.estrutura || '', false)}
-            ` : ''}
-
-            ${cfg.mostrarPeso ? `
-              <label class="pet-ficha-field-lbl">${escapeHtml(cfg.pesoLabel || 'Peso Aproximado')}</label>
-              ${_renderChipsHtml(ctx, 'peso_faixa', cfg.pesoOpts || ['Até 5 kg', '5 a 10 kg', '10 a 20 kg', '20 a 35 kg', '+ de 35 kg'], st.peso_faixa || '', false)}
-              <div style="display:grid; grid-template-columns:${cfg.mostrarEstrutura ? '1fr 1fr' : '1fr'}; gap:8px; margin-top:7px;">
-                <input type="text" id="${ctx}-ficha-peso-kg" value="${escapeAttr(st.peso_kg || '')}" maxlength="25" placeholder="${escapeAttr(cfg.placeholderKg || 'Peso exato (opcional)')}" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
-                ${cfg.mostrarEstrutura ? `
-                  <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
-                    ${['Esguio', 'Atlético', 'Robusto'].map(est => `<button type="button" class="pet-chip-btn ${st.estrutura === est ? 'active' : ''}" style="padding:5px 9px; font-size:11px;" onclick="__selChipFichaPet('${ctx}','estrutura','${est}',false)">${est}</button>`).join('')}
-                  </div>
-                ` : ''}
-              </div>
-            ` : ''}
-
-            ${cfg.mostrarSexo ? `
-              <label class="pet-ficha-field-lbl">Sexo</label>
-              ${_renderChipsHtml(ctx, 'sexo', [{ v: 'Macho', l: 'Macho' }, { v: 'Fêmea', l: 'Fêmea' }, { v: 'Indefinido', l: 'Não sei informar' }], st.sexo || 'Indefinido', false)}
-            ` : ''}
-
-            ${cfg.mostrarReprodutivo ? `
-              <label class="pet-ficha-field-lbl">Estado / Fase (Opcional)</label>
-              ${_renderChipsHtml(ctx, 'estado_reprodutivo', cfg.reprodutivoOpts || ['Em cio', 'Prenha / Gestante', 'Amamentando', 'Recém-operado(a)'], st.estado_reprodutivo || '', false)}
-            ` : ''}
-
-            ${cfg.mostrarIdade ? `
-              <label class="pet-ficha-field-lbl">Idade</label>
-              ${_renderChipsHtml(ctx, 'idade_faixa', ['Filhote', 'Jovem/Adulto', 'Idoso'], st.idade_faixa || '', false)}
-              <input type="text" id="${ctx}-ficha-idade-exata" value="${escapeAttr(st.idade_exata || '')}" maxlength="40" placeholder="Idade exata ou nascimento, se souber (ex.: 4 anos, 8 meses)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
-            ` : ''}
-
-            <label class="pet-ficha-field-lbl">Cor Predominante &amp; Padrão</label>
-            ${_renderChipsHtml(ctx, 'cor', cfg.cores, st.cor || '', false)}
-            <div style="margin-top:6px;">
-              ${_renderChipsHtml(ctx, 'padrao_cor', cfg.padroes, st.padrao_cor || '', false)}
-            </div>
-            <input type="text" id="${ctx}-ficha-cor-sec" value="${escapeAttr(st.cor_secundaria || '')}" maxlength="60" placeholder="Segunda cor ou detalhe visual (opcional)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
-
-            <label class="pet-ficha-field-lbl">${escapeHtml(cfg.lblPelagem)}</label>
-            ${_renderChipsHtml(ctx, 'pelagem', cfg.pelagemOpts, st.pelagem || '', false)}
-            ${cfg.mostrarTosa ? `<div style="margin-top:6px;">${_renderChipsHtml(ctx, 'recem_tosado', ['Recém-tosado', 'Pelo natural'], st.recem_tosado || '', false)}</div>` : ''}
-
-            ${cfg.mostrarOrelhas ? `
-              <label class="pet-ficha-field-lbl">${escapeHtml(cfg.lblOrelhas || 'Orelhas')}</label>
-              ${_renderChipsHtml(ctx, 'orelhas', cfg.orelhasOpts, st.orelhas || '', false)}
-            ` : ''}
-
-            ${cfg.mostrarCauda ? `
-              <label class="pet-ficha-field-lbl">${escapeHtml(cfg.lblCauda || 'Rabo / Cauda')}</label>
-              ${_renderChipsHtml(ctx, 'cauda', cfg.caudaOpts, st.cauda || '', false)}
-            ` : ''}
-
-            ${cfg.mostrarOlhos ? `
-              <label class="pet-ficha-field-lbl">Olhos</label>
-              ${_renderChipsHtml(ctx, 'olhos', cfg.olhosOpts, st.olhos || '', false)}
-            ` : ''}
-
-            <label class="pet-ficha-field-lbl">${escapeHtml(cfg.lblMarcas || 'Sinais & Marcas Únicas')}</label>
-            ${_renderChipsHtml(ctx, 'marcas', cfg.marcasOpts, st.marcas || [], true)}
-            <input type="text" id="${ctx}-ficha-marcas-det" value="${escapeAttr(st.marcas_detalhe || '')}" maxlength="120" placeholder="Detalhe da marca ou característica única (opcional)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
+            ${cardRacaHtml}${cardPorteHtml}${cardAguaHtml}${cardPesoHtml}${cardSexoHtml}${cardFaseHtml}${cardIdadeHtml}${cardCorHtml}${cardPadraoHtml}${cardPelagemHtml}${cardTosaHtml}${cardOrelhasHtml}${cardCaudaHtml}${cardOlhosHtml}${cardMarcasHtml}
           </div>
         </div>
       `;
@@ -18379,107 +18637,216 @@ let meioAmbienteLayer = null;
         return;
       }
 
-      // Bloco 2 adaptado por espécie (Ave = Anilha/Sispass, Cavalo = Cabresto/GTA, Reptil = IBAMA/Chip, Peixe = oculto!)
+      // Bloco 2 adaptado por espécie (em Cards Uniformes)
       let htmlId = '';
       if (cfg.mostrarBlocoId) {
         const temChip = (st.microchip_status === 'sim');
+        const cardChip = `
+          <div class="pet-u-card">
+            <label class="pet-u-card-lbl">Possui Microchip?</label>
+            <div class="pet-u-top-row ${temChip ? 'com-extra' : ''}">
+              <div class="pet-u-val-box ${st.microchip_status ? 'filled' : ''}">${st.microchip_status ? escapeHtml(temChip ? 'Sim — Microchipado' : (st.microchip_status === 'nao' ? 'Não tem' : 'Não sei informar')) : 'Toque em uma opção abaixo'}</div>
+              ${temChip ? extraInp('chip-num', st.microchip_numero, 'Nº Microchip (15 dígitos)', 32) : ''}
+            </div>
+            ${_renderChipsHtml(ctx, 'microchip_status', [{ v: 'sim', l: 'Sim — Microchipado' }, { v: 'nao', l: 'Não tem' }, { v: 'nao_sei', l: 'Não sei informar' }], st.microchip_status || '', false)}
+            ${temChip && cfg.modoId === 'padrao' ? `
+              <div style="margin-top:8px; display:grid; grid-template-columns:1fr; gap:6px;">
+                ${extraInp('chip-reg', st.microchip_registro, 'Empresa / Cadastro do chip (ex.: SinPatinhas)', 50)}
+                ${_renderChipsHtml(ctx, 'microchip_tel_atualizado', [{ v: 'sim', l: 'Telefone atualizado' }, { v: 'nao', l: 'Verificar atualização' }], st.microchip_tel_atualizado || '', false)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+
         if (cfg.modoId === 'ave') {
           const temAnilha = Boolean(st.acessorio && st.acessorio !== 'Sem anilha');
+          const cardAnilha = _renderUniformCardHtml(ctx, {
+            titulo: 'Anilha na Pata',
+            campo: 'acessorio',
+            opcoes: ['Sem anilha', 'Anilha fechada (IBAMA/Sispass)', 'Anilha aberta / colorida', 'Outros'],
+            valor: st.acessorio || '',
+            extraTextoResumo: st.acessorio_cor || '',
+            extraInputHtml: temAnilha ? extraInp('acessorio-cor', st.acessorio_cor, 'Cor ou sigla da anilha', 80) : ''
+          });
+          const cardRga = `
+            <div class="pet-u-card">
+              <label class="pet-u-card-lbl">Registro Sispass / IBAMA (Opcional)</label>
+              <div class="pet-u-top-row">
+                ${extraInp('rga', st.rga_sinpatinhas, 'Nº Sispass / Certificado IBAMA', 60)}
+              </div>
+            </div>
+          `;
           htmlId = `
             <div class="pet-ficha-sec">
               <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','id')">
                 <span class="pet-ficha-sec-title">2. Anilha na Pata, Microchip &amp; Sispass</span>
                 <span class="pet-ficha-sec-badge">${secOpen('id') ? '▲ Recolher' : '▼ Preencher'}</span>
               </div>
-              <div style="display:${secOpen('id') ? 'block' : 'none'}; margin-top:4px;">
-                <label class="pet-ficha-field-lbl">Anilha na Pata</label>
-                ${_renderChipsHtml(ctx, 'acessorio', ['Sem anilha', 'Anilha fechada (IBAMA/Sispass)', 'Anilha aberta / colorida'], st.acessorio || '', false)}
-                ${temAnilha ? `<input type="text" id="${ctx}-ficha-acessorio-cor" value="${escapeAttr(st.acessorio_cor || '')}" maxlength="80" placeholder="Cor ou número/sigla da anilha" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">` : ''}
-                <label class="pet-ficha-field-lbl">Possui Microchip? (Aves maiores)</label>
-                ${_renderChipsHtml(ctx, 'microchip_status', [{ v: 'sim', l: 'Sim — Microchipado' }, { v: 'nao', l: 'Não tem' }, { v: 'nao_sei', l: 'Não sei informar' }], st.microchip_status || '', false)}
-                ${temChip ? `<input type="text" id="${ctx}-ficha-chip-num" value="${escapeAttr(st.microchip_numero || '')}" maxlength="32" placeholder="Nº do Microchip (15 dígitos)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">` : ''}
-                <label class="pet-ficha-field-lbl">Registro Sispass / IBAMA (Opcional)</label>
-                <input type="text" id="${ctx}-ficha-rga" value="${escapeAttr(st.rga_sinpatinhas || '')}" maxlength="60" placeholder="Nº Sispass / Certificado IBAMA" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
-              </div>
+              <div style="display:${secOpen('id') ? 'block' : 'none'}; margin-top:4px;">${cardAnilha}${cardChip}${cardRga}</div>
             </div>
           `;
         } else if (cfg.modoId === 'cavalo') {
           const temCabresto = Boolean(st.acessorio && st.acessorio !== 'Sem cabresto');
+          const cardCabresto = _renderUniformCardHtml(ctx, {
+            titulo: 'Cabresto / Sela / Equipamento',
+            campo: 'acessorio',
+            opcoes: ['Sem cabresto', 'Com cabresto', 'Com cabeçada / sela', 'Com ferraduras', 'Outros'],
+            valor: st.acessorio || '',
+            extraTextoResumo: st.acessorio_cor || '',
+            extraInputHtml: temCabresto ? extraInp('acessorio-cor', st.acessorio_cor, 'Cor / material do cabresto ou sela', 80) : ''
+          });
+          const cardPassaporte = `
+            <div class="pet-u-card">
+              <label class="pet-u-card-lbl">Passaporte Equino / Registro / Marca a Fogo (Opcional)</label>
+              <div class="pet-u-top-row">
+                ${extraInp('rga', st.rga_sinpatinhas, 'Nº Passaporte, Associação ou descrição da ferra', 60)}
+              </div>
+            </div>
+          `;
           htmlId = `
             <div class="pet-ficha-sec">
               <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','id')">
                 <span class="pet-ficha-sec-title">2. Cabresto, Marca, Microchip &amp; Registro</span>
                 <span class="pet-ficha-sec-badge">${secOpen('id') ? '▲ Recolher' : '▼ Preencher'}</span>
               </div>
-              <div style="display:${secOpen('id') ? 'block' : 'none'}; margin-top:4px;">
-                <label class="pet-ficha-field-lbl">Cabresto / Sela / Equipamento</label>
-                ${_renderChipsHtml(ctx, 'acessorio', ['Sem cabresto', 'Com cabresto', 'Com cabeçada / sela', 'Com ferraduras'], st.acessorio || '', false)}
-                ${temCabresto ? `<input type="text" id="${ctx}-ficha-acessorio-cor" value="${escapeAttr(st.acessorio_cor || '')}" maxlength="80" placeholder="Cor / material do cabresto ou sela" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">` : ''}
-                <label class="pet-ficha-field-lbl">Possui Microchip Equino?</label>
-                ${_renderChipsHtml(ctx, 'microchip_status', [{ v: 'sim', l: 'Sim — Microchipado' }, { v: 'nao', l: 'Não tem' }, { v: 'nao_sei', l: 'Não sei informar' }], st.microchip_status || '', false)}
-                ${temChip ? `<input type="text" id="${ctx}-ficha-chip-num" value="${escapeAttr(st.microchip_numero || '')}" maxlength="32" placeholder="Nº do Microchip" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">` : ''}
-                <label class="pet-ficha-field-lbl">Passaporte Equino / Registro / Marca a Fogo (Opcional)</label>
-                <input type="text" id="${ctx}-ficha-rga" value="${escapeAttr(st.rga_sinpatinhas || '')}" maxlength="60" placeholder="Nº Passaporte, Registro Associação ou descrição da ferra" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
-              </div>
+              <div style="display:${secOpen('id') ? 'block' : 'none'}; margin-top:4px;">${cardCabresto}${cardChip}${cardPassaporte}</div>
             </div>
           `;
         } else if (cfg.modoId === 'reptil') {
+          const cardIbama = `
+            <div class="pet-u-card">
+              <label class="pet-u-card-lbl">Registro IBAMA / Nota Fiscal (Opcional)</label>
+              <div class="pet-u-top-row">
+                ${extraInp('rga', st.rga_sinpatinhas, 'Nº Registro / Criadouro autorizado', 60)}
+              </div>
+            </div>
+          `;
           htmlId = `
             <div class="pet-ficha-sec">
               <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','id')">
                 <span class="pet-ficha-sec-title">2. Microchip &amp; Registro IBAMA</span>
                 <span class="pet-ficha-sec-badge">${secOpen('id') ? '▲ Recolher' : '▼ Preencher'}</span>
               </div>
-              <div style="display:${secOpen('id') ? 'block' : 'none'}; margin-top:4px;">
-                <label class="pet-ficha-field-lbl">Possui Microchip?</label>
-                ${_renderChipsHtml(ctx, 'microchip_status', [{ v: 'sim', l: 'Sim — Microchipado' }, { v: 'nao', l: 'Não tem' }, { v: 'nao_sei', l: 'Não sei informar' }], st.microchip_status || '', false)}
-                ${temChip ? `<input type="text" id="${ctx}-ficha-chip-num" value="${escapeAttr(st.microchip_numero || '')}" maxlength="32" placeholder="Nº do Microchip" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">` : ''}
-                <label class="pet-ficha-field-lbl">Registro IBAMA / Nota Fiscal (Opcional)</label>
-                <input type="text" id="${ctx}-ficha-rga" value="${escapeAttr(st.rga_sinpatinhas || '')}" maxlength="60" placeholder="Nº Registro / Criadouro autorizado (se aplicável)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
-              </div>
+              <div style="display:${secOpen('id') ? 'block' : 'none'}; margin-top:4px;">${cardChip}${cardIbama}</div>
             </div>
           `;
         } else {
           const temAcessorio = Boolean(st.acessorio && st.acessorio !== 'Sem nada');
           const temMedalhinha = Boolean(st.medalhinha && st.medalhinha !== 'Não tem');
+          const cardAcessorio = _renderUniformCardHtml(ctx, {
+            titulo: 'Está usando coleira, peitoral ou roupa?',
+            campo: 'acessorio',
+            opcoes: ['Sem nada', 'Coleira', 'Peitoral', 'Roupinha / Bandana', 'Cone cirúrgico', 'Guia arrastando', 'Outros'],
+            valor: st.acessorio || '',
+            extraTextoResumo: st.acessorio_cor || '',
+            extraInputHtml: temAcessorio ? extraInp('acessorio-cor', st.acessorio_cor, 'Cor e material (ex.: azul nylon)', 80) : ''
+          });
+          const cardMedalha = _renderUniformCardHtml(ctx, {
+            titulo: 'Tem medalhinha / plaquinha no pescoço?',
+            campo: 'medalhinha',
+            opcoes: ['Não tem', 'Com nome e telefone', 'QR Code / SinPatinhas', 'Placa de vacina/clínica', 'Outros'],
+            valor: st.medalhinha || '',
+            extraTextoResumo: st.medalhinha_texto || '',
+            extraInputHtml: temMedalhinha ? extraInp('medalhinha-txt', st.medalhinha_texto, 'Nome na placa (sem endereço)', 80) : ''
+          });
+          const cardRga = `
+            <div class="pet-u-card">
+              <label class="pet-u-card-lbl">RG Animal (SinPatinhas) / RGA / Tatuagem (Opcional)</label>
+              <div class="pet-u-top-row">
+                ${extraInp('rga', st.rga_sinpatinhas, 'Número RGA, SinPatinhas ou tatuagem', 60)}
+              </div>
+            </div>
+          `;
           htmlId = `
             <div class="pet-ficha-sec">
               <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','id')">
                 <span class="pet-ficha-sec-title">2. Coleira, Medalhinha, Microchip &amp; RGA</span>
                 <span class="pet-ficha-sec-badge">${secOpen('id') ? '▲ Recolher' : '▼ Preencher'}</span>
               </div>
-              <div style="display:${secOpen('id') ? 'block' : 'none'}; margin-top:4px;">
-                <label class="pet-ficha-field-lbl">Está usando coleira, peitoral ou roupa?</label>
-                ${_renderChipsHtml(ctx, 'acessorio', ['Sem nada', 'Coleira', 'Peitoral', 'Roupinha / Bandana', 'Cone cirúrgico', 'Guia arrastando'], st.acessorio || '', false)}
-                ${temAcessorio ? `<input type="text" id="${ctx}-ficha-acessorio-cor" value="${escapeAttr(st.acessorio_cor || '')}" maxlength="80" placeholder="Cor e material (ex.: coleira azul de nylon, antipulgas branca)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">` : ''}
-
-                <label class="pet-ficha-field-lbl">Tem medalhinha / plaquinha no pescoço?</label>
-                ${_renderChipsHtml(ctx, 'medalhinha', ['Não tem', 'Com nome e telefone', 'QR Code / SinPatinhas', 'Placa de vacina/clínica'], st.medalhinha || '', false)}
-                ${temMedalhinha ? `<input type="text" id="${ctx}-ficha-medalhinha-txt" value="${escapeAttr(st.medalhinha_texto || '')}" maxlength="80" placeholder="Nome gravado na placa (nunca informe seu endereço)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">` : ''}
-
-                <label class="pet-ficha-field-lbl">Possui Microchip subcutâneo?</label>
-                ${_renderChipsHtml(ctx, 'microchip_status', [{ v: 'sim', l: 'Sim — Microchipado' }, { v: 'nao', l: 'Não tem' }, { v: 'nao_sei', l: 'Não sei informar' }], st.microchip_status || '', false)}
-                ${temChip ? `
-                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:7px;">
-                    <input type="text" id="${ctx}-ficha-chip-num" value="${escapeAttr(st.microchip_numero || '')}" maxlength="32" placeholder="Nº Microchip (15 dígitos)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
-                    <input type="text" id="${ctx}-ficha-chip-reg" value="${escapeAttr(st.microchip_registro || '')}" maxlength="50" placeholder="Empresa/Cadastro (ex. SinPatinhas)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
-                  </div>
-                  <label class="pet-ficha-field-lbl">Telefone atualizado no registro do chip?</label>
-                  ${_renderChipsHtml(ctx, 'microchip_tel_atualizado', [{ v: 'sim', l: 'Sim, atualizado' }, { v: 'nao', l: 'Desatualizado / Verificar' }], st.microchip_tel_atualizado || '', false)}
-                ` : ''}
-
-                <label class="pet-ficha-field-lbl">RG Animal (SinPatinhas) / RGA / Tatuagem (Opcional)</label>
-                <input type="text" id="${ctx}-ficha-rga" value="${escapeAttr(st.rga_sinpatinhas || '')}" maxlength="60" placeholder="Número RGA, SinPatinhas ou tatuagem" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
-              </div>
+              <div style="display:${secOpen('id') ? 'block' : 'none'}; margin-top:4px;">${cardAcessorio}${cardMedalha}${cardChip}${cardRga}</div>
             </div>
           `;
         }
       }
 
-      // Bloco 3 dinâmico por espécie
+      // Bloco 3 dinâmico por espécie (em Cards Uniformes)
       const mostraVacinas = cfg.mostrarVacinas && (st.vacinado_status === 'em_dia' || st.vacinado_status === 'parcial');
-      const mostraMedDet = Array.isArray(st.condicoes_medicas) && st.condicoes_medicas.length > 0;
+      const vacArr = Array.isArray(st.vacinas_lista) ? st.vacinas_lista : [];
+      const condArr = Array.isArray(st.condicoes_medicas) ? st.condicoes_medicas : [];
+      const mostraMedDet = condArr.length > 0;
       const numSecSaude = cfg.mostrarBlocoId ? '3' : '2';
+
+      const cardCast = cfg.mostrarCastrado
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Castrado(a)?',
+            campo: 'castrado_status',
+            opcoes: [{ v: 'sim', l: 'Sim' }, { v: 'nao', l: 'Não' }, { v: 'nao_sei', l: 'Não sei informar' }],
+            valor: st.castrado_status || ''
+          })
+        : '';
+
+      const cardVacStatus = cfg.mostrarVacinas
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Vacinação',
+            campo: 'vacinado_status',
+            opcoes: [{ v: 'em_dia', l: 'Em dia' }, { v: 'parcial', l: 'Parcial / Atrasada' }, { v: 'nao', l: 'Não vacinado' }, { v: 'nao_sei', l: 'Não sei informar' }],
+            valor: st.vacinado_status || ''
+          })
+        : '';
+
+      const cardVacLista = mostraVacinas
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Quais vacinas? (Pode marcar várias)',
+            campo: 'vacinas_lista',
+            opcoes: cfg.vacinasOpts,
+            valor: vacArr,
+            isMulti: true,
+            extraTextoResumo: st.vacina_data || '',
+            extraInputHtml: extraInp('vacina-data', st.vacina_data, 'Última dose / reforço', 60)
+          })
+        : '';
+
+      const cardExames = cfg.mostrarExames
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Exames / Testes Realizados',
+            campo: 'teste_viral',
+            opcoes: cfg.examesOpts,
+            valor: st.teste_viral || '',
+            extraTextoResumo: st.exame_outro || '',
+            extraInputHtml: (st.teste_viral === 'Outros') ? extraInp('exame-outro', st.exame_outro, 'Especifique o exame...', 60) : ''
+          })
+        : '';
+
+      const cardParasitas = cfg.mostrarParasitas
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Vermífugo & Antipulgas / Carrapatos',
+            campo: 'parasitas',
+            opcoes: ['Ambos em dia', 'Só vermífugo', 'Atrasado / Não sei', 'Outros'],
+            valor: st.parasitas || '',
+            extraTextoResumo: st.parasitas_produto || '',
+            extraInputHtml: (st.parasitas || st.parasitas_produto) ? extraInp('parasitas-prod', st.parasitas_produto, 'Produto/validade (opcional)', 60) : ''
+          })
+        : '';
+
+      const cardSangue = cfg.mostrarTipoSangue
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Tipo Sanguíneo (Emergências / Transfusão)',
+            campo: 'tipo_sanguineo',
+            opcoes: cfg.sangueOpts,
+            valor: st.tipo_sanguineo || ''
+          })
+        : '';
+
+      const cardCondicoes = _renderUniformCardHtml(ctx, {
+        titulo: cfg.lblCondicoes,
+        campo: 'condicoes_medicas',
+        opcoes: cfg.condicoesOpts,
+        valor: condArr,
+        isMulti: true,
+        extraTextoResumo: st.medicacao_detalhe || '',
+        extraInputHtml: mostraMedDet ? extraInp('medicacao-det', st.medicacao_detalhe, 'Qual remédio/dosagem ou cuidado?', 150) : ''
+      });
+
       const htmlSaude = `
         <div class="pet-ficha-sec">
           <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','saude')">
@@ -18487,46 +18854,69 @@ let meioAmbienteLayer = null;
             <span class="pet-ficha-sec-badge">${secOpen('saude') ? '▲ Recolher' : '▼ Preencher'}</span>
           </div>
           <div style="display:${secOpen('saude') ? 'block' : 'none'}; margin-top:4px;">
-            ${cfg.mostrarCastrado ? `
-              <label class="pet-ficha-field-lbl">Castrado(a)?</label>
-              ${_renderChipsHtml(ctx, 'castrado_status', [{ v: 'sim', l: 'Sim' }, { v: 'nao', l: 'Não' }, { v: 'nao_sei', l: 'Não sei informar' }], st.castrado_status || '', false)}
-            ` : ''}
-
-            ${cfg.mostrarVacinas ? `
-              <label class="pet-ficha-field-lbl">Vacinação</label>
-              ${_renderChipsHtml(ctx, 'vacinado_status', [{ v: 'em_dia', l: 'Em dia' }, { v: 'parcial', l: 'Parcial / Atrasada' }, { v: 'nao', l: 'Não vacinado' }, { v: 'nao_sei', l: 'Não sei informar' }], st.vacinado_status || '', false)}
-              ${mostraVacinas ? `
-                <label class="pet-ficha-field-lbl">Quais vacinas? (Pode marcar várias)</label>
-                ${_renderChipsHtml(ctx, 'vacinas_lista', cfg.vacinasOpts, st.vacinas_lista || [], true)}
-                <input type="text" id="${ctx}-ficha-vacina-data" value="${escapeAttr(st.vacina_data || '')}" maxlength="60" placeholder="Última dose / próximo reforço (ex.: Reforço Out/2026)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
-              ` : ''}
-            ` : ''}
-
-            ${cfg.mostrarExames ? `
-              <label class="pet-ficha-field-lbl">Exames / Testes Realizados</label>
-              ${_renderChipsHtml(ctx, 'teste_viral', cfg.examesOpts, st.teste_viral || '', false)}
-            ` : ''}
-
-            ${cfg.mostrarParasitas ? `
-              <label class="pet-ficha-field-lbl">Vermífugo &amp; Antipulgas / Carrapatos</label>
-              ${_renderChipsHtml(ctx, 'parasitas', ['Ambos em dia', 'Só vermífugo', 'Atrasado / Não sei'], st.parasitas || '', false)}
-              <input type="text" id="${ctx}-ficha-parasitas-prod" value="${escapeAttr(st.parasitas_produto || '')}" maxlength="60" placeholder="Produto/validade (opcional: ex. Bravecto até Ago/2026)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
-            ` : ''}
-
-            ${cfg.mostrarTipoSangue ? `
-              <label class="pet-ficha-field-lbl">Tipo Sanguíneo (Emergências / Transfusão)</label>
-              ${_renderChipsHtml(ctx, 'tipo_sanguineo', cfg.sangueOpts, st.tipo_sanguineo || '', false)}
-            ` : ''}
-
-            <label class="pet-ficha-field-lbl">${escapeHtml(cfg.lblCondicoes)}</label>
-            ${_renderChipsHtml(ctx, 'condicoes_medicas', cfg.condicoesOpts, st.condicoes_medicas || [], true)}
-            ${mostraMedDet ? `<input type="text" id="${ctx}-ficha-medicacao-det" value="${escapeAttr(st.medicacao_detalhe || '')}" maxlength="150" placeholder="Qual remédio, dosagem, horário ou cuidado urgente?" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1.5px solid #FCA5A5; background:#FEF2F2; font-size:12.5px; font-weight:700; color:#991B1B; box-sizing:border-box; margin-top:7px;">` : ''}
+            ${cardCast}${cardVacStatus}${cardVacLista}${cardExames}${cardParasitas}${cardSangue}${cardCondicoes}
           </div>
         </div>
       `;
 
-      // Bloco 4 dinâmico por espécie (sem palavra-chave pública para segurança!)
+      // Bloco 4 Comportamento, Convívio & Alimentação (em Cards Uniformes)
       const numSecComp = cfg.mostrarBlocoId ? '4' : '3';
+      const cardAtendeNome = cfg.mostrarAtendeNome
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Atende pelo nome?',
+            campo: 'atende_nome',
+            opcoes: ['Sim, pelo nome', 'Não atende / Surdo'],
+            valor: st.atende_nome || ''
+          })
+        : '';
+      const cardAbord = _renderUniformCardHtml(ctx, {
+        titulo: cfg.lblAbordagem,
+        campo: 'abordagem',
+        opcoes: cfg.abordagemOpts,
+        valor: st.abordagem || '',
+        extraTextoResumo: st.abordagem_outro || '',
+        extraInputHtml: (st.abordagem === 'Outros') ? extraInp('abordagem-outro', st.abordagem_outro, 'Descreva a abordagem...', 80) : ''
+      });
+      const cardMedos = cfg.mostrarMedos
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Medos Específicos',
+            campo: 'medos',
+            opcoes: cfg.medosOpts || ['Fogos / Trovões', 'Motos / Carros', 'Pessoas estranhas', 'Vassoura / Água'],
+            valor: Array.isArray(st.medos) ? st.medos : [],
+            isMulti: true
+          })
+        : '';
+      const cardEnergia = cfg.mostrarEnergia
+        ? _renderUniformCardHtml(ctx, {
+            titulo: 'Nível de Energia',
+            campo: 'energia',
+            opcoes: ['Calmo / Caseiro', 'Moderado', 'Muito ativo'],
+            valor: st.energia || ''
+          })
+        : '';
+      const cardConvive = _renderUniformCardHtml(ctx, {
+        titulo: 'Convive bem com',
+        campo: 'convive_com',
+        opcoes: cfg.conviveOpts,
+        valor: Array.isArray(st.convive_com) ? st.convive_com : [],
+        isMulti: true
+      });
+      const cardRotina = _renderUniformCardHtml(ctx, {
+        titulo: 'Rotina & Ambiente',
+        campo: 'rotina_habitos',
+        opcoes: cfg.rotinaOpts,
+        valor: Array.isArray(st.rotina_habitos) ? st.rotina_habitos : [],
+        isMulti: true
+      });
+      const cardAlim = _renderUniformCardHtml(ctx, {
+        titulo: 'Alimentação',
+        campo: 'alimentacao',
+        opcoes: cfg.alimOpts,
+        valor: st.alimentacao || '',
+        extraTextoResumo: st.alimentacao_detalhe || '',
+        extraInputHtml: (st.alimentacao || st.alimentacao_detalhe) ? extraInp('alimentacao-det', st.alimentacao_detalhe, 'Marca, horários ou restrições', 100) : ''
+      });
+
       const htmlComp = `
         <div class="pet-ficha-sec">
           <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','comp')">
@@ -18534,38 +18924,12 @@ let meioAmbienteLayer = null;
             <span class="pet-ficha-sec-badge">${secOpen('comp') ? '▲ Recolher' : '▼ Preencher'}</span>
           </div>
           <div style="display:${secOpen('comp') ? 'block' : 'none'}; margin-top:4px;">
-            ${cfg.mostrarAtendeNome ? `
-              <label class="pet-ficha-field-lbl">Atende pelo nome?</label>
-              ${_renderChipsHtml(ctx, 'atende_nome', ['Sim, pelo nome', 'Não atende / Surdo'], st.atende_nome || '', false)}
-            ` : ''}
-
-            <label class="pet-ficha-field-lbl">${escapeHtml(cfg.lblAbordagem)}</label>
-            ${_renderChipsHtml(ctx, 'abordagem', cfg.abordagemOpts, st.abordagem || '', false)}
-
-            ${cfg.mostrarMedos ? `
-              <label class="pet-ficha-field-lbl">Medos Específicos</label>
-              ${_renderChipsHtml(ctx, 'medos', cfg.medosOpts || ['Fogos / Trovões', 'Motos / Carros', 'Pessoas estranhas', 'Vassoura / Água'], st.medos || [], true)}
-            ` : ''}
-
-            ${cfg.mostrarEnergia ? `
-              <label class="pet-ficha-field-lbl">Nível de Energia</label>
-              ${_renderChipsHtml(ctx, 'energia', ['Calmo / Caseiro', 'Moderado', 'Muito ativo'], st.energia || '', false)}
-            ` : ''}
-
-            <label class="pet-ficha-field-lbl">Convive bem com</label>
-            ${_renderChipsHtml(ctx, 'convive_com', cfg.conviveOpts, st.convive_com || [], true)}
-
-            <label class="pet-ficha-field-lbl">Rotina &amp; Ambiente</label>
-            ${_renderChipsHtml(ctx, 'rotina_habitos', cfg.rotinaOpts, st.rotina_habitos || [], true)}
-
-            <label class="pet-ficha-field-lbl">Alimentação</label>
-            ${_renderChipsHtml(ctx, 'alimentacao', cfg.alimOpts, st.alimentacao || '', false)}
-            ${st.alimentacao ? `<input type="text" id="${ctx}-ficha-alimentacao-det" value="${escapeAttr(st.alimentacao_detalhe || '')}" maxlength="100" placeholder="Marca, horários ou proibições alimentares (opcional)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">` : ''}
+            ${cardAtendeNome}${cardAbord}${cardMedos}${cardEnergia}${cardConvive}${cardRotina}${cardAlim}
           </div>
         </div>
       `;
 
-      // Bloco 5 Clínica / Pet Shop (Meus Pets ou opcional em animais com Vet)
+      // Bloco 5 Clínica / Pet Shop
       const numSecVet = cfg.mostrarBlocoId ? '5' : '4';
       const htmlVet = (cfg.chave === 'peixe') ? '' : `
         <div class="pet-ficha-sec">
@@ -18574,38 +18938,50 @@ let meioAmbienteLayer = null;
             <span class="pet-ficha-sec-badge">${secOpen('vet') ? '▲ Recolher' : '▼ Opcional'}</span>
           </div>
           <div style="display:${secOpen('vet') ? 'block' : 'none'}; margin-top:6px;">
-            <div style="font-size:11px; color:#475569; margin-bottom:7px; line-height:1.35;">Salvo em Meus Pets para emergências e histórico de prontuário/cuidados.</div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <input type="text" id="${ctx}-ficha-vet-nome" value="${escapeAttr(st.clinica_vet_nome || '')}" maxlength="80" placeholder="Clínica ou Veterinário" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
-              <input type="tel" id="${ctx}-ficha-vet-tel" value="${escapeAttr(st.clinica_vet_tel || '')}" maxlength="30" placeholder="Telefone Clínica" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
+            <div class="pet-u-card" style="margin-top:4px;">
+              <div style="font-size:11px; color:#475569; margin-bottom:7px; line-height:1.35;">Salvo em Meus Pets para emergências e histórico de prontuário/cuidados.</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <input type="text" id="${ctx}-ficha-vet-nome" value="${escapeAttr(st.clinica_vet_nome || '')}" maxlength="80" placeholder="Clínica ou Veterinário" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
+                <input type="tel" id="${ctx}-ficha-vet-tel" value="${escapeAttr(st.clinica_vet_tel || '')}" maxlength="30" placeholder="Telefone Clínica" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box;">
+              </div>
+              <input type="text" id="${ctx}-ficha-petshop" value="${escapeAttr(st.pet_shop_nome || '')}" maxlength="80" placeholder="Pet Shop / Banho e Tosa habitual (opcional)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
+              ${ctx !== 'mp' ? `
+                <label style="display:flex; align-items:center; gap:7px; margin-top:8px; font-size:11.5px; font-weight:700; color:#334155; cursor:pointer;">
+                  <input type="checkbox" id="${ctx}-ficha-mostrar-vet" ${st.mostrar_vet_no_alerta ? 'checked' : ''} style="accent-color:#15803D; width:16px; height:16px;">
+                  <span>Mostrar Clínica/Vet nesta Pegada pública (ajuda se estiver ferido)</span>
+                </label>
+              ` : ''}
             </div>
-            <input type="text" id="${ctx}-ficha-petshop" value="${escapeAttr(st.pet_shop_nome || '')}" maxlength="80" placeholder="Pet Shop / Banho e Tosa habitual (opcional)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
-            ${ctx !== 'mp' ? `
-              <label style="display:flex; align-items:center; gap:7px; margin-top:8px; font-size:11.5px; font-weight:700; color:#334155; cursor:pointer;">
-                <input type="checkbox" id="${ctx}-ficha-mostrar-vet" ${st.mostrar_vet_no_alerta ? 'checked' : ''} style="accent-color:#15803D; width:16px; height:16px;">
-                <span>Mostrar Clínica/Vet nesta Pegada pública (ajuda se estiver ferido)</span>
-              </label>
-            ` : ''}
           </div>
         </div>
       `;
 
       const numSecOc = (cfg.chave === 'peixe') ? '4' : (cfg.mostrarBlocoId ? '6' : '5');
+      const cardOcQuando = _renderUniformCardHtml(ctx, {
+        titulo: 'Quando?',
+        campo: 'ocorrencia_quando',
+        opcoes: ['Agora pouco', 'Hoje mais cedo', 'Ontem', 'Mais de 2 dias'],
+        valor: st.ocorrencia_quando || '',
+        extraTextoResumo: st.ocorrencia_data_hora || '',
+        extraInputHtml: (st.ocorrencia_quando || st.ocorrencia_data_hora) ? extraInp('oc-data', st.ocorrencia_data_hora, 'Hora aprox. (ex: 08:30)', 40) : ''
+      });
+      const cardOcGatilho = _renderUniformCardHtml(ctx, {
+        titulo: 'Como aconteceu / Gatilho',
+        campo: 'ocorrencia_gatilho',
+        opcoes: cfg.gatilhosOc,
+        valor: st.ocorrencia_gatilho || '',
+        extraTextoResumo: (st.ocorrencia_gatilho === 'Outros') ? (st.gatilho_outro || st.ocorrencia_direcao || '') : (st.ocorrencia_direcao || ''),
+        extraInputHtml: (st.ocorrencia_gatilho === 'Outros')
+          ? extraInp('gatilho-outro', st.gatilho_outro, 'Descreva o que aconteceu...', 80)
+          : ((st.ocorrencia_gatilho || st.ocorrencia_direcao) ? extraInp('oc-dir', st.ocorrencia_direcao, 'Direção/referência (sem endereço)', 120) : '')
+      });
       const htmlOc = mostrarOcorrencia ? `
         <div class="pet-ficha-sec">
           <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','oc')">
             <span class="pet-ficha-sec-title">${numSecOc}. Quando &amp; Como Aconteceu</span>
             <span class="pet-ficha-sec-badge">${secOpen('oc') ? '▲ Recolher' : '▼ Preencher'}</span>
           </div>
-          <div style="display:${secOpen('oc') ? 'block' : 'none'}; margin-top:4px;">
-            <label class="pet-ficha-field-lbl">Quando?</label>
-            ${_renderChipsHtml(ctx, 'ocorrencia_quando', ['Agora pouco', 'Hoje mais cedo', 'Ontem', 'Mais de 2 dias'], st.ocorrencia_quando || '', false)}
-            <input type="text" id="${ctx}-ficha-oc-data" value="${escapeAttr(st.ocorrencia_data_hora || '')}" maxlength="40" placeholder="Data e hora aproximada (ex.: 14/12 às 00:30)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
-
-            <label class="pet-ficha-field-lbl">Como aconteceu / Gatilho</label>
-            ${_renderChipsHtml(ctx, 'ocorrencia_gatilho', cfg.gatilhosOc, st.ocorrencia_gatilho || '', false)}
-            <input type="text" id="${ctx}-ficha-oc-dir" value="${escapeAttr(st.ocorrencia_direcao || '')}" maxlength="120" placeholder="Direção aproximada ou estado observado (sem endereço residencial)" style="width:100%; height:38px; padding:6px 10px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; box-sizing:border-box; margin-top:7px;">
-          </div>
+          <div style="display:${secOpen('oc') ? 'block' : 'none'}; margin-top:4px;">${cardOcQuando}${cardOcGatilho}</div>
         </div>
       ` : '';
 
@@ -18693,26 +19069,29 @@ let meioAmbienteLayer = null;
         const mC = String(p.descricao).match(/(?:\[Cor:\s*([^\]]+)\]|Cor:\s*([^.\n\[]+))/i);
         if (mC) corStr = (mC[1] || mC[2] || '').trim();
       }
-      const idadeStr = cfg.mostrarIdade ? [f.idade_faixa, f.idade_exata || p.idade_texto].filter(Boolean).join(' • ') : '';
-      const pesoStr = cfg.mostrarPeso ? [f.peso_faixa, f.peso_kg ? (String(f.peso_kg).toLowerCase().match(/kg|\bg\b|cm/) ? f.peso_kg : `${f.peso_kg} kg`) : ''].filter(Boolean).join(' • ') : '';
-      const corCompStr = [corStr, f.padrao_cor, f.cor_secundaria].filter(Boolean).join(' • ');
-      const peloStr = [f.pelagem, cfg.mostrarTosa ? f.recem_tosado : ''].filter(Boolean).join(' • ');
+      const resOutro = (v, outTxt) => (String(v || '') === 'Outros' && outTxt) ? String(outTxt).trim() : String(v || '').trim();
+      const idadeFxRes = resOutro(f.idade_faixa, '');
+      const idadeStr = cfg.mostrarIdade ? [idadeFxRes, f.idade_exata || p.idade_texto].filter(Boolean).join(' • ') : '';
+      const pesoFxRes = resOutro(f.peso_faixa, f.peso_outro);
+      const pesoStr = cfg.mostrarPeso ? [pesoFxRes, f.peso_kg ? (String(f.peso_kg).toLowerCase().match(/kg|\bg\b|cm/) ? f.peso_kg : `${f.peso_kg} kg`) : ''].filter(Boolean).join(' • ') : '';
+      const corCompStr = [resOutro(corStr, f.cor_outro), resOutro(f.padrao_cor, f.padrao_cor_outro), f.cor_secundaria].filter(Boolean).join(' • ');
+      const peloStr = [resOutro(f.pelagem, f.pelagem_outro), cfg.mostrarTosa ? f.recem_tosado : ''].filter(Boolean).join(' • ');
       const marcasStr = [Array.isArray(f.marcas) ? f.marcas.join(', ') : '', f.marcas_detalhe].filter(Boolean).join(' — ');
 
       const b1 = [
         item('Espécie', especieStr),
         item('Raça', racaResolvida),
         item('Porte / Tamanho', porteStr),
-        item(cfg.lblAgua || 'Estrutura', f.estrutura),
+        item(cfg.lblAgua || 'Estrutura', cfg.lblAgua ? f.estrutura : ''),
         item('Peso', pesoStr),
         item('Sexo', sexoStr),
-        item('Fase', cfg.mostrarReprodutivo ? f.estado_reprodutivo : ''),
+        item('Fase', cfg.mostrarReprodutivo ? resOutro(f.estado_reprodutivo, f.fase_outro) : ''),
         item('Idade', idadeStr),
         item('Cor / Padrão', corCompStr, Boolean(f.cor_secundaria)),
         item(cfg.lblPelagem || 'Pelagem', peloStr),
-        item(cfg.lblOrelhas || 'Orelhas', cfg.mostrarOrelhas ? f.orelhas : ''),
-        item(cfg.lblCauda || 'Rabo / Cauda', cfg.mostrarCauda ? f.cauda : ''),
-        item('Olhos', cfg.mostrarOlhos ? f.olhos : ''),
+        item(cfg.lblOrelhas || 'Orelhas', cfg.mostrarOrelhas ? resOutro(f.orelhas, f.orelhas_outro) : ''),
+        item(cfg.lblCauda || 'Rabo / Cauda', cfg.mostrarCauda ? resOutro(f.cauda, f.cauda_outro) : ''),
+        item('Olhos', cfg.mostrarOlhos ? resOutro(f.olhos, f.olhos_outro) : ''),
         item('Marcas / Sinais', marcasStr, true)
       ].join('');
 
@@ -18750,7 +19129,7 @@ let meioAmbienteLayer = null;
         item('Castrado(a)', castradoVal),
         item('Tipo sanguíneo', cfg.mostrarTipoSangue ? f.tipo_sanguineo : ''),
         item('Vacinas', vacinadoVal, Boolean(f.vacinas_lista && f.vacinas_lista.length)),
-        item('Exames', cfg.mostrarExames ? f.teste_viral : ''),
+        item('Exames', cfg.mostrarExames ? resOutro(f.teste_viral, f.exame_outro) : ''),
         item('Vermífugo / Antipulgas', parasitasVal, Boolean(f.parasitas_produto)),
         item(cfg.mostrarVacinas ? 'Alertas médicos / Medicação' : 'Estado de saúde / Cuidados', medAlertas, true, Boolean(medAlertas))
       ].join('');
@@ -18759,10 +19138,11 @@ let meioAmbienteLayer = null;
       const convStr = Array.isArray(f.convive_com) ? f.convive_com.join(', ') : '';
       const rotStr = Array.isArray(f.rotina_habitos) ? f.rotina_habitos.join(', ') : '';
       const alimStr = [f.alimentacao, f.alimentacao_detalhe].filter(Boolean).join(' • ');
+      const abordResolvida = resOutro(f.abordagem, f.abordagem_outro);
 
       const b4 = [
         item('Atende pelo nome', cfg.mostrarAtendeNome ? f.atende_nome : '', true),
-        item(cfg.lblAbordagem || 'Abordagem', f.abordagem, true, Boolean(f.abordagem && f.abordagem.includes('NÃO'))),
+        item(cfg.lblAbordagem || 'Abordagem', abordResolvida, true, Boolean(abordResolvida && abordResolvida.includes('NÃO'))),
         item('Medos específicos', medosStr, true),
         item('Energia', cfg.mostrarEnergia ? f.energia : ''),
         item('Convive bem com', convStr, Boolean(convStr)),
@@ -18782,7 +19162,7 @@ let meioAmbienteLayer = null;
 
       const b5 = [
         item('Quando aconteceu', [f.ocorrencia_quando, f.ocorrencia_data_hora].filter(Boolean).join(' • '), true),
-        item('Como aconteceu', f.ocorrencia_gatilho, true),
+        item('Como aconteceu', resOutro(f.ocorrencia_gatilho, f.gatilho_outro), true),
         item('Direção / Observação', f.ocorrencia_direcao, true),
         item('Bairro / Cidade', localTxt, true),
         item('História / Observações', descLimpa, true)
@@ -22160,6 +22540,8 @@ let meioAmbienteLayer = null;
           if (cInp) cInp.value = state.perfil.whatsapp;
         }
       }
+      const racaClr = document.getElementById('pet-raca');
+      if (racaClr) racaClr.value = '';
       window.__meuPetEstadoFormPendente = estadoMeuPetIni;
       window.__petFichaEstado.pub = {};
       selecionarModoPet(modo);
@@ -25230,6 +25612,21 @@ let meioAmbienteLayer = null;
                   if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
                 }).catch(() => {});
               }
+              const capaServ = String(serv.capa_url || '').trim();
+              const capaLoc = String(state.perfil.capa_url || localStorage.getItem('au_perfil_capa_base64') || '').trim();
+              const capaServOk = capaServ && capaServ.length > 15 && !capaServ.includes('unsplash.com');
+              const capaLocOk = capaLoc && capaLoc.length > 15 && !capaLoc.includes('unsplash.com');
+              if (capaServOk && !capaLocOk) {
+                state.perfil.capa_url = capaServ;
+                try { localStorage.setItem('au_perfil_capa_base64', capaServ); } catch(_) {}
+                mudou = true;
+              } else if (capaLocOk && capaLoc !== capaServ && state.perfil.cadastrado && state.perfil.nome) {
+                fetch('/api/perfil/capa', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ autor_token: state.autorToken, capa_url: capaLoc })
+                }).catch(() => {});
+              }
               if (serv.nome && (!state.perfil.nome || !state.perfil.cadastrado)) {
                 state.perfil = Object.assign({}, serv, state.perfil, { cadastrado: true });
                 mudou = true;
@@ -25366,7 +25763,9 @@ let meioAmbienteLayer = null;
       const headerTitle = document.getElementById('perfil-header-title');
       const headerSub = document.getElementById('perfil-header-sub');
 
+      const barraCad = document.getElementById('perfil-topo-barra-branca');
       if (!estaCadastrado || forcarCadastro) {
+        if (barraCad) barraCad.style.display = 'flex';
         if (viewCadastro) viewCadastro.style.display = 'block';
         if (viewLogado) viewLogado.style.display = 'none';
         if (headerTitle) headerTitle.innerText = 'Acesso & Cadastro';
@@ -25417,6 +25816,7 @@ let meioAmbienteLayer = null;
           if (btnGoogleText) btnGoogleText.textContent = 'Continuar com o Google';
         }
       } else {
+        if (barraCad) barraCad.style.display = 'none';
         if (viewCadastro) viewCadastro.style.display = 'none';
         if (viewLogado) viewLogado.style.display = 'block';
         if (headerTitle) headerTitle.innerText = 'Meu Perfil';
@@ -26057,6 +26457,7 @@ let meioAmbienteLayer = null;
             estado: state.perfil.estado,
             endereco,
             foto_url: state.perfil.foto_url || '',
+            capa_url: state.perfil.capa_url || localStorage.getItem('au_perfil_capa_base64') || '',
             tipo_perfil,
             ong_nome,
             bio,
@@ -26280,7 +26681,8 @@ let meioAmbienteLayer = null;
             estado,
             endereco,
             bio,
-            foto_url: state.perfil.foto_url || ''
+            foto_url: state.perfil.foto_url || '',
+            capa_url: state.perfil.capa_url || localStorage.getItem('au_perfil_capa_base64') || ''
           })
         });
         if (respP && respP.ok) {
@@ -29257,6 +29659,13 @@ let meioAmbienteLayer = null;
         localStorage.setItem('au_perfil_capa_base64', urlCapa);
         localStorage.setItem('au_perfil', JSON.stringify(state.perfil));
       } catch (_) {}
+      if (state.autorToken) {
+        fetch('/api/perfil/capa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken, capa_url: urlCapa })
+        }).catch(() => {});
+      }
       fecharModalEscolherCapaPerfil();
       mostrarToast('Capa oficial do Alerta Pet aplicada com sucesso!');
     }
@@ -29280,6 +29689,13 @@ let meioAmbienteLayer = null;
             localStorage.setItem('au_perfil', JSON.stringify(state.perfil));
           } catch(err) {
             console.warn('Storage quota ao salvar capa:', err);
+          }
+          if (state.autorToken) {
+            fetch('/api/perfil/capa', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ autor_token: state.autorToken, capa_url: compressedBase64 })
+            }).catch(() => {});
           }
           mostrarToast('✓ Foto de capa atualizada!');
         });

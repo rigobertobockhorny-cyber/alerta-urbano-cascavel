@@ -1361,6 +1361,8 @@ def init_db():
         cur.execute("ALTER TABLE usuarios ADD COLUMN verificado_ong INTEGER DEFAULT 0;")
     if "copiloto_prefs_json" not in ucols:
         cur.execute("ALTER TABLE usuarios ADD COLUMN copiloto_prefs_json TEXT DEFAULT '';")
+    if "capa_url" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN capa_url TEXT DEFAULT '';")
 
     cur.execute("""
         CREATE TABLE IF NOT EXISTS copiloto_prefs_dispositivo (
@@ -3703,7 +3705,7 @@ def api_perfil():
         if not token:
             return jsonify({"perfil": None})
         conn = get_db()
-        row = conn.execute("SELECT autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id, ong_nome, verificado_ong, email, auth_provider, email_verificado FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+        row = conn.execute("SELECT autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, capa_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, ong_id, ong_nome, verificado_ong, email, auth_provider, email_verificado FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
         minha_ong = conn.execute("SELECT id, nome, codigo_convite, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
         perfil_dict = dict(row) if row else None
         if perfil_dict and perfil_dict.get("email"):
@@ -3753,6 +3755,9 @@ def api_perfil():
     foto_url = (data.get("foto_url") or "").strip()[:250000]
     if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
         foto_url = ""
+    capa_url = (data.get("capa_url") or "").strip()[:350000]
+    if capa_url and not (capa_url.startswith("data:image/") or capa_url.startswith("/static/") or capa_url.startswith("http")):
+        capa_url = ""
     tipo_perfil = (data.get("tipo_perfil") or "tutor").strip()[:30]
     instagram = (data.get("instagram") or "").strip()[:60]
     chave_pix = ""  # Diretriz Antifraude Rigo: ZERO Pix/dinheiro na plataforma
@@ -3783,8 +3788,8 @@ def api_perfil():
         bio = BIO_FUNDADOR_RIGOBERTO
 
     cur.execute("""
-        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, capa_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(autor_token) DO UPDATE SET
             nome = excluded.nome,
             whatsapp = excluded.whatsapp,
@@ -3794,6 +3799,7 @@ def api_perfil():
             uf = excluded.uf,
             endereco = excluded.endereco,
             foto_url = CASE WHEN excluded.foto_url != '' THEN excluded.foto_url ELSE usuarios.foto_url END,
+            capa_url = CASE WHEN excluded.capa_url != '' THEN excluded.capa_url ELSE usuarios.capa_url END,
             tipo_perfil = excluded.tipo_perfil,
             bio = excluded.bio,
             instagram = excluded.instagram,
@@ -3802,7 +3808,7 @@ def api_perfil():
             auth_provider = CASE WHEN excluded.auth_provider != '' THEN excluded.auth_provider ELSE usuarios.auth_provider END,
             email_verificado = CASE WHEN excluded.email_verificado = 1 THEN 1 ELSE usuarios.email_verificado END,
             updated_at = excluded.updated_at
-    """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
+    """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, capa_url, tipo_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
 
     # Atualiza a foto do perfil retroativamente em todos os posts e comentarios do usuario
     if foto_url:
@@ -3889,6 +3895,27 @@ def api_perfil_atualizar_foto():
     conn.close()
     invalidar_cache_alertas()
     return jsonify({"ok": True, "foto_url": foto_url})
+
+
+@app.route("/api/perfil/capa", methods=["POST"])
+def api_perfil_atualizar_capa():
+    """Salva a foto/banner de capa do perfil no banco para aparecer tanto no Meu Perfil quanto no Perfil Público."""
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()[:100]
+    capa_url = (data.get("capa_url") or "").strip()[:350000]
+    if not token:
+        return jsonify({"error": "Token do dispositivo ausente."}), 400
+    if token == "alerta_pet_brasil_oficial":
+        return jsonify({"error": "Perfil institucional protegido contra edição pública."}), 403
+    if capa_url and not (capa_url.startswith("data:image/") or capa_url.startswith("/static/") or capa_url.startswith("http")):
+        capa_url = ""
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE usuarios SET capa_url = ?, updated_at = ? WHERE autor_token = ?", (capa_url, agora, token))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "capa_url": capa_url})
 
 
 @app.route("/api/auth/google-verify", methods=["POST"])
@@ -5162,7 +5189,7 @@ def detalhe_protetor(identificador):
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, autor_token, nome, whatsapp, bairro, cidade, foto_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, email
+        SELECT id, autor_token, nome, whatsapp, bairro, cidade, foto_url, capa_url, tipo_perfil, bio, instagram, chave_pix, total_resgates, verificado, email
         FROM usuarios
         WHERE autor_token = ? OR id = ?
     """, (identificador, int(identificador) if identificador.isdigit() else -1))
@@ -5190,6 +5217,7 @@ def detalhe_protetor(identificador):
                 "bairro": al_dict.get("bairro") or "",
                 "cidade": al_dict.get("cidade") or "Cascavel",
                 "foto_url": "",
+                "capa_url": "",
                 "tipo_perfil": "tutor",
                 "badge_perfil": "Tutor",
                 "bio": f"Participante ativo da comunidade Alerta Pet Brasil em {al_dict.get('cidade') or 'Cascavel'}.",
@@ -6579,17 +6607,22 @@ def _parse_ninhada_itens(raw_val):
 
 
 _FICHA_PET_STR_KEYS = (
-    "peso_faixa", "peso_kg", "estrutura", "idade_faixa", "idade_exata",
-    "cor", "cor_secundaria", "padrao_cor", "pelagem", "recem_tosado",
-    "orelhas", "cauda", "olhos", "marcas_detalhe", "estado_reprodutivo",
-    "acessorio", "acessorio_cor", "medalhinha", "medalhinha_texto",
+    "raca_sel", "raca_outro", "peso_faixa", "peso_kg", "peso_outro", "estrutura",
+    "idade_faixa", "idade_exata", "fase_outro",
+    "cor", "cor_outro", "cor_secundaria", "padrao_cor", "padrao_cor_outro",
+    "pelagem", "pelagem_outro", "recem_tosado",
+    "orelhas", "orelhas_outro", "cauda", "cauda_outro", "olhos", "olhos_outro",
+    "marcas_detalhe", "estado_reprodutivo",
+    "acessorio", "acessorio_cor", "acessorio_outro",
+    "medalhinha", "medalhinha_texto", "medalhinha_outro",
     "microchip_status", "microchip_numero", "microchip_registro", "microchip_tel_atualizado",
-    "rga_sinpatinhas", "castrado_status", "vacinado_status", "vacina_data",
-    "teste_viral", "parasitas", "parasitas_produto", "tipo_sanguineo", "medicacao_detalhe",
+    "rga_sinpatinhas", "castrado_status", "vacinado_status", "vacina_data", "vacina_outro",
+    "teste_viral", "exame_outro", "parasitas", "parasitas_produto", "parasitas_outro",
+    "tipo_sanguineo", "medicacao_detalhe",
     "clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome",
-    "atende_nome", "palavra_chave", "abordagem", "energia",
+    "atende_nome", "palavra_chave", "abordagem", "abordagem_outro", "energia",
     "alimentacao", "alimentacao_detalhe",
-    "ocorrencia_quando", "ocorrencia_data_hora", "ocorrencia_gatilho", "ocorrencia_direcao",
+    "ocorrencia_quando", "ocorrencia_data_hora", "ocorrencia_gatilho", "gatilho_outro", "ocorrencia_direcao",
     "categoria_item", "estado_item", "agua_tipo", "aquario_min",
     "ponto_cuidado", "casinha_local", "cuidado_castrado", "cuidado_vacinado",
 )
