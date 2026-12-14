@@ -3943,10 +3943,6 @@ def api_perfil():
             cur.execute("UPDATE comentarios_pets SET autor_nome = ? WHERE autor_token = ?", (nome, token))
         except Exception:
             pass
-        try:
-            cur.execute("UPDATE meus_pets SET tutor_responsavel_nome = ? WHERE autor_token = ?", (nome, token))
-        except Exception:
-            pass
     if foto_url:
         try:
             cur.execute("UPDATE alertas_comunidade SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
@@ -8924,9 +8920,148 @@ def api_admin_recusar_ong():
     removidas = cur.rowcount
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     if removidas <= 0:
         return jsonify({"error": "Solicitação pendente não encontrada."}), 404
     return jsonify({"status": "ok", "mensagem": "Solicitação de ONG recusada e removida."})
+
+
+@app.route("/api/admin/ongs/criar", methods=["POST"])
+def api_admin_criar_ong_direto():
+    """Cria e homologa (ou cria pendente) uma ONG diretamente pela Mesa Operacional / Diretoria."""
+    import secrets
+    data = request.get_json(silent=True) or {}
+    nome = (data.get("nome") or "").strip()[:120]
+    cnpj = (data.get("cnpj") or "").strip()[:30]
+    responsavel = (data.get("responsavel_nome") or "").strip()[:100]
+    email = (data.get("email") or "").strip()[:120]
+    email_pres_app = (data.get("email_presidente_app") or "").strip().lower()[:150]
+    whatsapp = normalizar_telefone(data.get("whatsapp") or "")
+    bairro = (data.get("bairro") or "Centro").strip()[:80]
+    cidade = (data.get("cidade") or "Cascavel").strip()[:80]
+    estado = (data.get("estado") or "PR").strip()[:10]
+    bio = (data.get("bio") or "").strip()[:600]
+    instagram = (data.get("instagram") or "").strip()[:80]
+    aprovar_agora = bool(data.get("aprovar_agora", True))
+
+    if not nome:
+        return jsonify({"error": "Informe o nome da ONG."}), 400
+    ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, estado)
+    if not ok_ibge:
+        return jsonify({"error": err_ibge}), 400
+    cidade, estado = cid_ibge, uf_ibge
+
+    codigo = _gerar_codigo_ong(nome)
+    approval_token = secrets.token_urlsafe(18)
+    status_ini = "aprovada" if aprovar_agora else "pendente"
+
+    conn = get_db()
+    cur = conn.cursor()
+    admin_token = ""
+    if email_pres_app:
+        u_row = cur.execute(
+            "SELECT autor_token, nome FROM usuarios WHERE LOWER(TRIM(COALESCE(email, ''))) = ? ORDER BY id DESC LIMIT 1",
+            (email_pres_app,),
+        ).fetchone()
+        if u_row:
+            admin_token = u_row["autor_token"]
+            if not responsavel and u_row["nome"]:
+                responsavel = u_row["nome"]
+
+    cur.execute("""
+        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', '', ?, ?, ?, ?)
+    """, (nome, cnpj, responsavel, email or email_pres_app, whatsapp, bairro, cidade, estado, bio, instagram, admin_token, codigo, status_ini, approval_token))
+    ong_id = cur.lastrowid
+    codigo_registro = f"ONG-{(estado or 'PR').upper()[:2]}-{int(ong_id):04d}"
+    cur.execute("UPDATE ongs SET codigo_registro = ? WHERE id = ?", (codigo_registro, ong_id))
+
+    if aprovar_agora and admin_token:
+        cur.execute("""
+            UPDATE usuarios
+            SET verificado = 1, verificado_ong = 1,
+                tipo_perfil = CASE WHEN LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'aquarista') THEN 'protetor' ELSE tipo_perfil END,
+                ong_id = ?, ong_nome = ?
+            WHERE autor_token = ?
+        """, (ong_id, nome, admin_token))
+        cur.execute("""
+            INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+            VALUES (?, 'ong_homologada', ?, ?, ?, ?, 0)
+        """, (
+            admin_token,
+            f"ONG Homologada • {nome}",
+            f"Parabéns, {responsavel or 'Presidente'}! A instituição {nome} foi homologada pela Diretoria ({codigo_registro}). Use o código {codigo} para vincular seus protetores.",
+            codigo,
+            codigo_registro,
+        ))
+
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({
+        "ok": True,
+        "ong": {
+            "id": ong_id,
+            "nome": nome,
+            "responsavel_nome": responsavel,
+            "cidade": cidade,
+            "estado": estado,
+            "status": status_ini,
+            "codigo_registro": codigo_registro,
+            "codigo_convite": codigo,
+            "vinculada_presidente": bool(admin_token),
+        },
+        "mensagem": f"ONG '{nome}' criada ({status_ini.upper()})! Registro: {codigo_registro} • Código Equipe: {codigo}"
+    })
+
+
+@app.route("/api/admin/ongs/excluir", methods=["POST"])
+@app.route("/api/admin/ongs/<int:ong_id>/excluir", methods=["POST", "DELETE"])
+def api_admin_excluir_ong_definitivo(ong_id=None):
+    """Exclui definitivamente uma ONG (pendente, aprovada ou suspensa) pela Mesa, desvinculando membros e limpando posts da esteira se solicitado."""
+    data = request.get_json(silent=True) or {}
+    alvo_id = ong_id if ong_id is not None else data.get("ong_id")
+    excluir_posts = bool(data.get("excluir_posts", True))
+    if not alvo_id:
+        return jsonify({"error": "ID da ONG ausente."}), 400
+    try:
+        alvo_id_int = int(alvo_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "ID da ONG inválido."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute("SELECT id, nome, admin_token FROM ongs WHERE id = ?", (alvo_id_int,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "ONG não encontrada."}), 404
+
+    nome_ong = row["nome"] or "ONG"
+    cur.execute("""
+        UPDATE usuarios
+        SET ong_id = NULL,
+            ong_nome = '',
+            verificado_ong = 0,
+            tipo_perfil = CASE WHEN LOWER(COALESCE(tipo_perfil, '')) = 'ong' THEN 'protetor' ELSE tipo_perfil END
+        WHERE ong_id = ? OR LOWER(TRIM(COALESCE(ong_nome, ''))) = LOWER(TRIM(?))
+    """, (alvo_id_int, nome_ong))
+
+    if excluir_posts:
+        cur.execute("UPDATE alertas SET ativo = 0, contato = '' WHERE LOWER(COALESCE(entidade_tipo, '')) = 'ong' AND entidade_id = ?", (alvo_id_int,))
+        cur.execute("DELETE FROM alertas WHERE LOWER(COALESCE(entidade_tipo, '')) = 'ong' AND entidade_id = ?", (alvo_id_int,))
+        if row["admin_token"] and str(row["admin_token"]).startswith("seed_ong_"):
+            cur.execute("UPDATE alertas SET ativo = 0, contato = '' WHERE autor_token = ?", (row["admin_token"],))
+            cur.execute("DELETE FROM alertas WHERE autor_token = ?", (row["admin_token"],))
+
+    try:
+        cur.execute("DELETE FROM apoios_rede WHERE entidade_tipo = 'ong' AND entidade_id = ?", (alvo_id_int,))
+    except Exception:
+        pass
+    cur.execute("DELETE FROM ongs WHERE id = ?", (alvo_id_int,))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "id": alvo_id_int, "mensagem": f"ONG '{nome_ong}' excluída definitivamente da Mesa e do Aplicativo."})
 
 
 @app.route("/api/protetor/vincular-ong", methods=["POST"])
@@ -10658,7 +10793,7 @@ def api_ping_dispositivo():
 
 @app.route("/api/mesa/diretoria/resumo", methods=["GET"])
 def api_mesa_diretoria_resumo():
-    """Painel confidencial da Diretoria Executiva: KPIs filtráveis por Cidade/UF, Ranking Brasil, Perfis e Visitantes Anônimos."""
+    """Painel confidencial da Diretoria Executiva: visão completa unificada (todos animais, perfis, ONGs, estéticas, cidade e Brasil)."""
     f_cid = (request.args.get("cidade") or "").strip()
     f_uf = (request.args.get("uf") or "").strip().upper()[:2]
     f_cid_norm = _norm_cidade_rede(f_cid) if f_cid else ""
@@ -10673,7 +10808,19 @@ def api_mesa_diretoria_resumo():
     conn = get_db()
     cur = conn.cursor()
 
-    # Perfis reais de cidadãos: SOMENTE tutor, voluntario e protetor (ONGs são contadas como ONGs e perfil institucional interno nunca entra)
+    # Contagens por usuário de Meus Pets e Posts publicados
+    pets_por_tok = {}
+    posts_por_tok = {}
+    try:
+        for pr in cur.execute("SELECT autor_token, COUNT(*) AS q FROM meus_pets GROUP BY autor_token").fetchall():
+            if pr["autor_token"]:
+                pets_por_tok[pr["autor_token"]] = int(pr["q"] or 0)
+        for ar in cur.execute("SELECT autor_token, COUNT(*) AS q FROM alertas WHERE ativo = 1 AND pilar = 'pet' GROUP BY autor_token").fetchall():
+            if ar["autor_token"]:
+                posts_por_tok[ar["autor_token"]] = int(ar["q"] or 0)
+    except Exception:
+        pass
+
     usuarios_pessoas = [dict(r) for r in cur.execute("""
         SELECT id, autor_token, nome, tipo_perfil, cidade, COALESCE(estado, uf, 'PR') as uf,
                bairro, email, whatsapp, ong_nome, created_at
@@ -10683,8 +10830,8 @@ def api_mesa_diretoria_resumo():
         ORDER BY id DESC
     """).fetchall()]
 
-    # Lista completa de TODOS os perfis cadastrados (incluindo aquaristas e presidentes de ONG) para auditoria e validação da Patinha Amarela na Diretoria
-    usuarios_todos_validacao = [dict(r) for r in cur.execute("""
+    usuarios_todos_validacao = []
+    for ur in cur.execute("""
         SELECT id, autor_token, nome, tipo_perfil, COALESCE(categorias_perfil, '') as categorias_perfil,
                cidade, COALESCE(estado, uf, 'PR') as uf,
                bairro, email, whatsapp, ong_nome,
@@ -10694,7 +10841,11 @@ def api_mesa_diretoria_resumo():
         FROM usuarios
         WHERE autor_token != 'alerta_pet_brasil_oficial'
         ORDER BY id DESC
-    """).fetchall()]
+    """).fetchall():
+        du = dict(ur)
+        du["qtd_pets"] = pets_por_tok.get(du.get("autor_token") or "", 0)
+        du["qtd_posts"] = posts_por_tok.get(du.get("autor_token") or "", 0)
+        usuarios_todos_validacao.append(du)
 
     presidentes_ong_all = [dict(r) for r in cur.execute("""
         SELECT id, autor_token, nome, tipo_perfil, cidade, COALESCE(estado, uf, 'PR') as uf
@@ -10702,24 +10853,71 @@ def api_mesa_diretoria_resumo():
         WHERE LOWER(COALESCE(tipo_perfil, '')) = 'ong'
     """).fetchall()]
 
-    ongs_all = [dict(r) for r in cur.execute("""
-        SELECT id, nome, cidade, COALESCE(estado, 'PR') as uf, status
-        FROM ongs
-        WHERE status = 'aprovada'
-    """).fetchall()]
+    ongs_todas = []
+    try:
+        membros_ong_cnt = {}
+        for mr in cur.execute("SELECT ong_id, COUNT(*) AS q FROM usuarios WHERE ong_id IS NOT NULL GROUP BY ong_id").fetchall():
+            membros_ong_cnt[int(mr["ong_id"])] = int(mr["q"] or 0)
+        for orow in cur.execute("""
+            SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade,
+                   COALESCE(estado, 'PR') as uf, status, codigo_convite,
+                   COALESCE(codigo_registro, '') as codigo_registro, admin_token, created_at
+            FROM ongs
+            ORDER BY CASE LOWER(COALESCE(status, '')) WHEN 'pendente' THEN 0 WHEN 'aprovada' THEN 1 ELSE 2 END, id DESC
+        """).fetchall():
+            do = dict(orow)
+            if not do.get("codigo_registro"):
+                do["codigo_registro"] = f"ONG-{(do.get('uf') or 'PR').upper()[:2]}-{int(do['id']):04d}"
+            do["total_membros"] = membros_ong_cnt.get(int(do["id"]), 0)
+            ongs_todas.append(do)
+    except Exception:
+        ongs_todas = []
+    ongs_all = [o for o in ongs_todas if str(o.get("status") or "").lower() == "aprovada"]
+
+    esteticas_todas = []
+    try:
+        esteticas_todas = [dict(r) for r in cur.execute("""
+            SELECT id, nome, responsavel_nome, cnpj, whatsapp, bairro, cidade,
+                   COALESCE(estado, 'PR') as uf, status, codigo_convite, created_at
+            FROM esteticas_pet
+            ORDER BY CASE LOWER(COALESCE(status, '')) WHEN 'pendente' THEN 0 WHEN 'aprovada' THEN 1 ELSE 2 END, id DESC
+        """).fetchall()]
+    except Exception:
+        esteticas_todas = []
 
     parceiros_all = [dict(r) for r in cur.execute("""
-        SELECT id, nome, cidade, 'PR' as uf
+        SELECT id, nome, categoria, bairro, cidade, 'PR' as uf
         FROM parceiros
         WHERE ativo = 1
     """).fetchall()]
 
     alertas_all = [dict(r) for r in cur.execute("""
-        SELECT id, cidade, COALESCE(estado, 'PR') as uf, tipo, status_pet, pilar, ativo
+        SELECT id, titulo, especie, raca, cor, porte, sexo, bairro, rua, cidade,
+               COALESCE(estado, uf, 'PR') as uf, tipo, status_pet, pilar, ativo,
+               autor_nome, autor_token, entidade_tipo, entidade_id, fonte_nome,
+               foto_url, sigiloso, created_at, data_reencontro,
+               COALESCE(status_moderacao, 'ativo') as status_moderacao
         FROM alertas
         WHERE ativo = 1 AND pilar = 'pet'
-          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao', 'pet_denuncia_maustratos')
+          AND pet_pai_id IS NULL
+          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+        ORDER BY id DESC
+        LIMIT 1200
     """).fetchall()]
+
+    meus_pets_all = []
+    try:
+        meus_pets_all = [dict(r) for r in cur.execute("""
+            SELECT id, autor_token, nome, especie, raca, cor, porte, sexo,
+                   bairro, cidade, COALESCE(estado, 'PR') as uf, status_ciclo, alerta_ativo_id,
+                   foto_url, COALESCE(visibilidade, 'publico') as visibilidade, created_at
+            FROM meus_pets
+            ORDER BY id DESC
+            LIMIT 1200
+        """).fetchall()]
+    except Exception as _emp:
+        print("WARN meus_pets_all diretoria:", _emp)
+        meus_pets_all = []
 
     visitantes_all = [dict(r) for r in cur.execute("""
         SELECT device_id, cidade, estado as uf, plataforma, cadastrado, primeiro_acesso, ultimo_acesso
@@ -10728,43 +10926,22 @@ def api_mesa_diretoria_resumo():
         LIMIT 1000
     """).fetchall()]
 
-    # Notificações reais por setor (para acender alertas na Diretoria e nos botões de setores)
     alertas_setores = {
-        "comercial": 0,
-        "financeiro": 0,
-        "operacao": 0,
-        "ti": 0,
-        "expansao": 0,
-        "denuncias": 0,
-        "urbano": 0,
+        "comercial": 0, "financeiro": 0, "operacao": 0,
+        "ti": 0, "expansao": 0, "denuncias": 0, "urbano": 0,
     }
     try:
-        alertas_setores["comercial"] = cur.execute(
-            "SELECT COUNT(*) FROM leads_parceiros WHERE COALESCE(status, 'novo') = 'novo'"
-        ).fetchone()[0]
+        alertas_setores["comercial"] = cur.execute("SELECT COUNT(*) FROM leads_parceiros WHERE COALESCE(status, 'novo') = 'novo'").fetchone()[0]
     except Exception:
         pass
-    esteticas_pendentes_cnt = 0
+    esteticas_pendentes_cnt = sum(1 for e in esteticas_todas if str(e.get("status") or "").lower() == "pendente")
+    ongs_pend_cnt = sum(1 for o in ongs_todas if str(o.get("status") or "").lower() == "pendente")
     carrosseis_den_cnt = 0
     try:
-        ongs_pend_cnt = cur.execute(
-            "SELECT COUNT(*) FROM ongs WHERE status = 'pendente'"
-        ).fetchone()[0]
-        try:
-            esteticas_pendentes_cnt = cur.execute(
-                "SELECT COUNT(*) FROM esteticas_pet WHERE LOWER(COALESCE(status, 'pendente')) = 'pendente'"
-            ).fetchone()[0]
-        except Exception:
-            esteticas_pendentes_cnt = 0
-        try:
-            carrosseis_den_cnt = cur.execute(
-                "SELECT COUNT(*) FROM alertas WHERE tipo = 'carrossel_passeio' AND COALESCE(status_moderacao, 'ativo') = 'suspenso_denuncia'"
-            ).fetchone()[0]
-        except Exception:
-            carrosseis_den_cnt = 0
-        alertas_setores["operacao"] = int(ongs_pend_cnt or 0) + int(esteticas_pendentes_cnt or 0) + int(carrosseis_den_cnt or 0)
+        carrosseis_den_cnt = cur.execute("SELECT COUNT(*) FROM alertas WHERE tipo = 'carrossel_passeio' AND COALESCE(status_moderacao, 'ativo') = 'suspenso_denuncia'").fetchone()[0]
     except Exception:
-        pass
+        carrosseis_den_cnt = 0
+    alertas_setores["operacao"] = int(ongs_pend_cnt) + int(esteticas_pendentes_cnt) + int(carrosseis_den_cnt or 0)
     try:
         alertas_setores["expansao"] = cur.execute("""
             SELECT COUNT(*) FROM leads_cidades lc
@@ -10785,23 +10962,137 @@ def api_mesa_diretoria_resumo():
     except Exception:
         pass
     try:
-        alertas_setores["ti"] = cur.execute("""
-            SELECT COUNT(*) FROM alertas
-            WHERE ativo = 1 AND tipo = 'pet_denuncia_moderacao'
-              AND COALESCE(status_denuncia, 'nova') = 'nova'
-        """).fetchone()[0]
+        alertas_setores["ti"] = cur.execute("SELECT COUNT(*) FROM alertas WHERE ativo = 1 AND tipo = 'pet_denuncia_moderacao' AND COALESCE(status_denuncia, 'nova') = 'nova'").fetchone()[0]
     except Exception:
         pass
     try:
-        alertas_setores["urbano"] = cur.execute("""
-            SELECT COUNT(*) FROM alertas_comunidade
-            WHERE ativo = 1 AND expira_em > datetime('now')
-        """).fetchone()[0]
+        alertas_setores["urbano"] = cur.execute("SELECT COUNT(*) FROM alertas_comunidade WHERE ativo = 1 AND expira_em > datetime('now')").fetchone()[0]
     except Exception:
         pass
     conn.close()
 
-    # Ranking completo por cidade (sempre calculado sobre a base inteira, filtrado se o diretor pedir cidade/uf)
+    def _classificar_alerta_mesa(a):
+        st = (a.get("status_pet") or "").lower()
+        tp = (a.get("tipo") or "").lower()
+        if bool(a.get("sigiloso")) or "denuncia" in tp or st == "denuncia":
+            return "denuncia", "DENÚNCIA"
+        if tp == "carrossel_passeio" or st == "carrossel":
+            return "carrossel", "CARROSSEL PASSEIO"
+        if tp == "doacao_equipamento" or st == "doacao":
+            return "doacao", "DOAÇÃO"
+        if tp == "animal_comunitario" or st == "comunitario":
+            return "comunitario", "COMUNITÁRIO"
+        if tp == "pet_memorial" or st == "memorial":
+            return "memorial", "MEMORIAL"
+        if st in ("encontrado", "reencontrado", "reencontro", "adotado"):
+            return "encontrado", ("ADOTADO" if st == "adotado" else "REENCONTRADO")
+        if tp == "pet_adocao" or st == "adocao":
+            return "adocao", "PARA ADOÇÃO"
+        if st == "resgatado" or tp == "pet_resgatado":
+            return "resgatado", "RESGATADO"
+        if st == "avistado" or tp == "pet_avistado":
+            return "avistado", "AVISTADO"
+        return "perdido", "PERDIDO"
+
+    # Monta lista unificada completa de animais (Alertas + Meus Pets sem duplicar alerta ativo)
+    nome_tutor_por_tok = {u.get("autor_token"): (u.get("nome") or "Tutor") for u in usuarios_todos_validacao if u.get("autor_token")}
+    alertas_ids_ativos = {int(a["id"]) for a in alertas_all if a.get("id")}
+    animais_unificados_all = []
+    for a in alertas_all:
+        sk, sl = _classificar_alerta_mesa(a)
+        animais_unificados_all.append({
+            "uid": f"al_{a['id']}",
+            "origem": "alerta",
+            "id": int(a["id"]),
+            "created_at": a.get("created_at") or "",
+            "cidade": a.get("cidade") or "Cascavel",
+            "uf": (a.get("uf") or "PR").upper()[:2],
+            "bairro": a.get("bairro") or "-",
+            "rua": a.get("rua") or "",
+            "especie": a.get("especie") or "Pet",
+            "raca": a.get("raca") or "",
+            "cor": a.get("cor") or "",
+            "porte": a.get("porte") or "",
+            "titulo": a.get("titulo") or "Sem nome",
+            "autor_nome": a.get("autor_nome") or a.get("fonte_nome") or "Tutor",
+            "entidade_tipo": a.get("entidade_tipo") or "",
+            "foto_url": a.get("foto_url") or "",
+            "status_chave": sk,
+            "status_label": sl,
+        })
+
+    for mp in meus_pets_all:
+        al_vinc = mp.get("alerta_ativo_id")
+        if al_vinc and int(al_vinc) in alertas_ids_ativos:
+            continue
+        cyc = str(mp.get("status_ciclo") or "seguro").lower()
+        if cyc == "memorial":
+            sk, sl = "memorial", "MEMORIAL"
+        elif cyc == "perdido":
+            sk, sl = "perdido", "PERDIDO (MEUS PETS)"
+        elif cyc == "adocao":
+            sk, sl = "adocao", "PARA ADOÇÃO"
+        elif cyc == "resgatado":
+            sk, sl = "resgatado", "RESGATADO"
+        else:
+            sk, sl = "seguro", "EM CASA / SEGURO"
+        animais_unificados_all.append({
+            "uid": f"mp_{mp['id']}",
+            "origem": "meu_pet",
+            "id": int(mp["id"]),
+            "created_at": mp.get("created_at") or "",
+            "cidade": mp.get("cidade") or "Cascavel",
+            "uf": (mp.get("uf") or "PR").upper()[:2],
+            "bairro": mp.get("bairro") or "-",
+            "rua": "",
+            "especie": mp.get("especie") or "Pet",
+            "raca": mp.get("raca") or "",
+            "cor": mp.get("cor") or "",
+            "porte": mp.get("porte") or "",
+            "titulo": mp.get("nome") or "Pet",
+            "autor_nome": nome_tutor_por_tok.get(mp.get("autor_token") or "", "") or "Tutor",
+            "entidade_tipo": "meus_pets",
+            "foto_url": mp.get("foto_url") or "",
+            "status_chave": sk,
+            "status_label": sl,
+        })
+
+    def _contar_kpis(lista_ani, lista_usr, lista_vis, lista_ongs_t, lista_est_t, lista_parc):
+        cnt = {
+            "perdido": 0, "resgatado": 0, "adocao": 0, "seguro": 0,
+            "comunitario": 0, "doacao": 0, "carrossel": 0, "memorial": 0,
+            "encontrado": 0, "denuncia": 0, "avistado": 0,
+        }
+        for item in lista_ani:
+            k = item["status_chave"]
+            if k in cnt:
+                cnt[k] += 1
+        ongs_at = [o for o in lista_ongs_t if str(o.get("status") or "").lower() == "aprovada"]
+        ongs_pd = [o for o in lista_ongs_t if str(o.get("status") or "").lower() == "pendente"]
+        est_at = [e for e in lista_est_t if str(e.get("status") or "").lower() == "aprovada"]
+        est_pd = [e for e in lista_est_t if str(e.get("status") or "").lower() == "pendente"]
+        return {
+            "perfis_cadastrados": len(lista_usr),
+            "aparelhos_anonimos": sum(1 for v in lista_vis if not v.get("cadastrado")),
+            "animais_perdidos": cnt["perdido"],
+            "animais_resgatados": cnt["resgatado"],
+            "para_adocao": cnt["adocao"],
+            "em_casa_seguro": cnt["seguro"],
+            "comunitarios": cnt["comunitario"],
+            "doacoes": cnt["doacao"],
+            "carrosseis": cnt["carrossel"],
+            "memorial": cnt["memorial"],
+            "reencontrados": cnt["encontrado"],
+            "denuncias": cnt["denuncia"],
+            "ongs_ativas": len(ongs_at),
+            "ongs_pendentes": len(ongs_pd),
+            "esteticas_ativas": len(est_at),
+            "esteticas_pendentes": len(est_pd),
+            "empresas_parceiras": len(lista_parc),
+            "ocorrencias_totais": len(lista_ani),
+        }
+
+    # Ranking completo por cidade
     ranking_map = {}
     def get_bucket(cid, uf):
         c_limpa = (cid or "Cascavel").strip() or "Cascavel"
@@ -10811,24 +11102,23 @@ def api_mesa_diretoria_resumo():
             ranking_map[chave] = {
                 "cidade": c_limpa, "uf": u_limpa,
                 "cadastrados": 0, "anonimos": 0,
-                "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0, "ongs": 0, "empresas": 0
+                "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0, "ongs": 0, "empresas": 0,
+                "animais_total": 0, "perdidos": 0, "seguros": 0,
             }
         return ranking_map[chave]
 
-    for u in usuarios_pessoas:
+    for u in usuarios_todos_validacao:
         b = get_bucket(u.get("cidade"), u.get("uf"))
         b["cadastrados"] += 1
         tp = (u.get("tipo_perfil") or "tutor").lower()
-        if tp == "protetor":
+        if tp == "ong":
+            b["presidentes"] += 1
+        elif tp == "protetor":
             b["protetores"] += 1
         elif tp == "voluntario":
             b["voluntarios"] += 1
         else:
             b["tutores"] += 1
-
-    for pr in presidentes_ong_all:
-        b = get_bucket(pr.get("cidade"), pr.get("uf"))
-        b["presidentes"] += 1
 
     for o in ongs_all:
         b = get_bucket(o.get("cidade"), o.get("uf"))
@@ -10843,15 +11133,26 @@ def api_mesa_diretoria_resumo():
             b = get_bucket(v.get("cidade"), v.get("uf"))
             b["anonimos"] += 1
 
-    # Filtrados para KPIs e listas da Diretoria
+    for ani in animais_unificados_all:
+        b = get_bucket(ani.get("cidade"), ani.get("uf"))
+        b["animais_total"] += 1
+        if ani["status_chave"] == "perdido":
+            b["perdidos"] += 1
+        elif ani["status_chave"] == "seguro":
+            b["seguros"] += 1
+
+    # Filtrados pela região selecionada na Diretoria
     usuarios_filt = [u for u in usuarios_pessoas if bate_local(u.get("cidade"), u.get("uf"))]
     usuarios_todos_filt = [u for u in usuarios_todos_validacao if bate_local(u.get("cidade"), u.get("uf"))]
-    ongs_filt = [o for o in ongs_all if bate_local(o.get("cidade"), o.get("uf"))]
+    ongs_todas_filt = [o for o in ongs_todas if bate_local(o.get("cidade"), o.get("uf"))]
+    esteticas_todas_filt = [e for e in esteticas_todas if bate_local(e.get("cidade"), e.get("uf"))]
     parceiros_filt = [emp for emp in parceiros_all if bate_local(emp.get("cidade"), emp.get("uf"))]
-    alertas_filt = [a for a in alertas_all if bate_local(a.get("cidade"), a.get("uf"))]
+    animais_filt = [a for a in animais_unificados_all if bate_local(a.get("cidade"), a.get("uf"))]
+    visitantes_vis_filt = [v for v in visitantes_all if bate_local(v.get("cidade"), v.get("uf"))]
+
     visitantes_anon_filt = []
-    for v in visitantes_all:
-        if not v.get("cadastrado") and bate_local(v.get("cidade"), v.get("uf")):
+    for v in visitantes_vis_filt:
+        if not v.get("cadastrado"):
             h = hashlib.sha256((v["device_id"] + "_apb_anon").encode("utf-8")).hexdigest()[:6].upper()
             visitantes_anon_filt.append({
                 "codigo_anonimo": f"DEV-{h}",
@@ -10862,76 +11163,67 @@ def api_mesa_diretoria_resumo():
                 "ultimo_acesso": v.get("ultimo_acesso") or "",
             })
 
-    # Consolidado FIXO do Brasil inteiro (NUNCA afetado pelos filtros de cidade/UF)
-    br_perdidos = 0
-    br_resgatados = 0
-    br_adocao = 0
-    br_reencontrados = 0
-    for a in alertas_all:
-        st = (a.get("status_pet") or "").lower()
-        tp = (a.get("tipo") or "").lower()
-        if st in ("encontrado", "reencontrado", "reencontro", "adotado"):
-            br_reencontrados += 1
-        elif tp == "pet_adocao" or st == "adocao":
-            br_adocao += 1
-        elif st == "resgatado" or tp == "pet_resgatado":
-            br_resgatados += 1
-        elif st != "avistado" and tp != "pet_avistado":
-            br_perdidos += 1
-    br_anonimos = sum(1 for v in visitantes_all if not v.get("cadastrado"))
-
-    perdidos = 0
-    resgatados = 0
-    adocao = 0
-    reencontrados = 0
-    for a in alertas_filt:
-        st = (a.get("status_pet") or "").lower()
-        tp = (a.get("tipo") or "").lower()
-        if st in ("encontrado", "reencontrado", "reencontro", "adotado"):
-            reencontrados += 1
-        elif tp == "pet_adocao" or st == "adocao":
-            adocao += 1
-        elif st == "resgatado" or tp == "pet_resgatado":
-            resgatados += 1
-        elif st != "avistado" and tp != "pet_avistado":
-            perdidos += 1
-
-    ranking_lista = [
-        b for b in ranking_map.values()
-        if bate_local(b["cidade"], b["uf"])
-    ]
-    ranking_lista.sort(key=lambda x: (x["cadastrados"] + x["anonimos"], x["ongs"]), reverse=True)
+    ranking_lista = [b for b in ranking_map.values() if bate_local(b["cidade"], b["uf"])]
+    ranking_lista.sort(key=lambda x: (x["cadastrados"] + x["animais_total"] + x["anonimos"], x["ongs"]), reverse=True)
 
     return jsonify({
         "filtro": {"cidade": f_cid, "uf": f_uf},
-        "kpis_brasil": {
-            "perfis_cadastrados": len(usuarios_pessoas),
-            "aparelhos_anonimos": br_anonimos,
-            "animais_perdidos": br_perdidos,
-            "animais_resgatados": br_resgatados,
-            "para_adocao": br_adocao,
-            "reencontrados": br_reencontrados,
-            "ongs_ativas": len(ongs_all),
-            "empresas_parceiras": len(parceiros_all),
-            "ocorrencias_totais": len(alertas_all),
-        },
-        "kpis": {
-            "perfis_cadastrados": len(usuarios_filt),
-            "aparelhos_anonimos": len(visitantes_anon_filt),
-            "animais_perdidos": perdidos,
-            "animais_resgatados": resgatados,
-            "para_adocao": adocao,
-            "reencontrados": reencontrados,
-            "ongs_ativas": len(ongs_filt),
-            "empresas_parceiras": len(parceiros_filt),
-            "ocorrencias_totais": len(alertas_filt),
-        },
+        "kpis_brasil": _contar_kpis(animais_unificados_all, usuarios_todos_validacao, visitantes_all, ongs_todas, esteticas_todas, parceiros_all),
+        "kpis": _contar_kpis(animais_filt, usuarios_todos_filt, visitantes_vis_filt, ongs_todas_filt, esteticas_todas_filt, parceiros_filt),
         "ranking_cidades": ranking_lista,
         "usuarios": usuarios_filt[:500],
         "usuarios_todos": usuarios_todos_filt[:800],
+        "animais_todos": animais_filt[:1000],
+        "ongs_lista": ongs_todas_filt,
+        "esteticas_lista": esteticas_todas_filt,
+        "parceiros_lista": parceiros_filt,
         "visitantes": visitantes_anon_filt[:500],
         "alertas_setores": alertas_setores,
     })
+
+
+@app.route("/api/mesa/diretoria/meus-pets/<int:mp_id>/excluir", methods=["POST", "DELETE"])
+def api_mesa_diretoria_excluir_meu_pet(mp_id):
+    """Remove um animal da carteira Meus Pets diretamente pela Diretoria."""
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute("SELECT id, alerta_ativo_id, nome FROM meus_pets WHERE id = ?", (mp_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Registro não encontrado em Meus Pets."}), 404
+    if row["alerta_ativo_id"]:
+        cur.execute("UPDATE alertas SET ativo = 0, contato = '' WHERE id = ?", (row["alerta_ativo_id"],))
+        cur.execute("DELETE FROM alertas WHERE id = ?", (row["alerta_ativo_id"],))
+    cur.execute("DELETE FROM meus_pets WHERE id = ?", (mp_id,))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "mensagem": f"Registro '{row['nome']}' removido de Meus Pets."})
+
+
+@app.route("/api/mesa/diretoria/usuarios/<int:user_id>/excluir", methods=["POST", "DELETE"])
+def api_mesa_diretoria_excluir_usuario(user_id):
+    """Exclui um perfil cadastrado diretamente pela Diretoria e limpa suas postagens/pets associados."""
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute("SELECT id, autor_token, nome FROM usuarios WHERE id = ?", (user_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Usuário não encontrado."}), 404
+    tok = row["autor_token"] or ""
+    if tok == "alerta_pet_brasil_oficial":
+        conn.close()
+        return jsonify({"error": "Perfil institucional protegido."}), 403
+    if tok:
+        cur.execute("UPDATE alertas SET ativo = 0, contato = '', autor_nome = 'Conta excluída' WHERE autor_token = ?", (tok,))
+        cur.execute("DELETE FROM meus_pets WHERE autor_token = ?", (tok,))
+        cur.execute("UPDATE comentarios_pets SET ativo = 0, autor_foto = '', autor_nome = 'Conta excluída' WHERE autor_token = ?", (tok,))
+        cur.execute("UPDATE alertas_comunidade SET ativo = 0, autor_foto = '', autor_nome = 'Conta excluída' WHERE autor_token = ?", (tok,))
+    cur.execute("DELETE FROM usuarios WHERE id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "mensagem": f"Perfil '{row['nome']}' excluído com limpeza LGPD."})
 
 
 @app.route("/api/mesa/diretoria/usuarios/verificar", methods=["POST"])
