@@ -946,11 +946,29 @@ def _ensure_comunidade_tables(cur):
 
 FOUNDER_EMAILS = {"rigobertobockhorny@gmail.com", "rigoberto.bocorni@gmail.com"}
 FOUNDER_TOKENS = {"token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g", "alerta_pet_brasil_oficial"}
-BIO_FUNDADOR_RIGOBERTO = (
+BIO_FUNDADOR_RIGOBERTO_LEGADO = (
     "Idealizador e fundador do Alerta Pet Brasil. Pai de pet e defensor da proteção animal e da convivência urbana com empatia, respeito e civilidade.\n\n"
     "Criei esta rede colaborativa para que nenhum animal perdido fique invisível e para unir tutores, protetores independentes, ONGs e motoristas atentos em uma corrente rápida de busca e reencontro.\n\n"
     "Cada avistamento marcado no mapa acende uma chance real de volta para casa. Seja bem-vindo(a) à nossa comunidade — juntos transformamos cuidado em ação todos os dias."
 )
+BIO_FUNDADOR_RIGOBERTO = (
+    "Desde a infância vivemos cercados por bichos — cães, gatos, aves e tantos outros — e trouxemos esse amor para dentro do nosso casamento. "
+    "Não tivemos filhos e nunca vimos nossos animais como substitutos: filho é filho, animal é uma criação confiada por Deus ao nosso cuidado e respeito. "
+    "Nem todos entendem essa escolha, e tudo bem — dentro da nossa casa dividimos a vida hoje com 8 gatos e 3 cachorros, incluindo resgates que já nos acompanham há anos.\n\n"
+    "O Alerta Pet Brasil nasceu de um incômodo real nas ruas: a Andreia sempre se apertava ao ver um animal abandonado e sonhava em ter recursos e espaço para acolher todos. "
+    "Não podíamos abraçar o mundo sozinhos, então usei a tecnologia e a inteligência artificial para transformar esse desejo em ferramenta prática — "
+    "para que nenhum animal perdido fique invisível e mais pessoas de bem possam agir rápido."
+)
+
+
+def _bio_fundador_deve_atualizar(bio_atual=""):
+    b = (bio_atual or "").strip()
+    return (
+        (not b)
+        or (len(b) < 10)
+        or (b == BIO_FUNDADOR_RIGOBERTO_LEGADO.strip())
+        or b.startswith("Idealizador e fundador do Alerta Pet Brasil.")
+    )
 
 
 def _eh_perfil_fundador(token="", email="", nome=""):
@@ -2332,7 +2350,7 @@ def init_db():
     if "ficha_pet_json" not in cols_mp:
         cur.execute("ALTER TABLE meus_pets ADD COLUMN ficha_pet_json TEXT DEFAULT ''")
 
-    # Garante bio expandida oficial do fundador se a conta já existir no banco sem bio personalizada
+    # Garante bio expandida oficial do fundador se a conta já existir no banco sem bio personalizada (ou com texto legado)
     try:
         cur.execute("""
             UPDATE usuarios
@@ -2342,8 +2360,12 @@ def init_db():
                 OR autor_token IN ('token_teste_rigo_presidente', 'au_ycb93xuab4cmx0l046g')
                 OR (LOWER(COALESCE(nome, '')) LIKE '%rigoberto%' AND (LOWER(COALESCE(nome, '')) LIKE '%bockhorny%' OR LOWER(COALESCE(nome, '')) LIKE '%bocorni%'))
             )
-              AND LENGTH(TRIM(COALESCE(bio, ''))) < 10
-        """, (BIO_FUNDADOR_RIGOBERTO,))
+              AND (
+                LENGTH(TRIM(COALESCE(bio, ''))) < 10
+                OR TRIM(COALESCE(bio, '')) = ?
+                OR bio LIKE 'Idealizador e fundador do Alerta Pet Brasil.%'
+              )
+        """, (BIO_FUNDADOR_RIGOBERTO, BIO_FUNDADOR_RIGOBERTO_LEGADO.strip()))
     except Exception:
         pass
 
@@ -3650,7 +3672,7 @@ def api_perfil():
                 perfil_dict.get("email") or "",
                 perfil_dict.get("nome") or "",
             )
-            if eh_fundador and not (perfil_dict.get("bio") or "").strip():
+            if eh_fundador and _bio_fundador_deve_atualizar(perfil_dict.get("bio") or ""):
                 perfil_dict["bio"] = BIO_FUNDADOR_RIGOBERTO
                 try:
                     conn.execute("UPDATE usuarios SET bio = ? WHERE autor_token = ?", (BIO_FUNDADOR_RIGOBERTO, token))
@@ -3711,7 +3733,7 @@ def api_perfil():
         bio = (data.get("bio") or "").strip()[:max_bio]
     else:
         bio = ((existe_perf["bio"] or "") if existe_perf else "").strip()[:max_bio]
-    if eh_fundador and not bio:
+    if eh_fundador and _bio_fundador_deve_atualizar(bio):
         bio = BIO_FUNDADOR_RIGOBERTO
 
     cur.execute("""
@@ -5150,7 +5172,7 @@ def detalhe_protetor(identificador):
     email_priv = protetor.pop("email", "") or ""
     eh_fundador = _eh_perfil_fundador(token, email_priv, protetor.get("nome") or "")
     protetor["eh_fundador"] = eh_fundador
-    if eh_fundador and token != "alerta_pet_brasil_oficial" and not (protetor.get("bio") or "").strip():
+    if eh_fundador and token != "alerta_pet_brasil_oficial" and _bio_fundador_deve_atualizar(protetor.get("bio") or ""):
         protetor["bio"] = BIO_FUNDADOR_RIGOBERTO
 
     if token == "alerta_pet_brasil_oficial":
