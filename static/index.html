@@ -17019,9 +17019,7 @@ let meioAmbienteLayer = null;
         const badgeRealTxt = escapeHtml(p.badge_perfil || (tipoPerfPub === 'ong' ? 'ONG' : (ehOngOuProtVerif ? 'Protetor' : (tipoPerfPub === 'aquarista' ? 'Aquarista' : (tipoPerfPub === 'voluntario' ? 'Voluntário' : 'Tutor')))));
         const seloPerfilTxt = ehOficial
           ? '✓ Perfil Oficial do Alerta Pet Brasil'
-          : (p.eh_fundador
-              ? `★ Idealizador • ${badgeRealTxt} • ${escapeHtml(p.cidade || 'Cascavel')}`
-              : `${ehOngOuProtVerif ? '✓ ' : ''}${badgeRealTxt} • ${escapeHtml(p.cidade || 'Brasil')}`);
+          : `${ehOngOuProtVerif ? '✓ ' : ''}${badgeRealTxt} • ${escapeHtml(p.cidade || 'Brasil')}`;
 
         const ehProprioPerfil = Boolean(state.autorToken && p.autor_token && state.autorToken === p.autor_token);
         const segCount = Number(p.seguidores_count || 0);
@@ -25959,6 +25957,7 @@ let meioAmbienteLayer = null;
       const isOngPres = (tipoPerfil === 'ong');
       const isProt = (tipoPerfil === 'protetor' || isOngPres);
       const isVol = (tipoPerfil === 'voluntario');
+      const isAquar = (tipoPerfil === 'aquarista');
       const isVerifOng = Boolean(p.verificado_ong || p.verificado);
       const badgeTipo = document.getElementById('perfil-badge-tipo-cadastro');
       const badgeProt = document.getElementById('perfil-badge-protetor');
@@ -25971,14 +25970,14 @@ let meioAmbienteLayer = null;
 
       if (badgeTipo) {
         let rotuloTipo = 'Tutor';
-        if (p.eh_fundador) {
-          rotuloTipo = 'Fundador • Alerta Pet Brasil';
-        } else if (isOngPres) {
+        if (isOngPres) {
           rotuloTipo = p.ong_nome ? `Presidente de ONG • ${p.ong_nome}` : 'Presidente de ONG';
         } else if (isProt) {
           rotuloTipo = p.ong_nome
             ? (isVerifOng ? `Protetor Verificado • ${p.ong_nome}` : `Protetor • ${p.ong_nome}`)
             : 'Protetor';
+        } else if (isAquar) {
+          rotuloTipo = 'Aquarista';
         } else if (isVol) {
           rotuloTipo = p.ong_nome ? `Voluntário • ${p.ong_nome}` : 'Voluntário';
         }
