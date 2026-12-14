@@ -5164,7 +5164,7 @@ _ESTEIRA_CAMPANHAS_OFICIAIS = [
     ("01_esperanca_reencontro", "Campanha Oficial", "Esperança e Reencontro", "Cada avistamento marcado no Mapa do Rastro acende um novo caminho de volta para casa."),
     ("inst_01_farejar_pet", "Como Funciona", "Encontre o pet com o Farejar Pet", "Filtre por espécie, porte, cor e bairro na aba Pets para localizar exatamente o animal perdido."),
     ("02_animal_comunitario_lei", "Proteção Animal", "Animal Comunitário tem lei que o protege", "Amparado pela Lei PR 17.422/12. Maus-tratos ou abandono são crimes com pena de 2 a 5 anos (Lei nº 14.064/20)."),
-    ("05_escudo_antigolpe_pix", "Segurança", "Escudo Antigolpe: nunca faça Pix antecipado", "Exija foto ou chamada de vídeo em tempo real com o animal. Nunca envie dinheiro antes da entrega segura."),
+    ("05_escudo_antigolpe_pix", "Segurança", "Escudo Antigolpe: nunca pague antes de ver o animal", "O Alerta Pet não aconselha nem intermedia pagamentos. Nunca faça Pix ou transferência antecipada antes de ver e ter o pet em mãos."),
     ("inst_03_marcar_onde_vi", "Como Funciona", "Viu na rua? Toque em Marcar Onde Vi", "Registre o avistamento com foto e GPS: cada ponto constrói o Mapa do Rastro até o tutor."),
     ("07_entrega_segura_local_publico", "Segurança", "Escolha sempre um local público", "Combine pontos movimentados durante o dia ou peça apoio de um protetor ou ONG local."),
     ("15_coleira_identificacao", "Prevenção", "Plaquinha de identificação encurta a saudade", "Mantenha coleira com telefone atualizado, portões revisados e ficha pronta no Alerta Pet Brasil."),
@@ -5639,12 +5639,36 @@ def _resolver_coord_pet_ciclo(lat_raw, lng_raw, cidade, estado):
     return geocodificar_cidade_nominatim(cidade, estado)
 
 
+def _registrar_comentario_fixado_tutor(cur, alerta_id, token_autor, texto):
+    """Registra um comentário oficial fixado pelo tutor no card ao confirmar reencontro/adoção."""
+    txt = (texto or "").strip()[:400]
+    if not alerta_id or not txt:
+        return None
+    tok = (token_autor or "").strip()[:100]
+    al_row = cur.execute("SELECT id, autor_token, autor_nome FROM alertas WHERE id = ?", (int(alerta_id),)).fetchone()
+    if not al_row:
+        return None
+    tok_efetivo = tok or (al_row["autor_token"] or "")
+    u_row = cur.execute("SELECT nome, foto_url FROM usuarios WHERE autor_token = ?", (tok_efetivo,)).fetchone() if tok_efetivo else None
+    autor_nome = ((u_row["nome"] if u_row and u_row["nome"] else "") or al_row["autor_nome"] or "Tutor")[:80]
+    autor_foto = (u_row["foto_url"] if u_row and u_row["foto_url"] else "")[:350000]
+    cur.execute("UPDATE comentarios_pets SET fixado = 0 WHERE alerta_id = ?", (int(alerta_id),))
+    cur.execute("""
+        INSERT INTO comentarios_pets (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, ativo)
+        VALUES (?, ?, ?, ?, 'tutor', ?, 1, 1)
+    """, (int(alerta_id), tok_efetivo, autor_nome, autor_foto, txt))
+    cid = cur.lastrowid
+    cur.execute("UPDATE alertas SET total_comentarios = (SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1) WHERE id = ?", (int(alerta_id), int(alerta_id)))
+    return cid
+
+
 def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
     """Sincroniza ou cria o alerta público vinculado a um pet de meus_pets."""
     agora_iso = datetime.now().isoformat()
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     alerta_ativo_id = pet_d.get("alerta_ativo_id")
     alerta_criado_id = None
+    alerta_desfecho_id = None
     fcm_protetores = []
 
     cidade_ev = (data.get("cidade") or pet_d.get("cidade") or "Cascavel").strip()[:80]
@@ -5691,6 +5715,7 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
                         contato = '', contato_avistador = ''
                     WHERE id = ? OR pet_pai_id = ?
                 """, (status_final, agora_iso, alerta_ativo_id, alerta_ativo_id))
+                alerta_desfecho_id = int(old_al["id"])
             else:
                 cur.execute("""
                     UPDATE alertas
@@ -5781,7 +5806,7 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
                 except Exception:
                     fcm_protetores = []
 
-    return alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores
+    return alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores, alerta_desfecho_id
 
 
 @app.route("/api/meus-pets", methods=["GET", "POST"])
@@ -5915,7 +5940,7 @@ def api_meus_pets():
     alerta_criado_id = None
     fcm_protetores = []
     if status_ciclo in ("perdido", "adocao") or (pet_id and data.get("sincronizar_ciclo")):
-        al_id_f, alerta_criado_id, cid_sync, bai_sync, fcm_protetores = _sincronizar_alerta_meu_pet_cur(
+        al_id_f, alerta_criado_id, cid_sync, bai_sync, fcm_protetores, _ = _sincronizar_alerta_meu_pet_cur(
             cur, dict(row_saved), data, status_ciclo
         )
         cur.execute(
@@ -5989,9 +6014,12 @@ def api_ciclo_meu_pet(pet_id):
 
     pet_d = dict(pet)
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores = _sincronizar_alerta_meu_pet_cur(
+    alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores, alerta_desfecho_id = _sincronizar_alerta_meu_pet_cur(
         cur, pet_d, data, novo_status
     )
+    comentario_fixado_id = None
+    if novo_status == "seguro" and alerta_desfecho_id and (data.get("comentario_fixado") or "").strip():
+        comentario_fixado_id = _registrar_comentario_fixado_tutor(cur, alerta_desfecho_id, token, data.get("comentario_fixado"))
     estado_ev = (data.get("estado") or pet_d.get("estado") or "PR").strip().upper()[:10]
     ok_ibge, _, uf_ibge, _ = validar_cidade_uf_ibge(cidade_ev, estado_ev)
     if ok_ibge:
@@ -6046,7 +6074,13 @@ def api_ciclo_meu_pet(pet_id):
         except Exception:
             pass
 
-    return jsonify({"status": "ok", "pet": dict(row_atualizado), "alerta_criado_id": alerta_criado_id})
+    return jsonify({
+        "status": "ok",
+        "pet": dict(row_atualizado),
+        "alerta_criado_id": alerta_criado_id,
+        "alerta_desfecho_id": alerta_desfecho_id,
+        "comentario_fixado_id": comentario_fixado_id,
+    })
 
 
 @app.route("/api/meus-pets/cotutores", methods=["GET"])
@@ -7105,12 +7139,30 @@ def listar_alertas():
             user_apoios_set = {r["pet_id"] for r in cur.fetchall()}
     except Exception:
         apoios_map = {}
+    fixados_map = {}
+    try:
+        for fr in cur.execute("""
+            SELECT alerta_id, autor_nome, texto, created_at
+            FROM comentarios_pets
+            WHERE fixado = 1 AND ativo = 1
+            ORDER BY id DESC
+        """).fetchall():
+            aid_f = fr["alerta_id"]
+            if aid_f not in fixados_map:
+                fixados_map[aid_f] = {
+                    "autor_nome": fr["autor_nome"] or "Tutor",
+                    "texto": fr["texto"] or "",
+                    "created_at": fr["created_at"] or "",
+                }
+    except Exception:
+        fixados_map = {}
     conn.close()
 
     for r in rows:
         r["avistamentos_count"] = avistamentos_map.get(r["id"], 0)
         r["total_apoios"] = max(r.get("total_apoios") or 0, apoios_map.get(r["id"], 0))
         r["na_busca_por_mim"] = (r["id"] in user_apoios_set)
+        r["comentario_fixado"] = fixados_map.get(r["id"])
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
         r["carrossel_fotos"] = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url")) if r.get("tipo") == "carrossel_passeio" else []
         eh_dono_linha = bool(autor_token and r.get("autor_token") and r.get("autor_token") == autor_token)
@@ -9490,10 +9542,14 @@ def api_alterar_status_minha_postagem():
         except Exception:
             pass
 
+    comentario_fixado_id = None
+    if acao in ("encontrado", "adotado") and (data.get("comentario_fixado") or "").strip():
+        comentario_fixado_id = _registrar_comentario_fixado_tutor(cur, int(alerta_id), token, data.get("comentario_fixado"))
+
     conn.commit()
     conn.close()
     invalidar_cache_alertas()
-    return jsonify({"status": "ok", "alerta_id": alerta_id, "acao": acao})
+    return jsonify({"status": "ok", "alerta_id": alerta_id, "acao": acao, "comentario_fixado_id": comentario_fixado_id})
 
 
 @app.route("/api/reencontros/metricas", methods=["GET"])
