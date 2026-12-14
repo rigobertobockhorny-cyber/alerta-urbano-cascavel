@@ -3687,7 +3687,7 @@ def montar_notificacao_boas_vindas(nome, tipo_perfil):
         mensagem = "Você é peça fundamental nessa corrente pela vida animal. Por aqui você publica animais resgatados e para adoção, ativa a Patinha do Copiloto para ser avisado quando passar perto de um pet desaparecido e pode se vincular a uma ONG oficial ou cadastrar sua própria instituição em Rede de Proteção & ONGs. Todos os avisos importantes chegam aqui em Minhas Notificações. Vamos trabalhar juntos por essa causa!"
     elif papel == "aquarista":
         titulo = f"Bem-vindo(a) ao ecossistema Aquarismo{saudacao_nome}!"
-        mensagem = "Você agora faz parte da rede solidária do Alerta Pet Brasil com foco em aquarismo responsável e proteção animal. Por aqui você divulga peixes e plantas aquáticas para adoção/doação gratuita, doa equipamentos e aquários que não usa mais e acompanha as novidades do seu bairro. Tudo sem venda e com toda segurança!"
+        mensagem = "Você agora faz parte da rede solidária do Alerta Pet Brasil com foco em aquarismo responsável e proteção animal. Por aqui você divulga peixes e plantas aquáticas para adoção ou doação solidária, doa equipamentos e aquários que não usa mais e acompanha as novidades do seu bairro. Tudo sem venda e com toda segurança!"
     elif papel == "voluntario":
         titulo = f"Bem-vindo(a) à corrente do bem{saudacao_nome}!"
         mensagem = "Sua disposição como Voluntário faz toda a diferença para transformar buscas em reencontros. No Alerta Pet Brasil você acompanha os pets perdidos e resgatados da sua cidade, liga a Patinha do Copiloto para receber alertas enquanto anda pelos bairros e registra avistamentos direto no mapa. Sempre que houver um retorno ou aviso para você, ele aparecerá aqui em Minhas Notificações. Conte conosco!"
@@ -6623,10 +6623,11 @@ _FICHA_PET_STR_KEYS = (
     "atende_nome", "palavra_chave", "abordagem", "abordagem_outro", "energia",
     "alimentacao", "alimentacao_detalhe",
     "ocorrencia_quando", "ocorrencia_data_hora", "ocorrencia_gatilho", "gatilho_outro", "ocorrencia_direcao",
-    "categoria_item", "estado_item", "agua_tipo", "aquario_min",
+    "categoria_item", "categoria_item_outro", "estado_item", "para_especie", "tamanho_item", "tamanho_detalhe", "retirada_tipo", "marca_ou_material",
+    "agua_tipo", "aquario_min",
     "ponto_cuidado", "casinha_local", "cuidado_castrado", "cuidado_vacinado",
 )
-_FICHA_PET_LIST_KEYS = ("marcas", "vacinas_lista", "condicoes_medicas", "medos", "convive_com", "rotina_habitos")
+_FICHA_PET_LIST_KEYS = ("marcas", "vacinas_lista", "condicoes_medicas", "medos", "convive_com", "rotina_habitos", "para_especies_lista")
 _FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome")
 
 
@@ -6942,10 +6943,11 @@ def criar_alerta():
                 return jsonify({"error": f"Perfil bloqueado pela moderação: {bloq[0]}"}), 403
         conn_b.close()
     raw_esp = (data.get("especie") or "").strip()
-    especie = "equipamento" if tipo == "doacao_equipamento" else normalizar_especie_pet(raw_esp, data.get("titulo", ""), data.get("descricao", ""))
-    raca = (data.get("raca") or "").strip()[:60]
-    cor = (data.get("cor") or "").strip()[:60]
-    porte = (data.get("porte") or "").strip()[:40]
+    eh_doacao_item = (tipo == "doacao_equipamento")
+    especie = "equipamento" if eh_doacao_item else normalizar_especie_pet(raw_esp, data.get("titulo", ""), data.get("descricao", ""))
+    raca = "" if eh_doacao_item else (data.get("raca") or "").strip()[:60]
+    cor = "" if eh_doacao_item else (data.get("cor") or "").strip()[:60]
+    porte = "" if eh_doacao_item else (data.get("porte") or "").strip()[:40]
     ficha_sanit = _sanitizar_ficha_pet(data.get("ficha_pet"))
     if cor and not ficha_sanit.get("cor"):
         ficha_sanit["cor"] = cor
@@ -6954,11 +6956,11 @@ def criar_alerta():
     severidade = (data.get("severidade") or "normal").strip().lower()
     link_noticia = (data.get("link_noticia") or "").strip()
 
-    # Campos estruturados: Saúde, Idade e Identificação (nunca assume Sim/Não se não enviado)
-    castrado = 1 if (data.get("castrado") or ficha_sanit.get("castrado_status") == "sim") else 0
-    vacinado = 1 if (data.get("vacinado") or ficha_sanit.get("vacinado_status") in ("em_dia", "parcial")) else 0
-    faixa_etaria = (data.get("faixa_etaria") or ficha_sanit.get("idade_faixa") or "adulto").strip()[:30]
-    sexo = (data.get("sexo") or "indefinido").strip()[:20]
+    # Campos estruturados: Saúde, Idade e Identificação (nunca assume Sim/Não se não enviado; vazio em Doação de Item)
+    castrado = 0 if eh_doacao_item else (1 if (data.get("castrado") or ficha_sanit.get("castrado_status") == "sim") else 0)
+    vacinado = 0 if eh_doacao_item else (1 if (data.get("vacinado") or ficha_sanit.get("vacinado_status") in ("em_dia", "parcial")) else 0)
+    faixa_etaria = "" if eh_doacao_item else (data.get("faixa_etaria") or ficha_sanit.get("idade_faixa") or "adulto").strip()[:30]
+    sexo = "" if eh_doacao_item else (data.get("sexo") or "indefinido").strip()[:20]
     sigiloso = 1 if (data.get("sigiloso") or tipo == "pet_denuncia_maustratos") else 0
     orgao_destino = (data.get("orgao_destino") or "").strip()[:60]
 
@@ -8141,30 +8143,39 @@ def editar_alerta_usuario(alerta_id):
     token = (data.get("autor_token") or "").strip()
     conn = get_db()
     cur = conn.cursor()
-    row = cur.execute("SELECT id, autor_token FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    row = cur.execute("SELECT id, autor_token, tipo, status_pet FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
     if not row:
         conn.close()
         return jsonify({"error": "Registro não encontrado."}), 404
     if row["autor_token"] and token != row["autor_token"] and token != ADMIN_TOKEN:
         conn.close()
         return jsonify({"error": "Apenas o autor pode editar este registro."}), 403
+    eh_doacao_edit = (row["tipo"] == "doacao_equipamento") or (row["status_pet"] in ("doacao", "doado"))
     updates = []
     params = []
     if "titulo" in data and (data.get("titulo") or "").strip():
         updates.append("titulo = ?")
         params.append((data.get("titulo") or "").strip()[:120])
-    if "especie" in data and (data.get("especie") or "").strip():
-        updates.append("especie = ?")
-        params.append(normalizar_especie_pet(data.get("especie"), data.get("titulo", ""), data.get("descricao", "")))
-    if "raca" in data:
-        updates.append("raca = ?")
-        params.append((data.get("raca") or "").strip()[:60])
-    if "cor" in data:
-        updates.append("cor = ?")
-        params.append((data.get("cor") or "").strip()[:60])
-    if "faixa_etaria" in data and (data.get("faixa_etaria") or "").strip():
-        updates.append("faixa_etaria = ?")
-        params.append((data.get("faixa_etaria") or "").strip()[:30])
+    if eh_doacao_edit:
+        updates.append("especie = 'equipamento'")
+        updates.append("raca = ''")
+        updates.append("porte = ''")
+        updates.append("sexo = ''")
+        updates.append("cor = ''")
+        updates.append("faixa_etaria = ''")
+    else:
+        if "especie" in data and (data.get("especie") or "").strip():
+            updates.append("especie = ?")
+            params.append(normalizar_especie_pet(data.get("especie"), data.get("titulo", ""), data.get("descricao", "")))
+        if "raca" in data:
+            updates.append("raca = ?")
+            params.append((data.get("raca") or "").strip()[:60])
+        if "cor" in data:
+            updates.append("cor = ?")
+            params.append((data.get("cor") or "").strip()[:60])
+        if "faixa_etaria" in data and (data.get("faixa_etaria") or "").strip():
+            updates.append("faixa_etaria = ?")
+            params.append((data.get("faixa_etaria") or "").strip()[:30])
     if "ficha_pet" in data:
         ficha_ed = _sanitizar_ficha_pet(data.get("ficha_pet"))
         updates.append("ficha_pet_json = ?")
@@ -9618,16 +9629,18 @@ def registrar_aceite_adocao(pet_id):
         conn.close()
         return jsonify({"error": "Pet não encontrado"}), 404
 
+    eh_doacao_item = (pet["tipo"] == "doacao_equipamento") or (pet["status_pet"] in ("doacao", "doado"))
+
     import hashlib
     raw_str = f"{pet_id}-{token}-{datetime.now().isoformat()}-{ip_origem}"
     hash_curto = hashlib.sha256(raw_str.encode('utf-8')).hexdigest()[:8].upper()
-    protocolo = f"AP-CAND-{hash_curto}"
+    protocolo = f"AP-DOA-{hash_curto}" if eh_doacao_item else f"AP-CAND-{hash_curto}"
 
-    tipo_moradia = (data.get("tipo_moradia") or "Casa com Quintal").strip()[:50]
-    seguranca_imovel = (data.get("seguranca_imovel") or "Muros altos e portão seguro").strip()[:60]
-    criancas_casa = (data.get("criancas_casa") or "Apenas adultos").strip()[:50]
-    qtd_moradores = (data.get("qtd_moradores") or "2 a 3 pessoas").strip()[:30]
-    outros_pets = (data.get("outros_pets") or "Nenhum outro animal").strip()[:50]
+    tipo_moradia = (data.get("tipo_moradia") or ("Doação Solidária" if eh_doacao_item else "Casa com Quintal")).strip()[:50]
+    seguranca_imovel = (data.get("seguranca_imovel") or ("Retirada em local combinado" if eh_doacao_item else "Muros altos e portão seguro")).strip()[:60]
+    criancas_casa = (data.get("criancas_casa") or ("Não se aplica" if eh_doacao_item else "Apenas adultos")).strip()[:50]
+    qtd_moradores = (data.get("qtd_moradores") or ("Não se aplica" if eh_doacao_item else "2 a 3 pessoas")).strip()[:30]
+    outros_pets = (data.get("outros_pets") or ("Não se aplica" if eh_doacao_item else "Nenhum outro animal")).strip()[:50]
     pets_castrados = (data.get("pets_castrados") or "Nao se aplica").strip()[:60]
     pets_sociaveis = (data.get("pets_sociaveis") or "Nao se aplica").strip()[:80]
     consenso_familiar = 1 if data.get("consenso_familiar", True) else 0
@@ -9643,15 +9656,29 @@ def registrar_aceite_adocao(pet_id):
     """, (pet_id, token, nome, whatsapp, ip_origem, protocolo, tipo_moradia, seguranca_imovel, criancas_casa, qtd_moradores, outros_pets, pets_castrados, pets_sociaveis, consenso_familiar))
 
     # FLUXO UNIFICADO NACIONAL (LGPD + ESCUDO ANTIGOLPE):
-    # Envia o interesse de acolhimento/adoção diretamente para 'Minhas Notificações' do responsável pelo pet!
-    resumo_lar = (
-        f"Candidato(a): {nome} • Protocolo: {protocolo}. "
-        f"Moradia: {tipo_moradia} ({seguranca_imovel}). "
-        f"Família: {qtd_moradores} ({criancas_casa}). "
-        f"Outros pets: {outros_pets}"
-        + (f" (Castrados: {pets_castrados} | Sociáveis: {pets_sociaveis})" if outros_pets != "Nenhum outro animal" else "")
-        + ". Assinou ciência da Lei Sansão nº 14.064/2020 (guarda responsável)."
-    )[:1500]
+    # Envia o interesse diretamente para 'Minhas Notificações' do responsável!
+    if eh_doacao_item:
+        resumo_lar = (
+            f"Interessado(a): {nome} • Protocolo: {protocolo}. "
+            f"Combinou retirada solidária do item sem taxas, cobrança ou Pix antecipado."
+        )[:1500]
+        tit_evt = f"Interesse na Doação: {pet['titulo']}"
+        fonte_evt = "Interessado na Doação"
+        st_evt = "doacao_interesse"
+        sub_evt = "interesse_doacao"
+    else:
+        resumo_lar = (
+            f"Candidato(a): {nome} • Protocolo: {protocolo}. "
+            f"Moradia: {tipo_moradia} ({seguranca_imovel}). "
+            f"Família: {qtd_moradores} ({criancas_casa}). "
+            f"Outros pets: {outros_pets}"
+            + (f" (Castrados: {pets_castrados} | Sociáveis: {pets_sociaveis})" if outros_pets != "Nenhum outro animal" else "")
+            + ". Assinou ciência da Lei Sansão nº 14.064/2020 (guarda responsável)."
+        )[:1500]
+        tit_evt = f"Quero Acolher: {pet['titulo']}"
+        fonte_evt = "Interessado em Acolher"
+        st_evt = "adocao_interesse"
+        sub_evt = "interesse_adocao"
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
         INSERT INTO alertas (
@@ -9660,10 +9687,10 @@ def registrar_aceite_adocao(pet_id):
             especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome,
             subtipo_evento, sigiloso, created_at
         )
-        VALUES ('pet_interesse_adocao', 'pet', ?, ?, ?, ?, ?, ?, ?, 3, ?, ?, 'comunidade_pet', 'Interessado em Acolher', ?, ?, 'adocao_interesse', ?, ?, ?, 'interesse_adocao', 1, ?)
+        VALUES ('pet_interesse_adocao', 'pet', ?, ?, ?, ?, ?, ?, ?, 3, ?, ?, 'comunidade_pet', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
     """, (
         pet["cidade"] or "Cascavel",
-        f"Quero Acolher: {pet['titulo']}",
+        tit_evt,
         resumo_lar,
         pet["rua"] or "",
         pet["bairro"] or "",
@@ -9671,11 +9698,14 @@ def registrar_aceite_adocao(pet_id):
         float(pet["lng"] or 0),
         pet["foto_url"] or "",
         token,
+        fonte_evt,
         pet["especie"] or "",
         pet["porte"] or "",
+        st_evt,
         pet_id,
         whatsapp,
         nome,
+        sub_evt,
         agora,
     ))
     conn.commit()
