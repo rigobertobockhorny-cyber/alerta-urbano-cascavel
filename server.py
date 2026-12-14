@@ -1426,18 +1426,18 @@ def init_db():
         ongs_seed = [
             (
                 "Coletivo Patinhas do Oeste", "12.345.678/0001-90", "Mariana Cavalcanti",
-                "contato@patinhasdooeste.org", "45998143263", "Alto Alegre", "Cascavel", "PR",
+                "", "45998143263", "Alto Alegre", "Cascavel", "PR",
                 "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais em situação de risco, promovemos castrações solidárias e conectamos adotantes responsáveis.",
-                "@patinhasdooeste", "12345678000190",
+                "", "",
                 "/static/darkplanner_pets/cachorra_02_caramelo.jpg",
                 "/static/brand/ong_patinhas_oeste.svg",
                 "ong_seed_patinhas", "PATINHAS-CVEL", "aprovada", "seed_ok_1"
             ),
             (
                 "Associação Amigos de 4 Patas Cascavel", "98.765.432/0001-10", "Dra. Camila Nogueira",
-                "contato@amigos4patas.org", "", "São Cristóvão", "Cascavel", "PR",
+                "", "", "São Cristóvão", "Cascavel", "PR",
                 "Associação civil sem fins lucrativos dedicada ao resgate emergencial, tratamento veterinário, castração comunitária e feiras de adoção responsável de cães e gatos em Cascavel.",
-                "@amigos4patas_cvel", "98765432000110",
+                "", "",
                 "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg",
                 "/static/brand/ong_quatro_patas.svg",
                 "admin_ong_quatro_patas", "QUATROPATAS-CVEL", "aprovada", "seed_ok_2"
@@ -1446,7 +1446,7 @@ def init_db():
                 "Associação Trono da Promessa", "12.345.678/0001-99", "Rigoberto Bockhorny",
                 "tronodapromessa@gmail.com", "5545998143263", "Centro", "Cascavel", "PR",
                 "Entidade fundadora dedicada ao resgate, acolhimento comunitário, recuperação de animais abandonados e mobilização cidadã pela causa animal em Cascavel e região.",
-                "@tronodapromessa_pet", "tronodapromessa@gmail.com",
+                "", "",
                 "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg",
                 "/static/brand/ong_trono_promessa.svg",
                 "token_teste_rigo_presidente", "TRONOPROMESSA-CVEL", "aprovada", "seed_ok_3"
@@ -1465,8 +1465,8 @@ def init_db():
                 ong_id, f_atual, l_atual, ig_atual, pix_atual = existente[0], existente[1], existente[2], existente[3], existente[4]
                 nova_foto = f_atual if (f_atual and f_atual.endswith((".jpg", ".jpeg", ".png", ".webp"))) else ong_row[11]
                 nova_logo = l_atual if l_atual else ong_row[12]
-                novo_ig = ig_atual if ig_atual else ong_row[9]
-                novo_pix = pix_atual if pix_atual else ong_row[10]
+                novo_ig = ""
+                novo_pix = ""
                 cur.execute("""
                     UPDATE ongs
                     SET foto_url = ?, logo_url = ?, instagram = ?, chave_pix = ?, status = 'aprovada'
@@ -1816,8 +1816,8 @@ def init_db():
                 "/static/darkplanner_pessoas/mulher_03_amanda.jpg",
                 "protetor",
                 "Resgatista voluntária e independente atuando há mais de 6 anos em Cascavel. Foco no acolhimento de mãezinhas com ninhadas, tratamento veterinário, castração e adoção responsável.",
-                "@mariana_resgatepet",
-                "mariana.resgate.cascavel@gmail.com",
+                "",
+                "",
                 14,
                 1
             ),
@@ -1830,8 +1830,8 @@ def init_db():
                 "/static/darkplanner_pessoas/mulher_02_camila.jpg",
                 "ong",
                 "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais atropelados ou vítimas de abandono com castração solidária e encaminhamento consciente.",
-                "@patinhasdooestecascavel",
-                "contato@patinhasdooeste.org.br",
+                "",
+                "",
                 28,
                 1
             ),
@@ -1844,8 +1844,8 @@ def init_db():
                 "/static/darkplanner_pessoas/homem_04_lucas.jpg",
                 "protetor",
                 "Dedico minha chácara urbana em Cascavel para reabilitação de cães idosos, especiais e de grande porte resgatados de situações críticas. Toda vida merece dignidade e amor.",
-                "@larsaofrancisco_cascavel",
-                "@larsaofrancisco_cascavel",
+                "",
+                "",
                 19,
                 1
             ),
@@ -1934,6 +1934,18 @@ def init_db():
                     or "98013456" in digs_c or "99801" in digs_c or "9990" in digs_c
                 ):
                     cur.execute(f"UPDATE alertas SET {col} = '' WHERE id = ?", (a_row["id"],))
+
+        # DIRETRIZ RIGO: Remove TODOS os links/arrobas de Instagram e e-mails/Pix fictícios em DB persistente
+        cur.execute("UPDATE usuarios SET instagram = '' WHERE COALESCE(instagram, '') != ''")
+        cur.execute("UPDATE ongs SET instagram = '' WHERE COALESCE(instagram, '') != ''")
+        cur.execute("UPDATE esteticas_pet SET instagram = '' WHERE COALESCE(instagram, '') != ''")
+        cur.execute("UPDATE ongs SET chave_pix = '' WHERE COALESCE(chave_pix, '') != ''")
+        cur.execute("UPDATE usuarios SET chave_pix = '' WHERE COALESCE(chave_pix, '') != ''")
+        cur.execute("""
+            UPDATE ongs SET email = ''
+            WHERE LOWER(COALESCE(email, '')) LIKE 'contato@%.org%'
+              AND COALESCE(admin_token, '') LIKE 'seed_%'
+        """)
     except Exception:
         pass
 
@@ -2035,23 +2047,23 @@ def init_db():
         ongs_piloto = [
             (
                 "Coletivo Patinhas do Oeste", "12.345.678/0001-90", "Mariana Cavalcanti",
-                "contato@patinhasdooeste.org", "", "Alto Alegre", "Cascavel", "PR",
+                "", "", "Alto Alegre", "Cascavel", "PR",
                 "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais em risco e realizamos adoção responsável.",
-                "@patinhasdooeste", "", "/static/darkplanner_pets/cachorra_02_caramelo.jpg",
+                "", "", "/static/darkplanner_pets/cachorra_02_caramelo.jpg",
                 "/static/brand/ong_patinhas_oeste.svg", "seed_ong_patinhas_cvel", "PATINHAS-CVEL", "aprovada", "seed_ok_1"
             ),
             (
                 "Associação Amigos de 4 Patas Cascavel", "98.765.432/0001-10", "Dra. Camila Nogueira",
-                "contato@amigos4patas.org", "", "São Cristóvão", "Cascavel", "PR",
+                "", "", "São Cristóvão", "Cascavel", "PR",
                 "Associação civil sem fins lucrativos dedicada ao resgate emergencial, castração comunitária e adoção de cães e gatos.",
-                "@amigos4patas_cvel", "", "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg",
+                "", "", "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg",
                 "/static/brand/ong_quatro_patas.svg", "seed_ong_4patas_cvel", "QUATROPATAS-CVEL", "aprovada", "seed_ok_2"
             ),
             (
                 "Instituto Vida Animal Oeste", "44.556.677/0001-22", "Ricardo Mendes",
-                "contato@vidaanimaloeste.org", "", "Centro", "Cascavel", "PR",
+                "", "", "Centro", "Cascavel", "PR",
                 "Acolhimento, recuperação veterinária e conexão de tutores e adotantes em toda a região de Cascavel.",
-                "@vidaanimaloeste", "", "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg",
+                "", "", "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg",
                 "/static/brand/ong_trono_promessa.svg", "seed_ong_vida_cvel", "VIDAANIMAL-CVEL", "aprovada", "seed_ok_3"
             ),
         ]
@@ -2075,31 +2087,31 @@ def init_db():
         usuarios_piloto = [
             ("seed_tutor_lucas_cvel", "Lucas Andrade", "", "Centro", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg", "tutor",
-             "Tutor em Cascavel atento aos pets da região central.", "@lucas_cvel", 1, 0, None, "", 0),
+             "Tutor em Cascavel atento aos pets da região central.", "", 1, 0, None, "", 0),
             ("seed_tutor_fernanda_cvel", "Fernanda Ribeiro", "", "Cancelli", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/gata_01_siamesa.jpg", "tutor",
-             "Moradora do Cancelli apaixonada por cães e gatos.", "@fernanda_cvel", 1, 0, None, "", 0),
+             "Moradora do Cancelli apaixonada por cães e gatos.", "", 1, 0, None, "", 0),
             ("seed_vol_beatriz_cvel", "Beatriz Martins", "", "Neva", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/cachorra_01_shih_tzu.jpg", "voluntario",
-             "Voluntária disponível para lar temporário e apoio nas buscas no bairro Neva.", "@bia_voluntaria", 3, 0, None, "", 0),
+             "Voluntária disponível para lar temporário e apoio nas buscas no bairro Neva.", "", 3, 0, None, "", 0),
             ("seed_vol_rafael_cvel", "Rafael Souza", "", "Coqueiral", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/cachorra_07_beagle.jpg", "voluntario",
-             "Voluntário com carro disponível para carona solidária e resgates rápidos.", "@rafa_resgate", 4, 0, None, "", 0),
+             "Voluntário com carro disponível para carona solidária e resgates rápidos.", "", 4, 0, None, "", 0),
             ("seed_prot_mariana_cvel", "Mariana Oliveira", "", "Alto Alegre", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/cachorro_04_border_collie.jpg", "protetor",
-             "Protetora independente atuando com resgates, castração e adoção responsável em Cascavel.", "@mariana_protetora", 14, 1, None, "", 0),
+             "Protetora independente atuando com resgates, castração e adoção responsável em Cascavel.", "", 14, 1, None, "", 0),
             ("seed_prot_thiago_cvel", "Thiago Ferreira", "", "Maria Luiza", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/gata_07_ruiva_laranja.jpg", "protetor",
-             "Protetor independente focado em recuperação de animais resgatados e feiras de adoção.", "@thiago_protecao", 9, 1, None, "", 0),
+             "Protetor independente focado em recuperação de animais resgatados e feiras de adoção.", "", 9, 1, None, "", 0),
             ("seed_ong_patinhas_cvel", "Mariana Cavalcanti", "", "Alto Alegre", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/cachorra_02_caramelo.jpg", "ong",
-             "Presidência do Coletivo Patinhas do Oeste em Cascavel.", "@patinhasdooeste", 28, 1, ong_ids_map.get("PATINHAS-CVEL"), "Coletivo Patinhas do Oeste", 1),
+             "Presidência do Coletivo Patinhas do Oeste em Cascavel.", "", 28, 1, ong_ids_map.get("PATINHAS-CVEL"), "Coletivo Patinhas do Oeste", 1),
             ("seed_ong_4patas_cvel", "Dra. Camila Nogueira", "", "São Cristóvão", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg", "ong",
-             "Coordenação veterinária e resgates da Associação Amigos de 4 Patas Cascavel.", "@amigos4patas_cvel", 35, 1, ong_ids_map.get("QUATROPATAS-CVEL"), "Associação Amigos de 4 Patas Cascavel", 1),
+             "Coordenação veterinária e resgates da Associação Amigos de 4 Patas Cascavel.", "", 35, 1, ong_ids_map.get("QUATROPATAS-CVEL"), "Associação Amigos de 4 Patas Cascavel", 1),
             ("seed_ong_vida_cvel", "Ricardo Mendes", "", "Centro", "Cascavel", "PR", "PR",
              "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg", "ong",
-             "Gestão e adoções responsáveis do Instituto Vida Animal Oeste.", "@vidaanimaloeste", 22, 1, ong_ids_map.get("VIDAANIMAL-CVEL"), "Instituto Vida Animal Oeste", 1),
+             "Gestão e adoções responsáveis do Instituto Vida Animal Oeste.", "", 22, 1, ong_ids_map.get("VIDAANIMAL-CVEL"), "Instituto Vida Animal Oeste", 1),
         ]
         for u_tok, u_nom, u_wa, u_bai, u_cid, u_est, u_uf, u_foto, u_tipo, u_bio, u_ig, u_resg, u_ver, u_oid, u_onom, u_vong in usuarios_piloto:
             cur.execute("""
@@ -3879,7 +3891,7 @@ def api_perfil():
         if existe_perf and str(existe_perf["tipo_perfil"] or "").lower() == "ong" and raw_tipo_in is None:
             fb_tipo = "ong"
         tipo_perfil, categorias_perfil = _normalizar_categorias_perfil(raw_cats_in, fb_tipo)
-    instagram = (data.get("instagram") or "").strip()[:60]
+    instagram = ""  # Diretriz Rigo: ZERO links externos/Instagram não verificados
     chave_pix = ""  # Diretriz Antifraude Rigo: ZERO Pix/dinheiro na plataforma
     email = (data.get("email") or "").strip().lower()[:150]
     auth_provider = (data.get("auth_provider") or "").strip().lower()[:30]
@@ -5115,6 +5127,8 @@ def listar_protetores():
     
     # Para cada protetor, busca os animais cadastrados (resgates e adoções)
     for p in protetores:
+        p["instagram"] = ""
+        p["chave_pix"] = ""
         token = p["autor_token"]
         cur.execute("""
             SELECT id, titulo, tipo, status_pet, foto_url, especie, porte, bairro, descricao, created_at
@@ -5427,6 +5441,8 @@ def detalhe_protetor(identificador):
         return jsonify({"error": "Protetor não encontrado."}), 404
 
     protetor = dict(row)
+    protetor["instagram"] = ""
+    protetor["chave_pix"] = ""
     token = protetor["autor_token"]
     email_priv = protetor.pop("email", "") or ""
     eh_fundador = _eh_perfil_fundador(token, email_priv, protetor.get("nome") or "")
@@ -7005,15 +7021,18 @@ def listar_alertas():
     nome_por_token = {}
     ong_por_token = {}
     verif_por_token = {"alerta_pet_brasil_oficial": 1}
+    foto_por_token = {}
     try:
         for ur in cur.execute("""
-            SELECT autor_token, nome, ong_nome, COALESCE(verificado, 0) AS verificado, COALESCE(verificado_ong, 0) AS verificado_ong
+            SELECT autor_token, nome, ong_nome, foto_url, COALESCE(verificado, 0) AS verificado, COALESCE(verificado_ong, 0) AS verificado_ong
             FROM usuarios
             WHERE COALESCE(autor_token, '') != ''
         """).fetchall():
             tok_u = ur["autor_token"]
             if (ur["nome"] or "").strip():
                 nome_por_token[tok_u] = (ur["nome"] or "").strip()
+            if (ur["foto_url"] or "").strip():
+                foto_por_token[tok_u] = (ur["foto_url"] or "").strip()
             if ur["ong_nome"]:
                 ong_por_token[tok_u] = ur["ong_nome"]
             if int(ur["verificado"] or 0) == 1 or int(ur["verificado_ong"] or 0) == 1:
@@ -7043,7 +7062,7 @@ def listar_alertas():
         r["autor_verificado"] = int(verif_por_token.get(tok_r, 0))
         etipo = (r.get("entidade_tipo") or "").strip().lower()
         eid = int(r.get("entidade_id") or 0)
-        if not etipo and tok_r and tok_r in nome_por_token and (r.get("fonte_tipo") or "") != "imprensa":
+        if (not etipo or etipo == "protetor") and tok_r and tok_r in nome_por_token and (r.get("fonte_tipo") or "") != "imprensa":
             r["autor_nome"] = nome_por_token[tok_r]
         if etipo == "ong" and eid in ong_ent_map:
             r["entidade_nome"] = ong_ent_map[eid]["nome"]
@@ -7055,6 +7074,10 @@ def listar_alertas():
         elif etipo == "empresa" and eid in emp_ent_map:
             r["entidade_nome"] = emp_ent_map[eid]["nome"]
             r["entidade_foto"] = emp_ent_map[eid]["foto"]
+        elif etipo == "protetor":
+            r["entidade_nome"] = nome_por_token.get(tok_r) or r.get("entidade_nome") or r.get("autor_nome") or "Protetor Verificado"
+            r["entidade_foto"] = foto_por_token.get(tok_r, "")
+            r["autor_verificado"] = 1
         else:
             r["entidade_nome"] = ""
             r["entidade_foto"] = ""
@@ -8684,6 +8707,8 @@ def api_listar_ongs():
         if (not cidade_norm) or (_norm_cidade_rede(r["cidade"] or "Cascavel") == cidade_norm)
     ]
     for o in ongs:
+        o["instagram"] = ""
+        o["chave_pix"] = ""
         if not o.get("codigo_registro"):
             uf_r = ((o.get("estado") or "PR").strip().upper()[:2]) or "PR"
             o["codigo_registro"] = f"ONG-{uf_r}-{int(o['id']):04d}"
@@ -8720,7 +8745,7 @@ def api_solicitar_ong():
     cidade = cid_ibge
     estado = uf_ibge
     bio = (data.get("bio") or "").strip()[:600]
-    instagram = (data.get("instagram") or "").strip()[:80]
+    instagram = ""
     foto_url = (data.get("foto_url") or "").strip()
     logo_url = (data.get("logo_url") or "").strip()
     chave_pix = ""  # REGRA SUPREMA BÍBLIA: O aplicativo NUNCA pede dinheiro nem opera com Pix
@@ -8951,7 +8976,7 @@ def api_admin_criar_ong_direto():
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or "PR").strip()[:10]
     bio = (data.get("bio") or "").strip()[:600]
-    instagram = (data.get("instagram") or "").strip()[:80]
+    instagram = ""
     aprovar_agora = bool(data.get("aprovar_agora", True))
 
     if not nome:
@@ -12700,7 +12725,7 @@ def api_solicitar_estetica():
     responsavel = (data.get("responsavel_nome") or "").strip()[:100]
     whatsapp = normalizar_telefone(data.get("whatsapp") or "")
     email = (data.get("email") or "").strip()[:120]
-    instagram = (data.get("instagram") or "").strip()[:80]
+    instagram = ""
     bairro = (data.get("bairro") or "Centro").strip()[:80]
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or "PR").strip()[:10]
@@ -12978,7 +13003,7 @@ def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
             "foto_url": rd.get("logo_url") or rd.get("foto_url") or "",
             "capa_url": rd.get("foto_url") or "/static/brand/capa_perfil_01.jpg",
             "whatsapp": rd.get("whatsapp") or "",
-            "instagram": rd.get("instagram") or "",
+            "instagram": "",
             "verificado": 1,
             "badge_perfil": f"ONG Homologada • {rd.get('codigo_registro') or ''}".strip(" •"),
             "eh_admin": bool(viewer_token and rd.get("admin_token") == viewer_token),
@@ -13004,7 +13029,7 @@ def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
             "foto_url": rd.get("foto_url") or "",
             "capa_url": rd.get("capa_url") or "/static/brand/capa_perfil_01.jpg",
             "whatsapp": "",  # Estética gratuita não vira vitrine comercial paga
-            "instagram": rd.get("instagram") or "",
+            "instagram": "",
             "verificado": 0,
             "badge_perfil": "Estética Animal • Banho & Tosa",
             "eh_admin": eh_membro,
@@ -13352,7 +13377,7 @@ def api_listar_esteticas_publicas():
             "bio": rd.get("bio") or "Estética Animal (Banho & Tosa) homologada no Alerta Pet Brasil.",
             "foto_url": rd.get("foto_url") or "",
             "capa_url": rd.get("capa_url") or "",
-            "instagram": rd.get("instagram") or "",
+            "instagram": "",
             "whatsapp": "",  # Estética gratuita não vira vitrine comercial paga
             "codigo_registro": rd.get("codigo_registro") or "",
             "categoria": "Banho & Tosa • Estética Animal",
@@ -13366,6 +13391,9 @@ def api_busca_global():
     q_raw = (request.args.get("q") or "").strip()[:80]
     q_norm = _norm_busca_global(q_raw)
     tipo_req = (request.args.get("tipo") or "").strip().lower()
+    perfil_req = (request.args.get("perfil") or "").strip().lower()
+    vinculo_req = (request.args.get("vinculo") or "").strip().lower()
+    ong_nome_req = _norm_busca_global((request.args.get("ong_nome") or "").strip()[:80])
     if len(q_norm) < 2 and tipo_req != "pessoas":
         return jsonify({"ok": True, "pessoas": [], "paginas": [], "pets": []})
 
@@ -13379,15 +13407,40 @@ def api_busca_global():
     for u in cur.execute("""
         SELECT autor_token, nome, tipo_perfil, COALESCE(categorias_perfil, '') AS categorias_perfil,
                bairro, cidade, estado, foto_url, COALESCE(verificado, 0) AS verificado,
-               COALESCE(verificado_ong, 0) AS verificado_ong, COALESCE(ong_nome, '') AS ong_nome
+               COALESCE(verificado_ong, 0) AS verificado_ong, COALESCE(ong_id, 0) AS ong_id,
+               COALESCE(ong_nome, '') AS ong_nome
         FROM usuarios
         WHERE COALESCE(TRIM(nome), '') != ''
-        ORDER BY COALESCE(verificado, 0) DESC, id DESC
+        ORDER BY COALESCE(verificado, 0) DESC, COALESCE(verificado_ong, 0) DESC, id DESC
         LIMIT 800
     """).fetchall():
         ud = dict(u)
         if cid_norm and _norm_cidade_rede(ud.get("cidade") or "Cascavel") and _norm_busca_global(_norm_cidade_rede(ud.get("cidade") or "Cascavel")) != cid_norm:
             continue
+        if tipo_req == "pessoas":
+            if perfil_req:
+                if ud["autor_token"] == "alerta_pet_brasil_oficial":
+                    continue
+                tp_low = (ud.get("tipo_perfil") or "").strip().lower()
+                cats_low = (ud.get("categorias_perfil") or "").strip().lower()
+                if perfil_req == "protetor":
+                    eh_prot = (
+                        ("protetor" in tp_low) or ("protetor" in cats_low)
+                        or ("ong" in tp_low) or ("ong" in cats_low)
+                        or int(ud.get("verificado") or 0) == 1
+                        or int(ud.get("verificado_ong") or 0) == 1
+                    )
+                    if not eh_prot:
+                        continue
+                else:
+                    if (perfil_req not in tp_low) and (perfil_req not in cats_low):
+                        continue
+            if vinculo_req == "ong" and not (ud.get("ong_nome") or "").strip():
+                continue
+            if vinculo_req == "independente" and (ud.get("ong_nome") or "").strip():
+                continue
+            if ong_nome_req and _norm_busca_global(ud.get("ong_nome") or "") != ong_nome_req:
+                continue
         hay = _norm_busca_global(f"{ud.get('nome')} {ud.get('tipo_perfil')} {ud.get('categorias_perfil')} {ud.get('bairro')} {ud.get('ong_nome')}")
         if not q_norm or q_norm in hay:
             pessoas.append({
@@ -13401,9 +13454,10 @@ def api_busca_global():
                 "foto_url": ud.get("foto_url") or "",
                 "verificado": int(ud.get("verificado") or 0),
                 "verificado_ong": int(ud.get("verificado_ong") or 0),
+                "ong_id": int(ud.get("ong_id") or 0),
                 "ong_nome": ud.get("ong_nome") or "",
             })
-            if len(pessoas) >= (35 if tipo_req == "pessoas" else 20):
+            if len(pessoas) >= (80 if tipo_req == "pessoas" else 20):
                 break
     if tipo_req == "pessoas":
         conn.close()
