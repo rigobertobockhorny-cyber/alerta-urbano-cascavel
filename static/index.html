@@ -15964,14 +15964,14 @@ let meioAmbienteLayer = null;
       const tokApoio = encodeURIComponent(_obterTokenApoioRede());
 
       const [resClima, _resCidStatus, resAlertas, resParceiros, resPat, resProt, resOngs, resOficial] = await Promise.allSettled([
-        fetch(urlClima, { cache: 'no-store' }),
+        fetch(urlClima, { cache: 'no-cache' }),
         sincronizarStatusCidadeAtiva(false),
-        fetch(`/api/alertas?cidade=${qsCidadeRede}&autor_token=${encodeURIComponent(state.autorToken || '')}&_t=${Date.now()}`, { cache: 'no-store' }),
-        fetch(`/api/parceiros?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }),
-        fetch(`/api/patrocinadores/ativos?cidade=${qsCidadeRede}&_t=${Date.now()}`, { cache: 'no-store' }),
-        fetch(`/api/protetores?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }),
-        fetch(`/api/ongs?cidade=${qsCidadeRede}&autor_token=${tokApoio}&_t=${Date.now()}`, { cache: 'no-store' }),
-        fetch(`/api/oficial/esteira?_t=${Date.now()}`, { cache: 'no-store' })
+        fetch(`/api/alertas?cidade=${qsCidadeRede}&autor_token=${encodeURIComponent(state.autorToken || '')}`, { cache: 'no-cache' }),
+        fetch(`/api/parceiros?cidade=${qsCidadeRede}`, { cache: 'no-cache' }),
+        fetch(`/api/patrocinadores/ativos?cidade=${qsCidadeRede}`, { cache: 'no-cache' }),
+        fetch(`/api/protetores?cidade=${qsCidadeRede}&autor_token=${tokApoio}`, { cache: 'no-cache' }),
+        fetch(`/api/ongs?cidade=${qsCidadeRede}&autor_token=${tokApoio}`, { cache: 'no-cache' }),
+        fetch(`/api/oficial/esteira`, { cache: 'no-cache' })
       ]);
       if (forcarFresh) {
         if (typeof carregarAlertasComunidade === 'function') {
@@ -27631,7 +27631,7 @@ let meioAmbienteLayer = null;
         return;
       }
       try {
-        const resp = await fetch(`/api/meus-avistamentos?autor_token=${encodeURIComponent(state.autorToken)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const resp = await fetch(`/api/meus-avistamentos?autor_token=${encodeURIComponent(state.autorToken)}`, { cache: 'no-cache' });
         if (!resp.ok) return;
         const lista = await resp.json();
         window.__listaNotificacoesCache = Array.isArray(lista) ? lista : [];
@@ -35477,7 +35477,7 @@ let meioAmbienteLayer = null;
           const cidAlv = window.__espiandoPiloto ? 'Cascavel' : (cidade || 'Cascavel');
           const ufAlv = window.__espiandoPiloto ? 'PR' : (uf || '');
           const urlC = `/api/clima?cidade=${encodeURIComponent(cidAlv)}&uf=${encodeURIComponent(ufAlv)}`;
-          const rC = await fetch(urlC, { cache: 'no-store' });
+          const rC = await fetch(urlC, { cache: 'no-cache' });
           if (rC && rC.ok) {
             state.clima = await rC.json();
             if (typeof atualizarFacebookClimaPill === 'function') atualizarFacebookClimaPill(state.clima.nivel_alerta, state.clima);
@@ -36013,7 +36013,7 @@ let meioAmbienteLayer = null;
       try {
         const infoCid = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
         const cidQuery = String(infoCid.cidade || 'Cascavel').trim() || 'Cascavel';
-        const resp = await fetch(`/api/comunidade/alertas?cidade=${encodeURIComponent(cidQuery)}`, { cache: 'no-store' });
+        const resp = await fetch(`/api/comunidade/alertas?cidade=${encodeURIComponent(cidQuery)}`, { cache: 'no-cache' });
         if (!resp.ok) return;
         const data = await resp.json();
         if (data && data.ok) {

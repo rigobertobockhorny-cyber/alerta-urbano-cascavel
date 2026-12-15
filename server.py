@@ -505,35 +505,61 @@ def _verificar_rate_limit_geral(escopo, chave, janela_seg, limite, registrar=Tru
     return _op()
 
 
-def _limpar_uploads_orfaos_se_necessario(min_idade_seg=86400):
-    """Remove uploads órfãos (>24h e sem vínculo no banco) quando o disco passa de 75%."""
+def _limpar_uploads_orfaos_se_necessario(min_idade_seg=86400, forcar=False):
+    """Remove uploads órfãos (>24h e sem vínculo em NENHUMA tabela/carrossel) quando o disco passa de 75%.
+    Nunca apaga fotos de carrosséis ativos, Meus Pets, capas ou marcações de estética."""
     upload_dir = app.config.get("UPLOAD_FOLDER")
     if not upload_dir or not os.path.isdir(upload_dir):
         return 0
-    try:
-        uso = shutil.disk_usage(upload_dir)
-        pct = (uso.used / max(uso.total, 1)) * 100.0
-        if uso.free > 200 * 1024 * 1024 and not (uso.total <= 5 * 1024 * 1024 * 1024 and pct >= 75.0):
+    if not forcar:
+        try:
+            uso = shutil.disk_usage(upload_dir)
+            pct = (uso.used / max(uso.total, 1)) * 100.0
+            if uso.free > 200 * 1024 * 1024 and not (uso.total <= 5 * 1024 * 1024 * 1024 and pct >= 75.0):
+                return 0
+        except Exception:
             return 0
-    except Exception:
-        return 0
 
     referencias = set()
+    _re_up = re.compile(r"/static/uploads/([A-Za-z0-9._\-]+)")
     try:
         conn = get_db()
         cur = conn.cursor()
+        # Primeiro expira referências de carrossel de Estética Animal (>30d), nunca tocando em ONGs
+        try:
+            cur.execute("""
+                UPDATE alertas
+                SET ativo = 0, foto_url = '', carrossel_fotos_json = ''
+                WHERE tipo = 'carrossel_passeio'
+                  AND LOWER(COALESCE(entidade_tipo, '')) = 'estetica'
+                  AND COALESCE(expira_em, '') != ''
+                  AND datetime(expira_em) <= datetime('now')
+            """)
+            if cur.rowcount > 0:
+                conn.commit()
+        except Exception:
+            pass
+
         for q in (
-            "SELECT foto_url FROM alertas WHERE COALESCE(foto_url, '') != ''",
-            "SELECT foto_url FROM usuarios WHERE COALESCE(foto_url, '') != ''",
-            "SELECT logo_url FROM ongs WHERE COALESCE(logo_url, '') != ''",
+            "SELECT foto_url, COALESCE(carrossel_fotos_json, '') FROM alertas WHERE COALESCE(foto_url, '') != '' OR COALESCE(carrossel_fotos_json, '') != ''",
+            "SELECT foto_url, COALESCE(fotos_json, '') FROM meus_pets WHERE COALESCE(foto_url, '') != '' OR COALESCE(fotos_json, '') != ''",
+            "SELECT foto_url, COALESCE(capa_url, '') FROM usuarios WHERE COALESCE(foto_url, '') != '' OR COALESCE(capa_url, '') != ''",
+            "SELECT COALESCE(logo_url, ''), COALESCE(foto_url, '') FROM ongs WHERE COALESCE(logo_url, '') != '' OR COALESCE(foto_url, '') != ''",
+            "SELECT COALESCE(foto_url, ''), COALESCE(capa_url, '') FROM esteticas_pet WHERE COALESCE(foto_url, '') != '' OR COALESCE(capa_url, '') != ''",
+            "SELECT foto_url FROM estetica_pet_marcacoes WHERE COALESCE(foto_url, '') != ''",
             "SELECT logo_url FROM parceiros WHERE COALESCE(logo_url, '') != ''",
             "SELECT imagem_url FROM parceiro_produtos WHERE COALESCE(imagem_url, '') != ''",
+            "SELECT autor_foto FROM alertas_comunidade WHERE COALESCE(autor_foto, '') != ''",
+            "SELECT autor_foto FROM comentarios_pets WHERE COALESCE(autor_foto, '') != ''",
+            "SELECT COALESCE(logo_data, ''), COALESCE(banner_data, '') FROM patrocinadores_campanhas WHERE COALESCE(logo_data, '') != '' OR COALESCE(banner_data, '') != ''",
         ):
             try:
                 for row in cur.execute(q).fetchall():
-                    val = str(row[0] or "")
-                    if "/static/uploads/" in val:
-                        referencias.add(val.rsplit("/", 1)[-1])
+                    for cell in row:
+                        val = str(cell or "")
+                        if "/static/uploads/" in val:
+                            for fname in _re_up.findall(val):
+                                referencias.add(fname)
             except Exception:
                 pass
         conn.close()
@@ -553,6 +579,50 @@ def _limpar_uploads_orfaos_se_necessario(min_idade_seg=86400):
         except Exception:
             pass
     return removidos
+
+
+def _converter_data_image_para_upload_webp(valor, prefixo="img", max_dim=1080, quality=78):
+    """Converte imagens Base64 (data:image/...) para arquivo WebP leve em UPLOAD_FOLDER, evitando inchaço do SQLite."""
+    import base64 as _b64
+    import io as _io
+    s = str(valor or "").strip()
+    if not s.startswith("data:image/"):
+        return s
+    upload_dir = app.config.get("UPLOAD_FOLDER")
+    if not upload_dir:
+        return s
+    try:
+        os.makedirs(upload_dir, exist_ok=True)
+        uso_disco = shutil.disk_usage(upload_dir)
+        pct_uso = (uso_disco.used / max(uso_disco.total, 1)) * 100.0
+        if (uso_disco.total <= 5 * 1024 * 1024 * 1024 and pct_uso >= 92.0) or uso_disco.free < 50 * 1024 * 1024:
+            return s
+    except Exception:
+        pass
+    try:
+        if "," not in s:
+            return ""
+        _hdr, b64_part = s.split(",", 1)
+        raw_bytes = _b64.b64decode(b64_part, validate=False)
+        if not raw_bytes or len(raw_bytes) > 4 * 1024 * 1024:
+            return ""
+        from PIL import Image
+        im = Image.open(_io.BytesIO(raw_bytes))
+        w, h = im.size
+        if max(w, h) > max_dim:
+            scale = max_dim / max(w, h)
+            im = im.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.Resampling.LANCZOS)
+        digest = hashlib.sha256(raw_bytes).hexdigest()[:12]
+        pref = re.sub(r"[^a-zA-Z0-9_]", "", str(prefixo or "img"))[:16] or "img"
+        filename = f"upload_{pref}_{digest}.webp"
+        filepath = os.path.join(upload_dir, filename)
+        if not os.path.exists(filepath):
+            if im.mode not in ("RGB", "RGBA"):
+                im = im.convert("RGB")
+            im.save(filepath, "WEBP", quality=quality, method=4)
+        return f"/static/uploads/{filename}"
+    except Exception:
+        return s
 
 
 @app.before_request
@@ -3924,12 +3994,17 @@ def api_perfil():
     cidade = cid_ibge
     estado = uf_ibge
     endereco = (data.get("endereco") or "").strip()[:150]
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)[:250000]
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
+    foto_url = str(foto_url or "")[:250000]
     if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
         foto_url = ""
+    if foto_url.startswith("data:image/"):
+        foto_url = _converter_data_image_para_upload_webp(foto_url, prefixo="avatar", max_dim=320, quality=80)
     capa_url = (data.get("capa_url") or "").strip()[:350000]
     if capa_url and not (capa_url.startswith("data:image/") or capa_url.startswith("/static/") or capa_url.startswith("http")):
         capa_url = ""
+    if capa_url.startswith("data:image/"):
+        capa_url = _converter_data_image_para_upload_webp(capa_url, prefixo="capa", max_dim=1200, quality=80)
     conn = get_db()
     cur = conn.cursor()
     ip_cli_perf = _obter_ip_cliente()
@@ -4076,13 +4151,16 @@ def api_perfil_atualizar_foto():
     """Atualiza somente a foto do perfil e propaga retroativamente para todos os posts e comentários do usuário."""
     data = request.get_json(silent=True) or {}
     token = (data.get("autor_token") or "").strip()[:100]
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)[:250000]
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
+    foto_url = str(foto_url or "")[:250000]
     if not token:
         return jsonify({"error": "Token do dispositivo ausente."}), 400
     if token == "alerta_pet_brasil_oficial":
         return jsonify({"error": "Perfil institucional protegido contra edição pública."}), 403
     if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
         foto_url = ""
+    if foto_url.startswith("data:image/"):
+        foto_url = _converter_data_image_para_upload_webp(foto_url, prefixo="avatar", max_dim=320, quality=80)
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
     cur = conn.cursor()
@@ -4107,6 +4185,8 @@ def api_perfil_atualizar_capa():
         return jsonify({"error": "Perfil institucional protegido contra edição pública."}), 403
     if capa_url and not (capa_url.startswith("data:image/") or capa_url.startswith("/static/") or capa_url.startswith("http")):
         capa_url = ""
+    if capa_url.startswith("data:image/"):
+        capa_url = _converter_data_image_para_upload_webp(capa_url, prefixo="capa", max_dim=1200, quality=80)
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
     cur = conn.cursor()
@@ -5427,8 +5507,11 @@ def _normalizar_fotos_pet_payload(data, fotos_existentes=None, limite=4):
     if isinstance(raw_lista, list):
         for item in raw_lista:
             u = str(item.get("url") if isinstance(item, dict) else (item or "")).strip()[:350000]
-            if u and (u.startswith("/static/") or u.startswith("http") or u.startswith("data:image/")) and u not in fotos:
-                fotos.append(u)
+            if u and (u.startswith("/static/") or u.startswith("http") or u.startswith("data:image/")):
+                if u.startswith("data:image/"):
+                    u = _converter_data_image_para_upload_webp(u, prefixo="pet", max_dim=1080, quality=78)
+                if u and u not in fotos:
+                    fotos.append(u)
             if len(fotos) >= lim:
                 break
         capa = fotos[0] if fotos else ""
@@ -5436,6 +5519,8 @@ def _normalizar_fotos_pet_payload(data, fotos_existentes=None, limite=4):
     foto_in = (data.get("foto_url") or "").strip()[:350000]
     if foto_in and not (foto_in.startswith("/static/") or foto_in.startswith("http") or foto_in.startswith("data:image/")):
         foto_in = ""
+    if foto_in.startswith("data:image/"):
+        foto_in = _converter_data_image_para_upload_webp(foto_in, prefixo="pet", max_dim=1080, quality=78)
     base = list(fotos_existentes or [])
     if foto_in:
         if foto_in in base:
@@ -7187,6 +7272,9 @@ def listar_alertas():
     cidade = request.args.get("cidade", "").strip()
     pilar = request.args.get("pilar", "").strip().lower()
     autor_token = request.args.get("autor_token", "").strip()
+    ok_read, _ = _verificar_rate_limit_geral("alertas_get_ip", _obter_ip_cliente(), 60, 120, registrar=True)
+    if not ok_read:
+        return jsonify({"error": "Muitas requisições em sequência. Aguarde alguns segundos."}), 429
     try:
         limit_q = max(1, min(500, int(request.args.get("limit", 300) or 300)))
     except (TypeError, ValueError):
@@ -12960,7 +13048,18 @@ def api_comunidade_alertas():
             d["tempo_restante_label"] = f"Ativo por +{mins} min"
         out.append(d)
 
-    return jsonify({"ok": True, "alertas": out, "categorias": COMUNIDADE_CATEGORIAS, "subtipos": COMUNIDADE_SUBTIPOS_OFICIAIS})
+    payload_com = json.dumps({"ok": True, "alertas": out, "categorias": COMUNIDADE_CATEGORIAS, "subtipos": COMUNIDADE_SUBTIPOS_OFICIAIS}, ensure_ascii=False)
+    etag_com = f'W/"com-{hashlib.md5(payload_com.encode("utf-8")).hexdigest()[:12]}"'
+    if request.headers.get("If-None-Match") == etag_com:
+        r304_com = make_response("", 304)
+        r304_com.headers["ETag"] = etag_com
+        r304_com.headers["Cache-Control"] = "no-cache"
+        return r304_com
+    resp_com = make_response(payload_com, 200)
+    resp_com.headers["Content-Type"] = "application/json; charset=utf-8"
+    resp_com.headers["ETag"] = etag_com
+    resp_com.headers["Cache-Control"] = "no-cache"
+    return resp_com
 
 
 @app.route("/api/mesa/diretoria/urbano", methods=["GET"])
@@ -13097,15 +13196,33 @@ _FRASES_AUDIO_TRANSITO = {
 }
 
 
+_URBANO_AUDIO_CACHE = {}
+
+
 @app.route("/api/copiloto/urbano-audio", methods=["GET"])
 def api_copiloto_urbano_audio():
-    """Retorna somente alertas de TRÂNSITO agrupados por proximidade estilo Waze (direto na ocorrência, sem citar Alerta Urbano)."""
+    """Retorna somente alertas de TRÂNSITO agrupados por proximidade estilo Waze (com cache RAM + ETag 304 + rate limit)."""
     import math
+    ok_ua, _ = _verificar_rate_limit_geral("urbano_audio_ip", _obter_ip_cliente(), 60, 60, registrar=True)
+    if not ok_ua:
+        return jsonify({"error": "Limite de consultas excedido. Aguarde alguns segundos."}), 429
     cidade_param = (request.args.get("cidade") or "Cascavel").strip()
     cidade_norm = _norm_cidade_rede(cidade_param)
+    cache_hit = _URBANO_AUDIO_CACHE.get(cidade_norm)
+    if cache_hit and (time.time() - cache_hit[0]) < 30:
+        body_ua, etag_ua = cache_hit[1], cache_hit[2]
+        if request.headers.get("If-None-Match") == etag_ua:
+            r304 = make_response("", 304)
+            r304.headers["ETag"] = etag_ua
+            r304.headers["Cache-Control"] = "no-cache"
+            return r304
+        r200 = make_response(body_ua, 200)
+        r200.headers["Content-Type"] = "application/json; charset=utf-8"
+        r200.headers["ETag"] = etag_ua
+        r200.headers["Cache-Control"] = "no-cache"
+        return r200
     conn = get_db()
     cur = conn.cursor()
-    _ensure_comunidade_tables(cur)
     escassez = _calcular_escassez_mercado(cur)
     base_usuarios = int(escassez.get("base_usuarios") or 0)
     if base_usuarios < 2000:
@@ -13173,12 +13290,24 @@ def api_copiloto_urbano_audio():
             })
 
     validados = [c for c in clusters if c["confirmacoes_total"] >= quorum_min]
-    return jsonify({
+    payload_ua = json.dumps({
         "ok": True,
         "quorum_minimo": quorum_min,
         "base_usuarios": base_usuarios,
         "alertas": validados,
-    })
+    }, ensure_ascii=False)
+    etag_ua = f'W/"urb-aud-{hashlib.md5(payload_ua.encode("utf-8")).hexdigest()[:12]}"'
+    _URBANO_AUDIO_CACHE[cidade_norm] = (time.time(), payload_ua, etag_ua)
+    if request.headers.get("If-None-Match") == etag_ua:
+        r304 = make_response("", 304)
+        r304.headers["ETag"] = etag_ua
+        r304.headers["Cache-Control"] = "no-cache"
+        return r304
+    r200 = make_response(payload_ua, 200)
+    r200.headers["Content-Type"] = "application/json; charset=utf-8"
+    r200.headers["ETag"] = etag_ua
+    r200.headers["Cache-Control"] = "no-cache"
+    return r200
 
 
 @app.route("/api/health", methods=["GET"])
