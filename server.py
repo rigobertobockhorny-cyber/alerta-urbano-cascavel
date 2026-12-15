@@ -10023,7 +10023,7 @@ def obter_contato_adocao(pet_id):
     contato_num = (p.get("contato") or "").strip()
     if not contato_num or not p.get("consentimento_contato"):
         contato_num = "554598143263"
-    msg = urllib.parse.quote(f"Olá! Vi o pet '{p.get('titulo')}' anunciado para adoção responsável no Alerta Pet Brasil. Gostaria de saber se ainda está disponível e como funciona o processo de acolhimento. 🐾")
+    msg = urllib.parse.quote(f"Olá! Vi o pet '{p.get('titulo')}' anunciado para adoção responsável no Alerta Pet Brasil. Gostaria de saber se ainda está disponível e como funciona o processo de adoção. 🐾")
     wa_url = f"https://wa.me/{contato_num}?text={msg}"
     return jsonify({"status": "ok", "whatsapp_url": wa_url, "titulo": p.get("titulo")})
 
@@ -10691,8 +10691,8 @@ def registrar_aceite_adocao(pet_id):
             + (f" (Castrados: {pets_castrados} | Sociáveis: {pets_sociaveis})" if tem_detalhe_residente else "")
             + f". {clausula_txt}"
         )[:1500]
-        tit_evt = f"Quero Acolher: {pet['titulo']}"
-        fonte_evt = "Interessado em Acolher"
+        tit_evt = f"Quero Adotar: {pet['titulo']}"
+        fonte_evt = "Interessado em Adotar"
         st_evt = "adocao_interesse"
         sub_evt = "interesse_adocao"
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
