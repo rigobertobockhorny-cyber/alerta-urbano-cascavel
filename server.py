@@ -6096,17 +6096,18 @@ def api_ciclo_meu_pet(pet_id):
 
     obs_ciclo = data.get("observacoes") if "observacoes" in data else data.get("descricao")
     obs_ciclo_val = (obs_ciclo or "").strip()[:600] if obs_ciclo is not None else (pet_d.get("observacoes") or "")
-    foto_ciclo_raw = (data.get("foto_url") or "").strip()[:350000]
-    if foto_ciclo_raw and not (foto_ciclo_raw.startswith("/static/") or foto_ciclo_raw.startswith("http") or foto_ciclo_raw.startswith("data:image/")):
-        foto_ciclo_raw = ""
-    foto_ciclo_val = foto_ciclo_raw or (pet_d.get("foto_url") or "")
+    fotos_ant_ciclo = _parse_carrossel_fotos(pet_d.get("fotos_json"), pet_d.get("foto_url"), max_itens=3)
+    foto_ciclo_val, _, fotos_json_ciclo = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant_ciclo, limite=3)
+    if not foto_ciclo_val:
+        foto_ciclo_val = pet_d.get("foto_url") or ""
+        fotos_json_ciclo = json.dumps(fotos_ant_ciclo, ensure_ascii=False) if fotos_ant_ciclo else ""
 
     cur.execute("""
         UPDATE meus_pets
         SET status_ciclo = ?, alerta_ativo_id = ?, bairro = ?, cidade = ?, estado = ?,
-            observacoes = ?, foto_url = ?, updated_at = ?
+            observacoes = ?, foto_url = ?, fotos_json = ?, updated_at = ?
         WHERE id = ?
-    """, (novo_status, alerta_ativo_id, bairro_ev, cidade_ev, estado_ev, obs_ciclo_val, foto_ciclo_val, agora, pet_id))
+    """, (novo_status, alerta_ativo_id, bairro_ev, cidade_ev, estado_ev, obs_ciclo_val, foto_ciclo_val, fotos_json_ciclo, agora, pet_id))
 
     fcm_familia = _notificar_familia_sync(
         cur,
@@ -9560,7 +9561,7 @@ def api_alterar_status_minha_postagem():
 
     conn = get_db()
     cur = conn.cursor()
-    post = cur.execute("SELECT id, autor_token, tipo, status_pet FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    post = cur.execute("SELECT id, autor_token, tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
     if not post:
         conn.close()
         return jsonify({"error": "Postagem não encontrada."}), 404
@@ -9587,7 +9588,13 @@ def api_alterar_status_minha_postagem():
     elif acao == "doado":
         cur.execute("UPDATE alertas SET status_pet = 'doado', ativo = 0 WHERE id = ?", (alerta_id,))
     elif acao == "adocao":
-        cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
+        fotos_exist_ado = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=3)
+        foto_nova_ado = (data.get("foto_atual") or data.get("foto_url") or "").strip()[:350000]
+        if foto_nova_ado and (foto_nova_ado.startswith("/static/") or foto_nova_ado.startswith("http") or foto_nova_ado.startswith("data:image/")):
+            f_capa_a, _, f_json_a = _normalizar_fotos_pet_payload({"foto_url": foto_nova_ado}, fotos_existentes=fotos_exist_ado, limite=3)
+            cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0, foto_url = ?, carrossel_fotos_json = ? WHERE id = ?", (f_capa_a, f_json_a, alerta_id))
+        else:
+            cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
     elif acao == "resgatado":
         cur.execute("UPDATE alertas SET tipo = 'pet_resgatado', status_pet = 'resgatado', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
     elif acao == "memorial":
