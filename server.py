@@ -3898,7 +3898,7 @@ def api_perfil():
     cidade = cid_ibge
     estado = uf_ibge
     endereco = (data.get("endereco") or "").strip()[:150]
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)[:250000]
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)[:250000]
     if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
         foto_url = ""
     capa_url = (data.get("capa_url") or "").strip()[:350000]
@@ -4050,7 +4050,7 @@ def api_perfil_atualizar_foto():
     """Atualiza somente a foto do perfil e propaga retroativamente para todos os posts e comentários do usuário."""
     data = request.get_json(silent=True) or {}
     token = (data.get("autor_token") or "").strip()[:100]
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)[:250000]
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)[:250000]
     if not token:
         return jsonify({"error": "Token do dispositivo ausente."}), 400
     if token == "alerta_pet_brasil_oficial":
@@ -5299,7 +5299,7 @@ def api_oficial_esteira():
 
 
 def _parse_carrossel_fotos(raw_json, fallback_foto="", max_itens=10):
-    """Lê lista JSON de fotos (até max_itens: 3 para pet/doação, 10 para Carrossel)."""
+    """Lê lista JSON de fotos (até max_itens: 4 para pet/doação, 10 para Carrossel)."""
     try:
         lim = max(1, min(10, int(max_itens or 10)))
     except (TypeError, ValueError):
@@ -5393,8 +5393,8 @@ def _obter_marcacoes_estetica_por_pets(cur, pet_ids):
     return out
 
 
-def _normalizar_fotos_pet_payload(data, fotos_existentes=None, limite=3):
-    """Normaliza até `limite` (padrão 3) fotos enviadas em `fotos` ou `foto_url`. Foto[0] vira capa (`foto_url`)."""
+def _normalizar_fotos_pet_payload(data, fotos_existentes=None, limite=4):
+    """Normaliza até `limite` (padrão 4) fotos enviadas em `fotos` ou `foto_url`. Foto[0] vira capa (`foto_url`)."""
     lim = max(1, min(10, int(limite or 3)))
     fotos = []
     raw_lista = data.get("fotos")
@@ -5455,7 +5455,7 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
         d_a["pilar"] = d_a.get("pilar") or "pet"
         d_a["ninhada_itens"] = _parse_ninhada_itens(d_a.get("ninhada_itens_json"))
         d_a["ficha_pet"] = _parse_ficha_pet(d_a.get("ficha_pet_json"), incluir_privados=False)
-        lim_f_a = 10 if d_a.get("tipo") == "carrossel_passeio" else 3
+        lim_f_a = 10 if d_a.get("tipo") == "carrossel_passeio" else 4
         fotos_a = _parse_carrossel_fotos(d_a.get("carrossel_fotos_json"), d_a.get("foto_url"), max_itens=lim_f_a)
         d_a["fotos"] = fotos_a
         d_a["carrossel_fotos"] = fotos_a if (d_a.get("tipo") == "carrossel_passeio" or len(fotos_a) > 1) else []
@@ -5565,7 +5565,7 @@ def detalhe_protetor(identificador):
                 d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
                 d_mp["autor_verificado"] = int(bool(protetor.get("verificado")))
                 d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
-                fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=3)
+                fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=4)
                 d_mp["fotos"] = fotos_mp_pub
                 d_mp["carrossel_fotos"] = fotos_mp_pub if len(fotos_mp_pub) > 1 else []
                 d_mp["marcacoes_estetica"] = marc_map_fb.get(d_mp["id"], [])
@@ -5656,7 +5656,7 @@ def detalhe_protetor(identificador):
         d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
         d_mp["autor_verificado"] = int(bool(int(protetor.get("verificado") or 0) == 1 or int(protetor.get("verificado_ong") or 0) == 1 or token == "alerta_pet_brasil_oficial"))
         d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
-        fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=3)
+        fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=4)
         d_mp["fotos"] = fotos_mp_pub
         d_mp["carrossel_fotos"] = fotos_mp_pub if len(fotos_mp_pub) > 1 else []
         d_mp["marcacoes_estetica"] = marc_map_main.get(d_mp["id"], [])
@@ -5840,7 +5840,7 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             if not obs_mem_ed:
                 obs_mem_ed = f"Em memória de {pet_d['nome']}. Sempre lembrado com amor pela família."
             foto_mem_ed = (data.get("foto_url") or pet_d.get("foto_url") or "").strip()[:350000]
-            fotos_mem_l = _parse_carrossel_fotos(pet_d.get("fotos_json"), foto_mem_ed, max_itens=3)
+            fotos_mem_l = _parse_carrossel_fotos(pet_d.get("fotos_json"), foto_mem_ed, max_itens=4)
             fotos_mem_json = json.dumps(fotos_mem_l, ensure_ascii=False) if fotos_mem_l else ""
             cur.execute("""
                 UPDATE alertas
@@ -5857,8 +5857,8 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
                 status_final = "adotado" if old_al["tipo"] == "pet_adocao" else "reencontrado"
                 foto_reenc = (data.get("foto_reencontro") or data.get("foto_atual") or "").strip()[:350000]
                 if foto_reenc and (foto_reenc.startswith("/static/") or foto_reenc.startswith("http") or foto_reenc.startswith("data:image/")):
-                    fotos_ant_al = _parse_carrossel_fotos(old_al["carrossel_fotos_json"], old_al["foto_url"], max_itens=3)
-                    f_re_capa, _, f_re_json = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=fotos_ant_al, limite=3)
+                    fotos_ant_al = _parse_carrossel_fotos(old_al["carrossel_fotos_json"], old_al["foto_url"], max_itens=4)
+                    f_re_capa, _, f_re_json = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=fotos_ant_al, limite=4)
                     cur.execute("""
                         UPDATE alertas
                         SET ativo = 1, status_pet = ?, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
@@ -5922,7 +5922,7 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             fotos_sync_mp = _parse_carrossel_fotos(
                 (json.dumps(data.get("fotos"), ensure_ascii=False) if isinstance(data.get("fotos"), list) else "") or pet_d.get("fotos_json"),
                 data.get("foto_url") or pet_d.get("foto_url") or "",
-                max_itens=3,
+                max_itens=4,
             )
             foto_capa_sync = fotos_sync_mp[0] if fotos_sync_mp else (data.get("foto_url") or pet_d.get("foto_url") or "")
             fotos_sync_json = json.dumps(fotos_sync_mp, ensure_ascii=False) if fotos_sync_mp else ""
@@ -6005,7 +6005,7 @@ def api_meus_pets():
             d = dict(r)
             d["eh_cotutor"] = (d.get("autor_token") != token)
             d["ficha_pet"] = _parse_ficha_pet(d.get("ficha_pet_json"), incluir_privados=True)
-            fotos_mp_g = _parse_carrossel_fotos(d.get("fotos_json"), d.get("foto_url"), max_itens=3)
+            fotos_mp_g = _parse_carrossel_fotos(d.get("fotos_json"), d.get("foto_url"), max_itens=4)
             d["fotos"] = fotos_mp_g
             d["carrossel_fotos"] = fotos_mp_g if len(fotos_mp_g) > 1 else []
             d["marcacoes_estetica"] = marc_map_mp.get(d["id"], [])
@@ -6038,7 +6038,7 @@ def api_meus_pets():
     if not vacinado and ficha_sanit.get("vacinado_status") in ("em_dia", "parcial"):
         vacinado = 1
     observacoes = (data.get("observacoes") or "").strip()[:600]
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)[:350000]
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)[:350000]
     if foto_url and not (foto_url.startswith("/static/") or foto_url.startswith("http") or foto_url.startswith("data:image/")):
         foto_url = ""
 
@@ -6072,8 +6072,8 @@ def api_meus_pets():
         if atual["autor_token"] not in fam_tokens and token != ADMIN_TOKEN:
             conn.close()
             return jsonify({"error": "Permissão negada para editar este pet."}), 403
-        fotos_ant = _parse_carrossel_fotos(atual["fotos_json"], atual["foto_url"], max_itens=3)
-        foto_final, fotos_mp_list, fotos_mp_json = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant, limite=3)
+        fotos_ant = _parse_carrossel_fotos(atual["fotos_json"], atual["foto_url"], max_itens=4)
+        foto_final, fotos_mp_list, fotos_mp_json = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant, limite=4)
         if not foto_final and "fotos" not in data:
             foto_final = atual["foto_url"] or ""
             fotos_mp_json = json.dumps(fotos_ant, ensure_ascii=False) if fotos_ant else ""
@@ -6102,7 +6102,7 @@ def api_meus_pets():
         if qtd_atual >= 40 and not _eh_perfil_fundador(token):
             conn.close()
             return jsonify({"error": "Limite de 40 registros em Meus Pets atingido nesta conta."}), 429
-        foto_final_ins, _, fotos_mp_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
+        foto_final_ins, _, fotos_mp_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
         cur.execute("""
             INSERT INTO meus_pets (
                 autor_token, nome, especie, raca, porte, sexo, cor, idade_texto,
@@ -6204,7 +6204,7 @@ def api_ciclo_meu_pet(pet_id):
 
     obs_ciclo = data.get("observacoes") if "observacoes" in data else data.get("descricao")
     obs_ciclo_val = (obs_ciclo or "").strip()[:600] if obs_ciclo is not None else (pet_d.get("observacoes") or "")
-    fotos_ant_ciclo = _parse_carrossel_fotos(pet_d.get("fotos_json"), pet_d.get("foto_url"), max_itens=3)
+    fotos_ant_ciclo = _parse_carrossel_fotos(pet_d.get("fotos_json"), pet_d.get("foto_url"), max_itens=4)
     foto_reenc_mp = (data.get("foto_reencontro") or "").strip()[:350000]
     if novo_status == "seguro" and foto_reenc_mp and (foto_reenc_mp.startswith("/static/") or foto_reenc_mp.startswith("http") or foto_reenc_mp.startswith("data:image/")):
         fotos_mp_acum = list(fotos_ant_ciclo)
@@ -6216,7 +6216,7 @@ def api_ciclo_meu_pet(pet_id):
         foto_ciclo_val = fotos_mp_acum[0] if fotos_mp_acum else foto_reenc_mp
         fotos_json_ciclo = json.dumps(fotos_mp_acum[:3], ensure_ascii=False)
     else:
-        foto_ciclo_val, _, fotos_json_ciclo = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant_ciclo, limite=3)
+        foto_ciclo_val, _, fotos_json_ciclo = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant_ciclo, limite=4)
     if not foto_ciclo_val:
         foto_ciclo_val = pet_d.get("foto_url") or ""
         fotos_json_ciclo = json.dumps(fotos_ant_ciclo, ensure_ascii=False) if fotos_ant_ciclo else ""
@@ -7396,7 +7396,7 @@ def listar_alertas():
         if r.get("tipo") == "carrossel_passeio":
             r["pets_marcados_aprovados"] = carrossel_tags_map.get(r["id"], [])
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
-        lim_f_r = 10 if r.get("tipo") == "carrossel_passeio" else 3
+        lim_f_r = 10 if r.get("tipo") == "carrossel_passeio" else 4
         fotos_r = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url"), max_itens=lim_f_r)
         r["fotos"] = fotos_r
         r["carrossel_fotos"] = fotos_r if (r.get("tipo") == "carrossel_passeio" or len(fotos_r) > 1) else []
@@ -7487,7 +7487,7 @@ def criar_alerta():
             return jsonify({"error": err_ibge}), 400
         cidade = cid_ibge
         estado = uf_ibge
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
     recompensa = ""  # Diretriz Antifraude Rigo: campo Recompensa excluído (ZERO valores/dinheiro na plataforma)
     autor_token = (data.get("autor_token") or "").strip()[:100]
 
@@ -8376,7 +8376,7 @@ def reivindicar_tutor_pet_resgatado(pet_id):
     data = request.get_json(silent=True) or {}
     autor_token = (data.get("autor_token") or "").strip()
     obs = (data.get("observacao") or data.get("descricao") or "").strip()[:1500]
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
     pet_perdido_id = data.get("pet_perdido_id")
     pet_perdido_titulo = (data.get("pet_perdido_titulo") or "").strip()[:120]
     permitir_contato = bool(data.get("permitir_contato_tutor"))
@@ -8737,8 +8737,8 @@ def desativar_alerta(alerta_id):
         tem_foto_reenc = bool(foto_reenc and (foto_reenc.startswith("/static/") or foto_reenc.startswith("http") or foto_reenc.startswith("data:image/")))
 
         if tem_foto_reenc:
-            fotos_ant_al = _parse_carrossel_fotos(alerta_row["carrossel_fotos_json"], alerta_row["foto_url"], max_itens=3) if alerta_row else []
-            f_re_capa, _, f_re_json = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=fotos_ant_al, limite=3)
+            fotos_ant_al = _parse_carrossel_fotos(alerta_row["carrossel_fotos_json"], alerta_row["foto_url"], max_itens=4) if alerta_row else []
+            f_re_capa, _, f_re_json = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=fotos_ant_al, limite=4)
             cur.execute("""
                 UPDATE alertas 
                 SET ativo = 1,
@@ -8787,7 +8787,7 @@ def desativar_alerta(alerta_id):
         if eh_encontrado and foto_reenc and (foto_reenc.startswith("/static/") or foto_reenc.startswith("http") or foto_reenc.startswith("data:image/")):
             mp_rows = cur.execute("SELECT id, foto_url, COALESCE(fotos_extras_json, '[]') AS fotos_extras_json FROM meus_pets WHERE alerta_ativo_id = ?", (alerta_id,)).fetchall()
             for mp_r in mp_rows:
-                mp_capa, mp_extras_j, _ = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=_parse_carrossel_fotos(mp_r["fotos_extras_json"], mp_r["foto_url"], max_itens=3), limite=3)
+                mp_capa, mp_extras_j, _ = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=_parse_carrossel_fotos(mp_r["fotos_extras_json"], mp_r["foto_url"], max_itens=4), limite=4)
                 cur.execute("""
                     UPDATE meus_pets
                     SET status_ciclo = CASE WHEN status_ciclo IN ('perdido', 'adocao') THEN 'seguro' ELSE status_ciclo END,
@@ -8881,7 +8881,7 @@ def editar_alerta_usuario(alerta_id):
         params.append((data.get("descricao") or "").strip()[:800])
     sync_mp_fotos = None
     if "fotos" in data and isinstance(data.get("fotos"), list):
-        lim_ed = 10 if row["tipo"] == "carrossel_passeio" else 3
+        lim_ed = 10 if row["tipo"] == "carrossel_passeio" else 4
         f_capa_ed, f_list_ed, f_json_ed = _normalizar_fotos_pet_payload(data, limite=lim_ed)
         updates.append("foto_url = ?")
         params.append(f_capa_ed)
@@ -8889,8 +8889,8 @@ def editar_alerta_usuario(alerta_id):
         params.append(f_json_ed)
         sync_mp_fotos = (f_capa_ed, f_json_ed)
     elif "foto_url" in data and (data.get("foto_url") or "").strip():
-        fotos_ant_ed = _parse_carrossel_fotos(row["carrossel_fotos_json"], row["foto_url"], max_itens=(10 if row["tipo"] == "carrossel_passeio" else 3))
-        f_capa_ed, f_list_ed, f_json_ed = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant_ed, limite=(10 if row["tipo"] == "carrossel_passeio" else 3))
+        fotos_ant_ed = _parse_carrossel_fotos(row["carrossel_fotos_json"], row["foto_url"], max_itens=(10 if row["tipo"] == "carrossel_passeio" else 4))
+        f_capa_ed, f_list_ed, f_json_ed = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant_ed, limite=(10 if row["tipo"] == "carrossel_passeio" else 4))
         updates.append("foto_url = ?")
         params.append(f_capa_ed)
         updates.append("carrossel_fotos_json = ?")
@@ -9125,7 +9125,7 @@ def api_solicitar_ong():
     estado = uf_ibge
     bio = (data.get("bio") or "").strip()[:600]
     instagram = ""
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
     logo_url = (data.get("logo_url") or "").strip()
     chave_pix = ""  # REGRA SUPREMA BÍBLIA: O aplicativo NUNCA pede dinheiro nem opera com Pix
     admin_token = (data.get("autor_token") or "").strip()[:100]
@@ -9770,7 +9770,7 @@ def api_minhas_postagens():
     for r in rows:
         r["pilar"] = r.get("pilar") or "pet"
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
-        fotos_mp_post = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url"), max_itens=(10 if r.get("tipo") == "carrossel_passeio" else 3))
+        fotos_mp_post = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url"), max_itens=(10 if r.get("tipo") == "carrossel_passeio" else 4))
         r["fotos"] = fotos_mp_post
         r["carrossel_fotos"] = fotos_mp_post if (r.get("tipo") == "carrossel_passeio" or len(fotos_mp_post) > 1) else []
         r["autor_verificado"] = autor_verif
@@ -9808,8 +9808,8 @@ def api_alterar_status_minha_postagem():
         foto_re_post = ""
     if acao == "encontrado":
         if foto_re_post:
-            fotos_ex_f = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=3)
-            f_cp_f, _, f_js_f = _normalizar_fotos_pet_payload({"foto_url": foto_re_post}, fotos_existentes=fotos_ex_f, limite=3)
+            fotos_ex_f = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=4)
+            f_cp_f, _, f_js_f = _normalizar_fotos_pet_payload({"foto_url": foto_re_post}, fotos_existentes=fotos_ex_f, limite=4)
             cur.execute("""
                 UPDATE alertas
                 SET status_pet = 'reencontrado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
@@ -9827,8 +9827,8 @@ def api_alterar_status_minha_postagem():
             """, (agora_iso, alerta_id, alerta_id))
     elif acao == "adotado":
         if foto_re_post:
-            fotos_ex_a = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=3)
-            f_cp_ad, _, f_js_ad = _normalizar_fotos_pet_payload({"foto_url": foto_re_post}, fotos_existentes=fotos_ex_a, limite=3)
+            fotos_ex_a = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=4)
+            f_cp_ad, _, f_js_ad = _normalizar_fotos_pet_payload({"foto_url": foto_re_post}, fotos_existentes=fotos_ex_a, limite=4)
             cur.execute("""
                 UPDATE alertas
                 SET status_pet = 'adotado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
@@ -9847,10 +9847,10 @@ def api_alterar_status_minha_postagem():
     elif acao == "doado":
         cur.execute("UPDATE alertas SET status_pet = 'doado', ativo = 0 WHERE id = ?", (alerta_id,))
     elif acao == "adocao":
-        fotos_exist_ado = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=3)
+        fotos_exist_ado = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=4)
         foto_nova_ado = (data.get("foto_atual") or data.get("foto_url") or "").strip()[:350000]
         if foto_nova_ado and (foto_nova_ado.startswith("/static/") or foto_nova_ado.startswith("http") or foto_nova_ado.startswith("data:image/")):
-            f_capa_a, _, f_json_a = _normalizar_fotos_pet_payload({"foto_url": foto_nova_ado}, fotos_existentes=fotos_exist_ado, limite=3)
+            f_capa_a, _, f_json_a = _normalizar_fotos_pet_payload({"foto_url": foto_nova_ado}, fotos_existentes=fotos_exist_ado, limite=4)
             cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0, foto_url = ?, carrossel_fotos_json = ? WHERE id = ?", (f_capa_a, f_json_a, alerta_id))
         else:
             cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
@@ -13213,7 +13213,7 @@ def api_solicitar_estetica():
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or "PR").strip()[:10]
     bio = (data.get("bio") or "").strip()[:500]
-    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
     capa_url = (data.get("capa_url") or "").strip()
     admin_token = (data.get("autor_token") or "").strip()[:100]
 

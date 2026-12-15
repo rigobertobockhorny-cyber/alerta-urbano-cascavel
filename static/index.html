@@ -14442,7 +14442,7 @@
             ? (ehItem ? 'Toque para escolher ou tirar foto do item' : 'Foto de identificação • nítida e só do animal')
             : (ehItem
                 ? 'Foto do item pronta! Após publicar você pode incluir outras fotos na edição.'
-                : 'Capa salva! Após finalizar o cadastro, você poderá incluir mais 2 fotos em Editar.');
+                : 'Capa salva! Após finalizar o cadastro, você poderá incluir mais 3 fotos em Editar.');
         }
       } else if (ctx === 'edit') {
         const inpU = document.getElementById('edit-pet-foto-url');
@@ -14466,7 +14466,7 @@
           } else if (!podeExtras) {
             hintM.textContent = 'Capa de identificação salva! Depois de salvar o pet, toque em Editar para incluir mais fotos.';
           } else if (lista.length === 1) {
-            hintM.textContent = 'Capa de identificação salva! Toque abaixo em "+ Foto de momento" para incluir até 2 fotos extras.';
+            hintM.textContent = 'Capa de identificação salva! Toque abaixo em "+ Foto de momento" para incluir até 3 fotos extras.';
           } else {
             hintM.textContent = 'Capa principal e momentos ativos. Use os botões abaixo de cada imagem para trocar a foto ou escolher a capa.';
           }
@@ -14491,7 +14491,7 @@
       const box = document.getElementById(mapaId[ctx]);
       if (!box) return;
       const podeExtras = _podeExtrasFoto3(ctx);
-      let lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx].slice(0, podeExtras ? 3 : 1) : [];
+      let lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx].slice(0, podeExtras ? 4 : 1) : [];
       window.__petFotos3State[ctx] = lista;
       const ehItem = _ehCtxDoacaoEquipFoto(ctx);
       let html = '';
@@ -14551,7 +14551,7 @@
             </div>`;
         }
         html = `<div class="pet-fotos3-grid">${cards}</div>`;
-        if (lista.length < 3) {
+        if (lista.length < 4) {
           html += `
             <div style="margin-top:8px;">
               <button type="button" onclick="adicionarFoto3('${ctx}')" style="width:100%; height:40px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">${ehItem ? '+ Adicionar mais uma foto' : '+ Adicionar outro momento'}</button>
@@ -14566,7 +14566,7 @@
       const limpas = [];
       (Array.isArray(fotosArr) ? fotosArr : []).forEach(f => {
         const u = (typeof f === 'string' ? f : (f && f.url ? f.url : '')).trim();
-        if (u && u !== '/static/patinha_amarela_vazada.png' && !limpas.includes(u) && limpas.length < 3) limpas.push(u);
+        if (u && u !== '/static/patinha_amarela_vazada.png' && !limpas.includes(u) && limpas.length < 4) limpas.push(u);
       });
       window.__petFotos3State[ctx] = limpas;
       window.__petFotos3Modo[ctx] = 'add';
@@ -14598,11 +14598,11 @@
       const ehTroca = (typeof modo === 'number' && modo >= 0 && modo < lista.length);
       if (window.__petFotos3Modo) window.__petFotos3Modo[ctx] = 'add';
 
-      if (!ehTroca && lista.length >= 3) {
+      if (!ehTroca && lista.length >= 4) {
         try { input.value = ''; } catch (_) {}
         return;
       }
-      const lote = ehTroca ? files.slice(0, 1) : files.slice(0, Math.max(0, 3 - lista.length));
+      const lote = ehTroca ? files.slice(0, 1) : files.slice(0, Math.max(0, 4 - lista.length));
       const hintId = ctx === 'pub' ? 'photo-upload-hint' : (ctx === 'mp' ? 'meu-pet-foto-hint' : 'btn-edit-pet-foto-label');
       const hEl = document.getElementById(hintId);
       if (hEl) hEl.textContent = 'Otimizando e enviando foto...';
@@ -14618,7 +14618,7 @@
           if (resp.ok && data.url) {
             if (ehTroca) {
               lista[modo] = data.url;
-            } else if (!lista.includes(data.url) && lista.length < 3) {
+            } else if (!lista.includes(data.url) && lista.length < 4) {
               lista.push(data.url);
             }
             window.__petFotos3State[ctx] = lista;
@@ -22970,7 +22970,7 @@ let meioAmbienteLayer = null;
       const castrado = petEdicaoEhDoacaoEquip ? 0 : Number(fichaEd.castrado || 0);
       const vacinado = petEdicaoEhDoacaoEquip ? 0 : Number(fichaEd.vacinado || 0);
       const descricao = (document.getElementById('edit-pet-descricao')?.value || '').trim();
-      const fotosEditArr = (window.__petFotos3State && Array.isArray(window.__petFotos3State.edit)) ? window.__petFotos3State.edit.slice(0, 3) : [];
+      const fotosEditArr = (window.__petFotos3State && Array.isArray(window.__petFotos3State.edit)) ? window.__petFotos3State.edit.slice(0, 4) : [];
       const foto_url = fotosEditArr[0] || (document.getElementById('edit-pet-foto-url')?.value || '').trim();
       const ehNinhadaEdit = petEdicaoEhAdocao && porte === 'Ninhada';
       const ninhadaItensEdit = ehNinhadaEdit ? lerInputsNinhada('edit-pet-ninhada-lista') : [];
@@ -25915,7 +25915,7 @@ let meioAmbienteLayer = null;
               observacoes: descricao || descComDetalhes,
               descricao: descComDetalhes,
               foto_url: state.fotoUploadUrl,
-              fotos: (window.__petFotos3State && Array.isArray(window.__petFotos3State.pub)) ? window.__petFotos3State.pub.slice(0, 3) : [],
+              fotos: (window.__petFotos3State && Array.isArray(window.__petFotos3State.pub)) ? window.__petFotos3State.pub.slice(0, 4) : [],
               status_ciclo: estadoMeuPet === 'perdido' ? 'perdido' : 'seguro',
               publicar_perdido: estadoMeuPet === 'perdido',
               bairro,
@@ -25971,7 +25971,7 @@ let meioAmbienteLayer = null;
               contato,
               consentimento_contato: lgpd,
               foto_url: state.fotoUploadUrl,
-              fotos: (window.__petFotos3State && Array.isArray(window.__petFotos3State.pub)) ? window.__petFotos3State.pub.slice(0, 3) : [],
+              fotos: (window.__petFotos3State && Array.isArray(window.__petFotos3State.pub)) ? window.__petFotos3State.pub.slice(0, 4) : [],
               autor_token: state.autorToken,
               entidade_tipo: (typeof obterContextoPaginaAtivo === 'function' ? obterContextoPaginaAtivo().entidade_tipo : '') || '',
               entidade_id: Number((typeof obterContextoPaginaAtivo === 'function' ? obterContextoPaginaAtivo().entidade_id : 0) || 0),
@@ -30468,7 +30468,7 @@ let meioAmbienteLayer = null;
           if (ctx.fotoAtualUrl) {
             const lista = [ctx.fotoAtualUrl];
             const ant = (pet && Array.isArray(pet.fotos)) ? pet.fotos : ((pet && pet.foto_url) ? [pet.foto_url] : []);
-            ant.forEach(u => { if (u && u !== '/static/patinha_amarela_vazada.png' && !lista.includes(u) && lista.length < 3) lista.push(u); });
+            ant.forEach(u => { if (u && u !== '/static/patinha_amarela_vazada.png' && !lista.includes(u) && lista.length < 4) lista.push(u); });
             extra.foto_url = ctx.fotoAtualUrl;
             extra.fotos = lista;
           }
@@ -31269,7 +31269,7 @@ let meioAmbienteLayer = null;
           visibilidade: (document.getElementById('meu-pet-visibilidade')?.value || 'publico'),
           observacoes: (document.getElementById('meu-pet-obs')?.value || '').trim(),
           foto_url: window.__meuPetFotoUploadUrl || '',
-          fotos: (window.__petFotos3State && Array.isArray(window.__petFotos3State.mp)) ? window.__petFotos3State.mp.slice(0, 3) : [],
+          fotos: (window.__petFotos3State && Array.isArray(window.__petFotos3State.mp)) ? window.__petFotos3State.mp.slice(0, 4) : [],
           bairro: p.bairro || '',
           cidade: p.cidade || localStorage.getItem('au_cidade_ativa') || 'Cascavel',
           estado: p.estado || p.uf || localStorage.getItem('au_uf_ativa') || 'PR',
@@ -31479,7 +31479,7 @@ let meioAmbienteLayer = null;
           const pet = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(petId));
           const novasF = [window.__cicloPerdidoFotoAtualUrl];
           const antF = (pet && Array.isArray(pet.fotos)) ? pet.fotos : ((pet && pet.foto_url) ? [pet.foto_url] : []);
-          antF.forEach(u => { if (u && u !== '/static/patinha_amarela_vazada.png' && !novasF.includes(u) && novasF.length < 3) novasF.push(u); });
+          antF.forEach(u => { if (u && u !== '/static/patinha_amarela_vazada.png' && !novasF.includes(u) && novasF.length < 4) novasF.push(u); });
           extraPerdido.foto_url = window.__cicloPerdidoFotoAtualUrl;
           extraPerdido.fotos = novasF;
         }
@@ -33973,6 +33973,9 @@ let meioAmbienteLayer = null;
     }
     function escapeAttr(s) { return escapeHtml(s); }
 
+    // Chave provisória p/ gravação dos vídeos passo a passo (mudar para true após gravar p/ reativar Guia do Testador)
+    window.EXIBIR_GUIA_TESTADOR_AUTO = false;
+
     function abrirGuiaTestador() {
       const m = document.getElementById('modal-guia-testador');
       if (m) {
@@ -34026,7 +34029,7 @@ let meioAmbienteLayer = null;
           window.__onboardingPrimeiroAcesso = true;
           abrirPerfil(true);
           try { history.pushState({ modal: 'perfil_onboarding' }, ''); } catch (_) {}
-        } else if (!localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab')) {
+        } else if (window.EXIBIR_GUIA_TESTADOR_AUTO && !localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab')) {
           setTimeout(() => abrirGuiaTestador(), 1400);
         }
       } catch (_) {}
