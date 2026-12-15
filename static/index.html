@@ -27510,7 +27510,7 @@ let meioAmbienteLayer = null;
       }
     }
 
-    function registrarPingDispositivoAnonimo() {
+    function registrarPingDispositivoAnonimo(duracaoSegundos = 0, usarBeacon = false) {
       try {
         let devId = '';
         try {
@@ -27536,19 +27536,67 @@ let meioAmbienteLayer = null;
         const cidEnv = ehPrimeiroAcessoTela ? 'Tela Inicial' : (cidObj.cidade || 'Cascavel');
         const ufEnv = ehPrimeiroAcessoTela ? 'BR' : (cidObj.uf || 'PR');
         const etapaEnv = cad ? 'cadastrado' : (ehPrimeiroAcessoTela ? 'tela_inicial' : (jaEscolheuCidade ? 'visitante' : 'navegando'));
+        let durEnv = Math.max(0, Math.min(120, Math.floor(Number(duracaoSegundos) || 0)));
+        if (durEnv === 0 && window.__tempoUsoUltimoMarcoMs > 0 && document.visibilityState === 'visible') {
+          const deltaAuto = Math.floor((Date.now() - window.__tempoUsoUltimoMarcoMs) / 1000);
+          if (deltaAuto >= 3) {
+            durEnv = Math.min(120, deltaAuto);
+            window.__tempoUsoUltimoMarcoMs = Date.now();
+          }
+        }
+        const payload = JSON.stringify({
+          device_id: devId,
+          cidade: cidEnv,
+          estado: ufEnv,
+          plataforma: plat,
+          cadastrado: cad,
+          etapa_acesso: etapaEnv,
+          duracao_segundos: durEnv
+        });
+        if (usarBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          try {
+            const blob = new Blob([payload], { type: 'application/json' });
+            if (navigator.sendBeacon('/api/ping-dispositivo', blob)) return;
+          } catch (_) {}
+        }
         fetch('/api/ping-dispositivo', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            device_id: devId,
-            cidade: cidEnv,
-            estado: ufEnv,
-            plataforma: plat,
-            cadastrado: cad,
-            etapa_acesso: etapaEnv
-          })
+          keepalive: Boolean(usarBeacon),
+          body: payload
         }).catch(() => {});
       } catch (_) {}
+    }
+
+    function iniciarMedidorTempoUsoApp() {
+      if (window.__medidorTempoUsoAtivo) return;
+      window.__medidorTempoUsoAtivo = true;
+      window.__tempoUsoUltimoMarcoMs = (document.visibilityState === 'visible') ? Date.now() : 0;
+      const descarregar = (usarBeacon) => {
+        if (!window.__tempoUsoUltimoMarcoMs) return;
+        const agora = Date.now();
+        const deltaSeg = Math.floor((agora - window.__tempoUsoUltimoMarcoMs) / 1000);
+        if (usarBeacon || document.visibilityState === 'hidden') {
+          window.__tempoUsoUltimoMarcoMs = (document.visibilityState === 'visible') ? agora : 0;
+          if (deltaSeg >= 3) registrarPingDispositivoAnonimo(Math.min(120, deltaSeg), true);
+          return;
+        }
+        if (deltaSeg >= 3) {
+          window.__tempoUsoUltimoMarcoMs = agora;
+          registrarPingDispositivoAnonimo(Math.min(120, deltaSeg), false);
+        }
+      };
+      setInterval(() => {
+        if (document.visibilityState === 'visible') descarregar(false);
+      }, 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          descarregar(true);
+        } else {
+          window.__tempoUsoUltimoMarcoMs = Date.now();
+        }
+      });
+      window.addEventListener('pagehide', () => descarregar(true));
     }
 
     async function carregarMeusAvistamentosTutor() {
@@ -34545,6 +34593,9 @@ let meioAmbienteLayer = null;
       carregarPrefsCopiloto();
       if (typeof registrarPingDispositivoAnonimo === 'function') {
         setTimeout(() => registrarPingDispositivoAnonimo(), 120);
+      }
+      if (typeof iniciarMedidorTempoUsoApp === 'function') {
+        iniciarMedidorTempoUsoApp();
       }
       carregarDados();
       if (typeof inicializarPullToRefreshAbas === 'function') inicializarPullToRefreshAbas();

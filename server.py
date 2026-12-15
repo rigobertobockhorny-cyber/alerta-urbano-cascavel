@@ -1280,6 +1280,8 @@ def init_db():
             plataforma TEXT DEFAULT 'Web',
             cadastrado INTEGER DEFAULT 0,
             etapa_acesso TEXT DEFAULT 'navegando',
+            tempo_uso_segundos INTEGER DEFAULT 0,
+            ultimo_batimento TIMESTAMP,
             primeiro_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             ultimo_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
@@ -1288,6 +1290,10 @@ def init_db():
     dvcols = {r[1] for r in cur.fetchall()}
     if "etapa_acesso" not in dvcols:
         cur.execute("ALTER TABLE dispositivos_visitantes ADD COLUMN etapa_acesso TEXT DEFAULT 'navegando';")
+    if "tempo_uso_segundos" not in dvcols:
+        cur.execute("ALTER TABLE dispositivos_visitantes ADD COLUMN tempo_uso_segundos INTEGER DEFAULT 0;")
+    if "ultimo_batimento" not in dvcols:
+        cur.execute("ALTER TABLE dispositivos_visitantes ADD COLUMN ultimo_batimento TIMESTAMP;")
     cur.execute('''
         CREATE TABLE IF NOT EXISTS mesa_setores_senhas (
             setor TEXT PRIMARY KEY,
@@ -11310,8 +11316,14 @@ def api_mesa_listar_leads_cidades():
 
 @app.route("/api/ping-dispositivo", methods=["POST"])
 def api_ping_dispositivo():
-    """Registra acesso anônimo de dispositivo (sem nome/WhatsApp/IP — 100% LGPD) para estatística da Diretoria."""
-    data = request.get_json(silent=True) or {}
+    """Registra acesso anônimo e tempo real de uso em primeiro plano (sem nome/WhatsApp/IP — 100% LGPD)."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        try:
+            raw_body = request.get_data(as_text=True) or ""
+            data = json.loads(raw_body) if raw_body.strip().startswith("{") else {}
+        except Exception:
+            data = {}
     device_id = re.sub(r"[^a-zA-Z0-9_\-]", "", str(data.get("device_id") or "").strip())[:64]
     if not device_id:
         return jsonify({"ok": False}), 400
@@ -11329,11 +11341,30 @@ def api_ping_dispositivo():
     ua_req = (request.headers.get("User-Agent") or "").lower()
     plat_in = (data.get("plataforma") or "").strip()[:30]
     plataforma = "Android App" if ("alertaurbanoapp" in ua_req or "android" in plat_in.lower()) else "Web"
-    agora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        duracao_in = int(float(data.get("duracao_segundos") or 0))
+    except Exception:
+        duracao_in = 0
+    # Trava anti-hibernação/fraude: máx 120s por batimento individual
+    duracao_seg = max(0, min(duracao_in, 120))
+    agora_dt = datetime.utcnow()
+    agora = agora_dt.strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
+    if duracao_seg > 0:
+        row_prev = conn.execute(
+            "SELECT ultimo_batimento FROM dispositivos_visitantes WHERE device_id = ?",
+            (device_id,),
+        ).fetchone()
+        if row_prev and row_prev[0]:
+            try:
+                dt_prev = datetime.strptime(str(row_prev[0])[:19], "%Y-%m-%d %H:%M:%S")
+                elapsed = max(0, int((agora_dt - dt_prev).total_seconds()))
+                duracao_seg = min(duracao_seg, elapsed + 5)
+            except Exception:
+                pass
     conn.execute("""
-        INSERT INTO dispositivos_visitantes (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, primeiro_acesso, ultimo_acesso)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO dispositivos_visitantes (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, tempo_uso_segundos, ultimo_batimento, primeiro_acesso, ultimo_acesso)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(device_id) DO UPDATE SET
             cidade = CASE
                 WHEN excluded.etapa_acesso = 'tela_inicial'
@@ -11360,8 +11391,10 @@ def api_ping_dispositivo():
                 THEN dispositivos_visitantes.etapa_acesso
                 ELSE excluded.etapa_acesso
             END,
+            tempo_uso_segundos = COALESCE(dispositivos_visitantes.tempo_uso_segundos, 0) + excluded.tempo_uso_segundos,
+            ultimo_batimento = excluded.ultimo_batimento,
             ultimo_acesso = excluded.ultimo_acesso
-    """, (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, agora, agora))
+    """, (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, duracao_seg, agora, agora, agora))
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
@@ -11499,6 +11532,7 @@ def api_mesa_diretoria_resumo():
     visitantes_all = [dict(r) for r in cur.execute("""
         SELECT device_id, cidade, estado as uf, plataforma, cadastrado,
                COALESCE(etapa_acesso, 'navegando') as etapa_acesso,
+               COALESCE(tempo_uso_segundos, 0) as tempo_uso_segundos,
                primeiro_acesso, ultimo_acesso
         FROM dispositivos_visitantes
         ORDER BY ultimo_acesso DESC
@@ -11759,6 +11793,7 @@ def api_mesa_diretoria_resumo():
             "plataforma": v.get("plataforma") or "Web",
             "cadastrado": cad_flag,
             "etapa_acesso": etapa_v,
+            "tempo_uso_segundos": int(v.get("tempo_uso_segundos") or 0),
             "primeiro_acesso": v.get("primeiro_acesso") or "",
             "ultimo_acesso": v.get("ultimo_acesso") or "",
         }

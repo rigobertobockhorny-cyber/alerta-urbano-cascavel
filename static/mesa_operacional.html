@@ -1502,10 +1502,11 @@
                 <th style="width:210px;">Plataforma / Etapa</th>
                 <th style="width:136px;">1º Acesso (BRT)</th>
                 <th style="width:136px;">Último Acesso (BRT)</th>
+                <th style="width:108px; text-align:center;">Tempo no App</th>
               </tr>
             </thead>
             <tbody id="tbody-dir-visitantes">
-              <tr><td colspan="6" style="text-align:center; padding:14px;">Nenhum acesso anônimo registrado ainda.</td></tr>
+              <tr><td colspan="7" style="text-align:center; padding:14px;">Nenhum acesso anônimo registrado ainda.</td></tr>
             </tbody>
           </table>
         </div>
@@ -4329,6 +4330,20 @@
       renderizarVisitantesDiretoria();
     };
 
+    window._mesaFmtTempoUso = function(seg) {
+      const s = Math.max(0, Math.floor(Number(seg || 0)));
+      if (s <= 0) return '';
+      if (s < 60) return `${s}s`;
+      if (s < 3600) {
+        const m = Math.floor(s / 60);
+        const rs = s % 60;
+        return rs > 0 ? `${m}m ${rs}s` : `${m}m`;
+      }
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return m > 0 ? `${h}h ${m}m` : `${h}h`;
+    };
+
     window.renderizarVisitantesDiretoria = function() {
       const tbVis = document.getElementById('tbody-dir-visitantes');
       if (!tbVis) return;
@@ -4338,6 +4353,10 @@
       const qCad = todos.filter(v => Number(v.cadastrado || 0) === 1).length;
       const qAnon = todos.length - qCad;
       const qIni = todos.filter(v => String(v.etapa_acesso || '') === 'tela_inicial' || String(v.cidade || '').toLowerCase() === 'tela inicial').length;
+      const comTempo = todos.filter(v => Number(v.tempo_uso_segundos || 0) > 0);
+      const mediaTempoSeg = comTempo.length
+        ? Math.round(comTempo.reduce((acc, v) => acc + Number(v.tempo_uso_segundos || 0), 0) / comTempo.length)
+        : 0;
 
       const setC = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       setC('dir-vis-cnt-todos', todos.length);
@@ -4353,6 +4372,7 @@
           <span style="background:#E0F2FE; border:1px solid #BAE6FD; color:#0369A1; padding:4px 9px; border-radius:4px;">✓ Cadastrados no App: ${qCad}</span>
           <span style="background:#FEF3C7; border:1px solid #FDE68A; color:#92400E; padding:4px 9px; border-radius:4px;">👁️ Sem Cadastro (Visitantes/Testes): ${qAnon}</span>
           ${qIni > 0 ? `<span style="background:#F3E8FF; border:1px solid #DDD6FE; color:#6D28D9; padding:4px 9px; border-radius:4px;">🚪 Tela Inicial (sem escolha de cidade): ${qIni}</span>` : ''}
+          ${comTempo.length > 0 ? `<span style="background:#ECFDF5; border:1px solid #6EE7B7; color:#047857; padding:4px 9px; border-radius:4px;">⏱️ Tempo médio (${comTempo.length} medidos): ${_escMesa(_mesaFmtTempoUso(mediaTempoSeg))}</span>` : ''}
         `;
       }
 
@@ -4369,7 +4389,7 @@
       window.__dirVisitantesFiltradosCache = filtrados;
 
       if (!filtrados.length) {
-        tbVis.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748B;">Nenhum aparelho encontrado para este filtro de plataforma/região.</td></tr>';
+        tbVis.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748B;">Nenhum aparelho encontrado para este filtro de plataforma/região.</td></tr>';
         return;
       }
 
@@ -4387,6 +4407,10 @@
               ? '<span style="display:inline-block; background:#F3E8FF; border:1px solid #DDD6FE; color:#6D28D9; font-size:9.5px; font-weight:800; padding:1px 5px; border-radius:4px; margin-left:4px;">Tela Inicial</span>'
               : '<span style="display:inline-block; background:#FEF3C7; border:1px solid #FDE68A; color:#92400E; font-size:9.5px; font-weight:800; padding:1px 5px; border-radius:4px; margin-left:4px;">Anônimo</span>');
         const cidShow = ehIni ? '<span style="color:#6D28D9; font-weight:800;">Tela Inicial (sem cidade)</span>' : `<strong>${_escMesa(v.cidade)}</strong>`;
+        const tempoFmt = _mesaFmtTempoUso(v.tempo_uso_segundos);
+        const tempoCell = tempoFmt
+          ? `<span style="color:#15803D; font-weight:800;">${_escMesa(tempoFmt)}</span>`
+          : '<span title="Acesso anterior ao medidor de tempo ou inferior a 3 segundos" style="color:#94A3B8; font-weight:600;">—</span>';
         return `
           <tr>
             <td><code>${_escMesa(v.codigo_anonimo)}</code></td>
@@ -4395,6 +4419,7 @@
             <td style="white-space:nowrap;">${platBadge}${statusBadge}</td>
             <td style="font-size:11px; white-space:nowrap;">${_escMesa(_mesaFmtDataBrt(v.primeiro_acesso))}</td>
             <td style="font-size:11px; white-space:nowrap;">${_escMesa(_mesaFmtDataBrt(v.ultimo_acesso))}</td>
+            <td style="font-size:11.5px; white-space:nowrap; text-align:center;">${tempoCell}</td>
           </tr>
         `;
       }).join('');
@@ -4835,8 +4860,8 @@
         : ((window.__dirResumoCache && (window.__dirResumoCache.dispositivos_todos || window.__dirResumoCache.visitantes)) || []);
       baixarCSVExcel(
         'AlertaPet_Diretoria_Aparelhos_Acessos',
-        ['Código Anônimo', 'Cidade', 'UF', 'Plataforma', 'Cadastrado', 'Etapa Acesso', '1º Acesso', 'Último Acesso'],
-        viss.map(v => [v.codigo_anonimo, v.cidade, v.uf, v.plataforma, Number(v.cadastrado || 0) === 1 ? 'Sim' : 'Não', v.etapa_acesso || '', v.primeiro_acesso, v.ultimo_acesso])
+        ['Código Anônimo', 'Cidade', 'UF', 'Plataforma', 'Cadastrado', 'Etapa Acesso', '1º Acesso', 'Último Acesso', 'Tempo no App', 'Tempo no App (s)'],
+        viss.map(v => [v.codigo_anonimo, v.cidade, v.uf, v.plataforma, Number(v.cadastrado || 0) === 1 ? 'Sim' : 'Não', v.etapa_acesso || '', v.primeiro_acesso, v.ultimo_acesso, _mesaFmtTempoUso(v.tempo_uso_segundos) || '—', Number(v.tempo_uso_segundos || 0)])
       );
     };
 
