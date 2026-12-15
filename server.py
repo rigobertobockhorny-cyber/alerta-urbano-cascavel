@@ -13484,7 +13484,7 @@ def api_admin_aprovar_estetica():
     if est["admin_token"]:
         msg = (
             f"Parabéns, {est['responsavel_nome'] or est['nome']}! A página da Estética Animal '{est['nome']}' ({cod_reg}) foi homologada! "
-            f"Em Minhas Páginas ou em Pets -> Publicar, selecione sua Página para postar até 10 fotos/dia no Carrossel do Passeio (gratuito, sem valores comerciais; expira após 30 dias)."
+            f"Em Minhas Páginas ou em Pets -> Publicar, selecione sua Página para postar até 10 fotos/dia no Carrossel do Passeio (expira após 30 dias)."
         )
         cur.execute("""
             INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
@@ -13711,10 +13711,7 @@ def api_publicar_carrossel_passeio():
         if e_row["status"] != "aprovada":
             conn.close()
             return jsonify({"error": "Esta página de Estética Animal ainda não está ativa ou foi suspensa pela moderação."}), 403
-        txt_audit = f"{titulo_raw} {desc_raw}"
-        if _TERMOS_PRECO_ESTETICA_RE.search(txt_audit):
-            conn.close()
-            return jsonify({"error": "Perfil gratuito de Banho & Tosa divulga apenas os cuidados com os pets — não é permitido incluir preços, valores, PIX ou promoções comerciais."}), 400
+        # Diretriz Rigo (15/12/2026): divulgacao comercial (valores, promocoes) liberada no Carrossel de Estetica Animal neste primeiro momento
         ent_nome = e_row["nome"]
         cid_p = cid_p or e_row["cidade"] or "Cascavel"
         uf_p = uf_p or e_row["estado"] or "PR"
