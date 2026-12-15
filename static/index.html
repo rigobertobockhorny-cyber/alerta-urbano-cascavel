@@ -10304,6 +10304,15 @@
             <input type="file" id="carrossel-fotos-input" accept="image/*" style="display:none;" onchange="previewFotosCarrosselInput(this)">
             <div id="carrossel-upload-status" style="font-size:11px; font-weight:800; color:#0F766E; margin-top:6px; display:none;"></div>
             <div id="carrossel-upload-grid" class="carrossel-upload-grid"></div>
+            <div id="carrossel-estetica-marcacao-box" style="display:none; margin-top:12px; padding-top:11px; border-top:1px solid #CBD5E1;">
+              <div style="font-size:12px; font-weight:900; color:#0F766E; margin-bottom:3px;">Marcar pet atendido hoje (Opcional)</div>
+              <div style="font-size:11px; color:#334155; line-height:1.4; margin-bottom:7px;">
+                O tutor recebe um aviso em Minhas Notificações para aceitar a foto no perfil do animal (mantém automaticamente até as 5 mais recentes de Banho &amp; Tosa).
+              </div>
+              <input type="text" id="carrossel-busca-pet-input" autocomplete="off" placeholder="Buscar por nome do pet ou do tutor..." oninput="buscarPetsParaMarcarCarrossel(this.value)" onfocus="if(!this.value.trim()) buscarPetsParaMarcarCarrossel('')" style="width:100%; height:40px; padding:8px 12px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:13px; font-weight:700; box-sizing:border-box;">
+              <div id="carrossel-pets-marcados-chips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:7px;"></div>
+              <div id="carrossel-busca-pet-resultados" style="display:none; margin-top:6px; max-height:190px; overflow-y:auto; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; padding:4px;"></div>
+            </div>
           </div>
       <!-- BANNER ACOLHEDOR PARA ADOÇÃO (SEPARADO DE DOAÇÃO DE ITENS • TOM HUMANO) -->
       <div id="wrap-adocao-carinho-aviso" style="display:none; background:#F0FDF4; border:none; border-radius:15px; padding:11px 13px; margin-bottom:12px;">
@@ -11907,23 +11916,27 @@
     </div>
   </div>
 
-  <!-- MODAL CADASTRO / EDIÇÃO DE PET EM MEUS PETS -->
-  <div id="modal-form-meu-pet" onclick="if(event.target===this) fecharFormMeuPet()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.68); backdrop-filter:blur(4px); z-index:4300; align-items:center; justify-content:center; padding:14px;">
-    <div style="width:100%; max-width:460px; max-height:90vh; background:#FFFFFF; border:none; border-radius:20px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 56px rgba(0,0,0,0.34);">
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:#F0FDF4; border-bottom:1px solid #E2E8F0; flex-shrink:0;">
-        <div id="form-meu-pet-titulo" style="font-size:15px; font-weight:900; color:#15803D;">Cadastrar em Meus Pets</div>
-        <button type="button" onclick="fecharFormMeuPet()" style="width:32px; height:32px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:16px; font-weight:900; cursor:pointer;">✕</button>
+  <!-- TELA CHEIA UNIFICADA: CADASTRO / EDIÇÃO DE PET EM MEUS PETS -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-form-meu-pet" style="display:none; z-index:4300; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharFormMeuPet()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia" id="form-meu-pet-titulo" style="flex:1; min-width:0; padding:0 6px; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Cadastrar em Meus Pets</div>
+      <div style="width:42px; flex-shrink:0;"></div>
+    </div>
+    <div class="fs-content" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; display:flex; flex-direction:column; gap:12px;">
+      <input type="hidden" id="meu-pet-id" value="">
+      <div style="background:#FFFFFF; border:none; box-shadow:0 2px 8px rgba(15,23,42,0.04); border-radius:16px; padding:14px;">
+        <div style="font-size:12.5px; font-weight:900; color:#15803D; margin-bottom:6px;">Foto de Identificação (Capa)</div>
+        <div id="mp-fotos3-grid"></div>
+        <div id="meu-pet-foto-hint" style="font-size:11px; color:#475569; margin-top:6px; font-weight:700;">Foto nítida só do animal • fica salva como capa de identificação.</div>
+        <img id="meu-pet-foto-preview" src="/static/patinha_amarela_vazada.png" alt="Foto do Pet" style="display:none;">
+        <input type="file" id="meu-pet-foto-input" accept="image/*" style="display:none;" onchange="previewFotoMeuPet(this)">
       </div>
-      <div style="padding:16px; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1; display:flex; flex-direction:column; gap:10px;">
-        <input type="hidden" id="meu-pet-id" value="">
-        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:11px 12px;">
-          <div style="font-size:12.5px; font-weight:900; color:#15803D; margin-bottom:6px;">Foto do Animal</div>
-          <div id="mp-fotos3-grid"></div>
-          <div id="meu-pet-foto-hint" style="font-size:11px; color:#475569; margin-top:6px; font-weight:700;">Toque para escolher ou tirar uma foto do seu pet.</div>
-          <img id="meu-pet-foto-preview" src="/static/patinha_amarela_vazada.png" alt="Foto do Pet" style="display:none;">
-          <input type="file" id="meu-pet-foto-input" accept="image/*" style="display:none;" onchange="previewFotoMeuPet(this)">
-        </div>
 
+      <div style="background:#FFFFFF; border:none; box-shadow:0 2px 8px rgba(15,23,42,0.04); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:12px;">
         <div>
           <label style="display:block; font-size:11.5px; font-weight:800; color:#15803D; margin-bottom:4px;">NOME DO PET *</label>
           <input type="text" id="meu-pet-nome" maxlength="80" placeholder="Ex: Pipoca, Thor, Nina..." style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:13.5px; font-weight:700; box-sizing:border-box;">
@@ -11977,7 +11990,9 @@
           Meu Pet Sumiu! Ativar Alerta de Perdido
         </button>
       </div>
-      <div style="padding:12px 16px; background:#FFFFFF; border-top:1px solid #E2E8F0; flex-shrink:0;">
+    </div>
+    <div style="padding:12px 16px; background:#FFFFFF; border-top:1px solid #E2E8F0; flex-shrink:0;">
+      <div style="max-width:540px; margin:0 auto;">
         <button type="button" id="btn-salvar-meu-pet" onclick="salvarMeuPetCarteira()" style="width:100%; height:48px; min-height:48px; flex-shrink:0; border:none; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:14.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(21,128,61,0.24);">
           Salvar em Meus Pets
         </button>
@@ -14090,6 +14105,89 @@
       renderizarGridFotosCarrossel();
     };
 
+    window.__carrosselPetsMarcados = [];
+    window.__carrosselBuscaTimer = null;
+
+    window.buscarPetsParaMarcarCarrossel = function(qVal) {
+      clearTimeout(window.__carrosselBuscaTimer);
+      window.__carrosselBuscaTimer = setTimeout(async () => {
+        const resBox = document.getElementById('carrossel-busca-pet-resultados');
+        if (!resBox) return;
+        const ctxAt = (typeof obterContextoPaginaAtivo === 'function') ? obterContextoPaginaAtivo() : { entidade_tipo: '', entidade_id: 0 };
+        if (ctxAt.entidade_tipo !== 'estetica' || !state.autorToken) {
+          resBox.style.display = 'none';
+          return;
+        }
+        try {
+          const r = await fetch(`/api/estetica/buscar-pets-marcacao?autor_token=${encodeURIComponent(state.autorToken)}&estetica_id=${Number(ctxAt.entidade_id || 0)}&q=${encodeURIComponent((qVal || '').trim())}`);
+          const j = await r.json().catch(() => ({}));
+          const pets = Array.isArray(j.pets) ? j.pets : [];
+          if (!pets.length) {
+            resBox.innerHTML = '<div style="padding:10px; font-size:11.5px; color:#64748B; text-align:center;">Nenhum pet público encontrado com esse nome.</div>';
+            resBox.style.display = 'block';
+            return;
+          }
+          resBox.innerHTML = pets.map(pt => {
+            const jaMarcado = (window.__carrosselPetsMarcados || []).some(m => Number(m.pet_id) === Number(pt.pet_id));
+            return `
+              <button type="button" onclick='selecionarPetMarcacaoCarrossel(${JSON.stringify({ pet_id: pt.pet_id, pet_nome: pt.pet_nome, tutor_nome: pt.tutor_nome, foto_url: pt.foto_url }).replace(/'/g, "&#39;")})' style="width:100%; display:flex; align-items:center; gap:9px; padding:7px 9px; border:none; border-bottom:1px solid #F1F5F9; background:${jaMarcado ? '#F0FDF4' : '#FFFFFF'}; text-align:left; cursor:pointer;">
+                <img src="${escapeAttr(pt.foto_url || '/static/patinha_amarela_vazada.png')}" style="width:36px; height:36px; border-radius:8px; object-fit:cover; flex-shrink:0; background:#F1F5F9;">
+                <div style="flex:1; min-width:0;">
+                  <div style="font-size:12.5px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(pt.pet_nome)}${pt.raca ? ` • ${escapeHtml(pt.raca)}` : ''}</div>
+                  <div style="font-size:11px; color:#64748B; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Tutor: ${escapeHtml(pt.tutor_nome || 'Tutor')}${pt.cidade ? ` • ${escapeHtml(pt.cidade)}` : ''}</div>
+                </div>
+                <span style="font-size:11px; font-weight:900; color:${jaMarcado ? '#15803D' : '#0F766E'}; flex-shrink:0;">${jaMarcado ? 'Marcado ✓' : '+ Marcar'}</span>
+              </button>`;
+          }).join('');
+          resBox.style.display = 'block';
+        } catch (_) {
+          resBox.style.display = 'none';
+        }
+      }, 180);
+    };
+
+    window.renderizarMarcacoesCarrosselSelecao = function() {
+      const box = document.getElementById('carrossel-pets-marcados-chips');
+      if (!box) return;
+      const lista = Array.isArray(window.__carrosselPetsMarcados) ? window.__carrosselPetsMarcados : [];
+      if (!lista.length) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = lista.map(m => `
+        <span style="display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:999px; background:#F0FDF4; border:1px solid #CBD5E1; font-size:11.5px; font-weight:800; color:#15803D;">
+          <span>${escapeHtml(m.pet_nome)} (${escapeHtml(m.tutor_nome || 'Tutor')})</span>
+          <button type="button" onclick="removerPetMarcacaoCarrossel(${Number(m.pet_id)})" style="border:none; background:transparent; color:#64748B; font-weight:900; cursor:pointer; padding:0 2px;">✕</button>
+        </span>
+      `).join('');
+    };
+
+    window.selecionarPetMarcacaoCarrossel = function(petObj) {
+      if (!petObj || !petObj.pet_id) return;
+      const lista = Array.isArray(window.__carrosselPetsMarcados) ? window.__carrosselPetsMarcados : [];
+      if (!lista.some(x => Number(x.pet_id) === Number(petObj.pet_id))) {
+        const fotosCar = Array.isArray(window.__carrosselFotosUpload) ? window.__carrosselFotosUpload : [];
+        const fotoLink = fotosCar.length ? (fotosCar[fotosCar.length - 1].url || fotosCar[0].url || '') : '';
+        lista.push({
+          pet_id: Number(petObj.pet_id),
+          pet_nome: petObj.pet_nome || 'Pet',
+          tutor_nome: petObj.tutor_nome || 'Tutor',
+          foto_url: fotoLink,
+        });
+        window.__carrosselPetsMarcados = lista;
+      }
+      renderizarMarcacoesCarrosselSelecao();
+      const inp = document.getElementById('carrossel-busca-pet-input');
+      if (inp) inp.value = '';
+      const resBox = document.getElementById('carrossel-busca-pet-resultados');
+      if (resBox) resBox.style.display = 'none';
+    };
+
+    window.removerPetMarcacaoCarrossel = function(petId) {
+      window.__carrosselPetsMarcados = (window.__carrosselPetsMarcados || []).filter(x => Number(x.pet_id) !== Number(petId));
+      renderizarMarcacoesCarrosselSelecao();
+    };
+
     window.renderizarGridFotosCarrossel = function() {
       const atual = Array.isArray(window.__carrosselFotosUpload) ? window.__carrosselFotosUpload : [];
       const badge = document.getElementById('carrossel-qtd-badge');
@@ -14169,13 +14267,24 @@
       }
     };
 
-    /* Controlador progressivo de fotos por animal/item (Publicar, Meus Pets e Editar — limite silencioso no back) */
+    /* Controlador progressivo de fotos: Capa de Identificação (fixa) + até 2 Momentos Atuais sobrescrevíveis (limite silencioso no back) */
     window.__petFotos3State = { pub: [], mp: [], edit: [] };
     window.__petFotos3Modo = { pub: 'add', mp: 'add', edit: 'add' };
+
+    window._ehCtxDoacaoEquipFoto = function(ctx) {
+      if (ctx === 'pub') {
+        return (document.getElementById('pet-tipo-input')?.value || '') === 'doacao_equipamento';
+      }
+      if (ctx === 'edit') {
+        return Boolean(typeof petEdicaoEhDoacaoEquip !== 'undefined' && petEdicaoEhDoacaoEquip);
+      }
+      return false;
+    };
 
     window._sincronizarCamposFoto3 = function(ctx) {
       const lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx] : [];
       const capa = lista[0] || '';
+      const ehItem = _ehCtxDoacaoEquipFoto(ctx);
       if (ctx === 'pub') {
         state.fotoUploadUrl = capa;
         const prev = document.getElementById('pet-foto-preview');
@@ -14183,10 +14292,10 @@
         const hint = document.getElementById('photo-upload-hint');
         if (hint) {
           hint.textContent = lista.length === 0
-            ? 'Toque para escolher ou tirar uma foto'
+            ? (ehItem ? 'Toque para escolher ou tirar foto do item' : 'Foto de identificação • nítida e só do animal')
             : (lista.length === 1
-                ? 'Foto pronta! Você pode trocar ou adicionar outra foto.'
-                : 'Fotos prontas • A 1ª foto é a capa principal.');
+                ? (ehItem ? 'Foto pronta! Você pode trocar ou adicionar outra foto.' : 'Capa de identificação salva! Se quiser, adicione um momento atual (com você ou outros pets).')
+                : (ehItem ? 'Fotos prontas • A 1ª foto é a capa.' : 'Capa salva + momento(s) ativo(s). Toque em "Trocar" no momento para substituir por cima.'));
         }
       } else if (ctx === 'edit') {
         const inpU = document.getElementById('edit-pet-foto-url');
@@ -14197,7 +14306,7 @@
         if (lblE) {
           lblE.textContent = lista.length === 0
             ? 'Envie uma foto'
-            : (lista.length === 1 ? 'Foto principal carregada' : 'Toque em "Usar Capa" para mudar a 1ª');
+            : (lista.length === 1 ? 'Capa de identificação pronta' : 'Capa preservada • Toque em "Trocar" no momento p/ substituir');
         }
       } else if (ctx === 'mp') {
         window.__meuPetFotoUploadUrl = capa;
@@ -14206,10 +14315,10 @@
         const hintM = document.getElementById('meu-pet-foto-hint');
         if (hintM) {
           hintM.textContent = lista.length === 0
-            ? 'Toque para escolher ou tirar uma foto do seu pet.'
+            ? 'Foto nítida só do animal • fica salva como capa de identificação.'
             : (lista.length === 1
-                ? 'Foto pronta! Você pode trocar ou adicionar outra foto se quiser.'
-                : 'Fotos prontas • Toque em "Usar Capa" para escolher a foto da capa.');
+                ? 'Capa de identificação salva! Se quiser, adicione um momento atual abaixo.'
+                : 'Capa salva + momento(s) ativo(s). Para atualizar um momento, toque em "Trocar" por cima.');
         }
       }
     };
@@ -14232,45 +14341,54 @@
       if (!box) return;
       const lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx].slice(0, 3) : [];
       window.__petFotos3State[ctx] = lista;
+      const ehItem = _ehCtxDoacaoEquipFoto(ctx);
       let html = '';
       if (lista.length === 0) {
         html = `
           <div class="pet-foto3-single-empty" onclick="adicionarFoto3('${ctx}')" style="border:1.5px dashed #CBD5E1; background:#F8FAFC; border-radius:14px; padding:18px 14px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-            <div style="font-size:13px; font-weight:800; color:#0F172A;">Toque para enviar uma foto</div>
-            <div style="font-size:11px; color:#64748B;">Câmera ou galeria</div>
+            <div style="font-size:13px; font-weight:800; color:#0F172A;">${ehItem ? 'Toque para enviar uma foto' : 'Toque para enviar a foto de identificação'}</div>
+            <div style="font-size:11px; color:#64748B;">${ehItem ? 'Câmera ou galeria' : 'Foto nítida só do animal • fica salva como capa'}</div>
           </div>`;
       } else if (lista.length === 1) {
         const url = lista[0];
         html = `
           <div style="position:relative; border-radius:14px; overflow:hidden; border:1px solid #E2E8F0; background:#F8FAFC;">
-            <img src="${escapeAttr(url)}" alt="Foto principal" onclick="abrirFotoZoom('${escapeAttr(url)}', 'Foto do pet')" style="width:100%; height:195px; object-fit:cover; display:block; cursor:pointer;">
+            <img src="${escapeAttr(url)}" alt="Capa de identificação" onclick="abrirFotoZoom('${escapeAttr(url)}', '${ehItem ? 'Foto do item' : 'Capa de identificação'}')" style="width:100%; height:195px; object-fit:cover; display:block; cursor:pointer;">
+            <span style="position:absolute; left:8px; bottom:8px; padding:3px 9px; border-radius:999px; background:rgba(15,23,42,0.78); color:#FFFFFF; font-size:10px; font-weight:900; pointer-events:none;">${ehItem ? 'FOTO PRINCIPAL' : 'CAPA • IDENTIFICAÇÃO'}</span>
             <button type="button" class="pet-foto3-rm" onclick="removerFoto3('${ctx}', 0)" title="Remover foto">✕</button>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-            <button type="button" onclick="trocarFoto3('${ctx}', 0)" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">Trocar foto</button>
-            <button type="button" onclick="adicionarFoto3('${ctx}')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">+ Adicionar outra foto</button>
+            <button type="button" onclick="trocarFoto3('${ctx}', 0)" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">${ehItem ? 'Trocar foto' : 'Trocar capa'}</button>
+            <button type="button" onclick="adicionarFoto3('${ctx}')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">${ehItem ? '+ Adicionar outra foto' : '+ Foto de momento'}</button>
           </div>`;
       } else {
         const colsCss = lista.length === 2 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
         let cards = '';
         for (let i = 0; i < lista.length; i++) {
           const url = lista[i];
-          const btnCapa = i === 0
-            ? '<span class="pet-foto3-capa-pill">CAPA</span>'
-            : `<button type="button" class="pet-foto3-capa-btn" onclick="definirFoto3ComoCapa('${ctx}', ${i})">Usar Capa</button>`;
+          const topBadge = i === 0
+            ? `<span style="position:absolute; left:4px; top:4px; padding:2px 6px; border-radius:6px; background:rgba(21,128,61,0.92); color:#FFFFFF; font-size:9px; font-weight:900; z-index:3; pointer-events:none;">${ehItem ? 'CAPA' : 'CAPA (ID)'}</span>`
+            : `<span style="position:absolute; left:4px; top:4px; padding:2px 6px; border-radius:6px; background:rgba(15,23,42,0.78); color:#FFFFFF; font-size:9px; font-weight:800; z-index:3; pointer-events:none;">${ehItem ? 'Foto ' + (i + 1) : 'Momento ' + i}</span>`;
+          const bottomBar = i === 0
+            ? `<button type="button" class="pet-foto3-capa-btn" onclick="trocarFoto3('${ctx}', 0)">Trocar Capa</button>`
+            : `<div style="position:absolute; left:4px; right:4px; bottom:4px; display:flex; gap:3px; z-index:3;">
+                 <button type="button" onclick="trocarFoto3('${ctx}', ${i})" style="flex:1; height:22px; border-radius:6px; border:1px solid #CBD5E1; background:rgba(255,255,255,0.96); color:#0F172A; font-size:9px; font-weight:900; cursor:pointer; padding:0 2px;">Trocar</button>
+                 <button type="button" onclick="definirFoto3ComoCapa('${ctx}', ${i})" style="flex:1; height:22px; border-radius:6px; border:1px solid #CBD5E1; background:rgba(255,255,255,0.96); color:#15803D; font-size:9px; font-weight:900; cursor:pointer; padding:0 2px;">Usar Capa</button>
+               </div>`;
           cards += `
             <div class="pet-foto3-slot">
-              <img src="${escapeAttr(url)}" alt="Foto ${i + 1}" onclick="abrirFotoZoom('${escapeAttr(url)}', 'Foto ${i + 1}')">
+              ${topBadge}
+              <img src="${escapeAttr(url)}" alt="${i === 0 ? 'Capa' : 'Momento ' + i}" onclick="abrirFotoZoom('${escapeAttr(url)}', '${i === 0 ? 'Capa de identificação' : 'Momento ' + i}')">
               <button type="button" class="pet-foto3-rm" onclick="removerFoto3('${ctx}', ${i})" title="Remover foto">✕</button>
-              ${btnCapa}
+              ${bottomBar}
             </div>`;
         }
         html = `<div class="pet-fotos3-grid" style="grid-template-columns:${colsCss};">${cards}</div>`;
         if (lista.length < 3) {
           html += `
             <div style="margin-top:8px;">
-              <button type="button" onclick="adicionarFoto3('${ctx}')" style="width:100%; height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">+ Adicionar mais uma foto</button>
+              <button type="button" onclick="adicionarFoto3('${ctx}')" style="width:100%; height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">${ehItem ? '+ Adicionar mais uma foto' : '+ Adicionar outro momento'}</button>
             </div>`;
         }
       }
@@ -19910,6 +20028,14 @@ let meioAmbienteLayer = null;
             </div>
             ${(ehSeguro || ehMemorial) ? '' : `<div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:${ehCarrossel ? '4' : '2'}; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:6px;">${escapeHtml(descLimpa)}</div>`}
             <div style="font-size:11.5px; color:#475569; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(ehCarrossel ? ([localBairro, `${(p.carrossel_fotos || []).length || 1} foto(s)`].filter(Boolean).join(' • ')) : metaCurta)}</div>
+            ${(ehCarrossel && Array.isArray(p.pets_marcados_aprovados) && p.pets_marcados_aprovados.length > 0) ? `
+              <div style="margin-top:5px; font-size:11px; color:#0F766E; font-weight:800; line-height:1.35;">
+                Atendido hoje: ${p.pets_marcados_aprovados.map(tm => tm.tutor_token ? `<button type="button" onclick="event.stopPropagation(); abrirPerfilPublicoProtetor('${escapeAttr(tm.tutor_token)}')" style="border:none; background:#F0FDFA; color:#0F766E; font-weight:900; font-size:11px; padding:1px 6px; border-radius:6px; cursor:pointer;">${escapeHtml(tm.pet_nome)} ✓</button>` : escapeHtml(tm.pet_nome)).join(' ')}
+              </div>` : ''}
+            ${(!ehCarrossel && Array.isArray(p.marcacoes_estetica) && p.marcacoes_estetica.length > 0) ? `
+              <div style="margin-top:5px; font-size:11px; color:#0F766E; font-weight:800;">
+                Banho &amp; Tosa • ${p.marcacoes_estetica.length} foto(s) recente(s) vinculada(s)
+              </div>` : ''}
             ${faixaComemoracaoCardHtml}
             ${ehCarrossel ? actionButtonsHtml : ((isModal || ehDoado) ? '' : `
               <button type="button" onclick="event.stopPropagation(); ${acaoBotaoDetalheCard}" style="width:100%; height:38px; margin-top:8px; border-radius:10px; border:1px solid #CBD5E1; background:${ehMemorial ? '#F8FAFC' : '#F0FDF4'}; color:${ehMemorial ? '#0F172A' : '#15803D'}; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
@@ -21783,6 +21909,9 @@ let meioAmbienteLayer = null;
           </div>
           `}
 
+          <!-- Banho & Tosa Marcados no Perfil do Pet -->
+          ${typeof gerarBlocoMarcacoesEsteticaHtml === 'function' ? gerarBlocoMarcacoesEsteticaHtml(p, ehDono) : ''}
+
           <!-- Espelho Completo Aberto (100% espelhado com o Publicar / Meus Pets) -->
           ${specsHtml}
 
@@ -21794,6 +21923,52 @@ let meioAmbienteLayer = null;
         </div>
       `;
     }
+
+    window.gerarBlocoMarcacoesEsteticaHtml = function(p, ehDono) {
+      const lst = (p && Array.isArray(p.marcacoes_estetica)) ? p.marcacoes_estetica : [];
+      if (!lst.length) return '';
+      const petIdRef = Number((p && (p._meuPetId || p.id)) || 0);
+      const thumbsHtml = lst.map(m => `
+        <div style="position:relative; width:108px; flex-shrink:0; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; overflow:hidden;">
+          <img src="${escapeAttr(m.foto_url)}" alt="${escapeAttr(m.estetica_nome || 'Banho & Tosa')}" onclick="abrirFotoZoom('${escapeAttr(m.foto_url)}', '${escapeAttr((m.estetica_nome || 'Banho & Tosa') + ' • ' + (p.titulo || p.nome || 'Pet'))}')" style="width:100%; height:92px; object-fit:cover; display:block; cursor:pointer;">
+          ${(ehDono && petIdRef > 0) ? `<button type="button" onclick="removerMarcacaoEsteticaPet(${petIdRef}, ${Number(m.id)})" title="Remover do perfil" style="position:absolute; top:4px; right:4px; width:20px; height:20px; border-radius:50%; border:none; background:rgba(15,23,42,0.78); color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>` : ''}
+          <div style="padding:5px 7px;">
+            <div style="font-size:10.5px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(m.estetica_nome || 'Banho & Tosa')}</div>
+            <div style="font-size:9.5px; color:#64748B;">${escapeHtml(String(m.created_at || '').slice(0, 10))}</div>
+          </div>
+        </div>
+      `).join('');
+      return `
+        <div style="margin:0 14px 14px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:11px 12px; position:relative; z-index:2;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <div style="font-size:12px; font-weight:900; color:#0F766E;">Banho &amp; Tosa • Fotos Marcadas</div>
+            <span style="font-size:10.5px; font-weight:800; color:#475569;">${lst.length} ${lst.length === 1 ? 'foto' : 'fotos'}</span>
+          </div>
+          <div style="display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:3px;">
+            ${thumbsHtml}
+          </div>
+          <div style="font-size:10.5px; color:#64748B; margin-top:6px; line-height:1.35;">O perfil guarda automaticamente até as 5 fotos mais recentes de Banho &amp; Tosa (novas substituem as mais antigas).</div>
+        </div>`;
+    };
+
+    window.removerMarcacaoEsteticaPet = async function(petId, marcId) {
+      if (!petId || !marcId) return;
+      try {
+        const r = await fetch(`/api/meus-pets/${Number(petId)}/marcacoes/${Number(marcId)}/remover`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken })
+        });
+        if (!r.ok) { mostrarToast('Não foi possível remover a marcação.'); return; }
+        mostrarToast('Marcação removida do perfil do pet.');
+        if (typeof carregarMeusPetsCarteira === 'function') await carregarMeusPetsCarteira();
+        if (typeof renderizarMeusPetsPerfil === 'function') renderizarMeusPetsPerfil();
+        const modDet = document.getElementById('modal-detalhe');
+        if (modDet && modDet.classList.contains('open')) fecharModal('modal-detalhe');
+      } catch (_) {
+        mostrarToast('Erro de conexão ao remover marcação.');
+      }
+    };
 
     /* =========================================================================
        SUPER CARD DO HUMANO (PROTETOR / VOLUNTÁRIO - PADRÃO AREIA RIGO)
@@ -24825,7 +25000,9 @@ let meioAmbienteLayer = null;
       const form = document.getElementById('form-pet');
       if (form) form.reset();
       window.__carrosselFotosUpload = [];
+      window.__carrosselPetsMarcados = [];
       if (typeof renderizarGridFotosCarrossel === 'function') renderizarGridFotosCarrossel();
+      if (typeof renderizarMarcacoesCarrosselSelecao === 'function') renderizarMarcacoesCarrosselSelecao();
       if (typeof setarFotos3 === 'function') setarFotos3('pub', []);
       if (typeof carregarMinhasPaginas === 'function') carregarMinhasPaginas(true);
       if (typeof selecionarEspecieForm === 'function') selecionarEspecieForm('pub', 'Cachorro', true);
@@ -25047,6 +25224,9 @@ let meioAmbienteLayer = null;
       if (wrapDoacaoEquip) wrapDoacaoEquip.style.display = isDoacaoEquip ? 'block' : 'none';
       if (wrapComunitario) wrapComunitario.style.display = isComunitario ? 'block' : 'none';
       if (wrapCarrossel) wrapCarrossel.style.display = isCarrossel ? 'block' : 'none';
+      const boxMarcEst = document.getElementById('carrossel-estetica-marcacao-box');
+      const ctxAtTipoPub = (typeof obterContextoPaginaAtivo === 'function') ? obterContextoPaginaAtivo().entidade_tipo : '';
+      if (boxMarcEst) boxMarcEst.style.display = (isCarrossel && ctxAtTipoPub === 'estetica') ? 'block' : 'none';
       if (wrapFotoUnica) wrapFotoUnica.style.display = isCarrossel ? 'none' : 'block';
       if (wrapEspRaca) wrapEspRaca.style.display = (isDoacaoEquip || isCarrossel) ? 'none' : 'grid';
       if (hostFicha) hostFicha.style.display = isCarrossel ? 'none' : 'block';
@@ -25374,6 +25554,7 @@ let meioAmbienteLayer = null;
               titulo: titCar,
               descricao: descCar,
               fotos: fotosCar,
+              marcacoes: (Array.isArray(window.__carrosselPetsMarcados) ? window.__carrosselPetsMarcados : []).map(x => ({ pet_id: x.pet_id, foto_url: x.foto_url || '' })),
               bairro: bairCar,
               cidade: cidCar,
               estado: ufCar
@@ -25385,6 +25566,8 @@ let meioAmbienteLayer = null;
             return;
           }
           window.__carrosselFotosUpload = [];
+          window.__carrosselPetsMarcados = [];
+          if (typeof renderizarMarcacoesCarrosselSelecao === 'function') renderizarMarcacoesCarrosselSelecao();
           fecharModal('modal-pet');
           const hostPubCar = document.getElementById('pets-inline-publicar-host');
           const feedWrapCar = document.getElementById('pets-feed-wrap');
@@ -26357,6 +26540,9 @@ let meioAmbienteLayer = null;
       if (av.subtipo_evento === 'boas_vindas') {
         return { etiqueta: 'BOAS-VINDAS • ALERTA PET BRASIL', curto: 'Boas-vindas' };
       }
+      if (av.subtipo_evento === 'marcacao_estetica') {
+        return { etiqueta: 'BANHO & TOSA • FOTO MARCADA', curto: 'Foto de Banho & Tosa' };
+      }
       if (av.subtipo_evento === 'ong_homologada') {
         return { etiqueta: 'COMUNICADO OFICIAL', curto: 'Comunicado Oficial' };
       }
@@ -26550,6 +26736,44 @@ let meioAmbienteLayer = null;
             </div>
           </div>
         `;
+      } else if (av.subtipo_evento === 'marcacao_estetica') {
+        const fotoMarcHtml = av.foto_url
+          ? `<img src="${escapeAttr(av.foto_url)}" onclick="abrirFotoZoom('${escapeAttr(av.foto_url)}', '${escapeAttr(av.pet_titulo || 'Banho & Tosa')}')" style="width:100%; max-height:290px; object-fit:cover; border-radius:14px; margin:12px 0; cursor:pointer;" alt="Foto do Banho & Tosa">`
+          : '';
+        const stMarc = String(av.marcacao_status || 'pendente').toLowerCase();
+        let acoesMarcHtml = '';
+        if (stMarc === 'aprovada') {
+          acoesMarcHtml = `
+            <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; padding:11px 13px; margin-top:12px; font-size:12.5px; font-weight:900; color:#15803D; text-align:center;">
+              ✓ Foto aceita! Já aparece no perfil de ${escapeHtml(av.pet_nome || 'seu pet')}.
+            </div>`;
+        } else if (stMarc === 'recusada') {
+          acoesMarcHtml = `
+            <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; padding:11px 13px; margin-top:12px; font-size:12px; font-weight:800; color:#64748B; text-align:center;">
+              Marcação recusada (não exibida no perfil).
+            </div>`;
+        } else {
+          acoesMarcHtml = `
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+              <button type="button" onclick="responderMarcacaoEstetica(${Number(av.marcacao_id || 0)}, 'aprovar', ${Number(av.notif_id || av.id)}, ${idx})" style="width:100%; height:44px; border-radius:12px; background:#15803D; color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer;">Aceitar no perfil do pet</button>
+              <button type="button" onclick="responderMarcacaoEstetica(${Number(av.marcacao_id || 0)}, 'recusar', ${Number(av.notif_id || av.id)}, ${idx})" style="width:100%; height:40px; border-radius:12px; background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; font-size:12.5px; font-weight:800; cursor:pointer;">Recusar / Não exibir</button>
+            </div>`;
+        }
+        htmlMsg = `
+          <div style="background:#DCFCE7; border:none; border-radius:18px; padding:18px 16px;">
+            <div style="font-size:17px; font-weight:900; color:#15803D; line-height:1.3;">${escapeHtml(av.pet_titulo || 'Banho & Tosa marcou seu pet')}</div>
+            ${fotoMarcHtml}
+            <div style="font-size:13px; color:#15803D; line-height:1.55; margin-top:6px; font-weight:600;">${escapeHtml(av.descricao || '')}</div>
+            ${acoesMarcHtml}
+            <div style="font-size:11px; color:#15803D; font-weight:700; margin-top:10px; line-height:1.4;">
+              Obs.: O perfil do animal guarda até as 5 fotos mais recentes de Banho &amp; Tosa (ao passar de 5, a mais antiga é substituída automaticamente).
+            </div>
+            ${assinaturaEmailHtml}
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+              <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:40px; border-radius:12px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:12px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
+            </div>
+          </div>
+        `;
       } else {
         const ehResg = av.subtipo_evento === 'resgatado';
         const ehReivTutor = av.subtipo_evento === 'reivindicacao_tutor';
@@ -26606,6 +26830,34 @@ let meioAmbienteLayer = null;
       boxConteudo.innerHTML = htmlMsg;
       modal.style.display = 'flex';
       modal.classList.add('open');
+    }
+
+    async function responderMarcacaoEstetica(marcId, acao, notifId, idxCache) {
+      if (!marcId) return;
+      try {
+        const r = await fetch(`/api/estetica/marcacoes/${Number(marcId)}/responder`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken, acao })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          mostrarToast((j && j.error) || 'Não foi possível responder a marcação.');
+          return;
+        }
+        const lista = Array.isArray(window.__listaNotificacoesCache) ? window.__listaNotificacoesCache : [];
+        if (typeof idxCache === 'number' && lista[idxCache]) {
+          lista[idxCache].marcacao_status = j.status;
+          lista[idxCache].lida = 1;
+        }
+        renderizarCaixaEntradaNotificacoes();
+        if (typeof idxCache === 'number' && lista[idxCache]) abrirLeituraNotificacao(idxCache);
+        mostrarToast(j.status === 'aprovada' ? '✓ Foto aceita e exibida no perfil do pet!' : 'Marcação recusada.');
+        if (typeof carregarMeusPetsCarteira === 'function') carregarMeusPetsCarteira();
+        if (typeof carregarDados === 'function') carregarDados();
+      } catch (_) {
+        mostrarToast('Erro de conexão ao responder marcação.');
+      }
     }
 
     function registrarPingDispositivoAnonimo() {
@@ -30374,6 +30626,21 @@ let meioAmbienteLayer = null;
                 </div>
               </div>
               ${p.observacoes ? `<div style="font-size:12px; color:#334155; background:#F8FAFC; border-radius:9px; padding:8px 10px; margin-top:9px; line-height:1.4;">${escapeHtml(p.observacoes)}</div>` : ''}
+              ${(Array.isArray(p.marcacoes_estetica) && p.marcacoes_estetica.length > 0) ? `
+                <div style="margin-top:9px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:8px 9px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                    <span style="font-size:11px; font-weight:900; color:#0F766E;">Banho &amp; Tosa • ${p.marcacoes_estetica.length} foto(s)</span>
+                    <span style="font-size:10px; color:#64748B;">Guarda até 5 recentes</span>
+                  </div>
+                  <div style="display:flex; gap:6px; overflow-x:auto;">
+                    ${p.marcacoes_estetica.map(m => `
+                      <div style="width:66px; flex-shrink:0; text-align:center;">
+                        <img src="${escapeAttr(m.foto_url)}" onclick="abrirFotoZoom('${escapeAttr(m.foto_url)}', '${escapeAttr((m.estetica_nome || 'Banho & Tosa') + ' • ' + p.nome)}')" style="width:66px; height:66px; border-radius:8px; object-fit:cover; display:block; cursor:pointer; background:#E2E8F0;">
+                        <div style="font-size:9px; color:#475569; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${escapeHtml(m.estetica_nome || 'Salão')}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>` : ''}
               <div style="margin-top:10px; padding-top:10px; border-top:1px solid #F1F5F9; display:flex; flex-direction:column; gap:7px;">
                 <div style="font-size:10.5px; font-weight:900; color:#475569; text-transform:uppercase; letter-spacing:0.4px;">Ciclo de Vida:</div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">${botoesCiclo}</div>

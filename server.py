@@ -2460,6 +2460,26 @@ def init_db():
     cur.execute("CREATE INDEX IF NOT EXISTS idx_est_membros_tok ON estetica_membros(autor_token, status)")
 
     cur.execute("""
+        CREATE TABLE IF NOT EXISTS estetica_pet_marcacoes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alerta_carrossel_id INTEGER DEFAULT 0,
+            estetica_id INTEGER NOT NULL,
+            estetica_nome TEXT DEFAULT '',
+            pet_id INTEGER NOT NULL,
+            tutor_token TEXT NOT NULL,
+            autor_marcacao_token TEXT DEFAULT '',
+            foto_url TEXT NOT NULL,
+            legenda TEXT DEFAULT '',
+            status TEXT DEFAULT 'pendente',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            respondida_em TIMESTAMP DEFAULT NULL
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_est_marc_pet ON estetica_pet_marcacoes(pet_id, status, id DESC)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_est_marc_tutor ON estetica_pet_marcacoes(tutor_token, status, id DESC)")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_est_marc_alerta ON estetica_pet_marcacoes(alerta_carrossel_id, status, id DESC)")
+
+    cur.execute("""
         CREATE TABLE IF NOT EXISTS carrossel_denuncias (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             alerta_id INTEGER NOT NULL,
@@ -5306,6 +5326,73 @@ def _parse_carrossel_fotos(raw_json, fallback_foto="", max_itens=10):
     return fotos[:lim]
 
 
+def _aplicar_limite_5_marcacoes_pet(cur, pet_id):
+    """Mantém automaticamente até as 5 marcações aprovadas mais recentes de Banho & Tosa por animal."""
+    try:
+        pid = int(pet_id or 0)
+    except (TypeError, ValueError):
+        return
+    if pid <= 0:
+        return
+    keep_rows = cur.execute("""
+        SELECT id FROM estetica_pet_marcacoes
+        WHERE pet_id = ? AND status = 'aprovada'
+        ORDER BY id DESC LIMIT 5
+    """, (pid,)).fetchall()
+    keep_ids = [int(r["id"]) for r in keep_rows]
+    if len(keep_ids) < 5:
+        return
+    placeholders = ",".join("?" * len(keep_ids))
+    cur.execute(
+        f"DELETE FROM estetica_pet_marcacoes WHERE pet_id = ? AND status = 'aprovada' AND id NOT IN ({placeholders})",
+        (pid, *keep_ids),
+    )
+
+
+def _obter_marcacoes_estetica_por_pets(cur, pet_ids):
+    """Retorna mapa {pet_id: [...]} com até 5 marcações aprovadas mais recentes por animal."""
+    ids = []
+    for x in (pet_ids or []):
+        try:
+            xi = int(x or 0)
+            if xi > 0 and xi not in ids:
+                ids.append(xi)
+        except (TypeError, ValueError):
+            pass
+    if not ids:
+        return {}
+    placeholders = ",".join("?" * len(ids))
+    rows = cur.execute(f"""
+        SELECT m.id, m.alerta_carrossel_id, m.estetica_id,
+               COALESCE(NULLIF(ep.nome, ''), m.estetica_nome) AS estetica_nome,
+               COALESCE(ep.foto_url, '') AS estetica_foto,
+               m.pet_id, m.foto_url, m.legenda, m.created_at, m.respondida_em
+        FROM estetica_pet_marcacoes m
+        JOIN esteticas_pet ep ON ep.id = m.estetica_id
+        WHERE m.pet_id IN ({placeholders})
+          AND m.status = 'aprovada'
+          AND ep.status = 'aprovada'
+        ORDER BY m.id DESC
+    """, ids).fetchall()
+    out = {}
+    for r in rows:
+        pid = int(r["pet_id"])
+        lst = out.setdefault(pid, [])
+        if len(lst) >= 5:
+            continue
+        lst.append({
+            "id": int(r["id"]),
+            "alerta_carrossel_id": int(r["alerta_carrossel_id"] or 0),
+            "estetica_id": int(r["estetica_id"]),
+            "estetica_nome": r["estetica_nome"] or "Estética Animal",
+            "estetica_foto": r["estetica_foto"] or "",
+            "foto_url": r["foto_url"] or "",
+            "legenda": r["legenda"] or "",
+            "created_at": r["created_at"] or "",
+        })
+    return out
+
+
 def _normalizar_fotos_pet_payload(data, fotos_existentes=None, limite=3):
     """Normaliza até `limite` (padrão 3) fotos enviadas em `fotos` ou `foto_url`. Foto[0] vira capa (`foto_url`)."""
     lim = max(1, min(10, int(limite or 3)))
@@ -5470,8 +5557,10 @@ def detalhe_protetor(identificador):
                 WHERE autor_token = ?
                 ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
             """, (t_token,))
+            rows_mp_fb = cur.fetchall()
+            marc_map_fb = _obter_marcacoes_estetica_por_pets(cur, [r["id"] for r in rows_mp_fb])
             protetor["meus_pets"] = []
-            for mp_row in cur.fetchall():
+            for mp_row in rows_mp_fb:
                 d_mp = dict(mp_row)
                 d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
                 d_mp["autor_verificado"] = int(bool(protetor.get("verificado")))
@@ -5479,6 +5568,7 @@ def detalhe_protetor(identificador):
                 fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=3)
                 d_mp["fotos"] = fotos_mp_pub
                 d_mp["carrossel_fotos"] = fotos_mp_pub if len(fotos_mp_pub) > 1 else []
+                d_mp["marcacoes_estetica"] = marc_map_fb.get(d_mp["id"], [])
                 protetor["meus_pets"].append(d_mp)
             protetor["total_adocao"] = tot_ado
             protetor["total_historico_resgates"] = max(1, tot_ani)
@@ -5554,8 +5644,10 @@ def detalhe_protetor(identificador):
         WHERE autor_token = ?
         ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
     """, (token,))
+    rows_mp_main = cur.fetchall()
+    marc_map_main = _obter_marcacoes_estetica_por_pets(cur, [r["id"] for r in rows_mp_main])
     protetor["meus_pets"] = []
-    for mp_row in cur.fetchall():
+    for mp_row in rows_mp_main:
         d_mp = dict(mp_row)
         vis_mp = str(d_mp.get("visibilidade") or "publico").strip().lower()
         cyc_mp = str(d_mp.get("status_ciclo") or "seguro").strip().lower()
@@ -5567,6 +5659,7 @@ def detalhe_protetor(identificador):
         fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=3)
         d_mp["fotos"] = fotos_mp_pub
         d_mp["carrossel_fotos"] = fotos_mp_pub if len(fotos_mp_pub) > 1 else []
+        d_mp["marcacoes_estetica"] = marc_map_main.get(d_mp["id"], [])
         protetor["meus_pets"].append(d_mp)
 
     protetor["total_adocao"] = tot_ado
@@ -5892,6 +5985,7 @@ def api_meus_pets():
             WHERE mp.autor_token IN ({placeholders})
             ORDER BY CASE mp.status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, mp.id DESC
         """, fam_tokens).fetchall()
+        marc_map_mp = _obter_marcacoes_estetica_por_pets(cur, [r["id"] for r in rows])
         conn.close()
         pets_out = []
         for r in rows:
@@ -5901,6 +5995,7 @@ def api_meus_pets():
             fotos_mp_g = _parse_carrossel_fotos(d.get("fotos_json"), d.get("foto_url"), max_itens=3)
             d["fotos"] = fotos_mp_g
             d["carrossel_fotos"] = fotos_mp_g if len(fotos_mp_g) > 1 else []
+            d["marcacoes_estetica"] = marc_map_mp.get(d["id"], [])
             pets_out.append(d)
         return jsonify({"pets": pets_out})
 
@@ -7226,6 +7321,46 @@ def listar_alertas():
                 }
     except Exception:
         fixados_map = {}
+
+    marcacoes_al_map = {}
+    carrossel_tags_map = {}
+    try:
+        al_ids_list = [int(x["id"]) for x in rows if x.get("id")]
+        if al_ids_list:
+            ph_al = ",".join("?" * len(al_ids_list))
+            mp_links = cur.execute(
+                f"SELECT id, alerta_ativo_id FROM meus_pets WHERE alerta_ativo_id IN ({ph_al})",
+                al_ids_list,
+            ).fetchall()
+            if mp_links:
+                m_by_pet = _obter_marcacoes_estetica_por_pets(cur, [lr["id"] for lr in mp_links])
+                for lr in mp_links:
+                    aid_k = int(lr["alerta_ativo_id"])
+                    if int(lr["id"]) in m_by_pet:
+                        marcacoes_al_map[aid_k] = m_by_pet[int(lr["id"])]
+            car_ids_list = [int(x["id"]) for x in rows if x.get("tipo") == "carrossel_passeio" and x.get("id")]
+            if car_ids_list:
+                ph_car = ",".join("?" * len(car_ids_list))
+                tag_rows = cur.execute(f"""
+                    SELECT m.alerta_carrossel_id, m.pet_id, m.tutor_token, COALESCE(mp.nome, 'Pet') AS pet_nome
+                    FROM estetica_pet_marcacoes m
+                    LEFT JOIN meus_pets mp ON mp.id = m.pet_id
+                    WHERE m.alerta_carrossel_id IN ({ph_car}) AND m.status = 'aprovada'
+                    ORDER BY m.id DESC
+                """, car_ids_list).fetchall()
+                for tr in tag_rows:
+                    cid_k = int(tr["alerta_carrossel_id"])
+                    arr_t = carrossel_tags_map.setdefault(cid_k, [])
+                    if not any(t["pet_id"] == int(tr["pet_id"]) for t in arr_t):
+                        arr_t.append({
+                            "pet_id": int(tr["pet_id"]),
+                            "pet_nome": tr["pet_nome"] or "Pet",
+                            "tutor_token": tr["tutor_token"] or "",
+                        })
+    except Exception:
+        marcacoes_al_map = {}
+        carrossel_tags_map = {}
+
     conn.close()
 
     for r in rows:
@@ -7233,6 +7368,9 @@ def listar_alertas():
         r["total_apoios"] = max(r.get("total_apoios") or 0, apoios_map.get(r["id"], 0))
         r["na_busca_por_mim"] = (r["id"] in user_apoios_set)
         r["comentario_fixado"] = fixados_map.get(r["id"])
+        r["marcacoes_estetica"] = marcacoes_al_map.get(r["id"], [])
+        if r.get("tipo") == "carrossel_passeio":
+            r["pets_marcados_aprovados"] = carrossel_tags_map.get(r["id"], [])
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
         lim_f_r = 10 if r.get("tipo") == "carrossel_passeio" else 3
         fotos_r = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url"), max_itens=lim_f_r)
@@ -7662,10 +7800,38 @@ def listar_meus_avistamentos():
         ORDER BY COALESCE(lida, 0) ASC, id DESC
         LIMIT 30
     """, (token,)).fetchall()
+    marc_notif_map = {}
+    marc_ids_inbox = []
+    for n in notifs_sys:
+        ce = str(n["codigo_extra"] or "")
+        if n["tipo"] == "marcacao_estetica" and ce.startswith("marcacao:"):
+            try:
+                mid = int(ce.split(":", 1)[1])
+                if mid > 0:
+                    marc_ids_inbox.append(mid)
+            except (TypeError, ValueError):
+                pass
+    if marc_ids_inbox:
+        ph_m = ",".join("?" * len(marc_ids_inbox))
+        for mr in conn.execute(f"""
+            SELECT m.id, m.estetica_nome, m.pet_id, m.foto_url, m.legenda, m.status, COALESCE(mp.nome, 'Seu pet') AS pet_nome
+            FROM estetica_pet_marcacoes m
+            LEFT JOIN meus_pets mp ON mp.id = m.pet_id
+            WHERE m.id IN ({ph_m})
+        """, marc_ids_inbox).fetchall():
+            marc_notif_map[int(mr["id"])] = dict(mr)
     conn.close()
 
     resultado = []
     for n in notifs_sys:
+        ce_n = str(n["codigo_extra"] or "")
+        mid_n = 0
+        if n["tipo"] == "marcacao_estetica" and ce_n.startswith("marcacao:"):
+            try:
+                mid_n = int(ce_n.split(":", 1)[1])
+            except (TypeError, ValueError):
+                mid_n = 0
+        m_info = marc_notif_map.get(mid_n) if mid_n else None
         resultado.append({
             "id": n["id"],
             "notif_id": n["id"],
@@ -7675,12 +7841,17 @@ def listar_meus_avistamentos():
             "bairro": "",
             "lat": 0,
             "lng": 0,
-            "foto_url": "",
+            "foto_url": (m_info["foto_url"] if m_info else (n["link_extra"] if str(n["link_extra"] or "").startswith("/static/") else "")),
             "contato_avistador": "",
             "avistador_nome": "",
             "codigo_extra": n["codigo_extra"] or "",
             "link_extra": n["link_extra"] or "",
             "subtipo_evento": n["tipo"] or "sistema",
+            "marcacao_id": mid_n,
+            "marcacao_status": (m_info["status"] if m_info else ""),
+            "estetica_nome": (m_info["estetica_nome"] if m_info else ""),
+            "pet_id": (int(m_info["pet_id"]) if m_info else 0),
+            "pet_nome": (m_info["pet_nome"] if m_info else ""),
             "lida": int(n["lida"] or 0),
             "created_at": n["created_at"],
         })
@@ -13459,17 +13630,215 @@ def api_publicar_carrossel_passeio():
         total_fotos = len(combinadas)
         agrupado = False
 
+    marcacoes_enviadas = []
+    fcm_destinos_marc = []
+    marcacoes_raw = data.get("marcacoes")
+    if ctx_tipo == "estetica" and isinstance(marcacoes_raw, list) and marcacoes_raw:
+        for item_m in marcacoes_raw[:10]:
+            try:
+                pid_m = int(item_m.get("pet_id") if isinstance(item_m, dict) else item_m or 0)
+            except (TypeError, ValueError):
+                pid_m = 0
+            if pid_m <= 0:
+                continue
+            mp_m = cur.execute("""
+                SELECT id, autor_token, nome, COALESCE(visibilidade, 'publico') AS visibilidade, COALESCE(status_ciclo, 'seguro') AS status_ciclo
+                FROM meus_pets WHERE id = ?
+            """, (pid_m,)).fetchone()
+            if not mp_m or str(mp_m["visibilidade"]).lower() == "discreto":
+                continue
+            tutor_tok_m = (mp_m["autor_token"] or "").strip()
+            if not tutor_tok_m:
+                continue
+            foto_m = ""
+            leg_m = ""
+            if isinstance(item_m, dict):
+                foto_cand = str(item_m.get("foto_url") or "").strip()
+                if foto_cand and foto_cand in combinadas:
+                    foto_m = foto_cand
+                leg_m = str(item_m.get("legenda") or "").strip()[:140]
+            if not foto_m:
+                foto_m = fotos_novas[-1] if fotos_novas else combinadas[-1]
+            dup_m = cur.execute("""
+                SELECT id FROM estetica_pet_marcacoes
+                WHERE estetica_id = ? AND pet_id = ? AND foto_url = ? AND status IN ('pendente', 'aprovada')
+                LIMIT 1
+            """, (ctx_id, pid_m, foto_m)).fetchone()
+            if dup_m:
+                continue
+            cur.execute("""
+                INSERT INTO estetica_pet_marcacoes
+                (alerta_carrossel_id, estetica_id, estetica_nome, pet_id, tutor_token, autor_marcacao_token, foto_url, legenda, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?)
+            """, (alerta_id, ctx_id, ent_nome, pid_m, tutor_tok_m, autor_token, foto_m, leg_m, agora))
+            marc_id = cur.lastrowid
+            fam_toks_m = _obter_familia_tokens(cur, tutor_tok_m) or {tutor_tok_m}
+            tit_notif_m = f"Banho & Tosa marcou {mp_m['nome']}"
+            msg_notif_m = (
+                f"{ent_nome} publicou uma foto de {mp_m['nome']} no Carrossel de hoje. "
+                "Aceite abaixo para exibir no perfil do seu animal (o app guarda até as 5 mais recentes)."
+            )
+            for tok_dest_m in fam_toks_m:
+                cur.execute("""
+                    INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                    VALUES (?, 'marcacao_estetica', ?, ?, ?, ?, 0, ?)
+                """, (tok_dest_m, tit_notif_m, msg_notif_m, f"marcacao:{marc_id}", foto_m, agora))
+                try:
+                    u_fcm = cur.execute("SELECT fcm_token FROM usuarios WHERE autor_token = ?", (tok_dest_m,)).fetchone()
+                    if u_fcm and u_fcm["fcm_token"]:
+                        fcm_destinos_marc.append((u_fcm["fcm_token"], tit_notif_m, msg_notif_m, {"tipo": "marcacao_estetica", "marcacao_id": str(marc_id), "pet_id": str(pid_m)}))
+                except Exception:
+                    pass
+            marcacoes_enviadas.append({"marcacao_id": marc_id, "pet_id": pid_m, "pet_nome": mp_m["nome"]})
+
     conn.commit()
     conn.close()
     invalidar_cache_alertas()
+    for fcm_tok, fcm_tit, fcm_msg, fcm_extra in fcm_destinos_marc:
+        try:
+            enviar_push_firebase(fcm_tok, fcm_tit, fcm_msg, fcm_extra)
+        except Exception:
+            pass
+    msg_ok = f"Carrossel publicado no Passeio com {total_fotos}/10 fotos!" if not agrupado else f"Novas fotos agrupadas no Carrossel de hoje ({total_fotos}/10 fotos)!"
+    if marcacoes_enviadas:
+        msg_ok += f" {len(marcacoes_enviadas)} tutor(es) notificado(s) para aprovar a marcação."
     return jsonify({
         "ok": True,
         "alerta_id": alerta_id,
         "agrupado": agrupado,
         "total_fotos": total_fotos,
         "expira_em": expira_em,
-        "mensagem": f"Carrossel publicado no Passeio com {total_fotos}/10 fotos!" if not agrupado else f"Novas fotos agrupadas no Carrossel de hoje ({total_fotos}/10 fotos)!"
+        "marcacoes_enviadas": len(marcacoes_enviadas),
+        "mensagem": msg_ok,
     }), 200
+
+
+@app.route("/api/estetica/buscar-pets-marcacao", methods=["GET"])
+def api_estetica_buscar_pets_marcacao():
+    """Busca animais públicos cadastrados em Meus Pets para marcação no Banho & Tosa (respeita Modo Discreto/LGPD)."""
+    token = (request.args.get("autor_token") or "").strip()[:100]
+    q = (request.args.get("q") or "").strip()[:80]
+    try:
+        est_id = int(request.args.get("estetica_id") or 0)
+    except (TypeError, ValueError):
+        est_id = 0
+    if not token:
+        return jsonify({"error": "Autenticação necessária."}), 401
+    conn = get_db()
+    cur = conn.cursor()
+    est_ok = cur.execute("""
+        SELECT id, cidade FROM esteticas_pet
+        WHERE ( ? = 0 OR id = ? )
+          AND status = 'aprovada'
+          AND (admin_token = ? OR EXISTS (SELECT 1 FROM estetica_membros em WHERE em.estetica_id = esteticas_pet.id AND em.autor_token = ? AND em.status = 'ativo'))
+        ORDER BY id DESC LIMIT 1
+    """, (est_id, est_id, token, token)).fetchone()
+    if not est_ok:
+        conn.close()
+        return jsonify({"error": "Disponível apenas para equipes aprovadas de Estética Animal."}), 403
+    cidade_salao = (est_ok["cidade"] or "Cascavel").strip()
+    like_q = f"%{q}%"
+    if q:
+        rows = cur.execute("""
+            SELECT mp.id AS pet_id, mp.nome AS pet_nome, mp.especie, mp.raca, mp.foto_url, mp.cidade,
+                   COALESCE(u.nome, 'Tutor') AS tutor_nome
+            FROM meus_pets mp
+            JOIN usuarios u ON u.autor_token = mp.autor_token
+            WHERE COALESCE(mp.visibilidade, 'publico') != 'discreto'
+              AND COALESCE(mp.status_ciclo, 'seguro') != 'memorial'
+              AND (LOWER(mp.nome) LIKE LOWER(?) OR LOWER(COALESCE(mp.raca, '')) LIKE LOWER(?) OR LOWER(u.nome) LIKE LOWER(?))
+            ORDER BY CASE WHEN LOWER(COALESCE(mp.cidade, '')) = LOWER(?) THEN 0 ELSE 1 END, mp.id DESC
+            LIMIT 15
+        """, (like_q, like_q, like_q, cidade_salao)).fetchall()
+    else:
+        rows = cur.execute("""
+            SELECT mp.id AS pet_id, mp.nome AS pet_nome, mp.especie, mp.raca, mp.foto_url, mp.cidade,
+                   COALESCE(u.nome, 'Tutor') AS tutor_nome
+            FROM meus_pets mp
+            JOIN usuarios u ON u.autor_token = mp.autor_token
+            WHERE COALESCE(mp.visibilidade, 'publico') != 'discreto'
+              AND COALESCE(mp.status_ciclo, 'seguro') != 'memorial'
+            ORDER BY CASE WHEN LOWER(COALESCE(mp.cidade, '')) = LOWER(?) THEN 0 ELSE 1 END, mp.id DESC
+            LIMIT 12
+        """, (cidade_salao,)).fetchall()
+    conn.close()
+    pets_out = [{
+        "pet_id": int(r["pet_id"]),
+        "pet_nome": r["pet_nome"] or "Pet",
+        "especie": r["especie"] or "cachorro",
+        "raca": r["raca"] or "",
+        "foto_url": r["foto_url"] or "/static/patinha_amarela_vazada.png",
+        "cidade": r["cidade"] or "",
+        "tutor_nome": r["tutor_nome"] or "Tutor",
+    } for r in rows]
+    return jsonify({"pets": pets_out})
+
+
+@app.route("/api/estetica/marcacoes/<int:marc_id>/responder", methods=["POST"])
+def api_responder_marcacao_estetica(marc_id):
+    """Tutor aceita (exibindo no perfil do pet, máx. 5 recentes) ou recusa uma marcação do Banho & Tosa."""
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()[:100]
+    acao = (data.get("acao") or "").strip().lower()
+    if not token or acao not in ("aprovar", "aceitar", "recusar"):
+        return jsonify({"error": "Dados inválidos para responder marcação."}), 400
+    novo_status = "aprovada" if acao in ("aprovar", "aceitar") else "recusada"
+    conn = get_db()
+    cur = conn.cursor()
+    m_row = cur.execute("SELECT id, pet_id, tutor_token, estetica_nome FROM estetica_pet_marcacoes WHERE id = ?", (marc_id,)).fetchone()
+    if not m_row:
+        conn.close()
+        return jsonify({"error": "Marcação não encontrada."}), 404
+    fam_tokens = _obter_familia_tokens(cur, m_row["tutor_token"]) or {m_row["tutor_token"]}
+    if token not in fam_tokens:
+        conn.close()
+        return jsonify({"error": "Apenas o tutor deste pet pode aprovar ou recusar esta foto."}), 403
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute(
+        "UPDATE estetica_pet_marcacoes SET status = ?, respondida_em = ? WHERE id = ?",
+        (novo_status, agora, marc_id),
+    )
+    if novo_status == "aprovada":
+        _aplicar_limite_5_marcacoes_pet(cur, m_row["pet_id"])
+    cur.execute(
+        "UPDATE notificacoes_usuario SET lida = 1 WHERE tipo = 'marcacao_estetica' AND codigo_extra = ?",
+        (f"marcacao:{marc_id}",),
+    )
+    marc_pet = _obter_marcacoes_estetica_por_pets(cur, [m_row["pet_id"]]).get(int(m_row["pet_id"]), [])
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({
+        "ok": True,
+        "marcacao_id": marc_id,
+        "pet_id": int(m_row["pet_id"]),
+        "status": novo_status,
+        "marcacoes_estetica": marc_pet,
+    })
+
+
+@app.route("/api/meus-pets/<int:pet_id>/marcacoes/<int:marc_id>/remover", methods=["POST"])
+def api_remover_marcacao_estetica_meu_pet(pet_id, marc_id):
+    """Permite ao tutor remover do perfil do seu animal uma foto marcada por Estética."""
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()[:100]
+    if not token:
+        return jsonify({"error": "Sessão inválida."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    mp = cur.execute("SELECT autor_token FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
+    if not mp:
+        conn.close()
+        return jsonify({"error": "Pet não encontrado."}), 404
+    fam_tokens = _obter_familia_tokens(cur, mp["autor_token"]) or {mp["autor_token"]}
+    if token not in fam_tokens:
+        conn.close()
+        return jsonify({"error": "Sem permissão para remover marcação deste pet."}), 403
+    cur.execute("DELETE FROM estetica_pet_marcacoes WHERE id = ? AND pet_id = ?", (marc_id, pet_id))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "pet_id": pet_id, "marcacao_id": marc_id})
 
 
 @app.route("/api/carrossel/<int:alerta_id>/denunciar", methods=["POST"])
