@@ -29071,7 +29071,7 @@ let meioAmbienteLayer = null;
                 atualizarIndicadorStatusConta();
                 atualizarAvataresTopoEDrawer();
                 if (document.getElementById('modal-perfil')?.classList.contains('open')) {
-                  atualizarVisualLogado();
+                  atualizarVisualLogado({ preservarFormularioEdicao: true });
                 }
               }
             }
@@ -29308,7 +29308,7 @@ let meioAmbienteLayer = null;
       if (dNome && estaCadastrado && p.nome) dNome.textContent = p.nome;
     }
 
-    function atualizarVisualLogado() {
+    function atualizarVisualLogado(opcoes = null) {
       const p = state.perfil || {};
       if (typeof renderizarChavinhaContexto === 'function') renderizarChavinhaContexto('box-chavinha-paginas');
       if (typeof carregarMinhasPaginas === 'function') carregarMinhasPaginas(true);
@@ -29382,25 +29382,31 @@ let meioAmbienteLayer = null;
         }
       }
 
-      // Preenche campos de edição
-      const editNome = document.getElementById('perfil-edit-nome');
-      const editWa = document.getElementById('perfil-edit-whatsapp');
-      const editCidade = document.getElementById('perfil-edit-cidade');
-      const editEstado = document.getElementById('perfil-edit-estado');
-      const editBairro = document.getElementById('perfil-edit-bairro');
-      const editEndereco = document.getElementById('perfil-edit-endereco');
-      const editBio = document.getElementById('perfil-edit-bio');
-      if (editNome) editNome.value = nome;
-      if (editWa && p.whatsapp) editWa.value = p.whatsapp;
-      if (editCidade && p.cidade) editCidade.value = p.cidade;
-      if (editEstado && (p.estado || p.uf)) editEstado.value = (p.estado || p.uf);
-      if (editBairro && p.bairro) editBairro.value = p.bairro;
-      if (editEndereco && p.endereco) editEndereco.value = p.endereco;
-      if (editBio) {
-        const limBio = p.eh_fundador ? 1200 : (p.max_bio || 300);
-        editBio.maxLength = limBio;
-        editBio.value = p.bio || '';
-        atualizarContadorBioEdit(editBio);
+      // Só preenche os campos de edição quando a subtela de edição NÃO está aberta
+      // (evita sobrescrever nome/apelido, bio ou endereço já digitados ao trocar foto de perfil/capa ou em sync de fundo)
+      const modalSubEdit = document.getElementById('modal-subtela-editar-perfil');
+      const editandoAgora = Boolean(modalSubEdit && modalSubEdit.style.display && modalSubEdit.style.display !== 'none');
+      const preservarEdit = Boolean((opcoes && opcoes.preservarFormularioEdicao) || editandoAgora);
+      if (!preservarEdit) {
+        const editNome = document.getElementById('perfil-edit-nome');
+        const editWa = document.getElementById('perfil-edit-whatsapp');
+        const editCidade = document.getElementById('perfil-edit-cidade');
+        const editEstado = document.getElementById('perfil-edit-estado');
+        const editBairro = document.getElementById('perfil-edit-bairro');
+        const editEndereco = document.getElementById('perfil-edit-endereco');
+        const editBio = document.getElementById('perfil-edit-bio');
+        if (editNome) editNome.value = nome;
+        if (editWa && p.whatsapp) editWa.value = p.whatsapp;
+        if (editCidade && p.cidade) editCidade.value = p.cidade;
+        if (editEstado && (p.estado || p.uf)) editEstado.value = (p.estado || p.uf);
+        if (editBairro && p.bairro) editBairro.value = p.bairro;
+        if (editEndereco && p.endereco) editEndereco.value = p.endereco;
+        if (editBio) {
+          const limBio = p.eh_fundador ? 1200 : (p.max_bio || 300);
+          editBio.maxLength = limBio;
+          editBio.value = p.bio || '';
+          atualizarContadorBioEdit(editBio);
+        }
       }
 
       const tipoPerfil = (p.tipo_perfil || 'tutor').toLowerCase();
@@ -30718,7 +30724,7 @@ let meioAmbienteLayer = null;
             }
           } catch(errAnd) {}
 
-          atualizarVisualLogado();
+          atualizarVisualLogado({ preservarFormularioEdicao: true });
           if (Array.isArray(state.comunidadeAlertas) && state.autorToken) {
             state.comunidadeAlertas.forEach(itemCom => {
               if (itemCom && itemCom.autor_token === state.autorToken) {
@@ -34347,6 +34353,7 @@ let meioAmbienteLayer = null;
           }
           if (typeof renderizarBannersSubtelasPerfil === 'function') renderizarBannersSubtelasPerfil();
           mostrarToast('✓ Foto de capa atualizada!');
+          if (input) input.value = '';
         });
       };
       reader.onerror = function() {
