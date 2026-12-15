@@ -7313,6 +7313,10 @@ def listar_alertas():
         eid = int(r.get("entidade_id") or 0)
         if (not etipo or etipo == "protetor") and tok_r and tok_r in nome_por_token and (r.get("fonte_tipo") or "") != "imprensa":
             r["autor_nome"] = nome_por_token[tok_r]
+        if (not etipo or etipo == "protetor") and tok_r and tok_r in foto_por_token and (r.get("fonte_tipo") or "") != "imprensa":
+            r["autor_foto"] = foto_por_token[tok_r]
+        else:
+            r["autor_foto"] = r.get("autor_foto") or ""
         if etipo == "ong" and eid in ong_ent_map:
             r["entidade_nome"] = ong_ent_map[eid]["nome"]
             r["entidade_foto"] = ong_ent_map[eid]["foto"]

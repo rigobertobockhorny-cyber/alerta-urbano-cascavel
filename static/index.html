@@ -20613,7 +20613,14 @@ let meioAmbienteLayer = null;
         ? `abrirPerfilPaginaEntidade('${escapeAttr(p.entidade_tipo)}', ${Number(p.entidade_id)}, event)`
         : `abrirPerfilDoTutorDoPet(${p.id}, event)`;
       const temSeloCard = Boolean(p.autor_verificado || p.verificado || p.verificado_ong || p.autor_token === 'alerta_pet_brasil_oficial' || (p.entidade_tipo && ['ong', 'protetor', 'estetica', 'empresa', 'parceiro'].includes(p.entidade_tipo)));
-      const avatarCardImg = (p.entidade_foto) ? `<img src="${escapeAttr(p.entidade_foto)}" alt="${escapeAttr(autorNome)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : autorLetra;
+      const fotoAutorCard = String(
+        p.entidade_foto ||
+        p.autor_foto ||
+        ((state.autorToken && p.autor_token === state.autorToken && !p.entidade_tipo && state.perfil && state.perfil.foto_url) ? state.perfil.foto_url : '')
+      ).trim();
+      const avatarCardImg = fotoAutorCard
+        ? `<img src="${escapeAttr(fotoAutorCard)}" alt="${escapeAttr(autorNome)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">${autorLetra}</span>`
+        : autorLetra;
       const headerEsquerdaHtml = ocultarAutorPerfil
         ? `<div class="pet-card-author">
              <div style="font-size:12px; font-weight:800; color:#475569;">${escapeHtml((ehSeguro || ehMemorial) ? (p.cidade || localBairro) : autorSub)}</div>
@@ -22477,7 +22484,7 @@ let meioAmbienteLayer = null;
           <!-- Header do Super Card com Autor e Opções -->
           <div class="pet-card-header" style="position:relative; z-index:2;">
             <div class="pet-card-author" onclick="${(p.entidade_tipo && ['ong', 'estetica', 'empresa', 'parceiro'].includes(p.entidade_tipo) && Number(p.entidade_id || 0) > 0) ? `abrirPerfilPaginaEntidade('${escapeAttr(p.entidade_tipo)}', ${Number(p.entidade_id)}, event)` : ((ehSeguro || p._ehMemorialCarteiraSomente) ? `abrirPerfilPublicoProtetor('${escapeAttr(p.autor_token || state.autorToken || '')}')` : `abrirPerfilDoTutorDoPet(${p.id}, event)`)}" style="cursor:pointer; min-width:0; flex:1;" title="Ver perfil de ${escapeHtml(autorNome)}">
-              <div class="pet-card-author-avatar" style="flex-shrink:0; overflow:hidden;">${(p.entidade_foto) ? `<img src="${escapeAttr(p.entidade_foto)}" alt="${escapeAttr(autorNome)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">` : autorLetra}</div>
+              <div class="pet-card-author-avatar" style="flex-shrink:0; overflow:hidden;">${(() => { const _fAut = String(p.entidade_foto || p.autor_foto || ((state.autorToken && p.autor_token === state.autorToken && !p.entidade_tipo && state.perfil && state.perfil.foto_url) ? state.perfil.foto_url : '')).trim(); return _fAut ? `<img src="${escapeAttr(_fAut)}" alt="${escapeAttr(autorNome)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">${autorLetra}</span>` : autorLetra; })()}</div>
               <div style="min-width:0; flex:1;">
                 <div class="pet-card-author-name" style="text-decoration:none; display:flex; align-items:center; gap:5px; min-width:0; flex-wrap:nowrap;">${(p.autor_verificado || p.verificado || p.verificado_ong || p.autor_token === 'alerta_pet_brasil_oficial' || (p.entidade_tipo && ['ong', 'protetor', 'estetica', 'empresa', 'parceiro'].includes(p.entidade_tipo))) ? gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true) : ''}<span style="min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(autorNome)}</span></div>
                 <div class="pet-card-author-sub">${escapeHtml((ehSeguro || ehMemorial) ? (p.cidade || localBairro) : autorSub)}</div>
@@ -30773,6 +30780,14 @@ let meioAmbienteLayer = null;
           } catch(errAnd) {}
 
           atualizarVisualLogado({ preservarFormularioEdicao: true });
+          if (Array.isArray(state.alertas) && state.autorToken) {
+            state.alertas.forEach(itemAl => {
+              if (itemAl && itemAl.autor_token === state.autorToken && !itemAl.entidade_tipo) {
+                itemAl.autor_foto = fotoComprimida;
+              }
+            });
+            try { localStorage.setItem('apb_cached_alertas', JSON.stringify(state.alertas)); } catch (_) {}
+          }
           if (Array.isArray(state.comunidadeAlertas) && state.autorToken) {
             state.comunidadeAlertas.forEach(itemCom => {
               if (itemCom && itemCom.autor_token === state.autorToken) {
