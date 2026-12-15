@@ -8569,8 +8569,6 @@ def renovar_alerta(alerta_id):
     return jsonify({"status": "ok", "renovado": alerta_id, "novo_created_at": agora})
 
 
-@app.route("/api/alertas/<int:alerta_id>/encontrado", methods=["POST"])
-@app.route("/api/alertas/<int:alerta_id>/confirmar-reencontro", methods=["POST"])
 def _autor_pode_encerrar_alerta(cur, alerta, token):
     """Informa se o token pode encerrar o registro: autor, admin ou admin da ONG vinculada ao autor."""
     db_autor_token = alerta["autor_token"]
@@ -8694,6 +8692,8 @@ def toggle_item_ninhada_adocao(alerta_id):
     return jsonify({"status": "ok", "ninhada_itens": itens_n, "restantes": restantes, "finalizado": False})
 
 
+@app.route("/api/alertas/<int:alerta_id>/encontrado", methods=["POST"])
+@app.route("/api/alertas/<int:alerta_id>/confirmar-reencontro", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/reencontrado", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/adotado", methods=["POST"])
 @app.route("/api/alertas/<int:alerta_id>/desativar", methods=["POST"])
@@ -8726,24 +8726,47 @@ def desativar_alerta(alerta_id):
     eh_exclusao_definitiva = (request.method == "DELETE") or bool(data.get("permanente"))
     origem = data.get("origem_reencontro") or "app_alerta_pet"
     feedback = (data.get("feedback_reencontro") or "").strip()
+    foto_reenc = (data.get("foto_reencontro") or data.get("foto_atual") or "").strip()[:350000]
     agora_iso = datetime.now().isoformat()
 
     if eh_encontrado:
         # Detecta se era pet para adoção ou perdido
-        cur.execute("SELECT tipo, status_pet FROM alertas WHERE id = ?", (alerta_id,))
+        cur.execute("SELECT tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json FROM alertas WHERE id = ?", (alerta_id,))
         alerta_row = cur.fetchone()
         novo_status = 'adotado' if (alerta_row and (alerta_row['tipo'] == 'pet_adocao' or alerta_row['status_pet'] == 'adocao')) else 'reencontrado'
+        tem_foto_reenc = bool(foto_reenc and (foto_reenc.startswith("/static/") or foto_reenc.startswith("http") or foto_reenc.startswith("data:image/")))
 
-        cur.execute("""
-            UPDATE alertas 
-            SET status_pet = ?, 
-                origem_reencontro = ?, 
-                feedback_reencontro = ?, 
-                data_reencontro = ?, 
-                contato = '', 
-                contato_avistador = '' 
-            WHERE id = ? OR pet_pai_id = ?
-        """, (novo_status, origem, feedback, agora_iso, alerta_id, alerta_id))
+        if tem_foto_reenc:
+            fotos_ant_al = _parse_carrossel_fotos(alerta_row["carrossel_fotos_json"], alerta_row["foto_url"], max_itens=3) if alerta_row else []
+            f_re_capa, _, f_re_json = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=fotos_ant_al, limite=3)
+            cur.execute("""
+                UPDATE alertas 
+                SET ativo = 1,
+                    status_pet = ?, 
+                    origem_reencontro = ?, 
+                    feedback_reencontro = CASE WHEN ? != '' THEN ? ELSE feedback_reencontro END, 
+                    data_reencontro = CASE WHEN status_pet IN ('reencontrado', 'adotado') AND COALESCE(data_reencontro, '') != '' THEN data_reencontro ELSE ? END, 
+                    contato = '', 
+                    contato_avistador = '',
+                    foto_url = CASE WHEN id = ? THEN ? ELSE foto_url END,
+                    carrossel_fotos_json = CASE WHEN id = ? THEN ? ELSE carrossel_fotos_json END
+                WHERE id = ? OR pet_pai_id = ?
+            """, (novo_status, origem, feedback, feedback, agora_iso, alerta_id, f_re_capa, alerta_id, f_re_json, alerta_id, alerta_id))
+        else:
+            cur.execute("""
+                UPDATE alertas 
+                SET ativo = 1,
+                    status_pet = ?, 
+                    origem_reencontro = ?, 
+                    feedback_reencontro = CASE WHEN ? != '' THEN ? ELSE feedback_reencontro END, 
+                    data_reencontro = CASE WHEN status_pet IN ('reencontrado', 'adotado') AND COALESCE(data_reencontro, '') != '' THEN data_reencontro ELSE ? END, 
+                    contato = '', 
+                    contato_avistador = '' 
+                WHERE id = ? OR pet_pai_id = ?
+            """, (novo_status, origem, feedback, feedback, agora_iso, alerta_id, alerta_id))
+        comentario_fixado_txt = (data.get("comentario_fixado") or "").strip()[:400]
+        if comentario_fixado_txt:
+            _registrar_comentario_fixado_tutor(cur, alerta_id, token, comentario_fixado_txt)
     elif eh_exclusao_definitiva:
         # Exclusão definitiva do app, mapa, trilha e mesa operacional (Diretriz Rigo)
         try:
@@ -8761,13 +8784,27 @@ def desativar_alerta(alerta_id):
         """, (alerta_id, alerta_id))
 
     try:
-        cur.execute("""
-            UPDATE meus_pets
-            SET status_ciclo = CASE WHEN status_ciclo IN ('perdido', 'adocao') THEN 'seguro' ELSE status_ciclo END,
-                alerta_ativo_id = NULL,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE alerta_ativo_id = ?
-        """, (alerta_id,))
+        if eh_encontrado and foto_reenc and (foto_reenc.startswith("/static/") or foto_reenc.startswith("http") or foto_reenc.startswith("data:image/")):
+            mp_rows = cur.execute("SELECT id, foto_url, COALESCE(fotos_extras_json, '[]') AS fotos_extras_json FROM meus_pets WHERE alerta_ativo_id = ?", (alerta_id,)).fetchall()
+            for mp_r in mp_rows:
+                mp_capa, mp_extras_j, _ = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=_parse_carrossel_fotos(mp_r["fotos_extras_json"], mp_r["foto_url"], max_itens=3), limite=3)
+                cur.execute("""
+                    UPDATE meus_pets
+                    SET status_ciclo = CASE WHEN status_ciclo IN ('perdido', 'adocao') THEN 'seguro' ELSE status_ciclo END,
+                        alerta_ativo_id = NULL,
+                        foto_url = ?,
+                        fotos_extras_json = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                """, (mp_capa, mp_extras_j, mp_r["id"]))
+        else:
+            cur.execute("""
+                UPDATE meus_pets
+                SET status_ciclo = CASE WHEN status_ciclo IN ('perdido', 'adocao') THEN 'seguro' ELSE status_ciclo END,
+                    alerta_ativo_id = NULL,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE alerta_ativo_id = ?
+            """, (alerta_id,))
     except Exception:
         pass
 

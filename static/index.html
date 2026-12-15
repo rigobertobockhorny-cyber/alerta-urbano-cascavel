@@ -21835,13 +21835,8 @@ let meioAmbienteLayer = null;
           </div>
         `;
       } else if (ehEncontrado || ehAdotado) {
-        actionButtonsHtml = `
-          <div class="pet-card-action-btns com-1-botao">
-            <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="abrirFichaDetalhesPet(${p.id}, event)">
-              <span>${ehEncontrado ? 'Animal Encontrado • Ver Detalhes' : 'Animal Adotado • Ver Detalhes'}</span>
-            </button>
-          </div>
-        `;
+        // Já estamos dentro de + sobre o pet (#modal-detalhe): não repetir o botão dead CTA "Animal Encontrado • Ver Detalhes".
+        actionButtonsHtml = '';
       } else {
         // PERDIDO: Marcar Onde Vi (abre no 'avistamento') e Ver Rastro
         actionButtonsHtml = `
@@ -21892,6 +21887,13 @@ let meioAmbienteLayer = null;
               ${gerarBlocoStatusCardPet(p)}
             </div>
             ${(ehSeguro && p.status_pet !== 'memorial') ? '' : (ehMemorial ? `<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px; font-size:13px; font-weight:600; color:#0F172A; line-height:1.5; white-space:pre-line;">${escapeHtml(descLimpa)}</div>` : `<div class="pet-card-desc">${escapeHtml(descLimpa)}</div>`)}
+            ${(ehEncontrado || ehAdotado) ? `
+              <div class="pet-desfecho-banner-detalhe" style="margin-top:8px; background:#DCFCE7; border:none; border-radius:10px; padding:9px 11px; font-size:12px; font-weight:800; color:#15803D; text-align:center; line-height:1.45;">
+                <div>${ehEncontrado ? 'Reencontro confirmado! Voltou para casa em segurança.' : 'Adoção concluída! Ganhou um novo lar responsável.'}</div>
+                ${(p.data_reencontro && typeof formatarDataHoraRastro === 'function' && formatarDataHoraRastro(String(p.data_reencontro))) ? `<div style="font-size:10.5px; font-weight:700; opacity:0.9; margin-top:2px;">Confirmado em ${escapeHtml(formatarDataHoraRastro(String(p.data_reencontro)))}</div>` : ''}
+                ${(!(p.comentario_fixado && p.comentario_fixado.texto) && p.feedback_reencontro && String(p.feedback_reencontro).trim()) ? `<div style="font-size:11.5px; font-weight:600; color:#0F172A; margin-top:5px; white-space:pre-line;">${escapeHtml(String(p.feedback_reencontro).trim())}</div>` : ''}
+                ${(ehDono && !(p.comentario_fixado && p.comentario_fixado.texto)) ? `<button type="button" class="btn-adicionar-cfix-detalhe" onclick="registrarComentarioFixadoNoPet(${p.id}, ${ehAdotado ? 'true' : 'false'})" style="width:100%; margin-top:7px; height:36px; border-radius:9px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">+ Adicionar Comentário Fixado de Agradecimento</button>` : ''}
+              </div>` : ''}
             ${((ehEncontrado || ehAdotado) && p.comentario_fixado && p.comentario_fixado.texto) ? `
               <div style="margin-top:8px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:9px 11px; font-size:12px; color:#0F172A; line-height:1.45;">
                 <div style="font-size:10px; font-weight:900; color:#475569; text-transform:uppercase; letter-spacing:0.3px; margin-bottom:3px;">Comentário Fixado do Tutor</div>
@@ -27109,18 +27111,29 @@ let meioAmbienteLayer = null;
         return;
       }
 
+      fecharModalFeedbackReencontro();
+      const cf = await pedirComentarioFixadoReencontro({
+        nomePet,
+        ehAdocao
+      });
+      if (cf === null) return;
+      const comentarioFixado = cf || '';
+      const fotoReencontro = window.__ultimoDesfechoFotoUrl || '';
+      window.__ultimoDesfechoFotoUrl = '';
+
       try {
         const resp = await fetch(`/api/alertas/${id}/confirmar-reencontro`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             autor_token: state.autorToken,
-            origem_reencontro: 'app_alerta_pet'
+            origem_reencontro: 'app_alerta_pet',
+            comentario_fixado: comentarioFixado,
+            foto_reencontro: fotoReencontro
           })
         });
 
         if (resp.ok) {
-          fecharModalFeedbackReencontro();
           fecharModal('modal-detalhe');
           fecharMenuPetCard();
 
@@ -27131,12 +27144,50 @@ let meioAmbienteLayer = null;
             : `${nomePet} marcado como ENCONTRADO com sucesso!`);
 
           await carregarDados();
+          if (typeof carregarMeusPetsCarteira === 'function') await carregarMeusPetsCarteira();
           trocarAba('inicio');
         } else {
           mostrarToast('Apenas o autor/tutor que cadastrou tem permissão para indicar o desfecho.');
         }
       } catch (_) {
         mostrarToast('Erro ao atualizar status do animal.');
+      }
+    }
+
+    async function registrarComentarioFixadoNoPet(petId, ehAdocao) {
+      const pet = _obterAlertaPorIdLocal(petId);
+      const nomePet = pet ? (pet.titulo || '').split('•')[0].trim() : '';
+      const cf = await pedirComentarioFixadoReencontro({
+        nomePet,
+        ehAdocao: Boolean(ehAdocao),
+        obrigatorioTexto: true
+      });
+      if (!cf) return;
+      const fotoRe = window.__ultimoDesfechoFotoUrl || '';
+      window.__ultimoDesfechoFotoUrl = '';
+      try {
+        const resp = await fetch(`/api/alertas/${petId}/confirmar-reencontro`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: state.autorToken,
+            origem_reencontro: 'app_alerta_pet',
+            comentario_fixado: cf,
+            foto_reencontro: fotoRe
+          })
+        });
+        if (!resp.ok) {
+          mostrarToast('Não foi possível salvar o comentário fixado.');
+          return;
+        }
+        mostrarToast('Comentário fixado adicionado com sucesso!');
+        await carregarDados();
+        const mod = document.getElementById('modal-detalhe');
+        if (mod && mod.style.display !== 'none' && typeof abrirDetalheById === 'function') {
+          abrirDetalheById(petId);
+        }
+      } catch (_) {
+        mostrarToast('Erro ao salvar o comentário fixado.');
       }
     }
 
@@ -30186,7 +30237,10 @@ let meioAmbienteLayer = null;
       const inpF = document.getElementById('cfix-foto-input');
       if (inpF) { try { inpF.value = ''; } catch (_) {} }
       const btnPular = document.getElementById('btn-cfix-pular');
-      if (btnPular) btnPular.textContent = 'Pular e Publicar';
+      if (btnPular) {
+        btnPular.textContent = 'Pular e Publicar';
+        btnPular.style.display = (opts && opts.obrigatorioTexto) ? 'none' : '';
+      }
       if (tit) tit.textContent = ehAdocao ? 'Comentário Fixado da Adoção' : 'Comentário Fixado do Tutor';
       if (sub) {
         sub.textContent = ehAdocao
