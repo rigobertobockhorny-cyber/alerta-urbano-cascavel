@@ -26311,17 +26311,26 @@ let meioAmbienteLayer = null;
         }
         try { localStorage.setItem('au_device_anon_id', devId); } catch (_) {}
         const cidObj = typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
-        const plat = window.AndroidAlerta ? 'Android App' : 'Web';
+        const ehPrimeiroAcessoTela = (typeof precisaConcluirPrimeiroAcesso === 'function') ? precisaConcluirPrimeiroAcesso() : false;
+        const uaApp = (typeof navigator !== 'undefined' && navigator.userAgent) ? String(navigator.userAgent) : '';
+        const plat = (window.AndroidAlerta || /AlertaUrbanoApp/i.test(uaApp)) ? 'Android App' : 'Web';
         const cad = Boolean(state.perfil && state.perfil.cadastrado);
+        const jaEscolheuCidade = (() => {
+          try { return localStorage.getItem('au_onboarding_cidade_ok') === '1'; } catch (_) { return false; }
+        })();
+        const cidEnv = ehPrimeiroAcessoTela ? 'Tela Inicial' : (cidObj.cidade || 'Cascavel');
+        const ufEnv = ehPrimeiroAcessoTela ? 'BR' : (cidObj.uf || 'PR');
+        const etapaEnv = cad ? 'cadastrado' : (ehPrimeiroAcessoTela ? 'tela_inicial' : (jaEscolheuCidade ? 'visitante' : 'navegando'));
         fetch('/api/ping-dispositivo', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             device_id: devId,
-            cidade: cidObj.cidade || 'Cascavel',
-            estado: cidObj.uf || 'PR',
+            cidade: cidEnv,
+            estado: ufEnv,
             plataforma: plat,
-            cadastrado: cad
+            cadastrado: cad,
+            etapa_acesso: etapaEnv
           })
         }).catch(() => {});
       } catch (_) {}
@@ -32788,6 +32797,9 @@ let meioAmbienteLayer = null;
       aplicarTema(state.theme);
       carregarPerfilUsuario();
       carregarPrefsCopiloto();
+      if (typeof registrarPingDispositivoAnonimo === 'function') {
+        setTimeout(() => registrarPingDispositivoAnonimo(), 120);
+      }
       carregarDados();
       if (typeof inicializarPullToRefreshAbas === 'function') inicializarPullToRefreshAbas();
       tentarReconectarGPS(false);

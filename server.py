@@ -1278,10 +1278,15 @@ def init_db():
             estado TEXT DEFAULT 'PR',
             plataforma TEXT DEFAULT 'Web',
             cadastrado INTEGER DEFAULT 0,
+            etapa_acesso TEXT DEFAULT 'navegando',
             primeiro_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             ultimo_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     ''')
+    cur.execute("PRAGMA table_info(dispositivos_visitantes)")
+    dvcols = {r[1] for r in cur.fetchall()}
+    if "etapa_acesso" not in dvcols:
+        cur.execute("ALTER TABLE dispositivos_visitantes ADD COLUMN etapa_acesso TEXT DEFAULT 'navegando';")
     cur.execute('''
         CREATE TABLE IF NOT EXISTS mesa_setores_senhas (
             setor TEXT PRIMARY KEY,
@@ -10861,22 +10866,53 @@ def api_ping_dispositivo():
     device_id = re.sub(r"[^a-zA-Z0-9_\-]", "", str(data.get("device_id") or "").strip())[:64]
     if not device_id:
         return jsonify({"ok": False}), 400
-    cidade = (data.get("cidade") or "Cascavel").strip()[:80] or "Cascavel"
-    estado = (data.get("estado") or data.get("uf") or "PR").strip().upper()[:2] or "PR"
-    plataforma = (data.get("plataforma") or "Web").strip()[:30]
     cadastrado = 1 if data.get("cadastrado") else 0
-    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    raw_etapa = (data.get("etapa_acesso") or "").strip().lower()[:30]
+    etapa_acesso = (
+        "cadastrado"
+        if cadastrado
+        else (raw_etapa if raw_etapa in ("tela_inicial", "visitante", "navegando", "cadastrado") else "navegando")
+    )
+    cidade_padrao = "Tela Inicial" if etapa_acesso == "tela_inicial" else "Cascavel"
+    estado_padrao = "BR" if etapa_acesso == "tela_inicial" else "PR"
+    cidade = (data.get("cidade") or cidade_padrao).strip()[:80] or cidade_padrao
+    estado = (data.get("estado") or data.get("uf") or estado_padrao).strip().upper()[:2] or estado_padrao
+    ua_req = (request.headers.get("User-Agent") or "").lower()
+    plat_in = (data.get("plataforma") or "").strip()[:30]
+    plataforma = "Android App" if ("alertaurbanoapp" in ua_req or "android" in plat_in.lower()) else "Web"
+    agora = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
     conn.execute("""
-        INSERT INTO dispositivos_visitantes (device_id, cidade, estado, plataforma, cadastrado, primeiro_acesso, ultimo_acesso)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO dispositivos_visitantes (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, primeiro_acesso, ultimo_acesso)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(device_id) DO UPDATE SET
-            cidade = excluded.cidade,
-            estado = excluded.estado,
-            plataforma = excluded.plataforma,
+            cidade = CASE
+                WHEN excluded.etapa_acesso = 'tela_inicial'
+                     AND COALESCE(TRIM(dispositivos_visitantes.cidade), '') NOT IN ('', 'Tela Inicial')
+                THEN dispositivos_visitantes.cidade
+                ELSE excluded.cidade
+            END,
+            estado = CASE
+                WHEN excluded.etapa_acesso = 'tela_inicial'
+                     AND COALESCE(TRIM(dispositivos_visitantes.cidade), '') NOT IN ('', 'Tela Inicial')
+                THEN dispositivos_visitantes.estado
+                ELSE excluded.estado
+            END,
+            plataforma = CASE
+                WHEN dispositivos_visitantes.plataforma = 'Android App' OR excluded.plataforma = 'Android App'
+                THEN 'Android App'
+                ELSE excluded.plataforma
+            END,
             cadastrado = MAX(dispositivos_visitantes.cadastrado, excluded.cadastrado),
+            etapa_acesso = CASE
+                WHEN MAX(dispositivos_visitantes.cadastrado, excluded.cadastrado) = 1 THEN 'cadastrado'
+                WHEN excluded.etapa_acesso = 'tela_inicial'
+                     AND COALESCE(dispositivos_visitantes.etapa_acesso, '') IN ('visitante', 'navegando')
+                THEN dispositivos_visitantes.etapa_acesso
+                ELSE excluded.etapa_acesso
+            END,
             ultimo_acesso = excluded.ultimo_acesso
-    """, (device_id, cidade, estado, plataforma, cadastrado, agora, agora))
+    """, (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, agora, agora))
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
@@ -11012,7 +11048,9 @@ def api_mesa_diretoria_resumo():
         meus_pets_all = []
 
     visitantes_all = [dict(r) for r in cur.execute("""
-        SELECT device_id, cidade, estado as uf, plataforma, cadastrado, primeiro_acesso, ultimo_acesso
+        SELECT device_id, cidade, estado as uf, plataforma, cadastrado,
+               COALESCE(etapa_acesso, 'navegando') as etapa_acesso,
+               primeiro_acesso, ultimo_acesso
         FROM dispositivos_visitantes
         ORDER BY ultimo_acesso DESC
         LIMIT 1000
@@ -11165,7 +11203,16 @@ def api_mesa_diretoria_resumo():
         est_pd = [e for e in lista_est_t if str(e.get("status") or "").lower() == "pendente"]
         return {
             "perfis_cadastrados": len(lista_usr),
+            "perfis_reais_novos": sum(1 for u in lista_usr if not str(u.get("autor_token") or "").startswith("seed_")),
+            "perfis_seed_demo": sum(1 for u in lista_usr if str(u.get("autor_token") or "").startswith("seed_")),
             "aparelhos_anonimos": sum(1 for v in lista_vis if not v.get("cadastrado")),
+            "aparelhos_total": len(lista_vis),
+            "aparelhos_cadastrados": sum(1 for v in lista_vis if v.get("cadastrado")),
+            "aparelhos_android": sum(1 for v in lista_vis if "android" in str(v.get("plataforma") or "").lower()),
+            "aparelhos_android_anonimos": sum(1 for v in lista_vis if (not v.get("cadastrado")) and "android" in str(v.get("plataforma") or "").lower()),
+            "aparelhos_web": sum(1 for v in lista_vis if "android" not in str(v.get("plataforma") or "").lower()),
+            "aparelhos_web_anonimos": sum(1 for v in lista_vis if (not v.get("cadastrado")) and "android" not in str(v.get("plataforma") or "").lower()),
+            "aparelhos_tela_inicial": sum(1 for v in lista_vis if _norm_cidade_rede(v.get("cidade") or "") == "tela inicial"),
             "animais_perdidos": cnt["perdido"],
             "animais_resgatados": cnt["resgatado"],
             "para_adocao": cnt["adocao"],
@@ -11193,7 +11240,7 @@ def api_mesa_diretoria_resumo():
         if chave not in ranking_map:
             ranking_map[chave] = {
                 "cidade": c_limpa, "uf": u_limpa,
-                "cadastrados": 0, "anonimos": 0,
+                "cadastrados": 0, "anonimos": 0, "anonimos_android": 0, "anonimos_web": 0, "aparelhos_cadastrados": 0,
                 "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0, "ongs": 0, "empresas": 0,
                 "animais_total": 0, "perdidos": 0, "seguros": 0,
             }
@@ -11221,9 +11268,17 @@ def api_mesa_diretoria_resumo():
         b["empresas"] += 1
 
     for v in visitantes_all:
-        if not v.get("cadastrado"):
-            b = get_bucket(v.get("cidade"), v.get("uf"))
+        if _norm_cidade_rede(v.get("cidade") or "") == "tela inicial":
+            continue
+        b = get_bucket(v.get("cidade"), v.get("uf"))
+        if v.get("cadastrado"):
+            b["aparelhos_cadastrados"] += 1
+        else:
             b["anonimos"] += 1
+            if "android" in str(v.get("plataforma") or "").lower():
+                b["anonimos_android"] += 1
+            else:
+                b["anonimos_web"] += 1
 
     for ani in animais_unificados_all:
         b = get_bucket(ani.get("cidade"), ani.get("uf"))
@@ -11243,23 +11298,31 @@ def api_mesa_diretoria_resumo():
     visitantes_vis_filt = [v for v in visitantes_all if bate_local(v.get("cidade"), v.get("uf"))]
 
     visitantes_anon_filt = []
+    dispositivos_todos_filt = []
     for v in visitantes_vis_filt:
-        if not v.get("cadastrado"):
-            h = hashlib.sha256((v["device_id"] + "_apb_anon").encode("utf-8")).hexdigest()[:6].upper()
-            visitantes_anon_filt.append({
-                "codigo_anonimo": f"DEV-{h}",
-                "cidade": v.get("cidade") or "Cascavel",
-                "uf": (v.get("uf") or "PR").upper(),
-                "plataforma": v.get("plataforma") or "Web",
-                "primeiro_acesso": v.get("primeiro_acesso") or "",
-                "ultimo_acesso": v.get("ultimo_acesso") or "",
-            })
+        h = hashlib.sha256((v["device_id"] + "_apb_anon").encode("utf-8")).hexdigest()[:6].upper()
+        cad_flag = 1 if v.get("cadastrado") else 0
+        etapa_v = (v.get("etapa_acesso") or ("cadastrado" if cad_flag else "navegando")).strip().lower()
+        item_dev = {
+            "codigo_anonimo": f"DEV-{h}",
+            "cidade": v.get("cidade") or "Cascavel",
+            "uf": (v.get("uf") or "PR").upper(),
+            "plataforma": v.get("plataforma") or "Web",
+            "cadastrado": cad_flag,
+            "etapa_acesso": etapa_v,
+            "primeiro_acesso": v.get("primeiro_acesso") or "",
+            "ultimo_acesso": v.get("ultimo_acesso") or "",
+        }
+        dispositivos_todos_filt.append(item_dev)
+        if not cad_flag:
+            visitantes_anon_filt.append(item_dev)
 
     ranking_lista = [b for b in ranking_map.values() if bate_local(b["cidade"], b["uf"])]
     ranking_lista.sort(key=lambda x: (x["cadastrados"] + x["animais_total"] + x["anonimos"], x["ongs"]), reverse=True)
 
     return jsonify({
         "filtro": {"cidade": f_cid, "uf": f_uf},
+        "total_cidades_brasil": len(ranking_map),
         "kpis_brasil": _contar_kpis(animais_unificados_all, usuarios_todos_validacao, visitantes_all, ongs_todas, esteticas_todas, parceiros_all),
         "kpis": _contar_kpis(animais_filt, usuarios_todos_filt, visitantes_vis_filt, ongs_todas_filt, esteticas_todas_filt, parceiros_filt),
         "ranking_cidades": ranking_lista,
@@ -11270,6 +11333,7 @@ def api_mesa_diretoria_resumo():
         "esteticas_lista": esteticas_todas_filt,
         "parceiros_lista": parceiros_filt,
         "visitantes": visitantes_anon_filt[:500],
+        "dispositivos_todos": dispositivos_todos_filt[:500],
         "alertas_setores": alertas_setores,
     })
 
@@ -11902,7 +11966,11 @@ def api_mesa_diretoria_projecao_real():
     perfis_total = cur.execute("""
         SELECT COUNT(*) FROM usuarios
         WHERE autor_token != 'alerta_pet_brasil_oficial'
-          AND LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'protetor')
+    """).fetchone()[0]
+    perfis_reais_novos = cur.execute("""
+        SELECT COUNT(*) FROM usuarios
+        WHERE autor_token != 'alerta_pet_brasil_oficial'
+          AND autor_token NOT LIKE 'seed_%'
     """).fetchone()[0]
     visitantes_total = 0
     visitantes_sem_cadastro = 0
@@ -12017,6 +12085,7 @@ def api_mesa_diretoria_projecao_real():
         "ok": True,
         "base_real": {
             "perfis_cadastrados": perfis_total,
+            "perfis_reais_novos": perfis_reais_novos,
             "dispositivos_visitantes": visitantes_total,
             "visitantes_sem_cadastro": visitantes_sem_cadastro,
             "total_alcance_real": base_real,
