@@ -1703,6 +1703,22 @@ def init_db():
     cur.execute("DELETE FROM alertas WHERE status_pet = 'encontrado' OR titulo LIKE '%RESGATADO%'")
     cur.execute("UPDATE alertas SET recompensa = ''")
     
+    # Limpa cache ultimo_avistamento_* órfão quando não há nenhum avistamento ativo na trilha (ex.: descartado/removido)
+    cur.execute("""
+        UPDATE alertas
+        SET ultimo_avistamento_at = '',
+            ultimo_avistamento_lat = 0,
+            ultimo_avistamento_lng = 0,
+            ultimo_avistamento_bairro = ''
+        WHERE pet_pai_id IS NULL
+          AND (COALESCE(ultimo_avistamento_at, '') != '' OR COALESCE(ultimo_avistamento_bairro, '') != '')
+          AND NOT EXISTS (
+              SELECT 1 FROM alertas f
+              WHERE f.pet_pai_id = alertas.id AND f.ativo = 1
+                AND COALESCE(f.subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
+          )
+    """)
+
     # Sincronização dos animais reais de Cascavel (somente quando AUTO_SEED_DEMO=1)
     cur.execute("SELECT COUNT(*) FROM alertas WHERE pilar = 'pet' AND ativo = 1")
     count_pets_db = cur.fetchone()[0]
@@ -7305,11 +7321,12 @@ def listar_alertas():
             r["entidade_nome"] = ""
             r["entidade_foto"] = ""
 
-    # Anexa contagem de avistamentos para cada pet desaparecido
+    # Anexa contagem de avistamentos reais ativos para cada pet desaparecido (exclui reivindicação/interesse)
     cur.execute("""
         SELECT pet_pai_id, COUNT(*) as total
         FROM alertas
         WHERE ativo = 1 AND pet_pai_id IS NOT NULL
+          AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
         GROUP BY pet_pai_id
     """)
     avistamentos_map = {r["pet_pai_id"]: r["total"] for r in cur.fetchall()}
@@ -7388,7 +7405,14 @@ def listar_alertas():
     conn.close()
 
     for r in rows:
-        r["avistamentos_count"] = avistamentos_map.get(r["id"], 0)
+        av_cnt = int(avistamentos_map.get(r["id"], 0) or 0)
+        r["avistamentos_count"] = av_cnt
+        r["qtd_avistamentos"] = av_cnt
+        if av_cnt == 0:
+            r["ultimo_avistamento_at"] = ""
+            r["ultimo_avistamento_bairro"] = ""
+            r["ultimo_avistamento_lat"] = 0
+            r["ultimo_avistamento_lng"] = 0
         r["total_apoios"] = max(r.get("total_apoios") or 0, apoios_map.get(r["id"], 0))
         r["na_busca_por_mim"] = (r["id"] in user_apoios_set)
         r["comentario_fixado"] = fixados_map.get(r["id"])
@@ -8021,6 +8045,38 @@ def trilha_cronologica_pet(pet_id):
     })
 
 
+def _recalcular_ultimo_avistamento_pai_cur(cur, pet_pai_id):
+    """Mantém ultimo_avistamento_* do pet pai sincronizado com os eventos ativos reais da trilha."""
+    if not pet_pai_id:
+        return
+    ult = cur.execute("""
+        SELECT created_at, lat, lng, bairro
+        FROM alertas
+        WHERE pet_pai_id = ? AND ativo = 1
+          AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+    """, (int(pet_pai_id),)).fetchone()
+    if ult:
+        cur.execute("""
+            UPDATE alertas
+            SET ultimo_avistamento_at = ?,
+                ultimo_avistamento_lat = ?,
+                ultimo_avistamento_lng = ?,
+                ultimo_avistamento_bairro = ?
+            WHERE id = ?
+        """, (ult["created_at"] or "", float(ult["lat"] or 0), float(ult["lng"] or 0), ult["bairro"] or "", int(pet_pai_id)))
+    else:
+        cur.execute("""
+            UPDATE alertas
+            SET ultimo_avistamento_at = '',
+                ultimo_avistamento_lat = 0,
+                ultimo_avistamento_lng = 0,
+                ultimo_avistamento_bairro = ''
+            WHERE id = ?
+        """, (int(pet_pai_id),))
+
+
 @app.route("/api/avistamentos/<int:av_id>/descartar", methods=["POST"])
 def descartar_avistamento_tutor(av_id):
     """Permite EXCLUSIVAMENTE ao tutor do pet pai descartar um possível resgate/avistamento ('Não é o meu pet')."""
@@ -8028,7 +8084,7 @@ def descartar_avistamento_tutor(av_id):
     token = (data.get("autor_token") or "").strip()
     conn = get_db()
     row = conn.execute("""
-        SELECT av.id, pai.autor_token AS tutor_token
+        SELECT av.id, av.pet_pai_id, pai.autor_token AS tutor_token
         FROM alertas av
         JOIN alertas pai ON pai.id = av.pet_pai_id
         WHERE av.id = ?
@@ -8040,8 +8096,10 @@ def descartar_avistamento_tutor(av_id):
         conn.close()
         return jsonify({"error": "Apenas o tutor pode descartar este registro."}), 403
     conn.execute("UPDATE alertas SET ativo = 0, contato_avistador = '' WHERE id = ?", (av_id,))
+    _recalcular_ultimo_avistamento_pai_cur(conn, row["pet_pai_id"])
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     return jsonify({"status": "ok", "descartado": av_id})
 
 
@@ -8085,8 +8143,10 @@ def denunciar_trote_avistamento(av_id):
     contato_suspeito = row["contato_avistador"] or ""
     nome_suspeito = row["avistador_nome"] or ""
 
-    # Remove o avistamento da trilha e do mapa
+    # Remove o avistamento da trilha e do mapa e sincroniza cache do pet pai
     cur.execute("UPDATE alertas SET ativo = 0, contato_avistador = '' WHERE id = ?", (av_id,))
+    _recalcular_ultimo_avistamento_pai_cur(cur, row["pet_pai_id"])
+    invalidar_cache_alertas()
 
     # Registra a denúncia formal
     cur.execute("""
@@ -11729,7 +11789,14 @@ def api_mesa_diretoria_excluir_usuario(user_id):
         conn.close()
         return jsonify({"error": "Perfil institucional protegido."}), 403
     if tok:
+        pais_afetados = [
+            int(r_p["pet_pai_id"]) for r_p in cur.execute(
+                "SELECT DISTINCT pet_pai_id FROM alertas WHERE autor_token = ? AND pet_pai_id IS NOT NULL", (tok,)
+            ).fetchall() if r_p["pet_pai_id"]
+        ]
         cur.execute("UPDATE alertas SET ativo = 0, contato = '', autor_nome = 'Conta excluída' WHERE autor_token = ?", (tok,))
+        for pid_af in pais_afetados:
+            _recalcular_ultimo_avistamento_pai_cur(cur, pid_af)
         cur.execute("DELETE FROM meus_pets WHERE autor_token = ?", (tok,))
         cur.execute("UPDATE comentarios_pets SET ativo = 0, autor_foto = '', autor_nome = 'Conta excluída' WHERE autor_token = ?", (tok,))
         cur.execute("UPDATE alertas_comunidade SET ativo = 0, autor_foto = '', autor_nome = 'Conta excluída' WHERE autor_token = ?", (tok,))
