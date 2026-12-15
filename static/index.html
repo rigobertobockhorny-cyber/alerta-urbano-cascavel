@@ -5096,6 +5096,22 @@
     .pet-card-action-btns.com-1-botao {
       grid-template-columns: 1fr !important;
     }
+    .pet-card-action-btns.empilhados {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 9px !important;
+    }
+    .pet-card-action-btns.empilhados > button {
+      width: 100% !important;
+      height: auto !important;
+      min-height: 44px !important;
+      padding: 11px 14px !important;
+      white-space: normal !important;
+      line-height: 1.3 !important;
+      font-size: 13px !important;
+      border-radius: 12px !important;
+      box-sizing: border-box !important;
+    }
     .pet-card-action-btns > button:only-child {
       grid-column: 1 / -1 !important;
       width: 100% !important;
@@ -12148,6 +12164,14 @@
           Deseja deixar um comentário fixado no topo do card contando como foi o reencontro ou agradecendo à comunidade?
         </div>
         <textarea id="input-comentario-fixado-reencontro" rows="3" maxlength="400" placeholder="Ex: Encontramos perto da praça graças a quem avisou! Muito obrigado a todos." style="width:100%; padding:10px 12px; border-radius:12px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13px; font-weight:600; color:#0F172A; box-sizing:border-box; resize:vertical; line-height:1.45;"></textarea>
+        <div id="cfix-foto-wrap" style="display:flex; align-items:center; gap:11px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:12px; padding:10px 11px; cursor:pointer;" onclick="document.getElementById('cfix-foto-input')?.click()">
+          <img id="cfix-foto-preview" src="/static/patinha_amarela_vazada.png" alt="Foto do Reencontro" style="width:50px; height:50px; border-radius:10px; object-fit:cover; background:#E2E8F0; flex-shrink:0;">
+          <div style="flex:1; min-width:0;">
+            <div id="cfix-foto-titulo" style="font-size:12px; font-weight:900; color:#15803D;">+ Foto do reencontro / atual (Opcional)</div>
+            <div id="cfix-foto-hint" style="font-size:11px; color:#475569; margin-top:2px;">Toque aqui para incluir a foto atual no card</div>
+          </div>
+          <input type="file" id="cfix-foto-input" accept="image/*" style="display:none;" onchange="previewFotoDesfechoReencontro(this)">
+        </div>
       </div>
       <div style="padding:12px 16px; background:#F8FAFC; border-top:1px solid #E2E8F0; display:flex; gap:8px;">
         <button type="button" id="btn-cfix-pular" onclick="resolverComentarioFixadoReencontro('')" style="flex:1; height:44px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12.5px; font-weight:800; cursor:pointer;">Pular e Publicar</button>
@@ -14281,10 +14305,19 @@
       return false;
     };
 
+    window._podeExtrasFoto3 = function(ctx) {
+      if (ctx === 'edit') return true;
+      if (ctx === 'mp') {
+        return Boolean((document.getElementById('meu-pet-id')?.value || '').trim());
+      }
+      return false;
+    };
+
     window._sincronizarCamposFoto3 = function(ctx) {
       const lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx] : [];
       const capa = lista[0] || '';
       const ehItem = _ehCtxDoacaoEquipFoto(ctx);
+      const podeExtras = _podeExtrasFoto3(ctx);
       if (ctx === 'pub') {
         state.fotoUploadUrl = capa;
         const prev = document.getElementById('pet-foto-preview');
@@ -14293,9 +14326,9 @@
         if (hint) {
           hint.textContent = lista.length === 0
             ? (ehItem ? 'Toque para escolher ou tirar foto do item' : 'Foto de identificação • nítida e só do animal')
-            : (lista.length === 1
-                ? (ehItem ? 'Foto pronta! Você pode trocar ou adicionar outra foto.' : 'Capa de identificação salva! Se quiser, adicione um momento atual (com você ou outros pets).')
-                : (ehItem ? 'Fotos prontas • A 1ª foto é a capa.' : 'Capa salva + momento(s) ativo(s). Toque em "Trocar" no momento para substituir por cima.'));
+            : (ehItem
+                ? 'Foto do item pronta! Após publicar você pode incluir outras fotos na edição.'
+                : 'Capa salva! Após finalizar o cadastro, você poderá incluir mais 2 fotos em Editar.');
         }
       } else if (ctx === 'edit') {
         const inpU = document.getElementById('edit-pet-foto-url');
@@ -14306,7 +14339,7 @@
         if (lblE) {
           lblE.textContent = lista.length === 0
             ? 'Envie uma foto'
-            : (lista.length === 1 ? 'Capa de identificação pronta' : 'Capa preservada • Toque em "Trocar" no momento p/ substituir');
+            : (lista.length === 1 ? 'Capa salva • Se quiser, inclua momentos extras abaixo' : 'Capa preservada • Toque em "Trocar" no momento p/ substituir');
         }
       } else if (ctx === 'mp') {
         window.__meuPetFotoUploadUrl = capa;
@@ -14314,11 +14347,15 @@
         if (prevM) prevM.src = capa || '/static/patinha_amarela_vazada.png';
         const hintM = document.getElementById('meu-pet-foto-hint');
         if (hintM) {
-          hintM.textContent = lista.length === 0
-            ? 'Foto nítida só do animal • fica salva como capa de identificação.'
-            : (lista.length === 1
-                ? 'Capa de identificação salva! Se quiser, adicione um momento atual abaixo.'
-                : 'Capa salva + momento(s) ativo(s). Para atualizar um momento, toque em "Trocar" por cima.');
+          if (lista.length === 0) {
+            hintM.textContent = 'Foto nítida só do animal • fica salva como capa de identificação.';
+          } else if (!podeExtras) {
+            hintM.textContent = 'Capa de identificação salva! Depois de salvar o pet, toque em Editar para incluir mais fotos.';
+          } else if (lista.length === 1) {
+            hintM.textContent = 'Capa de identificação salva! Toque abaixo em "+ Foto de momento" para incluir até 2 fotos extras no perfil.';
+          } else {
+            hintM.textContent = 'Capa salva + momento(s) ativo(s). Para atualizar um momento, toque em "Trocar" por cima.';
+          }
         }
       }
     };
@@ -14339,7 +14376,8 @@
       const mapaId = { pub: 'pub-fotos3-grid', mp: 'mp-fotos3-grid', edit: 'edit-fotos3-grid' };
       const box = document.getElementById(mapaId[ctx]);
       if (!box) return;
-      const lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx].slice(0, 3) : [];
+      const podeExtras = _podeExtrasFoto3(ctx);
+      let lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx].slice(0, podeExtras ? 3 : 1) : [];
       window.__petFotos3State[ctx] = lista;
       const ehItem = _ehCtxDoacaoEquipFoto(ctx);
       let html = '';
@@ -14352,16 +14390,21 @@
           </div>`;
       } else if (lista.length === 1) {
         const url = lista[0];
+        const acoesHtml = podeExtras
+          ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+               <button type="button" onclick="trocarFoto3('${ctx}', 0)" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">${ehItem ? 'Trocar foto' : 'Trocar capa'}</button>
+               <button type="button" onclick="adicionarFoto3('${ctx}')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">${ehItem ? '+ Adicionar outra foto' : '+ Foto de momento'}</button>
+             </div>`
+          : `<div style="margin-top:8px;">
+               <button type="button" onclick="trocarFoto3('${ctx}', 0)" style="width:100%; height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">${ehItem ? 'Trocar foto' : 'Trocar capa'}</button>
+             </div>`;
         html = `
           <div style="position:relative; border-radius:14px; overflow:hidden; border:1px solid #E2E8F0; background:#F8FAFC;">
             <img src="${escapeAttr(url)}" alt="Capa de identificação" onclick="abrirFotoZoom('${escapeAttr(url)}', '${ehItem ? 'Foto do item' : 'Capa de identificação'}')" style="width:100%; height:195px; object-fit:cover; display:block; cursor:pointer;">
             <span style="position:absolute; left:8px; bottom:8px; padding:3px 9px; border-radius:999px; background:rgba(15,23,42,0.78); color:#FFFFFF; font-size:10px; font-weight:900; pointer-events:none;">${ehItem ? 'FOTO PRINCIPAL' : 'CAPA • IDENTIFICAÇÃO'}</span>
             <button type="button" class="pet-foto3-rm" onclick="removerFoto3('${ctx}', 0)" title="Remover foto">✕</button>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-            <button type="button" onclick="trocarFoto3('${ctx}', 0)" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">${ehItem ? 'Trocar foto' : 'Trocar capa'}</button>
-            <button type="button" onclick="adicionarFoto3('${ctx}')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">${ehItem ? '+ Adicionar outra foto' : '+ Foto de momento'}</button>
-          </div>`;
+          ${acoesHtml}`;
       } else {
         const colsCss = lista.length === 2 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
         let cards = '';
@@ -21729,15 +21772,15 @@ let meioAmbienteLayer = null;
         ` : '';
       } else if (ehSeguro) {
         actionButtonsHtml = (ehDono && p._meuPetId) ? `
-          <div class="pet-card-action-btns" style="grid-template-columns:1fr; gap:8px;">
-            <button type="button" class="btn-pet-cta-secondary" style="width:100%; border:none; background:#F0FDFA; color:#0F766E; font-weight:900;" onclick="compartilharFichaVeterinariaMeuPet(${Number(p._meuPetId)})">
-              <span style="color:#0F766E !important;">Compartilhar Ficha com Veterinário / Clínica</span>
+          <div class="pet-card-action-btns empilhados">
+            <button type="button" style="width:100%; background:#F0FDFA; color:#0F766E; border:1px solid #CBD5E1; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="compartilharFichaVeterinariaMeuPet(${Number(p._meuPetId)})">
+              <span>Compartilhar Ficha com Veterinário / Clínica</span>
             </button>
-            <button type="button" class="btn-pet-cta-primary" style="width:100%; background:#DC2626; border-color:#DC2626; font-weight:900;" onclick="fecharModal('modal-detalhe'); abrirModalConfirmarSumicoMeuPet(${Number(p._meuPetId)})">
+            <button type="button" style="width:100%; background:#DC2626; color:#FFFFFF; border:none; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="fecharModal('modal-detalhe'); abrirModalConfirmarSumicoMeuPet(${Number(p._meuPetId)})">
               <span>Sumiu! Ativar Alerta de Perdido</span>
             </button>
-            <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="fecharModal('modal-detalhe'); abrirFormMeuPet(${Number(p._meuPetId)})">
-              <span>Editar Dados em Meus Pets</span>
+            <button type="button" style="width:100%; background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="fecharModal('modal-detalhe'); abrirFormMeuPet(${Number(p._meuPetId)})">
+              <span>Editar Dados e Incluir Fotos</span>
             </button>
           </div>
         ` : '';
@@ -30092,6 +30135,38 @@ let meioAmbienteLayer = null;
     }
 
     let _resolverComentarioFixadoFn = null;
+    window.__cfixFotoAtualUrl = '';
+    window.__ultimoDesfechoFotoUrl = '';
+
+    async function previewFotoDesfechoReencontro(input) {
+      const fRaw = input && input.files && input.files[0];
+      if (!fRaw) return;
+      const hint = document.getElementById('cfix-foto-hint');
+      if (hint) hint.textContent = 'Otimizando e enviando foto...';
+      try {
+        const comp = (typeof comprimirImagemClientSide === 'function') ? await comprimirImagemClientSide(fRaw, 1080, 0.78) : fRaw;
+        const fd = new FormData();
+        fd.append('foto', comp, (comp && comp.name) || fRaw.name || 'reencontro.jpg');
+        const r = await fetch('/api/upload', { method: 'POST', body: fd });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.url) {
+          window.__cfixFotoAtualUrl = j.url;
+          const prev = document.getElementById('cfix-foto-preview');
+          if (prev) prev.src = j.url;
+          if (hint) hint.textContent = 'Foto pronta! Será exibida no card junto com as anteriores.';
+          const btnPular = document.getElementById('btn-cfix-pular');
+          if (btnPular) btnPular.textContent = 'Publicar c/ Foto';
+        } else {
+          if (hint) hint.textContent = 'Não foi possível enviar essa foto.';
+          mostrarToast((j && j.error) || 'Erro ao enviar foto.');
+        }
+      } catch (_) {
+        if (hint) hint.textContent = 'Falha de conexão ao enviar foto.';
+        mostrarToast('Falha de conexão ao enviar foto.');
+      }
+      try { input.value = ''; } catch (_) {}
+    }
+
     function pedirComentarioFixadoReencontro(opts = {}) {
       const m = document.getElementById('modal-comentario-fixado-reencontro');
       const inp = document.getElementById('input-comentario-fixado-reencontro');
@@ -30100,6 +30175,18 @@ let meioAmbienteLayer = null;
       if (!m) return Promise.resolve('');
       const ehAdocao = Boolean(opts && opts.ehAdocao);
       const nomePet = (opts && opts.nomePet) ? String(opts.nomePet).trim() : '';
+      window.__cfixFotoAtualUrl = '';
+      window.__ultimoDesfechoFotoUrl = '';
+      const prevF = document.getElementById('cfix-foto-preview');
+      if (prevF) prevF.src = '/static/patinha_amarela_vazada.png';
+      const hintF = document.getElementById('cfix-foto-hint');
+      if (hintF) hintF.textContent = 'Toque aqui para incluir a foto atual no card';
+      const titF = document.getElementById('cfix-foto-titulo');
+      if (titF) titF.textContent = ehAdocao ? '+ Foto da adoção / atual (Opcional)' : '+ Foto do reencontro / atual (Opcional)';
+      const inpF = document.getElementById('cfix-foto-input');
+      if (inpF) { try { inpF.value = ''; } catch (_) {} }
+      const btnPular = document.getElementById('btn-cfix-pular');
+      if (btnPular) btnPular.textContent = 'Pular e Publicar';
       if (tit) tit.textContent = ehAdocao ? 'Comentário Fixado da Adoção' : 'Comentário Fixado do Tutor';
       if (sub) {
         sub.textContent = ehAdocao
@@ -30116,6 +30203,7 @@ let meioAmbienteLayer = null;
     function resolverComentarioFixadoReencontro(valor) {
       const m = document.getElementById('modal-comentario-fixado-reencontro');
       if (m) m.style.display = 'none';
+      window.__ultimoDesfechoFotoUrl = (valor === null) ? '' : (window.__cfixFotoAtualUrl || '');
       const fn = _resolverComentarioFixadoFn;
       _resolverComentarioFixadoFn = null;
       if (typeof fn === 'function') fn(valor);
@@ -30244,6 +30332,7 @@ let meioAmbienteLayer = null;
       const ok = await pedirConfirmacaoApp({ tag: 'MEUS PETS & PEGADAS', titulo: cfg[0], mensagem: cfg[1], textoConfirmar: cfg[2] });
       if (!ok) return;
       let comentarioFixado = '';
+      let fotoReencontro = '';
       if (acao === 'encontrado' || acao === 'adotado') {
         const alLocal = _obterAlertaPorIdLocal(alertaId);
         const cf = await pedirComentarioFixadoReencontro({
@@ -30252,6 +30341,8 @@ let meioAmbienteLayer = null;
         });
         if (cf === null) return;
         comentarioFixado = cf || '';
+        fotoReencontro = window.__ultimoDesfechoFotoUrl || '';
+        window.__ultimoDesfechoFotoUrl = '';
       }
       try {
         const r = await fetch('/api/perfil/postagem/status', {
@@ -30261,7 +30352,8 @@ let meioAmbienteLayer = null;
             autor_token: state.autorToken,
             alerta_id: alertaId,
             acao,
-            comentario_fixado: comentarioFixado
+            comentario_fixado: comentarioFixado,
+            foto_reencontro: fotoReencontro
           })
         });
         const j = await r.json().catch(() => ({}));
@@ -30581,33 +30673,43 @@ let meioAmbienteLayer = null;
             fm.clinica_vet_nome ? `Vet: ${fm.clinica_vet_nome}` : ''
           ].filter(Boolean).map(x => escapeHtml(String(x)));
           const s = String(p.status_ciclo || 'seguro').toLowerCase();
-          let botoesCiclo = '';
-          if (s === 'perdido') {
-            botoesCiclo = `
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Está com a Família</button>
-              ${p.alerta_ativo_id ? `<button type="button" onclick="abrirDetalheById(${Number(p.alerta_ativo_id)})" style="height:36px; padding:0 12px; border:1px solid #CBD5E1; border-radius:9px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>` : ''}
-            `;
-          } else if (s === 'adocao') {
-            botoesCiclo = `
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Adotado / Com a Família</button>
-              ${p.alerta_ativo_id ? `<button type="button" onclick="abrirDetalheById(${Number(p.alerta_ativo_id)})" style="height:36px; padding:0 12px; border:1px solid #CBD5E1; border-radius:9px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>` : ''}
-            `;
-          } else if (s === 'memorial') {
-            botoesCiclo = `
-              <button type="button" onclick="abrirModalMemorial('meu_pet', ${p.id})" style="flex:1; min-width:155px; height:36px; border:none; border-radius:9px; background:#0F172A; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Editar Homenagem / Foto</button>
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="height:36px; padding:0 11px; border:1px solid #CBD5E1; border-radius:9px; background:#FFFFFF; color:#334155; font-size:11px; font-weight:800; cursor:pointer;">Restaurar p/ Com a Família</button>
-            `;
-          } else {
-            botoesCiclo = `
-              <button type="button" onclick="abrirModalConfirmarSumicoMeuPet(${p.id})" style="flex:1; min-width:140px; height:36px; border:none; border-radius:9px; background:#DC2626; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Sumiu! Ativar Alerta</button>
-              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'adocao')" style="height:36px; padding:0 11px; border:1px solid #CBD5E1; border-radius:9px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Para Adoção</button>
-              <button type="button" onclick="abrirModalMemorial('meu_pet', ${p.id})" style="height:36px; padding:0 10px; border:1px solid #CBD5E1; border-radius:9px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Memorial</button>
-            `;
-          }
-
           const acaoEspelhoMp = p.alerta_ativo_id
             ? `abrirDetalheById(${Number(p.alerta_ativo_id)})`
             : `abrirDetalheMeuPetSeguro(${Number(p.id)}, true)`;
+          let acoesGradeCard = '';
+          if (s === 'perdido' || s === 'adocao') {
+            const titStatusVerde = s === 'adocao' ? 'Adotado / Com a Família' : 'Está com a Família';
+            acoesGradeCard = `
+              <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="width:100%; height:42px; border:none; border-radius:10px; background:#15803D; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;">${titStatusVerde}</button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button type="button" onclick="${acaoEspelhoMp}" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>
+                <button type="button" onclick="compartilharFichaVeterinariaMeuPet(${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Compartilhar p/ Vet</button>
+                <button type="button" onclick="abrirFormMeuPet(${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Editar / + Fotos</button>
+                <button type="button" onclick="excluirMeuPetCarteira(${p.id})" style="width:100%; height:40px; border:1px solid #E2E8F0; border-radius:10px; background:#FFFFFF; color:#B91C1C; font-size:11.5px; font-weight:800; cursor:pointer;">Excluir</button>
+              </div>
+            `;
+          } else if (s === 'memorial') {
+            acoesGradeCard = `
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button type="button" onclick="abrirModalMemorial('meu_pet', ${p.id})" style="width:100%; height:40px; border:none; border-radius:10px; background:#0F172A; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Editar Homenagem</button>
+                <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'seguro')" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#334155; font-size:11px; font-weight:800; cursor:pointer;">Restaurar Família</button>
+                <button type="button" onclick="${acaoEspelhoMp}" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>
+                <button type="button" onclick="excluirMeuPetCarteira(${p.id})" style="width:100%; height:40px; border:1px solid #E2E8F0; border-radius:10px; background:#FFFFFF; color:#B91C1C; font-size:11.5px; font-weight:800; cursor:pointer;">Excluir</button>
+              </div>
+            `;
+          } else {
+            acoesGradeCard = `
+              <button type="button" onclick="abrirModalConfirmarSumicoMeuPet(${p.id})" style="width:100%; height:42px; border:none; border-radius:10px; background:#DC2626; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;">Sumiu! Ativar Alerta</button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'adocao')" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Para Adoção</button>
+                <button type="button" onclick="abrirModalMemorial('meu_pet', ${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Memorial</button>
+                <button type="button" onclick="${acaoEspelhoMp}" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>
+                <button type="button" onclick="compartilharFichaVeterinariaMeuPet(${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Compartilhar p/ Vet</button>
+                <button type="button" onclick="abrirFormMeuPet(${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Editar / + Fotos</button>
+                <button type="button" onclick="excluirMeuPetCarteira(${p.id})" style="width:100%; height:40px; border:1px solid #E2E8F0; border-radius:10px; background:#FFFFFF; color:#B91C1C; font-size:11.5px; font-weight:800; cursor:pointer;">Excluir</button>
+              </div>
+            `;
+          }
 
           return `
             <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:13px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
@@ -30641,19 +30743,9 @@ let meioAmbienteLayer = null;
                     `).join('')}
                   </div>
                 </div>` : ''}
-              <div style="margin-top:10px; padding-top:10px; border-top:1px solid #F1F5F9; display:flex; flex-direction:column; gap:7px;">
-                <div style="font-size:10.5px; font-weight:900; color:#475569; text-transform:uppercase; letter-spacing:0.4px;">Ciclo de Vida:</div>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">${botoesCiclo}</div>
-                <div style="display:flex; gap:8px; justify-content:space-between; align-items:center; margin-top:2px; flex-wrap:wrap;">
-                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="button" onclick="${acaoEspelhoMp}" style="background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; border-radius:8px; padding:5px 11px; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>
-                    <button type="button" onclick="compartilharFichaVeterinariaMeuPet(${p.id})" style="background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; border-radius:8px; padding:5px 11px; font-size:11.5px; font-weight:800; cursor:pointer;">Compartilhar p/ Vet</button>
-                  </div>
-                  <div style="display:flex; gap:8px;">
-                    <button type="button" onclick="abrirFormMeuPet(${p.id})" style="background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; border-radius:8px; padding:5px 12px; font-size:11.5px; font-weight:800; cursor:pointer;">Editar Dados</button>
-                    <button type="button" onclick="excluirMeuPetCarteira(${p.id})" style="background:#FFFFFF; color:#B91C1C; border:1px solid #E2E8F0; border-radius:8px; padding:5px 12px; font-size:11.5px; font-weight:800; cursor:pointer;">Excluir</button>
-                  </div>
-                </div>
+              <div style="margin-top:10px; padding-top:10px; border-top:1px solid #F1F5F9; display:flex; flex-direction:column; gap:8px;">
+                <div style="font-size:10.5px; font-weight:900; color:#475569; text-transform:uppercase; letter-spacing:0.4px;">Ciclo e Ações do Pet:</div>
+                ${acoesGradeCard}
               </div>
             </div>
           `;
@@ -31115,6 +31207,9 @@ let meioAmbienteLayer = null;
           });
           if (cf === null) return;
           if (cf) payloadExtra.comentario_fixado = cf;
+          const fotoReCiclo = window.__ultimoDesfechoFotoUrl || '';
+          window.__ultimoDesfechoFotoUrl = '';
+          if (fotoReCiclo) payloadExtra.foto_reencontro = fotoReCiclo;
         }
       }
       try {

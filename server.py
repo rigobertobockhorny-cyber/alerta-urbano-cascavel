@@ -5825,7 +5825,7 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
     obs_local = (data.get("observacao_local") or "").strip()[:240]
 
     if alerta_ativo_id:
-        old_al = cur.execute("SELECT id, tipo, status_pet, ativo FROM alertas WHERE id = ?", (alerta_ativo_id,)).fetchone()
+        old_al = cur.execute("SELECT id, tipo, status_pet, ativo, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json FROM alertas WHERE id = ?", (alerta_ativo_id,)).fetchone()
         eh_edicao_memorial_existente = bool(old_al and novo_status == "memorial" and old_al["tipo"] == "pet_memorial")
         precisa_fechar = (
             not eh_edicao_memorial_existente
@@ -5855,12 +5855,25 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
         elif old_al and precisa_fechar:
             if novo_status == "seguro" and old_al["tipo"] in ("pet_perdido", "pet_adocao"):
                 status_final = "adotado" if old_al["tipo"] == "pet_adocao" else "reencontrado"
-                cur.execute("""
-                    UPDATE alertas
-                    SET ativo = 1, status_pet = ?, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
-                        contato = '', contato_avistador = ''
-                    WHERE id = ? OR pet_pai_id = ?
-                """, (status_final, agora_iso, alerta_ativo_id, alerta_ativo_id))
+                foto_reenc = (data.get("foto_reencontro") or data.get("foto_atual") or "").strip()[:350000]
+                if foto_reenc and (foto_reenc.startswith("/static/") or foto_reenc.startswith("http") or foto_reenc.startswith("data:image/")):
+                    fotos_ant_al = _parse_carrossel_fotos(old_al["carrossel_fotos_json"], old_al["foto_url"], max_itens=3)
+                    f_re_capa, _, f_re_json = _normalizar_fotos_pet_payload({"foto_url": foto_reenc}, fotos_existentes=fotos_ant_al, limite=3)
+                    cur.execute("""
+                        UPDATE alertas
+                        SET ativo = 1, status_pet = ?, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                            contato = '', contato_avistador = '',
+                            foto_url = CASE WHEN id = ? THEN ? ELSE foto_url END,
+                            carrossel_fotos_json = CASE WHEN id = ? THEN ? ELSE carrossel_fotos_json END
+                        WHERE id = ? OR pet_pai_id = ?
+                    """, (status_final, agora_iso, alerta_ativo_id, f_re_capa, alerta_ativo_id, f_re_json, alerta_ativo_id, alerta_ativo_id))
+                else:
+                    cur.execute("""
+                        UPDATE alertas
+                        SET ativo = 1, status_pet = ?, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                            contato = '', contato_avistador = ''
+                        WHERE id = ? OR pet_pai_id = ?
+                    """, (status_final, agora_iso, alerta_ativo_id, alerta_ativo_id))
                 alerta_desfecho_id = int(old_al["id"])
             else:
                 cur.execute("""
@@ -6192,7 +6205,18 @@ def api_ciclo_meu_pet(pet_id):
     obs_ciclo = data.get("observacoes") if "observacoes" in data else data.get("descricao")
     obs_ciclo_val = (obs_ciclo or "").strip()[:600] if obs_ciclo is not None else (pet_d.get("observacoes") or "")
     fotos_ant_ciclo = _parse_carrossel_fotos(pet_d.get("fotos_json"), pet_d.get("foto_url"), max_itens=3)
-    foto_ciclo_val, _, fotos_json_ciclo = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant_ciclo, limite=3)
+    foto_reenc_mp = (data.get("foto_reencontro") or "").strip()[:350000]
+    if novo_status == "seguro" and foto_reenc_mp and (foto_reenc_mp.startswith("/static/") or foto_reenc_mp.startswith("http") or foto_reenc_mp.startswith("data:image/")):
+        fotos_mp_acum = list(fotos_ant_ciclo)
+        if foto_reenc_mp not in fotos_mp_acum:
+            if len(fotos_mp_acum) < 3:
+                fotos_mp_acum.append(foto_reenc_mp)
+            else:
+                fotos_mp_acum = [fotos_mp_acum[0], fotos_mp_acum[1], foto_reenc_mp]
+        foto_ciclo_val = fotos_mp_acum[0] if fotos_mp_acum else foto_reenc_mp
+        fotos_json_ciclo = json.dumps(fotos_mp_acum[:3], ensure_ascii=False)
+    else:
+        foto_ciclo_val, _, fotos_json_ciclo = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant_ciclo, limite=3)
     if not foto_ciclo_val:
         foto_ciclo_val = pet_d.get("foto_url") or ""
         fotos_json_ciclo = json.dumps(fotos_ant_ciclo, ensure_ascii=False) if fotos_ant_ciclo else ""
@@ -9742,20 +9766,47 @@ def api_alterar_status_minha_postagem():
         return jsonify({"error": "Você só pode alterar suas próprias postagens."}), 403
 
     agora_iso = datetime.now().isoformat()
+    foto_re_post = (data.get("foto_reencontro") or data.get("foto_atual") or "").strip()[:350000]
+    if not (foto_re_post.startswith("/static/") or foto_re_post.startswith("http") or foto_re_post.startswith("data:image/")):
+        foto_re_post = ""
     if acao == "encontrado":
-        cur.execute("""
-            UPDATE alertas
-            SET status_pet = 'reencontrado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
-                contato = '', contato_avistador = ''
-            WHERE id = ? OR pet_pai_id = ?
-        """, (agora_iso, alerta_id, alerta_id))
+        if foto_re_post:
+            fotos_ex_f = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=3)
+            f_cp_f, _, f_js_f = _normalizar_fotos_pet_payload({"foto_url": foto_re_post}, fotos_existentes=fotos_ex_f, limite=3)
+            cur.execute("""
+                UPDATE alertas
+                SET status_pet = 'reencontrado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                    contato = '', contato_avistador = '',
+                    foto_url = CASE WHEN id = ? THEN ? ELSE foto_url END,
+                    carrossel_fotos_json = CASE WHEN id = ? THEN ? ELSE carrossel_fotos_json END
+                WHERE id = ? OR pet_pai_id = ?
+            """, (agora_iso, alerta_id, f_cp_f, alerta_id, f_js_f, alerta_id, alerta_id))
+        else:
+            cur.execute("""
+                UPDATE alertas
+                SET status_pet = 'reencontrado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                    contato = '', contato_avistador = ''
+                WHERE id = ? OR pet_pai_id = ?
+            """, (agora_iso, alerta_id, alerta_id))
     elif acao == "adotado":
-        cur.execute("""
-            UPDATE alertas
-            SET status_pet = 'adotado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
-                contato = '', contato_avistador = ''
-            WHERE id = ? OR pet_pai_id = ?
-        """, (agora_iso, alerta_id, alerta_id))
+        if foto_re_post:
+            fotos_ex_a = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=3)
+            f_cp_ad, _, f_js_ad = _normalizar_fotos_pet_payload({"foto_url": foto_re_post}, fotos_existentes=fotos_ex_a, limite=3)
+            cur.execute("""
+                UPDATE alertas
+                SET status_pet = 'adotado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                    contato = '', contato_avistador = '',
+                    foto_url = CASE WHEN id = ? THEN ? ELSE foto_url END,
+                    carrossel_fotos_json = CASE WHEN id = ? THEN ? ELSE carrossel_fotos_json END
+                WHERE id = ? OR pet_pai_id = ?
+            """, (agora_iso, alerta_id, f_cp_ad, alerta_id, f_js_ad, alerta_id, alerta_id))
+        else:
+            cur.execute("""
+                UPDATE alertas
+                SET status_pet = 'adotado', ativo = 1, data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
+                    contato = '', contato_avistador = ''
+                WHERE id = ? OR pet_pai_id = ?
+            """, (agora_iso, alerta_id, alerta_id))
     elif acao == "doado":
         cur.execute("UPDATE alertas SET status_pet = 'doado', ativo = 0 WHERE id = ?", (alerta_id,))
     elif acao == "adocao":
