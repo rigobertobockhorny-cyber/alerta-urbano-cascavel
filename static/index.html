@@ -887,6 +887,23 @@
     .stories-reel-status.status-txt-encontrado {
       color: #86EFAC !important;
     }
+    .stories-reel-status-antigo {
+      display: block;
+      font-size: 8.5px;
+      font-weight: 800;
+      text-decoration: line-through;
+      opacity: 0.78;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+    .stories-reel-status-novo {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #86EFAC;
+      line-height: 1.12;
+      text-transform: uppercase;
+    }
     .stories-reel-selo-retorno {
       display: inline-block;
       width: fit-content;
@@ -16544,7 +16561,7 @@ let meioAmbienteLayer = null;
         return true;
       });
 
-      // DIRETRIZ RIGO: Ordem Cronológica estilo Facebook (mais recente sempre em 1º lugar na hora + avistamento recente + reencontro 24h sobe pro topo)
+      // DIRETRIZ RIGO: Ordem Cronológica estilo Facebook (mais recente sempre em 1º lugar na hora + avistamento recente + adoção parcial de ninhada + reencontro 24h sobe pro topo)
       const obterTimestampAtividadePet = (item) => {
         const tCria = new Date((item.created_at || '').replace(' ', 'T')).getTime() || 0;
         const tAv = (item.ultimo_avistamento_at)
@@ -16553,7 +16570,10 @@ let meioAmbienteLayer = null;
         const tReenc = (item.data_reencontro)
           ? (new Date(String(item.data_reencontro).replace(' ', 'T')).getTime() || 0)
           : 0;
-        return Math.max(tCria, tAv, tReenc);
+        const tUltAtiv = (item.ultima_atividade_at)
+          ? (new Date(String(item.ultima_atividade_at).replace(' ', 'T')).getTime() || 0)
+          : 0;
+        return Math.max(tCria, tAv, tReenc, tUltAtiv);
       };
       const petsCronologicos = [...todosPets].sort((a, b) => {
         const diff = obterTimestampAtividadePet(b) - obterTimestampAtividadePet(a);
@@ -16592,23 +16612,30 @@ let meioAmbienteLayer = null;
       // =========================================================================
       const beltPets = document.getElementById('belt-pets-track');
       if (beltPets) {
-        // DIRETRIZ RIGO: Doação de produtos/itens (Doação e Doado) e Carrossel NÃO entram em Rastros de Hoje (ficam somente no Passeio)
+        // DIRETRIZ RIGO:
+        // - Doação/Doado e Carrossel NÃO entram em Rastros de Hoje (somente Passeio)
+        // - Animal Comunitário permanece sem prazo para lembrar a população
+        // - Perdido, Resgatado, Adoção e desfechos (Encontrado, Adotado, Memorial) ficam por 24h da última atividade
+        const agoraMsBelt = Date.now();
         const petsParaRastros = petsCronologicos.filter(p => {
           if (p.tipo === 'carrossel_passeio' || p.status_pet === 'carrossel') return false;
           if (p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao' || p.status_pet === 'doado') return false;
-          return true;
+          const ehComFiltro = (p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario');
+          if (ehComFiltro) return true;
+          const tsAtiv = obterTimestampAtividadePet(p);
+          if (!tsAtiv) return false;
+          return ((agoraMsBelt - tsAtiv) / 3600000) <= 24;
         });
         if (petsParaRastros.length) {
-          const stepMini = patsMini.length ? Math.max(2, Number(patsMini[0].intervalo_minicards || 4)) : 0;
+          const stepMini = patsMini.length ? Math.max(10, Number(patsMini[0].intervalo_minicards || 15)) : 0;
           let patMiniIdx = 0;
           const itemsBelt = [];
           petsParaRastros.forEach((p, idxP) => {
             let statusText = 'Perdido';
             let statusClass = 'status-txt-perdido';
-            const fBelt = _parseFichaObj(p.ficha_pet || p.ficha_pet_json);
-            const ehDoadoBelt = p.status_pet === 'doado';
-            const ehDoacaoBelt = (p.tipo === 'doacao_equipamento') || (p.status_pet === 'doacao') || ehDoadoBelt;
             const ehComBelt = (p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario');
+            const ehResgBelt = (p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado');
+            const ehAdocaoBelt = (p.tipo === 'pet_adocao') || (p.status_pet === 'adocao');
             const ehEnc = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || 
                           p.status_pet === 'reencontro' || p.tipo === 'pet_reencontro' || p.tipo === 'pet_reencontrado';
             const ehAdot = p.status_pet === 'adotado' || p.tipo === 'pet_adotado';
@@ -16617,12 +16644,6 @@ let meioAmbienteLayer = null;
             if (ehMem) {
               statusText = 'Memorial';
               statusClass = 'status-txt-memorial';
-            } else if (ehDoadoBelt) {
-              statusText = 'Doado';
-              statusClass = 'status-txt-encontrado';
-            } else if (ehDoacaoBelt) {
-              statusText = 'Doação';
-              statusClass = 'status-txt-adocao';
             } else if (ehComBelt) {
               statusText = 'Comunitário';
               statusClass = 'status-txt-encontrado';
@@ -16632,33 +16653,37 @@ let meioAmbienteLayer = null;
             } else if (ehAdot) {
               statusText = 'Adotado';
               statusClass = 'status-txt-encontrado';
-            } else if (p.tipo === 'pet_adocao' || p.status_pet === 'adocao') {
+            } else if (ehAdocaoBelt) {
               statusText = 'Adoção';
               statusClass = 'status-txt-adocao';
-            } else if (p.tipo === 'pet_resgatado' || p.status_pet === 'resgatado') {
+            } else if (ehResgBelt) {
               statusText = 'Resgatado';
               statusClass = 'status-txt-resgatado';
             }
             const fotoUrl = p.foto_url || '/static/darkplanner_pets/cachorra_02_caramelo.jpg';
-            const rawTitulo = p.titulo || (ehDoacaoBelt ? 'Item para Doação' : 'Pet');
+            const rawTitulo = p.titulo || 'Pet';
             let nomeAnimal = rawTitulo.split(/[•—]/)[0].trim();
-            let subTexto = ehDoacaoBelt
-              ? (p.bairro || fBelt.categoria_item || 'Doação Solidária')
-              : (ehMem ? (p.cidade || p.bairro || 'Cascavel') : (p.bairro || p.raca || 'Cascavel'));
+            let subTexto = ehMem ? (p.cidade || p.bairro || 'Cascavel') : (p.bairro || p.raca || 'Cascavel');
 
             const ehComemoracaoBelt = ehEnc || ehAdot;
-            const labelRetornoBelt = ehAdot ? 'Novo Lar' : 'Voltou p/ Casa';
+            const catAntigoBelt = (ehAdocaoBelt || (ehAdot && !ehResgBelt))
+              ? 'Adoção'
+              : (ehResgBelt ? 'Resgatado' : 'Perdido');
+            const catAntigoClass = (catAntigoBelt === 'Adoção')
+              ? 'status-txt-adocao'
+              : (catAntigoBelt === 'Resgatado' ? 'status-txt-resgatado' : 'status-txt-perdido');
+            const statusHtmlBelt = ehComemoracaoBelt
+              ? `<div class="stories-reel-status"><span class="stories-reel-status-antigo ${catAntigoClass}">${catAntigoBelt}</span><span class="stories-reel-status-novo">${statusText}</span></div>`
+              : `<div class="stories-reel-status ${statusClass}">${statusText}</div>`;
             const cardClasseBelt = ehMem ? 'stories-reel-card-memorial' : (ehComemoracaoBelt ? 'stories-reel-card-comemoracao' : '');
-            const seloExtraBelt = ehMem
-              ? '<div class="stories-reel-selo-memorial">Homenagem</div>'
-              : (ehComemoracaoBelt ? `<div class="stories-reel-selo-retorno">${labelRetornoBelt}</div>` : '');
+            const seloExtraBelt = ehMem ? '<div class="stories-reel-selo-memorial">Homenagem</div>' : '';
             itemsBelt.push(`
               <div class="stories-reel-card ${cardClasseBelt}" onclick="abrirDetalheById(${p.id})">
                 <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
                 <div class="stories-reel-grad">
                   <div class="stories-reel-nome">${escapeHtml(nomeAnimal)}</div>
                   <div class="stories-reel-bairro">${escapeHtml(subTexto)}</div>
-                  <div class="stories-reel-status ${statusClass}">${statusText}</div>
+                  ${statusHtmlBelt}
                   ${seloExtraBelt}
                 </div>
               </div>
@@ -16771,7 +16796,7 @@ let meioAmbienteLayer = null;
 
           const stream = [];
           let contadorOcorrencias = 0;
-          const stepOcc = patsOcc.length ? Math.max(2, Number(patsOcc[0].intervalo_ocorrencias || 5)) : 0;
+          const stepOcc = patsOcc.length ? Math.max(10, Number(patsOcc[0].intervalo_ocorrencias || 15)) : 0;
           let patOccIdx = 0;
           const tentarInserirPatrocinador = () => {
             if (stepOcc > 0 && contadorOcorrencias > 0 && (contadorOcorrencias % stepOcc === 0)) {
@@ -31375,7 +31400,8 @@ let meioAmbienteLayer = null;
             btnsCart.push({ label: 'Já foi doado / Entregue', onclick: `alterarStatusMeuPet(${p.id}, 'doado')`, estilo: 'background:#15803D; color:#FFFFFF; border:none; font-weight:900;' });
           }
           if (ehAtivo && ehResgate) {
-            btnsCart.push({ label: 'Colocar para Adoção', onclick: `alterarStatusMeuPet(${p.id}, 'adocao')`, estilo: 'background:#15803D; color:#FFFFFF; border:none; font-weight:900;' });
+            btnsCart.push({ label: 'Adotado (Final Feliz)', onclick: `alterarStatusMeuPet(${p.id}, 'adotado')`, estilo: 'background:#15803D; color:#FFFFFF; border:none; font-weight:900;' });
+            btnsCart.push({ label: 'Tutor Localizado (Encontrado)', onclick: `alterarStatusMeuPet(${p.id}, 'encontrado')`, estilo: 'background:#15803D; color:#FFFFFF; border:none; font-weight:900;' });
           }
           if (ehAtivo && ehAdocao) {
             btnsCart.push(Number(p.quantidade_adocao) > 1

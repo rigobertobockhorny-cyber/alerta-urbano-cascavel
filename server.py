@@ -1078,6 +1078,7 @@ def init_db():
         ("expira_em", "TEXT DEFAULT ''"),
         ("denuncias_qtd", "INTEGER DEFAULT 0"),
         ("status_moderacao", "TEXT DEFAULT 'ativo'"),
+        ("ultima_atividade_at", "TEXT DEFAULT ''"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -2235,7 +2236,7 @@ def init_db():
                     titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                     mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias, intervalo_minicards,
                     ativo, ordem, lat, lng
-                ) VALUES (?, ?, 'Cascavel', 'PR', ?, ?, '', '', ?, ?, 'EMPRESA PARCEIRA', ?, '', 1, 1, 4, 3, 1, ?, ?, ?)
+                ) VALUES (?, ?, 'Cascavel', 'PR', ?, ?, '', '', ?, ?, 'EMPRESA PARCEIRA', ?, '', 1, 1, 15, 15, 1, ?, ?, ?)
             """, (emp_nome, emp_cat, emp_bai, emp_end, emp_sub, emp_desc, emp_logo, emp_ord, emp_lat, emp_lng))
 
         # 6. Alerta Urbano: exatamente 1 ocorrência de cada categoria (6 elementos, ZERO tokens de IA)
@@ -2550,8 +2551,8 @@ def _ensure_patrocinadores_table(cur):
             banner_data TEXT DEFAULT '',
             mostrar_minicards INTEGER DEFAULT 1,
             mostrar_ocorrencias INTEGER DEFAULT 1,
-            intervalo_ocorrencias INTEGER DEFAULT 5,
-            intervalo_minicards INTEGER DEFAULT 4,
+            intervalo_ocorrencias INTEGER DEFAULT 15,
+            intervalo_minicards INTEGER DEFAULT 15,
             ativo INTEGER DEFAULT 1,
             ordem INTEGER DEFAULT 0,
             visualizacoes INTEGER DEFAULT 0,
@@ -2565,6 +2566,9 @@ def _ensure_patrocinadores_table(cur):
     cols_pat = {r[1] for r in cur.execute("PRAGMA table_info(patrocinadores_campanhas)").fetchall()}
     if "endereco" not in cols_pat:
         cur.execute("ALTER TABLE patrocinadores_campanhas ADD COLUMN endereco TEXT DEFAULT ''")
+    # Diretriz Rigo (15/12/2026): patrocinadores entre 10 e 20 (padrao 15) para nao poluir Rastros de Hoje e Passeio
+    cur.execute("UPDATE patrocinadores_campanhas SET intervalo_ocorrencias = 15 WHERE COALESCE(intervalo_ocorrencias, 0) < 10")
+    cur.execute("UPDATE patrocinadores_campanhas SET intervalo_minicards = 15 WHERE COALESCE(intervalo_minicards, 0) < 10")
     cur.execute("""
         CREATE TABLE IF NOT EXISTS patrocinadores_eventos (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -4990,8 +4994,8 @@ def api_mesa_patrocinadores():
                 return jsonify({"ok": False, "error": "Formato de imagem inválido."}), 400
         mostrar_minicards = 1 if data.get("mostrar_minicards", True) else 0
         mostrar_ocorrencias = 1 if data.get("mostrar_ocorrencias", True) else 0
-        intervalo_ocorrencias = max(2, min(30, int(data.get("intervalo_ocorrencias") or 5)))
-        intervalo_minicards = max(2, min(20, int(data.get("intervalo_minicards") or 4)))
+        intervalo_ocorrencias = max(10, min(50, int(data.get("intervalo_ocorrencias") or 15)))
+        intervalo_minicards = max(10, min(50, int(data.get("intervalo_minicards") or 15)))
         ativo = 1 if data.get("ativo", True) else 0
         ordem = int(data.get("ordem") or 0)
         lat = float(data.get("lat") or 0)
@@ -8672,13 +8676,15 @@ def baixa_adocao_ninhada(alerta_id):
                 it["adotado"] = True
                 break
         restantes = max(0, sum(1 for it in itens_n if not it["adotado"]))
+        agora_ninh = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cur.execute(
-            "UPDATE alertas SET quantidade_adocao = ?, ninhada_itens_json = ? WHERE id = ?",
-            (restantes, json.dumps(itens_n, ensure_ascii=False), alerta_id),
+            "UPDATE alertas SET quantidade_adocao = ?, ninhada_itens_json = ?, ultima_atividade_at = ? WHERE id = ?",
+            (restantes, json.dumps(itens_n, ensure_ascii=False), agora_ninh, alerta_id),
         )
     else:
         restantes = max(0, int(row["quantidade_adocao"] or 1) - 1)
-        cur.execute("UPDATE alertas SET quantidade_adocao = ? WHERE id = ?", (restantes, alerta_id))
+        agora_ninh = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cur.execute("UPDATE alertas SET quantidade_adocao = ?, ultima_atividade_at = ? WHERE id = ?", (restantes, agora_ninh, alerta_id))
     conn.commit()
     conn.close()
     invalidar_cache_alertas()
@@ -8737,9 +8743,10 @@ def toggle_item_ninhada_adocao(alerta_id):
         return jsonify({"error": "Animal não encontrado nessa ninhada."}), 404
 
     restantes = max(0, sum(1 for it in itens_n if not it["adotado"]))
+    agora_ninh_t = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute(
-        "UPDATE alertas SET quantidade_adocao = ?, ninhada_itens_json = ? WHERE id = ?",
-        (restantes, json.dumps(itens_n, ensure_ascii=False), alerta_id),
+        "UPDATE alertas SET quantidade_adocao = ?, ninhada_itens_json = ?, ultima_atividade_at = ? WHERE id = ?",
+        (restantes, json.dumps(itens_n, ensure_ascii=False), agora_ninh_t, alerta_id),
     )
     conn.commit()
     conn.close()
