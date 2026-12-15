@@ -16778,6 +16778,8 @@ let meioAmbienteLayer = null;
         const campanhasOficiaisFeed = Array.isArray(state.esteiraOficial) ? state.esteiraOficial : [];
 
         if (!petsVisiveis.length && !rejuvVisiveis.length) {
+          const bairroHomeAtivo = (typeof state !== 'undefined' && state.filtroBairroHome) ? state.filtroBairroHome : '';
+          const tipoHomeAtivo = (typeof state !== 'undefined' && state.filtroTipoHome) ? state.filtroTipoHome : 'tudo';
           const trackBelt = document.getElementById('belt-pets-track');
           if (trackBelt && !bairroHomeAtivo && tipoHomeAtivo === 'tudo') trackBelt.innerHTML = '';
           if (boxClimaFixo) { boxClimaFixo.style.display = (climaHtml && tipoHomeAtivo === 'tudo') ? 'block' : 'none'; boxClimaFixo.innerHTML = climaHtml; }
@@ -29591,7 +29593,8 @@ let meioAmbienteLayer = null;
                 mostrarToast(`✓ Conta recuperada! Bem-vindo(a) de volta, ${(state.perfil.nome || '').split(' ')[0] || 'Protetor(a)'}!`);
                 if (typeof carregarDados === 'function') carregarDados();
                 if (typeof carregarAlertasComunidade === 'function') carregarAlertasComunidade();
-                abrirPerfil(false);
+                fecharModalPerfil(true);
+                if (typeof trocarAba === 'function') trocarAba('inicio');
                 return;
               }
             }
@@ -29611,8 +29614,11 @@ let meioAmbienteLayer = null;
         };
         try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(e) {}
         fecharGoogleAuth();
+        try { localStorage.setItem('au_onboarding_cidade_ok', '1'); } catch(_) {}
+        window.__onboardingPrimeiroAcesso = false;
         mostrarToast(`✓ Bem-vindo(a) de volta, ${state.perfil.nome}!`);
-        abrirPerfil(false);
+        fecharModalPerfil(true);
+        if (typeof trocarAba === 'function') trocarAba('inicio');
         return;
       }
 
@@ -29706,8 +29712,11 @@ let meioAmbienteLayer = null;
         };
         try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(e) {}
         fecharGoogleAuth();
+        try { localStorage.setItem('au_onboarding_cidade_ok', '1'); } catch(_) {}
+        window.__onboardingPrimeiroAcesso = false;
         mostrarToast(`✓ Bem-vindo(a), ${state.perfil.nome}!`);
-        abrirPerfil(false);
+        fecharModalPerfil(true);
+        if (typeof trocarAba === 'function') trocarAba('inicio');
         return;
       }
 
@@ -29965,12 +29974,12 @@ let meioAmbienteLayer = null;
       }
       if (typeof registrarPingDispositivoAnonimo === 'function') registrarPingDispositivoAnonimo();
 
+      fecharModalPerfil(true);
+      if (typeof trocarAba === 'function') trocarAba('inicio');
       if (eraPrimeiroAcesso) {
-        fecharModalPerfil();
         mostrarToast(`Bem-vindo(a) ao Alerta Pet em ${cidade} - ${estado}!`);
       } else {
         mostrarToast('Cadastro concluído com sucesso!');
-        abrirPerfil(false);
       }
     }
 
@@ -30027,7 +30036,8 @@ let meioAmbienteLayer = null;
       if (typeof atualizarBarraVoltarMinhaCidade === 'function') atualizarBarraVoltarMinhaCidade();
       if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
       if (typeof atualizarFacebookClimaPill === 'function') atualizarFacebookClimaPill('normal', { nivel_alerta: 'normal', frases_alerta_banner: [] });
-      fecharModalPerfil();
+      fecharModalPerfil(true);
+      if (typeof trocarAba === 'function') trocarAba('inicio');
       if (typeof sincronizarStatusCidadeAtiva === 'function') {
         await sincronizarStatusCidadeAtiva(true);
       }
@@ -34491,7 +34501,11 @@ let meioAmbienteLayer = null;
         }
       } catch (_) {}
 
-      // DIRETRIZ RIGO (1º ACESSO NACIONAL): Quem abre o app pela 1ª vez sem cadastro nem cidade escolhida cai direto em Acesso & Cadastro (sem abrir Cascavel no susto!)
+      // Hidrata o perfil local/nativo ANTES de decidir se é 1º acesso (evita abrir Perfil à toa em conta já ativa)
+      carregarPerfilUsuario();
+
+      // DIRETRIZ RIGO (1º ACESSO NACIONAL): Quem abre o app pela 1ª vez sem cadastro nem cidade escolhida cai em Acesso & Cadastro;
+      // assim que concluir (Visitante ou Cadastro Oficial), fecha o modal e vai direto para a aba Início.
       try {
         let pBoot = state.perfil || {};
         if (!pBoot || pBoot.cadastrado === undefined) {
@@ -34502,8 +34516,12 @@ let meioAmbienteLayer = null;
           window.__onboardingPrimeiroAcesso = true;
           abrirPerfil(true);
           try { history.pushState({ modal: 'perfil_onboarding' }, ''); } catch (_) {}
-        } else if (window.EXIBIR_GUIA_TESTADOR_AUTO && !localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab')) {
-          setTimeout(() => abrirGuiaTestador(), 1400);
+        } else {
+          fecharModalPerfil(true);
+          if (!urlParams.get('tab') && typeof trocarAba === 'function') trocarAba('inicio');
+          if (window.EXIBIR_GUIA_TESTADOR_AUTO && !localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab')) {
+            setTimeout(() => abrirGuiaTestador(), 1400);
+          }
         }
       } catch (_) {}
 
@@ -34517,7 +34535,6 @@ let meioAmbienteLayer = null;
       }
 
       aplicarTema(state.theme);
-      carregarPerfilUsuario();
       carregarPrefsCopiloto();
       if (typeof registrarPingDispositivoAnonimo === 'function') {
         setTimeout(() => registrarPingDispositivoAnonimo(), 120);
