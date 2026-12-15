@@ -9631,11 +9631,8 @@
   <!-- CONTAINER DE ROLAGEM PRINCIPAL DO FEED (SCROLL ESCONDE ABAIXO DO SUBMENU CONGELADO • DIRETRIZ RIGO) -->
   <div class="home-scroll-container" id="home-scroll-container" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;">
     
-    <!-- 1. RASTROS DE HOJE (MINI CARDS NO TOPO) -->
+    <!-- 1. ESTEIRA DE MINI CARDS NO TOPO (SEM RÓTULO REDUNDANTE) -->
     <div class="stories-reel-section">
-      <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; padding:0 12px 5px; display:flex; align-items:center; justify-content:space-between;">
-        <span>Rastros de Hoje</span>
-      </div>
       <div class="stories-reel-viewport">
         <div class="stories-reel-track" id="belt-pets-track">
           <!-- Mini cards verticais preenchidos via JS -->
@@ -9650,8 +9647,7 @@
     <div id="home-comunidade-feed" style="display:none; padding:0 12px 6px 12px;"></div>
 
 
-    <!-- 2. PASSEIO DE PEGADAS -->
-    <div id="home-passeio-titulo" style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; padding:2px 12px 6px;">Passeio</div>
+    <!-- 2. PASSEIO DE PEGADAS (SEM RÓTULO REDUNDANTE) -->
     <div class="facebook-feed-stream" id="home-facebook-feed">
       <!-- Cards de Pegadas gerados dinamicamente via JS -->
     </div>
@@ -9742,7 +9738,6 @@
     <div id="pets-inline-farejar-host" style="display:none; padding:2px 0 24px;"></div>
     <div id="pets-inline-credenciar-host" style="display:none; padding:2px 0 24px;"></div>
     <div id="pets-feed-wrap">
-      <div id="pets-passeio-titulo" style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.6px; padding:0 2px 6px;">Passeio</div>
       <div id="pets-filtro-ativo-aviso" style="display:none; align-items:center; justify-content:space-between; gap:8px; background:#FFFFFF; border:none; border-radius:12px; padding:9px 12px; margin-bottom:10px; box-shadow:0 2px 6px rgba(15,23,42,0.04);">
         <span id="pets-filtro-ativo-txt" style="font-size:12px; font-weight:800; color:#15803D; flex:1; min-width:0; line-height:1.3;">Exibindo busca Farejar</span>
         <button type="button" id="btn-pets-filtro-limpar-bar" onclick="resetarPetsParaTodos()" style="background:#DCFCE7; color:#15803D; border:none; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:900; cursor:pointer; white-space:nowrap; flex-shrink:0;">Limpar</button>
@@ -16533,10 +16528,6 @@ let meioAmbienteLayer = null;
         : ((typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' });
       const normCidHome = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
       const cidAtivaNorm = normCidHome(cidInfoHome.cidade || 'Cascavel');
-      const lblPasseioHome = document.getElementById('home-passeio-titulo');
-      if (lblPasseioHome) {
-        lblPasseioHome.textContent = cidInfoHome.cidade ? `Passeio • ${cidInfoHome.cidade}` : 'Passeio';
-      }
 
       const todosPets = (state.alertas || []).filter(a => {
         if (a.pilar !== 'pet') return false;
@@ -16630,6 +16621,40 @@ let meioAmbienteLayer = null;
           if (!tsAtiv) return false;
           return ((agoraMsBelt - tsAtiv) / 3600000) <= 24;
         });
+        // VITRINE TEMPORÁRIA DE EXPERIÊNCIA (DESLIGÁVEL EM 1 LINHA • ZERO DADOS FALSOS NO BANCO):
+        // Quando houver menos de 8 ocorrências reais nas últimas 24h, completa com publicações reais já existentes
+        // da própria cidade (variando status: perdido, resgatado, adoção, encontrado, adotado, comunitário).
+        // Assim que a cidade atingir 8+ ocorrências reais em 24h, este complemento deixa de atuar automaticamente.
+        const complementandoVitrineRastros = (window.MODO_VITRINE_RASTROS_COMPLEMENTAR !== false) && (petsParaRastros.length < 8);
+        if (complementandoVitrineRastros) {
+          const idsJaNaEsteira = new Set(petsParaRastros.map(x => String(x.id)));
+          const candidatosVitrine = petsCronologicos.filter(p => {
+            if (idsJaNaEsteira.has(String(p.id))) return false;
+            if (p.tipo === 'carrossel_passeio' || p.status_pet === 'carrossel') return false;
+            if (p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao' || p.status_pet === 'doado') return false;
+            return true;
+          });
+          const gruposStatus = {};
+          candidatosVitrine.forEach(c => {
+            const stKey = String(c.status_pet || c.tipo || 'outro').toLowerCase();
+            if (!gruposStatus[stKey]) gruposStatus[stKey] = [];
+            gruposStatus[stKey].push(c);
+          });
+          const chavesStatus = Object.keys(gruposStatus);
+          let rodadaV = 0;
+          while (petsParaRastros.length < 8 && chavesStatus.length > 0) {
+            let adicionou = false;
+            for (let i = 0; i < chavesStatus.length && petsParaRastros.length < 8; i++) {
+              const arrG = gruposStatus[chavesStatus[i]];
+              if (arrG && rodadaV < arrG.length) {
+                petsParaRastros.push(arrG[rodadaV]);
+                adicionou = true;
+              }
+            }
+            if (!adicionou) break;
+            rodadaV++;
+          }
+        }
         if (petsParaRastros.length) {
           const stepMini = patsMini.length ? Math.max(10, Number(patsMini[0].intervalo_minicards || 15)) : 0;
           let patMiniIdx = 0;
@@ -16693,7 +16718,8 @@ let meioAmbienteLayer = null;
               </div>
             `);
 
-            if (stepMini > 0 && ((idxP + 1) % stepMini === 0)) {
+            const deveInserirPatVitrine = complementandoVitrineRastros && patsMini.length > 0 && petsParaRastros.length < stepMini && (idxP === 2 || idxP === 5);
+            if ((stepMini > 0 && ((idxP + 1) % stepMini === 0)) || deveInserirPatVitrine) {
               const pat = patsMini[patMiniIdx % patsMini.length];
               patMiniIdx++;
               if (typeof registrarMetricaPatrocinador === 'function') {
@@ -20188,14 +20214,6 @@ let meioAmbienteLayer = null;
       f.categoria = pilarAtivo;
       const racaInp = document.getElementById('filtro-fs-raca');
       if (!f.raca && racaInp && racaInp.value.trim()) f.raca = racaInp.value.trim();
-
-      const lblPasseioPets = document.getElementById('pets-passeio-titulo');
-      if (lblPasseioPets) {
-        const cidInfoP = window.__espiandoPiloto
-          ? { cidade: 'Cascavel' }
-          : ((typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' });
-        lblPasseioPets.textContent = cidInfoP.cidade ? `Passeio • ${cidInfoP.cidade}` : 'Passeio';
-      }
 
       const pets = obterPetsFiltradosPorCriterio(f);
       atualizarResumoBarraFiltroPets(pets.length, f);
