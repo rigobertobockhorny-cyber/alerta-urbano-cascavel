@@ -2382,6 +2382,8 @@ def init_db():
         cur.execute("ALTER TABLE meus_pets ADD COLUMN ficha_pet_json TEXT DEFAULT ''")
     if "visibilidade" not in cols_mp:
         cur.execute("ALTER TABLE meus_pets ADD COLUMN visibilidade TEXT DEFAULT 'publico'")
+    if "fotos_json" not in cols_mp:
+        cur.execute("ALTER TABLE meus_pets ADD COLUMN fotos_json TEXT DEFAULT ''")
 
     # Tabelas Onda 2: Co-Tutor / Família (contas Google separadas sincronizadas) e Seguidores
     cur.execute("""
@@ -3876,7 +3878,7 @@ def api_perfil():
     cidade = cid_ibge
     estado = uf_ibge
     endereco = (data.get("endereco") or "").strip()[:150]
-    foto_url = (data.get("foto_url") or "").strip()[:250000]
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)[:250000]
     if foto_url and not (foto_url.startswith("data:image/") or foto_url.startswith("/static/") or foto_url.startswith("http")):
         foto_url = ""
     capa_url = (data.get("capa_url") or "").strip()[:350000]
@@ -4028,7 +4030,7 @@ def api_perfil_atualizar_foto():
     """Atualiza somente a foto do perfil e propaga retroativamente para todos os posts e comentários do usuário."""
     data = request.get_json(silent=True) or {}
     token = (data.get("autor_token") or "").strip()[:100]
-    foto_url = (data.get("foto_url") or "").strip()[:250000]
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)[:250000]
     if not token:
         return jsonify({"error": "Token do dispositivo ausente."}), 400
     if token == "alerta_pet_brasil_oficial":
@@ -5276,25 +5278,59 @@ def api_oficial_esteira():
     return resp
 
 
-def _parse_carrossel_fotos(raw_json, fallback_foto=""):
-    """Lê lista JSON de até 10 fotos do Carrossel."""
+def _parse_carrossel_fotos(raw_json, fallback_foto="", max_itens=10):
+    """Lê lista JSON de fotos (até max_itens: 3 para pet/doação, 10 para Carrossel)."""
+    try:
+        lim = max(1, min(10, int(max_itens or 10)))
+    except (TypeError, ValueError):
+        lim = 10
     fotos = []
     if raw_json:
         try:
-            arr = json.loads(raw_json)
+            arr = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
             if isinstance(arr, list):
                 for item in arr:
-                    u = str(item or "").strip()
-                    if u and u not in fotos:
+                    if isinstance(item, dict):
+                        u = str(item.get("url") or "").strip()[:350000]
+                    else:
+                        u = str(item or "").strip()[:350000]
+                    if u and (u.startswith("/static/") or u.startswith("http") or u.startswith("data:image/")) and u not in fotos:
                         fotos.append(u)
-                    if len(fotos) >= 10:
+                    if len(fotos) >= lim:
                         break
         except Exception:
             pass
-    fb = str(fallback_foto or "").strip()
-    if fb and fb not in fotos and len(fotos) < 10:
+    fb = str(fallback_foto or "").strip()[:350000]
+    if fb and (fb.startswith("/static/") or fb.startswith("http") or fb.startswith("data:image/")) and fb not in fotos and len(fotos) < lim:
         fotos.insert(0, fb)
-    return fotos[:10]
+    return fotos[:lim]
+
+
+def _normalizar_fotos_pet_payload(data, fotos_existentes=None, limite=3):
+    """Normaliza até `limite` (padrão 3) fotos enviadas em `fotos` ou `foto_url`. Foto[0] vira capa (`foto_url`)."""
+    lim = max(1, min(10, int(limite or 3)))
+    fotos = []
+    raw_lista = data.get("fotos")
+    if isinstance(raw_lista, list):
+        for item in raw_lista:
+            u = str(item.get("url") if isinstance(item, dict) else (item or "")).strip()[:350000]
+            if u and (u.startswith("/static/") or u.startswith("http") or u.startswith("data:image/")) and u not in fotos:
+                fotos.append(u)
+            if len(fotos) >= lim:
+                break
+        capa = fotos[0] if fotos else ""
+        return capa, fotos, (json.dumps(fotos, ensure_ascii=False) if fotos else "")
+    foto_in = (data.get("foto_url") or "").strip()[:350000]
+    if foto_in and not (foto_in.startswith("/static/") or foto_in.startswith("http") or foto_in.startswith("data:image/")):
+        foto_in = ""
+    base = list(fotos_existentes or [])
+    if foto_in:
+        if foto_in in base:
+            base.remove(foto_in)
+        base.insert(0, foto_in)
+    base = base[:lim]
+    capa = base[0] if base else foto_in
+    return capa, base, (json.dumps(base, ensure_ascii=False) if base else "")
 
 
 def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0, limit_ani=12):
@@ -5332,7 +5368,10 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
         d_a["pilar"] = d_a.get("pilar") or "pet"
         d_a["ninhada_itens"] = _parse_ninhada_itens(d_a.get("ninhada_itens_json"))
         d_a["ficha_pet"] = _parse_ficha_pet(d_a.get("ficha_pet_json"), incluir_privados=False)
-        d_a["carrossel_fotos"] = _parse_carrossel_fotos(d_a.get("carrossel_fotos_json"), d_a.get("foto_url"))
+        lim_f_a = 10 if d_a.get("tipo") == "carrossel_passeio" else 3
+        fotos_a = _parse_carrossel_fotos(d_a.get("carrossel_fotos_json"), d_a.get("foto_url"), max_itens=lim_f_a)
+        d_a["fotos"] = fotos_a
+        d_a["carrossel_fotos"] = fotos_a if (d_a.get("tipo") == "carrossel_passeio" or len(fotos_a) > 1) else []
         animais.append(d_a)
     tem_mais = (offset_ani + len(animais)) < total_animais
     return animais, total_animais, total_adocao, tem_mais
@@ -5426,7 +5465,7 @@ def detalhe_protetor(identificador):
             protetor["offset"] = offset_ani
             protetor["limit"] = limit_ani
             cur.execute("""
-                SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id, bairro, cidade, estado, ficha_pet_json, created_at, updated_at
+                SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, COALESCE(fotos_json, '') AS fotos_json, status_ciclo, alerta_ativo_id, bairro, cidade, estado, ficha_pet_json, created_at, updated_at
                 FROM meus_pets
                 WHERE autor_token = ?
                 ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
@@ -5437,6 +5476,9 @@ def detalhe_protetor(identificador):
                 d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
                 d_mp["autor_verificado"] = int(bool(protetor.get("verificado")))
                 d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
+                fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=3)
+                d_mp["fotos"] = fotos_mp_pub
+                d_mp["carrossel_fotos"] = fotos_mp_pub if len(fotos_mp_pub) > 1 else []
                 protetor["meus_pets"].append(d_mp)
             protetor["total_adocao"] = tot_ado
             protetor["total_historico_resgates"] = max(1, tot_ani)
@@ -5507,7 +5549,7 @@ def detalhe_protetor(identificador):
     eh_autorizado_discreto = bool(viewer_token and (viewer_token == token or viewer_token in familia_tokens or eu_sigo))
 
     cur.execute("""
-        SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, status_ciclo, alerta_ativo_id, bairro, cidade, estado, ficha_pet_json, COALESCE(visibilidade, 'publico') AS visibilidade, created_at, updated_at
+        SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, COALESCE(fotos_json, '') AS fotos_json, status_ciclo, alerta_ativo_id, bairro, cidade, estado, ficha_pet_json, COALESCE(visibilidade, 'publico') AS visibilidade, created_at, updated_at
         FROM meus_pets
         WHERE autor_token = ?
         ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
@@ -5522,6 +5564,9 @@ def detalhe_protetor(identificador):
         d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
         d_mp["autor_verificado"] = int(bool(int(protetor.get("verificado") or 0) == 1 or int(protetor.get("verificado_ong") or 0) == 1 or token == "alerta_pet_brasil_oficial"))
         d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
+        fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=3)
+        d_mp["fotos"] = fotos_mp_pub
+        d_mp["carrossel_fotos"] = fotos_mp_pub if len(fotos_mp_pub) > 1 else []
         protetor["meus_pets"].append(d_mp)
 
     protetor["total_adocao"] = tot_ado
@@ -5702,14 +5747,17 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             if not obs_mem_ed:
                 obs_mem_ed = f"Em memória de {pet_d['nome']}. Sempre lembrado com amor pela família."
             foto_mem_ed = (data.get("foto_url") or pet_d.get("foto_url") or "").strip()[:350000]
+            fotos_mem_l = _parse_carrossel_fotos(pet_d.get("fotos_json"), foto_mem_ed, max_itens=3)
+            fotos_mem_json = json.dumps(fotos_mem_l, ensure_ascii=False) if fotos_mem_l else ""
             cur.execute("""
                 UPDATE alertas
                 SET ativo = 1, status_pet = 'memorial', tipo = 'pet_memorial', descricao = ?,
                     foto_url = CASE WHEN ? != '' THEN ? ELSE foto_url END,
+                    carrossel_fotos_json = CASE WHEN ? != '' THEN ? ELSE carrossel_fotos_json END,
                     data_reencontro = ?, origem_reencontro = 'app_alerta_pet',
                     contato = '', contato_avistador = ''
                 WHERE id = ?
-            """, (obs_mem_ed, foto_mem_ed, foto_mem_ed, agora_iso, alerta_ativo_id))
+            """, (obs_mem_ed, foto_mem_ed, foto_mem_ed, fotos_mem_json, fotos_mem_json, agora_iso, alerta_ativo_id))
             alerta_criado_id = alerta_ativo_id
         elif old_al and precisa_fechar:
             if novo_status == "seguro" and old_al["tipo"] in ("pet_perdido", "pet_adocao"):
@@ -5765,22 +5813,29 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
                 )
             titulo_final = (pet_d.get("nome") or "Animal")[:120]
 
+            fotos_sync_mp = _parse_carrossel_fotos(
+                (json.dumps(data.get("fotos"), ensure_ascii=False) if isinstance(data.get("fotos"), list) else "") or pet_d.get("fotos_json"),
+                data.get("foto_url") or pet_d.get("foto_url") or "",
+                max_itens=3,
+            )
+            foto_capa_sync = fotos_sync_mp[0] if fotos_sync_mp else (data.get("foto_url") or pet_d.get("foto_url") or "")
+            fotos_sync_json = json.dumps(fotos_sync_mp, ensure_ascii=False) if fotos_sync_mp else ""
             ficha_mp_json = (pet_d.get("ficha_pet_json") or "").strip()
             if data.get("ficha_pet") is not None:
                 ficha_mp_json = json.dumps(_sanitizar_ficha_pet(data.get("ficha_pet")), ensure_ascii=False)
             cur.execute("""
                 INSERT INTO alertas (
                     tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
-                    peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
+                    peso, foto_url, carrossel_fotos_json, contato, recompensa, link_noticia, autor_token, autor_nome,
                     fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
                     severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
                     sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
                     infrator_nome, status_denuncia, ficha_pet_json, created_at
                 )
-                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?, ?)
+                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?, ?)
             """, (
                 tipo_alerta, cidade_ev, cidade_norm_ev, estado_ev, estado_ev, titulo_final, desc_final, rua_ev, bairro_ev, float(lat_f), float(lng_f),
-                (data.get("foto_url") or pet_d.get("foto_url") or ""), contato_wa, pet_d["autor_token"], autor_nome,
+                foto_capa_sync, fotos_sync_json, contato_wa, pet_d["autor_token"], autor_nome,
                 pet_d.get("especie") or "cachorro", pet_d.get("raca") or "", pet_d.get("cor") or "", pet_d.get("porte") or "medio", status_pet_al,
                 consent_cont, int(pet_d.get("castrado") or 0), int(pet_d.get("vacinado") or 0),
                 (pet_d.get("idade_texto") or "adulto")[:30], (pet_d.get("sexo") or "indefinido")[:20], ficha_mp_json, agora,
@@ -5827,7 +5882,7 @@ def api_meus_pets():
         placeholders = ",".join("?" * len(fam_tokens))
         rows = cur.execute(f"""
             SELECT mp.id, mp.autor_token, mp.nome, mp.especie, mp.raca, mp.porte, mp.sexo, mp.cor, mp.idade_texto,
-                   mp.castrado, mp.vacinado, mp.observacoes, mp.foto_url, mp.status_ciclo, mp.alerta_ativo_id,
+                   mp.castrado, mp.vacinado, mp.observacoes, mp.foto_url, COALESCE(mp.fotos_json, '') AS fotos_json, mp.status_ciclo, mp.alerta_ativo_id,
                    mp.bairro, mp.cidade, mp.estado, mp.ficha_pet_json,
                    COALESCE(mp.visibilidade, 'publico') AS visibilidade,
                    mp.created_at, mp.updated_at,
@@ -5843,6 +5898,9 @@ def api_meus_pets():
             d = dict(r)
             d["eh_cotutor"] = (d.get("autor_token") != token)
             d["ficha_pet"] = _parse_ficha_pet(d.get("ficha_pet_json"), incluir_privados=True)
+            fotos_mp_g = _parse_carrossel_fotos(d.get("fotos_json"), d.get("foto_url"), max_itens=3)
+            d["fotos"] = fotos_mp_g
+            d["carrossel_fotos"] = fotos_mp_g if len(fotos_mp_g) > 1 else []
             pets_out.append(d)
         return jsonify({"pets": pets_out})
 
@@ -5872,7 +5930,7 @@ def api_meus_pets():
     if not vacinado and ficha_sanit.get("vacinado_status") in ("em_dia", "parcial"):
         vacinado = 1
     observacoes = (data.get("observacoes") or "").strip()[:600]
-    foto_url = (data.get("foto_url") or "").strip()[:350000]
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)[:350000]
     if foto_url and not (foto_url.startswith("/static/") or foto_url.startswith("http") or foto_url.startswith("data:image/")):
         foto_url = ""
 
@@ -5899,30 +5957,35 @@ def api_meus_pets():
     fam_tokens = _obter_familia_tokens(cur, token)
 
     if pet_id:
-        atual = cur.execute("SELECT id, autor_token, alerta_ativo_id, foto_url FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
+        atual = cur.execute("SELECT id, autor_token, alerta_ativo_id, foto_url, COALESCE(fotos_json, '') AS fotos_json FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
         if not atual:
             conn.close()
             return jsonify({"error": "Pet não encontrado em Meus Pets."}), 404
         if atual["autor_token"] not in fam_tokens and token != ADMIN_TOKEN:
             conn.close()
             return jsonify({"error": "Permissão negada para editar este pet."}), 403
-        foto_final = foto_url if foto_url else (atual["foto_url"] or "")
+        fotos_ant = _parse_carrossel_fotos(atual["fotos_json"], atual["foto_url"], max_itens=3)
+        foto_final, fotos_mp_list, fotos_mp_json = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant, limite=3)
+        if not foto_final and "fotos" not in data:
+            foto_final = atual["foto_url"] or ""
+            fotos_mp_json = json.dumps(fotos_ant, ensure_ascii=False) if fotos_ant else ""
         cur.execute("""
             UPDATE meus_pets
             SET nome = ?, especie = ?, raca = ?, porte = ?, sexo = ?, cor = ?, idade_texto = ?,
-                castrado = ?, vacinado = ?, observacoes = ?, foto_url = ?, ficha_pet_json = ?,
+                castrado = ?, vacinado = ?, observacoes = ?, foto_url = ?, fotos_json = ?, ficha_pet_json = ?,
                 visibilidade = ?, bairro = ?, cidade = ?, estado = ?, updated_at = ?
             WHERE id = ?
-        """, (nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_final, ficha_pet_json_str, visibilidade, bairro, cidade, estado, agora, pet_id))
+        """, (nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_final, fotos_mp_json, ficha_pet_json_str, visibilidade, bairro, cidade, estado, agora, pet_id))
         if atual["alerta_ativo_id"]:
             try:
                 cur.execute("""
                     UPDATE alertas
                     SET especie = ?, raca = ?, cor = ?, porte = ?, sexo = ?, castrado = ?, vacinado = ?,
                         ficha_pet_json = ?,
-                        foto_url = CASE WHEN ? != '' THEN ? ELSE foto_url END
+                        foto_url = CASE WHEN ? != '' OR ? THEN ? ELSE foto_url END,
+                        carrossel_fotos_json = CASE WHEN ? != '' OR ? THEN ? ELSE carrossel_fotos_json END
                     WHERE id = ? AND autor_token = ?
-                """, (especie, raca, cor, porte, sexo, castrado, vacinado, ficha_pet_json_str, foto_final, foto_final, atual["alerta_ativo_id"], atual["autor_token"]))
+                """, (especie, raca, cor, porte, sexo, castrado, vacinado, ficha_pet_json_str, foto_final, ("fotos" in data), foto_final, fotos_mp_json, ("fotos" in data), fotos_mp_json, atual["alerta_ativo_id"], atual["autor_token"]))
             except Exception:
                 pass
         saved_id = int(pet_id)
@@ -5931,14 +5994,15 @@ def api_meus_pets():
         if qtd_atual >= 40 and not _eh_perfil_fundador(token):
             conn.close()
             return jsonify({"error": "Limite de 40 registros em Meus Pets atingido nesta conta."}), 429
+        foto_final_ins, _, fotos_mp_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
         cur.execute("""
             INSERT INTO meus_pets (
                 autor_token, nome, especie, raca, porte, sexo, cor, idade_texto,
-                castrado, vacinado, observacoes, foto_url, ficha_pet_json, visibilidade, status_ciclo, alerta_ativo_id,
+                castrado, vacinado, observacoes, foto_url, fotos_json, ficha_pet_json, visibilidade, status_ciclo, alerta_ativo_id,
                 bairro, cidade, estado, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
-        """, (token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, ficha_pet_json_str, visibilidade, status_ciclo, bairro, cidade, estado, agora, agora))
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
+        """, (token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_final_ins, fotos_mp_json_ins, ficha_pet_json_str, visibilidade, status_ciclo, bairro, cidade, estado, agora, agora))
         saved_id = cur.lastrowid
 
     row_saved = cur.execute("SELECT * FROM meus_pets WHERE id = ?", (saved_id,)).fetchone()
@@ -7169,7 +7233,10 @@ def listar_alertas():
         r["na_busca_por_mim"] = (r["id"] in user_apoios_set)
         r["comentario_fixado"] = fixados_map.get(r["id"])
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
-        r["carrossel_fotos"] = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url")) if r.get("tipo") == "carrossel_passeio" else []
+        lim_f_r = 10 if r.get("tipo") == "carrossel_passeio" else 3
+        fotos_r = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url"), max_itens=lim_f_r)
+        r["fotos"] = fotos_r
+        r["carrossel_fotos"] = fotos_r if (r.get("tipo") == "carrossel_passeio" or len(fotos_r) > 1) else []
         eh_dono_linha = bool(autor_token and r.get("autor_token") and r.get("autor_token") == autor_token)
         r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
         r["tem_tutor_notificavel"] = bool(r.get("autor_token")) and r.get("fonte_tipo") != "imprensa"
@@ -7257,7 +7324,7 @@ def criar_alerta():
             return jsonify({"error": err_ibge}), 400
         cidade = cid_ibge
         estado = uf_ibge
-    foto_url = (data.get("foto_url") or "").strip()
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
     recompensa = ""  # Diretriz Antifraude Rigo: campo Recompensa excluído (ZERO valores/dinheiro na plataforma)
     autor_token = (data.get("autor_token") or "").strip()[:100]
 
@@ -7410,16 +7477,16 @@ def criar_alerta():
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
-            peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
+            peso, foto_url, carrossel_fotos_json, contato, recompensa, link_noticia, autor_token, autor_nome,
             fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
             infrator_nome, status_denuncia, ficha_pet_json, entidade_tipo, entidade_id, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?)
     """, (
         tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua, bairro, float(lat), float(lng),
-        foto_url, contato, recompensa, link_noticia, autor_token, autor_nome_req,
+        foto_url, carrossel_fotos_json_ins, contato, recompensa, link_noticia, autor_token, autor_nome_req,
         fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
         sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
@@ -8113,7 +8180,7 @@ def reivindicar_tutor_pet_resgatado(pet_id):
     data = request.get_json(silent=True) or {}
     autor_token = (data.get("autor_token") or "").strip()
     obs = (data.get("observacao") or data.get("descricao") or "").strip()[:1500]
-    foto_url = (data.get("foto_url") or "").strip()
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
     pet_perdido_id = data.get("pet_perdido_id")
     pet_perdido_titulo = (data.get("pet_perdido_titulo") or "").strip()[:120]
     permitir_contato = bool(data.get("permitir_contato_tutor"))
@@ -8521,7 +8588,7 @@ def editar_alerta_usuario(alerta_id):
     token = (data.get("autor_token") or "").strip()
     conn = get_db()
     cur = conn.cursor()
-    row = cur.execute("SELECT id, autor_token, tipo, status_pet FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    row = cur.execute("SELECT id, autor_token, tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
     if not row:
         conn.close()
         return jsonify({"error": "Registro não encontrado."}), 404
@@ -8579,9 +8646,23 @@ def editar_alerta_usuario(alerta_id):
     if "descricao" in data:
         updates.append("descricao = ?")
         params.append((data.get("descricao") or "").strip()[:800])
-    if "foto_url" in data and (data.get("foto_url") or "").strip():
+    sync_mp_fotos = None
+    if "fotos" in data and isinstance(data.get("fotos"), list):
+        lim_ed = 10 if row["tipo"] == "carrossel_passeio" else 3
+        f_capa_ed, f_list_ed, f_json_ed = _normalizar_fotos_pet_payload(data, limite=lim_ed)
         updates.append("foto_url = ?")
-        params.append((data.get("foto_url") or "").strip())
+        params.append(f_capa_ed)
+        updates.append("carrossel_fotos_json = ?")
+        params.append(f_json_ed)
+        sync_mp_fotos = (f_capa_ed, f_json_ed)
+    elif "foto_url" in data and (data.get("foto_url") or "").strip():
+        fotos_ant_ed = _parse_carrossel_fotos(row["carrossel_fotos_json"], row["foto_url"], max_itens=(10 if row["tipo"] == "carrossel_passeio" else 3))
+        f_capa_ed, f_list_ed, f_json_ed = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant_ed, limite=(10 if row["tipo"] == "carrossel_passeio" else 3))
+        updates.append("foto_url = ?")
+        params.append(f_capa_ed)
+        updates.append("carrossel_fotos_json = ?")
+        params.append(f_json_ed)
+        sync_mp_fotos = (f_capa_ed, f_json_ed)
     if "contato" in data:
         updates.append("contato = ?")
         params.append(normalizar_telefone(data.get("contato") or ""))
@@ -8608,6 +8689,14 @@ def editar_alerta_usuario(alerta_id):
     if updates:
         params.append(alerta_id)
         cur.execute(f"UPDATE alertas SET {', '.join(updates)} WHERE id = ?", params)
+        if sync_mp_fotos is not None:
+            try:
+                cur.execute(
+                    "UPDATE meus_pets SET foto_url = ?, fotos_json = ? WHERE alerta_ativo_id = ?",
+                    (sync_mp_fotos[0], sync_mp_fotos[1], alerta_id),
+                )
+            except Exception:
+                pass
         conn.commit()
         invalidar_cache_alertas()
     conn.close()
@@ -8803,7 +8892,7 @@ def api_solicitar_ong():
     estado = uf_ibge
     bio = (data.get("bio") or "").strip()[:600]
     instagram = ""
-    foto_url = (data.get("foto_url") or "").strip()
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
     logo_url = (data.get("logo_url") or "").strip()
     chave_pix = ""  # REGRA SUPREMA BÍBLIA: O aplicativo NUNCA pede dinheiro nem opera com Pix
     admin_token = (data.get("autor_token") or "").strip()[:100]
@@ -9427,7 +9516,7 @@ def api_minhas_postagens():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, pilar, autor_token, autor_nome, titulo, descricao, tipo, status_pet, subtipo_evento, foto_url, especie, raca, cor, porte, sexo, faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, rua, cidade, estado, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, lat, lng, COALESCE(sigiloso, 0) AS sigiloso
+        SELECT id, pilar, autor_token, autor_nome, titulo, descricao, tipo, status_pet, subtipo_evento, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, especie, raca, cor, porte, sexo, faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, rua, cidade, estado, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, lat, lng, COALESCE(sigiloso, 0) AS sigiloso
         FROM alertas
         WHERE autor_token = ?
           AND pet_pai_id IS NULL
@@ -9448,6 +9537,9 @@ def api_minhas_postagens():
     for r in rows:
         r["pilar"] = r.get("pilar") or "pet"
         r["ninhada_itens"] = _parse_ninhada_itens(r.get("ninhada_itens_json"))
+        fotos_mp_post = _parse_carrossel_fotos(r.get("carrossel_fotos_json"), r.get("foto_url"), max_itens=(10 if r.get("tipo") == "carrossel_passeio" else 3))
+        r["fotos"] = fotos_mp_post
+        r["carrossel_fotos"] = fotos_mp_post if (r.get("tipo") == "carrossel_passeio" or len(fotos_mp_post) > 1) else []
         r["autor_verificado"] = autor_verif
         eh_dono_linha = bool(token and r.get("autor_token") and r.get("autor_token") == token)
         r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
@@ -12855,7 +12947,7 @@ def api_solicitar_estetica():
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or "PR").strip()[:10]
     bio = (data.get("bio") or "").strip()[:500]
-    foto_url = (data.get("foto_url") or "").strip()
+    foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=3)
     capa_url = (data.get("capa_url") or "").strip()
     admin_token = (data.get("autor_token") or "").strip()[:100]
 
