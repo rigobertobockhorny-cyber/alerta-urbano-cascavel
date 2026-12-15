@@ -10628,14 +10628,27 @@ def registrar_aceite_adocao(pet_id):
     hash_curto = hashlib.sha256(raw_str.encode('utf-8')).hexdigest()[:8].upper()
     protocolo = f"AP-DOA-{hash_curto}" if eh_doacao_item else f"AP-CAND-{hash_curto}"
 
-    tipo_moradia = (data.get("tipo_moradia") or ("Doação Solidária" if eh_doacao_item else "Casa com Quintal")).strip()[:50]
-    seguranca_imovel = (data.get("seguranca_imovel") or ("Retirada em local combinado" if eh_doacao_item else "Muros altos e portão seguro")).strip()[:60]
-    criancas_casa = (data.get("criancas_casa") or ("Não se aplica" if eh_doacao_item else "Apenas adultos")).strip()[:50]
-    qtd_moradores = (data.get("qtd_moradores") or ("Não se aplica" if eh_doacao_item else "2 a 3 pessoas")).strip()[:30]
-    outros_pets = (data.get("outros_pets") or ("Não se aplica" if eh_doacao_item else "Nenhum outro animal")).strip()[:50]
-    pets_castrados = (data.get("pets_castrados") or "Nao se aplica").strip()[:60]
-    pets_sociaveis = (data.get("pets_sociaveis") or "Nao se aplica").strip()[:80]
-    consenso_familiar = 1 if data.get("consenso_familiar", True) else 0
+    if eh_doacao_item:
+        tipo_moradia = (data.get("tipo_moradia") or "Doação Solidária").strip()[:80]
+        seguranca_imovel = (data.get("seguranca_imovel") or "Retirada em local combinado").strip()[:80]
+        criancas_casa = (data.get("criancas_casa") or "Não se aplica").strip()[:60]
+        qtd_moradores = (data.get("qtd_moradores") or "Não se aplica").strip()[:60]
+        outros_pets = (data.get("outros_pets") or "Não se aplica").strip()[:80]
+        pets_castrados = "Não se aplica"
+        pets_sociaveis = "Não se aplica"
+        consenso_familiar = 1
+    else:
+        tipo_moradia = (data.get("tipo_moradia") or "").strip()[:80]
+        seguranca_imovel = (data.get("seguranca_imovel") or "").strip()[:80]
+        criancas_casa = (data.get("criancas_casa") or "").strip()[:60]
+        qtd_moradores = (data.get("qtd_moradores") or "").strip()[:60]
+        outros_pets = (data.get("outros_pets") or "").strip()[:80]
+        pets_castrados = (data.get("pets_castrados") or "Não se aplica").strip()[:80]
+        pets_sociaveis = (data.get("pets_sociaveis") or "Não se aplica").strip()[:80]
+        consenso_familiar = 1 if data.get("consenso_familiar") else 0
+        if not all([tipo_moradia, seguranca_imovel, criancas_casa, qtd_moradores, outros_pets]) or not consenso_familiar:
+            conn.close()
+            return jsonify({"error": "Preencha todas as informações do lar e confirme os 4 pilares da guarda responsável."}), 400
 
     cur = conn.cursor()
     cur.execute("""
@@ -10659,13 +10672,24 @@ def registrar_aceite_adocao(pet_id):
         st_evt = "doacao_interesse"
         sub_evt = "interesse_doacao"
     else:
+        esp_raw = str(pet["especie"] or "").lower()
+        eh_cao_ou_gato = any(k in esp_raw for k in ("cachorr", "cão", "cao", "dog", "gato", "felin", "cat"))
+        tem_detalhe_residente = (
+            outros_pets.lower() not in ("nenhum outro animal", "não se aplica", "nao se aplica")
+            and pets_castrados.lower() not in ("não se aplica", "nao se aplica", "")
+        )
+        clausula_txt = (
+            "Assinou ciência da Lei Sansão nº 14.064/2020 (guarda responsável)."
+            if eh_cao_ou_gato
+            else "Assinou ciência da Lei Federal nº 9.605/98, Art. 32 (guarda responsável)."
+        )
         resumo_lar = (
             f"Candidato(a): {nome} • Protocolo: {protocolo}. "
-            f"Moradia: {tipo_moradia} ({seguranca_imovel}). "
-            f"Família: {qtd_moradores} ({criancas_casa}). "
-            f"Outros pets: {outros_pets}"
-            + (f" (Castrados: {pets_castrados} | Sociáveis: {pets_sociaveis})" if outros_pets != "Nenhum outro animal" else "")
-            + ". Assinou ciência da Lei Sansão nº 14.064/2020 (guarda responsável)."
+            f"Ambiente/Lar: {tipo_moradia} ({seguranca_imovel}). "
+            f"Perfil: {qtd_moradores} ({criancas_casa}). "
+            f"Outros animais: {outros_pets}"
+            + (f" (Castrados: {pets_castrados} | Sociáveis: {pets_sociaveis})" if tem_detalhe_residente else "")
+            + f". {clausula_txt}"
         )[:1500]
         tit_evt = f"Quero Acolher: {pet['titulo']}"
         fonte_evt = "Interessado em Acolher"
