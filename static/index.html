@@ -10574,7 +10574,7 @@
               Onde está / onde viu o animal?
             </label>
             
-            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
               <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-gps" onclick="trocarModoLocPet('gps')" style="height:38px; border-radius:10px; font-size:12px; font-weight:900; cursor:pointer; background:#15803D; color:#FFFFFF; border:none; box-shadow:0 2px 6px rgba(21, 128, 61,0.28); display:flex; align-items:center; justify-content:center; gap:4px; transition:all 0.15s ease;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
                 <span>Meu GPS</span>
@@ -10583,10 +10583,21 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                 <span>Alfinete</span>
               </button>
-              <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-end" onclick="trocarModoLocPet('endereco')" style="height:38px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid #CBD5E1; display:flex; align-items:center; justify-content:center; gap:4px; transition:all 0.15s ease;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+              <button type="button" class="btn-tab-loc-pet" id="pet-loc-tipo-end" onclick="trocarModoLocPet('endereco')" style="display:none; height:38px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid #CBD5E1; align-items:center; justify-content:center; gap:4px;">
                 <span>Digitar</span>
               </button>
+            </div>
+            <!-- Precisão no mapa: Perdido (padrão Área 200 m + opção Ponto exato) -->
+            <div id="wrap-pet-precisao-local" style="display:none; margin-bottom:10px; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; padding:10px;">
+              <div style="font-size:10.5px; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:0.3px; margin-bottom:6px;">Como mostrar no mapa público?</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                <button type="button" id="btn-pet-prec-aprox" onclick="selecionarPrecisaoPet('aproximada_200m')" style="min-height:40px; padding:6px 8px; border-radius:10px; border:none; background:#15803D; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer; line-height:1.2;">Área aproximada<br><span style="font-size:10px; font-weight:700; opacity:0.9;">Círculo de 200 m</span></button>
+                <button type="button" id="btn-pet-prec-exata" onclick="selecionarPrecisaoPet('exata')" style="min-height:40px; padding:6px 8px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.2;">Ponto exato<br><span style="font-size:10px; font-weight:600; color:#475569;">Parque, praça ou via</span></button>
+              </div>
+              <input type="hidden" id="pet-precisao-local" value="aproximada_200m">
+            </div>
+            <div id="pet-aviso-area-200m" style="display:none; margin-bottom:10px; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; padding:8px 10px; font-size:11px; font-weight:700; color:#334155; line-height:1.35;">
+              Privacidade e segurança: exibimos apenas uma <b>área aproximada de 200 m</b> no mapa e o bairro — nunca o endereço residencial.
             </div>
 
             <!-- PAINEL 1: MEU GPS -->
@@ -10645,17 +10656,12 @@
                 <button type="button" class="pet-chip-btn" style="padding:6px 2px; font-size:11px;" onclick="selecionarUfInline('pet-estado','grid-pet-estado-uf','SE')">SE</button>
                 <button type="button" class="pet-chip-btn" style="padding:6px 2px; font-size:11px;" onclick="selecionarUfInline('pet-estado','grid-pet-estado-uf','TO')">TO</button>
               </div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <div class="form-group" style="margin-bottom:0;">
-                  <label class="form-label" style="font-size:10.5px; font-weight:800; color:#15803D; margin-bottom:3px; display:block;">BAIRRO</label>
-                  <input type="text" class="form-input" id="pet-bairro" placeholder="Bairro" style="width:100%; height:40px; padding:6px 10px; border-radius:8px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
-                </div>
-                <div class="form-group" style="margin-bottom:0;">
-                  <label class="form-label" style="font-size:10.5px; font-weight:800; color:#15803D; margin-bottom:3px; display:block;">PONTO DE REFERÊNCIA (OPCIONAL)</label>
-                  <input type="text" class="form-input" id="pet-rua" placeholder="Só o Bairro é exibido (não informe sua rua/CEP)" style="width:100%; height:40px; padding:6px 10px; border-radius:8px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
-                </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-size:10.5px; font-weight:800; color:#15803D; margin-bottom:3px; display:block;">BAIRRO</label>
+                <input type="text" class="form-input" id="pet-bairro" placeholder="Bairro" style="width:100%; height:40px; padding:6px 10px; border-radius:8px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+                <input type="hidden" id="pet-rua" value="">
               </div>
-              <div style="font-size:10.5px; font-weight:700; color:#15803D; margin-top:6px; line-height:1.35;">Privacidade: nas publicações abertas exibimos apenas o <b>Bairro</b> e a cidade (nunca rua, número ou CEP).</div>
+              <div style="font-size:10.5px; font-weight:700; color:#15803D; margin-top:6px; line-height:1.35;">Só o Bairro é exibido! Nunca solicitamos nem exibimos endereço residencial (rua, número ou CEP).</div>
             </div>
           </div>
 
@@ -12145,7 +12151,7 @@
           <input type="file" id="ciclo-perdido-foto-input" accept="image/*" style="display:none;" onchange="previewFotoSumicoAtual(this)">
         </div>
         <div style="font-size:12px; color:#334155; font-weight:700; line-height:1.4;">Os dados já estão salvos! Marque onde o pet foi visto pela última vez:</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; flex-shrink:0;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; flex-shrink:0;">
           <button type="button" id="ciclo-loc-tipo-gps" onclick="trocarModoLocCicloPerdido('gps')" style="height:38px; border-radius:10px; font-size:12px; font-weight:900; cursor:pointer; background:#15803D; color:#FFFFFF; border:none; display:flex; align-items:center; justify-content:center; gap:4px;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="8"></circle><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line></svg>
             <span>Meu GPS</span>
@@ -12154,10 +12160,15 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
             <span>Alfinete</span>
           </button>
-          <button type="button" id="ciclo-loc-tipo-end" onclick="trocarModoLocCicloPerdido('endereco')" style="height:38px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; background:#FFFFFF; color:#15803D; border:1.5px solid #CBD5E1; display:flex; align-items:center; justify-content:center; gap:4px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-            <span>Digitar</span>
-          </button>
+          <button type="button" id="ciclo-loc-tipo-end" onclick="trocarModoLocCicloPerdido('endereco')" style="display:none;"></button>
+        </div>
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:12px; padding:10px;">
+          <div style="font-size:10.5px; font-weight:800; color:#334155; text-transform:uppercase; letter-spacing:0.3px; margin-bottom:6px;">Como mostrar no mapa público?</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button type="button" id="btn-ciclo-prec-aprox" onclick="selecionarPrecisaoCicloPerdido('aproximada_200m')" style="min-height:40px; padding:6px 8px; border-radius:10px; border:none; background:#15803D; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer; line-height:1.2;">Área aproximada<br><span style="font-size:10px; font-weight:700; opacity:0.9;">Círculo de 200 m</span></button>
+            <button type="button" id="btn-ciclo-prec-exata" onclick="selecionarPrecisaoCicloPerdido('exata')" style="min-height:40px; padding:6px 8px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.2;">Ponto exato<br><span style="font-size:10px; font-weight:600; color:#475569;">Parque, praça ou via</span></button>
+          </div>
+          <input type="hidden" id="ciclo-precisao-local" value="aproximada_200m">
         </div>
         <div id="ciclo-painel-loc-gps" style="display:block; background:#F0FDF4; border:none; border-radius:10px; padding:8px 10px; font-size:11.5px; font-weight:700; color:#15803D;">
           <span id="ciclo-gps-status-txt">Capturando localização atual do GPS...</span>
@@ -12180,12 +12191,9 @@
         <div>
           <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:3px;">BAIRRO ONDE SUMIU *</label>
           <input type="text" id="ciclo-perdido-bairro" placeholder="Ex: Centro, Coqueiral, Floresta..." style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box;">
+          <input type="hidden" id="ciclo-perdido-rua" value="">
         </div>
-        <div>
-          <label style="display:block; font-size:11px; font-weight:800; color:#334155; margin-bottom:3px;">PONTO DE REFERÊNCIA (OPCIONAL • NÃO EXIBE RUA/Nº)</label>
-          <input type="text" id="ciclo-perdido-rua" placeholder="Só o Bairro aparece no card público" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box;">
-        </div>
-        <div style="font-size:10.5px; font-weight:700; color:#15803D; line-height:1.35;">Privacidade: nos cards abertos exibimos apenas o <b>Bairro</b> e a cidade (nunca endereço residencial).</div>
+        <div style="font-size:10.5px; font-weight:700; color:#15803D; line-height:1.35;">Privacidade: nunca solicitamos nem exibimos endereço residencial (rua, número ou CEP).</div>
       </div>
       <div style="padding:12px 16px; background:#FFFFFF; border-top:1px solid #FECACA; flex-shrink:0;">
         <button type="button" id="btn-confirmar-ciclo-perdido" onclick="confirmarAtivarPerdidoMeuPet()" style="width:100%; height:48px; min-height:48px; flex-shrink:0; border:none; border-radius:12px; background:#DC2626; color:#FFFFFF; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(220,38,38,0.28);">
@@ -15348,6 +15356,22 @@ let meioAmbienteLayer = null;
             iconSize: [44, 44],
             iconAnchor: [22, 22]
           });
+
+          const usaArea200m = (p.precisao_local === 'aproximada_200m' || Number(p.raio_privacidade_m) > 0);
+          if (usaArea200m) {
+            const corArea = ehComunitarioPin ? '#0D9488' : (ehResgatePin ? '#15803D' : '#DC2626');
+            const circ = L.circle([p.lat, p.lng], {
+              radius: 200,
+              color: corArea,
+              weight: 2,
+              dashArray: '6, 5',
+              fillColor: corArea,
+              fillOpacity: 0.14,
+              interactive: true
+            });
+            circ.on('click', () => abrirDetalheById(p.id));
+            markersLayer.addLayer(circ);
+          }
 
           const m = L.marker([p.lat, p.lng], { icon: customIcon });
           m.on('click', () => abrirDetalheById(p.id));
@@ -25271,9 +25295,21 @@ let meioAmbienteLayer = null;
               // =========================================================================
               // PONTO 0: ONDE SE PERDEU — FOTO DO ANIMAL EXCLUSIVAMENTE AQUI!
               // =========================================================================
+              const ehAreaZero = (pt.precisao_local === 'aproximada_200m' || Number(pt.raio_privacidade_m) > 0 || (!pt.precisao_local && (data.precisao_local === 'aproximada_200m' || Number(data.raio_privacidade_m) > 0)));
+              if (ehAreaZero) {
+                L.circle([lat, lng], {
+                  radius: 200,
+                  color: '#DC2626',
+                  weight: 2,
+                  dashArray: '6, 5',
+                  fillColor: '#DC2626',
+                  fillOpacity: 0.12
+                }).addTo(trailLayer);
+              }
               const thumbHtml = fotoPet
                 ? `<img src="${escapeAttr(fotoPet)}" alt="${escapeAttr(pt.titulo || 'Pet')}" onerror="this.onerror=null; this.src='/static/testadores/rigo.png';" />`
                 : `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4.5" cy="5" r="1.6"/><circle cx="7.5" cy="3.5" r="1.6"/><circle cx="10.5" cy="5" r="1.6"/><circle cx="7.5" cy="9.2" r="2.8"/><circle cx="14.5" cy="12" r="1.6"/><circle cx="17.5" cy="10.5" r="1.6"/><circle cx="20.5" cy="12" r="1.6"/><circle cx="17.5" cy="16.2" r="2.8"/></svg>`;
+              const lblZero = ehAreaZero ? 'Área aprox. 200 m' : 'Onde se perdeu';
 
               const zeroHtml = `
                 <div class="rastro-zero-container" onclick="mostrarInfoPontoRastro('zero', '${escapeAttr(pet?.titulo || 'Pet')}', '${escapeAttr(dataHoraStr)}', '${escapeAttr(pt.bairro || '')}')">
@@ -25282,7 +25318,7 @@ let meioAmbienteLayer = null;
                   </div>
                   <div class="rastro-zero-pilula">
                     <span class="rastro-zero-badge">Ponto 0</span>
-                    <span>Onde se perdeu${dataHoraStr ? ' • ' + dataHoraStr : ''}</span>
+                    <span>${lblZero}${dataHoraStr ? ' • ' + dataHoraStr : ''}</span>
                   </div>
                 </div>
               `;
@@ -25301,7 +25337,18 @@ let meioAmbienteLayer = null;
               // APENAS A BOLINHA MARCADORA E A PÍLULA COM O HORÁRIO
               // =========================================================================
               const ehResgate = pt.tipo === 'resgatado';
-              const labelAvistamento = ehResgate ? 'Resgate' : `${pt.etapa}º Avistamento`;
+              const ehResgateArea200m = ehResgate && (pt.precisao_local === 'aproximada_200m' || Number(pt.raio_privacidade_m) > 0);
+              if (ehResgateArea200m) {
+                L.circle([lat, lng], {
+                  radius: 200,
+                  color: '#15803D',
+                  weight: 2,
+                  dashArray: '6, 5',
+                  fillColor: '#15803D',
+                  fillOpacity: 0.14
+                }).addTo(trailLayer);
+              }
+              const labelAvistamento = ehResgate ? (ehResgateArea200m ? 'Resgate (200 m)' : 'Resgate') : `${pt.etapa}º Avistamento`;
 
               const avistamentoHtml = `
                 <div class="rastro-avistamento-container ${ehResgate ? 'resgate' : ''}" onclick="mostrarInfoPontoRastro('${pt.etapa}', '${escapeAttr(labelAvistamento)}', '${escapeAttr(dataHoraStr)}', '${escapeAttr(pt.bairro || '')}')">
@@ -25328,6 +25375,17 @@ let meioAmbienteLayer = null;
           // Fallback caso não haja eventos mas temos a coordenada inicial do pet
           if (coords.length === 0 && targetLat && targetLng) {
             coords.push([targetLat, targetLng]);
+            const ehAreaFallback = (pet?.precisao_local === 'aproximada_200m' || Number(pet?.raio_privacidade_m) > 0 || data.precisao_local === 'aproximada_200m' || Number(data.raio_privacidade_m) > 0);
+            if (ehAreaFallback) {
+              L.circle([targetLat, targetLng], {
+                radius: 200,
+                color: '#DC2626',
+                weight: 2,
+                dashArray: '6, 5',
+                fillColor: '#DC2626',
+                fillOpacity: 0.12
+              }).addTo(trailLayer);
+            }
             const thumbHtml = fotoPet
               ? `<img src="${escapeAttr(fotoPet)}" alt="${escapeAttr(pet?.titulo || 'Pet')}" onerror="this.onerror=null; this.src='/static/testadores/rigo.png';" />`
               : `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="4.5" cy="5" r="1.6"/><circle cx="7.5" cy="3.5" r="1.6"/><circle cx="10.5" cy="5" r="1.6"/><circle cx="7.5" cy="9.2" r="2.8"/><circle cx="14.5" cy="12" r="1.6"/><circle cx="17.5" cy="10.5" r="1.6"/><circle cx="20.5" cy="12" r="1.6"/><circle cx="17.5" cy="16.2" r="2.8"/></svg>`;
@@ -25335,7 +25393,7 @@ let meioAmbienteLayer = null;
             const zeroHtml = `
               <div class="rastro-zero-container">
                 <div class="rastro-zero-foto-bolinha">${thumbHtml}</div>
-                <div class="rastro-zero-pilula"><span class="rastro-zero-badge">Ponto 0</span><span>Onde se perdeu</span></div>
+                <div class="rastro-zero-pilula"><span class="rastro-zero-badge">Ponto 0</span><span>${ehAreaFallback ? 'Área aprox. 200 m' : 'Onde se perdeu'}</span></div>
               </div>
             `;
             const iconZero = L.divIcon({
@@ -25799,6 +25857,9 @@ let meioAmbienteLayer = null;
       if (wrapLoc) wrapLoc.style.display = ehPerdido ? 'block' : 'none';
       if (wrapCont) wrapCont.style.display = ehPerdido ? 'block' : 'none';
       if (wrapLgpd) wrapLgpd.style.display = ehPerdido ? 'flex' : 'none';
+      if (typeof _atualizarUiPrecisaoPublicar === 'function') {
+        _atualizarUiPrecisaoPublicar(ehPerdido ? 'pet_perdido' : 'meu_pet_seguro');
+      }
 
       const btn = document.getElementById('btn-enviar-pet');
       const modalTitle = document.getElementById('modal-pet-title');
@@ -25812,6 +25873,67 @@ let meioAmbienteLayer = null;
         renderizarFichaPetForm('pub', null, 'meu_pet');
       }
     };
+
+    window.selecionarPrecisaoPet = function(valor) {
+      const prec = (valor === 'exata') ? 'exata' : 'aproximada_200m';
+      const inp = document.getElementById('pet-precisao-local');
+      if (inp) inp.value = prec;
+      const bAprox = document.getElementById('btn-pet-prec-aprox');
+      const bExata = document.getElementById('btn-pet-prec-exata');
+      if (bAprox) {
+        const at = (prec === 'aproximada_200m');
+        bAprox.style.background = at ? '#15803D' : '#FFFFFF';
+        bAprox.style.color = at ? '#FFFFFF' : '#0F172A';
+        bAprox.style.border = at ? 'none' : '1.5px solid #CBD5E1';
+        bAprox.style.fontWeight = at ? '900' : '800';
+      }
+      if (bExata) {
+        const at = (prec === 'exata');
+        bExata.style.background = at ? '#15803D' : '#FFFFFF';
+        bExata.style.color = at ? '#FFFFFF' : '#0F172A';
+        bExata.style.border = at ? 'none' : '1.5px solid #CBD5E1';
+        bExata.style.fontWeight = at ? '900' : '800';
+      }
+    };
+
+    window.selecionarPrecisaoCicloPerdido = function(valor) {
+      const prec = (valor === 'exata') ? 'exata' : 'aproximada_200m';
+      const inp = document.getElementById('ciclo-precisao-local');
+      if (inp) inp.value = prec;
+      const bAprox = document.getElementById('btn-ciclo-prec-aprox');
+      const bExata = document.getElementById('btn-ciclo-prec-exata');
+      if (bAprox) {
+        const at = (prec === 'aproximada_200m');
+        bAprox.style.background = at ? '#15803D' : '#FFFFFF';
+        bAprox.style.color = at ? '#FFFFFF' : '#0F172A';
+        bAprox.style.border = at ? 'none' : '1.5px solid #CBD5E1';
+        bAprox.style.fontWeight = at ? '900' : '800';
+      }
+      if (bExata) {
+        const at = (prec === 'exata');
+        bExata.style.background = at ? '#15803D' : '#FFFFFF';
+        bExata.style.color = at ? '#FFFFFF' : '#0F172A';
+        bExata.style.border = at ? 'none' : '1.5px solid #CBD5E1';
+        bExata.style.fontWeight = at ? '900' : '800';
+      }
+    };
+
+    function _atualizarUiPrecisaoPublicar(modo) {
+      const wrapPrec = document.getElementById('wrap-pet-precisao-local');
+      const aviso200 = document.getElementById('pet-aviso-area-200m');
+      const bEnd = document.getElementById('pet-loc-tipo-end');
+      if (bEnd) bEnd.style.display = 'none';
+      const modosPerdido = (modo === 'pet_perdido');
+      const modosAreaFixa = ['pet_adocao', 'doacao_equipamento', 'pet_resgatado', 'animal_comunitario'].includes(modo);
+      if (wrapPrec) wrapPrec.style.display = modosPerdido ? 'block' : 'none';
+      if (aviso200) aviso200.style.display = modosAreaFixa ? 'block' : 'none';
+      if (modosPerdido) {
+        window.selecionarPrecisaoPet('aproximada_200m');
+      } else {
+        const inp = document.getElementById('pet-precisao-local');
+        if (inp) inp.value = 'aproximada_200m';
+      }
+    }
 
     window.abrirModalSaibaMaisComunitario = function() {
       const m = document.getElementById('modal-saiba-mais-comunitario');
@@ -25922,6 +26044,7 @@ let meioAmbienteLayer = null;
         if (wrapLoc) wrapLoc.style.display = 'block';
         if (wrapCont) wrapCont.style.display = isCarrossel ? 'none' : 'block';
         if (wrapLgpd) wrapLgpd.style.display = isCarrossel ? 'none' : 'flex';
+        if (typeof _atualizarUiPrecisaoPublicar === 'function') _atualizarUiPrecisaoPublicar(modo);
       }
 
       const wrapPai = document.getElementById('wrap-pet-pai');
@@ -26416,7 +26539,8 @@ let meioAmbienteLayer = null;
               status_ciclo: estadoMeuPet === 'perdido' ? 'perdido' : 'seguro',
               publicar_perdido: estadoMeuPet === 'perdido',
               bairro,
-              rua: rua || bairro,
+              rua: '',
+              precisao_local: estadoMeuPet === 'perdido' ? (document.getElementById('pet-precisao-local')?.value || 'aproximada_200m') : 'aproximada_200m',
               cidade,
               estado,
               lat: coords[0],
@@ -26435,6 +26559,7 @@ let meioAmbienteLayer = null;
               lng: coords[1],
               bairro,
               rua: rua || bairro,
+              precisao_local: 'exata',
               cidade,
               estado,
               descricao: descricao || titulo,
@@ -26443,6 +26568,9 @@ let meioAmbienteLayer = null;
             })
           });
         } else {
+          const precAlertaEnv = (tipo === 'pet_perdido')
+            ? (document.getElementById('pet-precisao-local')?.value || 'aproximada_200m')
+            : 'aproximada_200m';
           resp = await fetch('/api/alertas', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -26457,7 +26585,8 @@ let meioAmbienteLayer = null;
               cor,
               ficha_pet: fichaPub.ficha_pet || {},
               bairro,
-              rua: rua || bairro,
+              rua: (precAlertaEnv === 'aproximada_200m') ? '' : (rua || bairro),
+              precisao_local: precAlertaEnv,
               cidade,
               estado,
               uf: estado,
@@ -26714,8 +26843,17 @@ let meioAmbienteLayer = null;
 
       document.getElementById('av-modal-title').textContent = 'Marcar Onde Vi';
       document.getElementById('av-modal-desc').innerHTML = ehResg
-        ? 'Tire uma foto do animal que você resgatou. Somente o tutor receberá a foto em Minhas Notificações para confirmar se é o pet dele e combinar a entrega segura.'
-        : 'O ponto indicado será marcado na trilha do mapa e o tutor será notificado dentro do aplicativo. Nenhum número de WhatsApp será coletado ou exposto.';
+        ? 'Tire uma foto do animal que você resgatou. Somente o tutor receberá a foto em Minhas Notificações para confirmar se é o pet dele e combinar a entrega segura. No mapa público exibimos apenas uma área aproximada de 200 m (sem endereço residencial).'
+        : 'O ponto exato indicado será marcado na trilha do mapa e o tutor será notificado dentro do aplicativo. Nenhum número de WhatsApp será coletado ou exposto.';
+      const bAvEnd = document.getElementById('av-loc-tipo-end');
+      const pAvEnd = document.getElementById('av-painel-loc-endereco');
+      if (ehResg) {
+        if (bAvEnd) bAvEnd.style.display = 'none';
+        if (pAvEnd) pAvEnd.style.display = 'none';
+        if (avModoLoc === 'endereco') trocarModoLocAvistamento('gps');
+      } else {
+        if (bAvEnd) bAvEnd.style.display = 'flex';
+      }
       document.getElementById('av-foto-label').textContent = ehResg ? 'Foto do Animal Resgatado (Obrigatória)' : 'Foto do Animal (Opcional)';
 
       const chkWa = document.getElementById('av-permitir-wa');
@@ -26836,7 +26974,7 @@ let meioAmbienteLayer = null;
       if (avModoLoc === 'mapa' && avSelectedLat && avSelectedLng) {
         latFinal = avSelectedLat;
         lngFinal = avSelectedLng;
-      } else if (avModoLoc === 'endereco') {
+      } else if (subtipo !== 'resgatado' && avModoLoc === 'endereco') {
         const endTxt = (document.getElementById('av-input-endereco')?.value || '').trim();
         if (endTxt) {
           obs = `[Endereço: ${endTxt}] ${obs}`;
@@ -26866,6 +27004,7 @@ let meioAmbienteLayer = null;
             lng,
             descricao: obs,
             subtipo_evento: subtipo || 'avistamento',
+            precisao_local: (subtipo === 'resgatado') ? 'aproximada_200m' : 'exata',
             foto_url: fotoUrl || '',
             autor_token: state.autorToken,
             permitir_contato_tutor: !!permitirContato,
@@ -32018,6 +32157,11 @@ let meioAmbienteLayer = null;
       document.getElementById('ciclo-perdido-rua').value = '';
       window.__cicloPerdidoLat = state.userLat || null;
       window.__cicloPerdidoLng = state.userLng || null;
+      if (typeof window.selecionarPrecisaoCicloPerdido === 'function') {
+        window.selecionarPrecisaoCicloPerdido('aproximada_200m');
+      }
+      const bCicloEnd = document.getElementById('ciclo-loc-tipo-end');
+      if (bCicloEnd) bCicloEnd.style.display = 'none';
       m.style.display = 'flex';
       trocarModoLocCicloPerdido('gps');
     }
@@ -32041,11 +32185,13 @@ let meioAmbienteLayer = null;
       const btn = document.getElementById('btn-confirmar-ciclo-perdido');
       if (btn) { btn.disabled = true; btn.textContent = 'Ativando alerta...'; }
       try {
+        const precCiclo = document.getElementById('ciclo-precisao-local')?.value || 'aproximada_200m';
         const extraPerdido = {
           cidade,
           estado,
           bairro,
-          rua,
+          rua: (precCiclo === 'aproximada_200m') ? '' : rua,
+          precisao_local: precCiclo,
           lat: window.__cicloPerdidoLat || state.userLat || null,
           lng: window.__cicloPerdidoLng || state.userLng || null,
         };

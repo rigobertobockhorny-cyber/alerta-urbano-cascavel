@@ -505,6 +505,44 @@ def _verificar_rate_limit_geral(escopo, chave, janela_seg, limite, registrar=Tru
     return _op()
 
 
+def _resolver_precisao_local(tipo, status_pet="", subtipo_evento="", solicitado=""):
+    """Regra oficial de privacidade 200 m (Rigo):
+    - Apenas Avistei (via pública) e Alerta Urbano: precisão exata.
+    - Perdido (Ponto 0): padrão aproximada_200m; exata apenas se o tutor marcar explicitamente.
+    - Adoção, Doação, Resgatado, Pet Resgatado e Animal Comunitário: SEMPRE aproximada_200m."""
+    tp = str(tipo or "").strip().lower()
+    st = str(status_pet or "").strip().lower()
+    sub = str(subtipo_evento or "").strip().lower()
+    sol = str(solicitado or "").strip().lower()
+    if tp == "pet_avistado" or st == "avistado":
+        return "aproximada_200m" if sub == "resgatado" else "exata"
+    if tp in ("pet_adocao", "doacao_equipamento", "pet_resgatado", "animal_comunitario") or st in ("adocao", "doacao", "doado", "resgatado", "comunitario"):
+        return "aproximada_200m"
+    if tp == "pet_perdido" or st in ("perdido", "desaparecido"):
+        return "exata" if sol == "exata" else "aproximada_200m"
+    return "exata"
+
+
+def _aplicar_mascara_area_200m(item_id, lat, lng):
+    """Deslocamento determinístico (60m–135m) dentro do círculo de 200m — nunca expõe coordenada residencial no JSON."""
+    if lat is None or lng is None:
+        return lat, lng
+    try:
+        lat_f = float(lat)
+        lng_f = float(lng)
+    except (TypeError, ValueError):
+        return lat, lng
+    if not lat_f or not lng_f:
+        return lat_f, lng_f
+    import math as _m
+    digest = hashlib.sha256(f"apb_area200_{item_id}".encode("utf-8")).digest()
+    ang = (int.from_bytes(digest[:4], "big") / 0xFFFFFFFF) * (2.0 * _m.pi)
+    dist_m = 60.0 + (int.from_bytes(digest[4:8], "big") / 0xFFFFFFFF) * 75.0
+    dlat = (dist_m * _m.cos(ang)) / 111320.0
+    dlng = (dist_m * _m.sin(ang)) / (111320.0 * max(0.2, _m.cos(_m.radians(lat_f))))
+    return round(lat_f + dlat, 6), round(lng_f + dlng, 6)
+
+
 def _limpar_uploads_orfaos_se_necessario(min_idade_seg=86400, forcar=False):
     """Remove uploads órfãos (>24h e sem vínculo em NENHUMA tabela/carrossel) quando o disco passa de 75%.
     Nunca apaga fotos de carrosséis ativos, Meus Pets, capas ou marcações de estética."""
@@ -1149,10 +1187,21 @@ def init_db():
         ("denuncias_qtd", "INTEGER DEFAULT 0"),
         ("status_moderacao", "TEXT DEFAULT 'ativo'"),
         ("ultima_atividade_at", "TEXT DEFAULT ''"),
+        ("precisao_local", "TEXT DEFAULT 'aproximada_200m'"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
             cur.execute(f"ALTER TABLE alertas ADD COLUMN {col_name} {col_def};")
+    try:
+        cur.execute("""
+            UPDATE alertas
+            SET precisao_local = 'exata'
+            WHERE tipo = 'pet_avistado'
+              AND COALESCE(subtipo_evento, 'avistamento') != 'resgatado'
+              AND COALESCE(precisao_local, '') != 'exata'
+        """)
+    except Exception:
+        pass
 
     # Backfill unico de cidade_norm para filtro indexado antes do LIMIT (escala nacional)
     rows_sem_cidnorm = cur.execute("SELECT id, cidade FROM alertas WHERE COALESCE(cidade_norm, '') = ''").fetchall()
@@ -6040,6 +6089,8 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             ficha_mp_json = (pet_d.get("ficha_pet_json") or "").strip()
             if data.get("ficha_pet") is not None:
                 ficha_mp_json = json.dumps(_sanitizar_ficha_pet(data.get("ficha_pet")), ensure_ascii=False)
+            prec_local_mp = _resolver_precisao_local(tipo_alerta, status_pet_al, "", data.get("precisao_local"))
+            rua_ins_mp = "" if prec_local_mp == "aproximada_200m" else rua_ev
             cur.execute("""
                 INSERT INTO alertas (
                     tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
@@ -6047,15 +6098,15 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
                     fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
                     severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
                     sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-                    infrator_nome, status_denuncia, ficha_pet_json, created_at
+                    infrator_nome, status_denuncia, ficha_pet_json, precisao_local, created_at
                 )
-                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?, ?)
+                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?, ?, ?)
             """, (
-                tipo_alerta, cidade_ev, cidade_norm_ev, estado_ev, estado_ev, titulo_final, desc_final, rua_ev, bairro_ev, float(lat_f), float(lng_f),
+                tipo_alerta, cidade_ev, cidade_norm_ev, estado_ev, estado_ev, titulo_final, desc_final, rua_ins_mp, bairro_ev, float(lat_f), float(lng_f),
                 foto_capa_sync, fotos_sync_json, contato_wa, pet_d["autor_token"], autor_nome,
                 pet_d.get("especie") or "cachorro", pet_d.get("raca") or "", pet_d.get("cor") or "", pet_d.get("porte") or "medio", status_pet_al,
                 consent_cont, int(pet_d.get("castrado") or 0), int(pet_d.get("vacinado") or 0),
-                (pet_d.get("idade_texto") or "adulto")[:30], (pet_d.get("sexo") or "indefinido")[:20], ficha_mp_json, agora,
+                (pet_d.get("idade_texto") or "adulto")[:30], (pet_d.get("sexo") or "indefinido")[:20], ficha_mp_json, prec_local_mp, agora,
             ))
             alerta_criado_id = cur.lastrowid
             alerta_ativo_id = alerta_criado_id
@@ -7539,6 +7590,15 @@ def listar_alertas():
         r["denunciante_nome"] = ""
         r["denunciante_whatsapp"] = ""
         r["infrator_nome"] = ""
+        # Blindagem LGPD: máscara real server-side de 200 m (nunca vaza coordenada residencial no JSON)
+        prec_r = _resolver_precisao_local(r.get("tipo"), r.get("status_pet"), r.get("subtipo_evento"), r.get("precisao_local"))
+        r["precisao_local"] = prec_r
+        r["raio_privacidade_m"] = 200 if prec_r == "aproximada_200m" else 0
+        if prec_r == "aproximada_200m":
+            mlat, mlng = _aplicar_mascara_area_200m(r.get("id"), r.get("lat"), r.get("lng"))
+            r["lat"] = mlat
+            r["lng"] = mlng
+            r["rua"] = ""
 
     payload_json = json.dumps(rows, ensure_ascii=False)
     if len(_ALERTAS_CACHE_MEM) > 400:
@@ -7763,6 +7823,8 @@ def criar_alerta():
     else:
         ent_tipo_req, ent_id_req = "", 0
 
+    prec_local_ins = _resolver_precisao_local(tipo, status_pet, "", data.get("precisao_local"))
+    rua_ins_al = "" if (prec_local_ins == "aproximada_200m" and not eh_denuncia_sigilosa) else rua
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
@@ -7770,16 +7832,16 @@ def criar_alerta():
             fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-            infrator_nome, status_denuncia, ficha_pet_json, entidade_tipo, entidade_id, created_at
+            infrator_nome, status_denuncia, ficha_pet_json, entidade_tipo, entidade_id, precisao_local, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?, ?)
     """, (
-        tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua, bairro, float(lat), float(lng),
+        tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua_ins_al, bairro, float(lat), float(lng),
         foto_url, carrossel_fotos_json_ins, contato, recompensa, link_noticia, autor_token, autor_nome_req,
         fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
         sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-        infrator_nome, ficha_pet_json_str, ent_tipo_req, ent_id_req, agora,
+        infrator_nome, ficha_pet_json_str, ent_tipo_req, ent_id_req, prec_local_ins, agora,
     ))
     novo_id = cur.lastrowid
     if tipo == "pet_adocao":
@@ -8064,7 +8126,8 @@ def trilha_cronologica_pet(pet_id):
     """
     conn = get_db()
     pai = conn.execute("""
-        SELECT id, titulo, bairro, lat, lng, foto_url, created_at, status_pet
+        SELECT id, tipo, titulo, bairro, lat, lng, foto_url, created_at, status_pet,
+               COALESCE(precisao_local, 'aproximada_200m') AS precisao_local
         FROM alertas
         WHERE id = ? AND pilar = 'pet'
     """, (pet_id,)).fetchone()
@@ -8075,6 +8138,7 @@ def trilha_cronologica_pet(pet_id):
     eventos = conn.execute("""
         SELECT id, descricao, bairro, lat, lng, foto_url,
                COALESCE(NULLIF(subtipo_evento, ''), 'avistamento') AS subtipo_evento,
+               COALESCE(precisao_local, '') AS precisao_local,
                created_at
         FROM alertas
         WHERE pet_pai_id = ? AND ativo = 1
@@ -8083,46 +8147,56 @@ def trilha_cronologica_pet(pet_id):
     """, (pet_id,)).fetchall()
     conn.close()
 
+    prec_pai = _resolver_precisao_local(pai["tipo"], pai["status_pet"], "", pai["precisao_local"])
+    lat_pai_pub, lng_pai_pub = (
+        _aplicar_mascara_area_200m(pai["id"], pai["lat"], pai["lng"])
+        if prec_pai == "aproximada_200m"
+        else (pai["lat"], pai["lng"])
+    )
     pontos = [{
         "id": pai["id"],
         "etapa": 0,
         "tipo": "inicio",
-        "titulo": "Ponto inicial do desaparecimento",
+        "titulo": "Área aproximada do desaparecimento (200 m)" if prec_pai == "aproximada_200m" else "Ponto inicial do desaparecimento",
         "bairro": pai["bairro"] or "Cascavel",
-        "lat": pai["lat"],
-        "lng": pai["lng"],
+        "lat": lat_pai_pub,
+        "lng": lng_pai_pub,
+        "precisao_local": prec_pai,
+        "raio_privacidade_m": 200 if prec_pai == "aproximada_200m" else 0,
         "foto_url": pai["foto_url"] or "",
         "created_at": pai["created_at"],
     }]
+    coords_validas = []
+    if lat_pai_pub is not None and lng_pai_pub is not None:
+        coords_validas.append((float(lat_pai_pub), float(lng_pai_pub), 3.0))
+
     for idx, ev in enumerate(eventos, start=1):
         eh_resg = ev["subtipo_evento"] == "resgatado"
+        prec_ev = _resolver_precisao_local("pet_avistado", "avistado", ev["subtipo_evento"], ev["precisao_local"])
+        lat_ev_pub, lng_ev_pub = (
+            _aplicar_mascara_area_200m(ev["id"], ev["lat"], ev["lng"])
+            if prec_ev == "aproximada_200m"
+            else (ev["lat"], ev["lng"])
+        )
         pontos.append({
             "id": ev["id"],
             "etapa": idx,
             "tipo": "resgatado" if eh_resg else "avistamento",
-            "titulo": "Possível Resgate (foto enviada)" if eh_resg else f"Avistamento #{idx}",
+            "titulo": "Possível Resgate (área aproximada 200 m)" if eh_resg else f"Avistamento #{idx}",
             "descricao": ev["descricao"] or "",
             "bairro": ev["bairro"] or pai["bairro"] or "Cascavel",
-            "lat": ev["lat"],
-            "lng": ev["lng"],
+            "lat": lat_ev_pub,
+            "lng": lng_ev_pub,
+            "precisao_local": prec_ev,
+            "raio_privacidade_m": 200 if prec_ev == "aproximada_200m" else 0,
             "foto_url": ev["foto_url"] or "",
             "created_at": ev["created_at"],
         })
-
-    # Algoritmo de Estimativa Espacial de Cluster (Rigo/Johan):
-    # Baricentro ponderado com rejeição de outliers (> 3.5km sem confirmação)
-    coords_validas = []
-    if pai["lat"] is not None and pai["lng"] is not None:
-        coords_validas.append((float(pai["lat"]), float(pai["lng"]), 3.0))
-
-    for ev in eventos:
-        if ev["lat"] is not None and ev["lng"] is not None:
-            lat_e = float(ev["lat"])
-            lng_e = float(ev["lng"])
-            dist_fuga = haversine_m(pai["lat"], pai["lng"], lat_e, lng_e) if pai["lat"] is not None else 0
+        if lat_ev_pub is not None and lng_ev_pub is not None:
+            dist_fuga = haversine_m(lat_pai_pub, lng_pai_pub, float(lat_ev_pub), float(lng_ev_pub)) if lat_pai_pub is not None else 0
             if dist_fuga <= 3500:
-                peso = 4.0 if ev["subtipo_evento"] == "resgatado" else 1.5
-                coords_validas.append((lat_e, lng_e, peso))
+                peso = 4.0 if eh_resg else 1.5
+                coords_validas.append((float(lat_ev_pub), float(lng_ev_pub), peso))
 
     if coords_validas:
         peso_total = sum(p[2] for p in coords_validas)
@@ -8131,11 +8205,13 @@ def trilha_cronologica_pet(pet_id):
         max_dispersao = max(haversine_m(lat_estimada, lng_estimada, p[0], p[1]) for p in coords_validas)
         raio_estimado = max(500, int(max_dispersao + 150))
     else:
-        lat_estimada, lng_estimada, raio_estimado = pai["lat"], pai["lng"], 500
+        lat_estimada, lng_estimada, raio_estimado = lat_pai_pub, lng_pai_pub, 500
 
     return jsonify({
         "pet_id": pai["id"],
         "pet_titulo": pai["titulo"],
+        "precisao_local": prec_pai,
+        "raio_privacidade_m": 200 if prec_pai == "aproximada_200m" else 0,
         "total_eventos": len(eventos),
         "pontos": pontos,
         "estimativa_epicentro": {
@@ -8453,14 +8529,15 @@ def registrar_avistamento_pet(pet_id):
     avistador_nome = (data.get("avistador_nome") or "").strip()[:60] if permitir_contato else ""
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+    prec_av_ins = "aproximada_200m" if eh_resgate else "exata"
     cid_av_pai = pet_pai["cidade"] or "Cascavel"
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, titulo, descricao, rua, bairro, lat, lng,
             peso, foto_url, autor_token, fonte_tipo, fonte_nome,
-            especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome, subtipo_evento, created_at
+            especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome, subtipo_evento, precisao_local, created_at
         )
-        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, 'comunidade_pet', 'Comunidade', ?, ?, 'avistado', ?, ?, ?, ?, ?)
+        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, 'comunidade_pet', 'Comunidade', ?, ?, 'avistado', ?, ?, ?, ?, ?, ?)
     """, (
         cid_av_pai,
         normalizar_cidade_busca(cid_av_pai),
@@ -8478,6 +8555,7 @@ def registrar_avistamento_pet(pet_id):
         contato_av,
         avistador_nome,
         subtipo,
+        prec_av_ins,
         agora,
     ))
     avistamento_id = cur.lastrowid
