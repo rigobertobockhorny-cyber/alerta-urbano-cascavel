@@ -8873,6 +8873,7 @@
       scroll-behavior: smooth;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
     }
     .carrossel-passeio-track::-webkit-scrollbar { display: none; }
     .carrossel-passeio-slide {
@@ -8984,31 +8985,61 @@
       justify-content: center;
     }
 
-    /* Seletor limpo de até 3 fotos por pet/item (Publicar, Meus Pets e Editar) */
+    /* Cards individuais de fotos por pet/item (Publicar, Meus Pets e Editar) */
     .pet-fotos3-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
     }
     .pet-foto3-slot {
       position: relative;
-      aspect-ratio: 1 / 1;
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
-      background: #F8FAFC;
-      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
+      text-align: left;
       box-sizing: border-box;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
-    .pet-foto3-slot.vazio {
-      border-style: dashed;
-      cursor: pointer;
-      padding: 6px;
-      gap: 4px;
+    .pet-foto3-slot.unica {
+      width: 100%;
+    }
+    .pet-foto3-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: #F8FAFC;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .pet-foto3-card-top.eh-capa {
+      background: #F0FDF4;
+    }
+    .pet-foto3-card-lbl {
+      font-size: 11px;
+      font-weight: 900;
+      color: #0F172A;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pet-foto3-card-top.eh-capa .pet-foto3-card-lbl {
+      color: #15803D;
+    }
+    .pet-foto3-img-box {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #F1F5F9;
+      overflow: hidden;
+    }
+    .pet-foto3-slot.unica .pet-foto3-img-box {
+      aspect-ratio: auto;
+      height: 195px;
     }
     .pet-foto3-slot img {
       width: 100%;
@@ -9018,11 +9049,9 @@
       cursor: pointer;
     }
     .pet-foto3-rm {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
       border-radius: 50%;
       border: none;
       background: rgba(15,23,42,0.82);
@@ -9033,44 +9062,48 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 3;
     }
-    .pet-foto3-capa-pill {
-      position: absolute;
-      left: 4px;
-      right: 4px;
-      bottom: 4px;
-      height: 22px;
-      border-radius: 7px;
-      border: none;
-      background: rgba(21,128,61,0.92);
-      color: #FFFFFF;
-      font-size: 9.5px;
-      font-weight: 900;
+    .pet-foto3-card-acoes {
+      padding: 8px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      letter-spacing: 0.2px;
-      z-index: 3;
-      pointer-events: none;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: auto;
+      background: #FFFFFF;
     }
-    .pet-foto3-capa-btn {
-      position: absolute;
-      left: 4px;
-      right: 4px;
-      bottom: 4px;
-      height: 22px;
-      border-radius: 7px;
+    .pet-foto3-card-acoes.unica-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .pet-foto3-btn {
+      width: 100%;
+      height: 36px;
+      border-radius: 9px;
       border: 1px solid #CBD5E1;
-      background: rgba(255,255,255,0.95);
+      background: #FFFFFF;
       color: #0F172A;
-      font-size: 9.5px;
-      font-weight: 900;
+      font-size: 12px;
+      font-weight: 800;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 3;
+      white-space: nowrap;
+      padding: 0 8px;
+      box-sizing: border-box;
+    }
+    .pet-foto3-btn.capa-btn {
+      background: #F0FDF4;
+      color: #15803D;
+      font-weight: 900;
+    }
+    .pet-foto3-btn.capa-badge {
+      background: #F0FDF4;
+      color: #15803D;
+      border-color: #E2E8F0;
+      font-weight: 900;
+      cursor: default;
     }
 
     /* Pull-to-Refresh nos feeds ao puxar para baixo */
@@ -10943,6 +10976,37 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           <span>Baixar Folder</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TELA CHEIA: FICHA VETERINÁRIA COMPLETA COM FOTO (COMPARTILHAMENTO CLÍNICA) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-ficha-veterinaria-pet" style="display:none; z-index:10550; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModalFichaVeterinaria()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia">Ficha Veterinária</div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div class="fs-content" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 16px calc(env(safe-area-inset-bottom, 0px) + 28px); max-width:540px; width:100%; margin:0 auto; box-sizing:border-box;">
+      <div id="ficha-vet-preview-html"></div>
+      <canvas id="canvas-ficha-veterinaria" width="960" height="1280" style="display:none;"></canvas>
+
+      <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px;">
+        <button type="button" id="btn-ficha-vet-share-visual" onclick="compartilharFichaVeterinariaVisual()" style="width:100%; height:46px; background:#15803D; color:#FFFFFF; border:none; border-radius:12px; font-size:13.5px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:7px; cursor:pointer;">
+          <span>Compartilhar Foto + Ficha Completa</span>
+        </button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" id="btn-ficha-vet-baixar" onclick="baixarFichaVeterinariaPng()" style="height:42px; background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; border-radius:11px; font-size:12.5px; font-weight:800; cursor:pointer;">
+            Baixar Ficha (Imagem)
+          </button>
+          <button type="button" id="btn-ficha-vet-texto" onclick="enviarTextoFichaVeterinariaWhatsApp()" style="height:42px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; border-radius:11px; font-size:12.5px; font-weight:800; cursor:pointer;">
+            Enviar Texto WhatsApp
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -14249,16 +14313,62 @@
         ? `<button type="button" class="carrossel-passeio-arrow prev" aria-label="Foto anterior" onclick="moverSlideCarrossel(${p.id}, -1, event)">‹</button>
            <button type="button" class="carrossel-passeio-arrow next" aria-label="Próxima foto" onclick="moverSlideCarrossel(${p.id}, 1, event)">›</button>`
         : '';
+      const trackAtrib = total > 1
+        ? `onscroll="sincronizarSlideCarrossel(this, ${p.id})" ontouchstart="iniciarSwipeCarrossel(this, event)" ontouchend="finalizarSwipeCarrossel(this, ${p.id}, event)"`
+        : `onscroll="sincronizarSlideCarrossel(this, ${p.id})"`;
       return `
         <div class="carrossel-passeio-wrap" id="${idPref}carrossel-wrap-${p.id}" style="height:${altPx}px;">
           <div class="carrossel-passeio-counter" id="${idPref}carrossel-counter-${p.id}">1 / ${total}</div>
           ${arrowsHtml}
-          <div class="carrossel-passeio-track" id="${idPref}carrossel-track-${p.id}" onscroll="sincronizarSlideCarrossel(this, ${p.id})">
+          <div class="carrossel-passeio-track" id="${idPref}carrossel-track-${p.id}" ${trackAtrib}>
             ${slidesHtml}
           </div>
           ${dotsHtml}
         </div>
       `;
+    };
+
+    function _irParaSlideCarrosselTrack(track, wrapOpt, prox) {
+      if (!track) return;
+      const wrap = wrapOpt || (track.closest ? track.closest('.carrossel-passeio-wrap') : null);
+      const w = track.clientWidth || 320;
+      const total = track.children.length || 1;
+      const norm = ((prox % total) + total) % total;
+      track._idxAlvoCarrossel = norm;
+      track._animSlideUntil = Date.now() + 450;
+      track.scrollTo({ left: norm * w, behavior: 'smooth' });
+      const cnt = (wrap && wrap.querySelector('.carrossel-passeio-counter')) || null;
+      if (cnt) cnt.textContent = `${norm + 1} / ${total}`;
+      const dotsWrap = (wrap && wrap.querySelector('.carrossel-passeio-dots')) || null;
+      if (dotsWrap) Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle('active', i === norm));
+    }
+
+    window.iniciarSwipeCarrossel = function(track, ev) {
+      if (!track || !ev || !ev.touches || !ev.touches[0]) return;
+      const w = track.clientWidth || 320;
+      track._swX = ev.touches[0].clientX;
+      track._swY = ev.touches[0].clientY;
+      track._swIdx = (typeof track._idxAlvoCarrossel === 'number' && Date.now() < (track._animSlideUntil || 0))
+        ? track._idxAlvoCarrossel
+        : Math.round(track.scrollLeft / w);
+    };
+
+    window.finalizarSwipeCarrossel = function(track, alertaId, ev) {
+      if (!track || typeof track._swX !== 'number' || !ev || !ev.changedTouches || !ev.changedTouches[0]) return;
+      const total = track.children.length || 1;
+      if (total <= 1) return;
+      const t = ev.changedTouches[0];
+      const dx = t.clientX - track._swX;
+      const dy = t.clientY - track._swY;
+      const idxIni = track._swIdx;
+      track._swX = null;
+      if (Math.abs(dx) < 28 || Math.abs(dx) <= Math.abs(dy)) return;
+      const wrap = track.closest ? track.closest('.carrossel-passeio-wrap') : null;
+      if (idxIni >= total - 1 && dx < 0) {
+        setTimeout(() => _irParaSlideCarrosselTrack(track, wrap, 0), 10);
+      } else if (idxIni <= 0 && dx > 0) {
+        setTimeout(() => _irParaSlideCarrosselTrack(track, wrap, total - 1), 10);
+      }
     };
 
     window.moverSlideCarrossel = function(alertaId, delta, ev) {
@@ -14268,21 +14378,25 @@
       if (!track) return;
       const w = track.clientWidth || 320;
       const total = track.children.length || 1;
-      const idxAtual = Math.round(track.scrollLeft / w);
-      const prox = Math.max(0, Math.min(total - 1, idxAtual + delta));
-      track.scrollTo({ left: prox * w, behavior: 'smooth' });
-      const cnt = (wrapEv && wrapEv.querySelector('.carrossel-passeio-counter')) || document.getElementById('carrossel-counter-' + alertaId);
-      if (cnt) cnt.textContent = `${prox + 1} / ${total}`;
-      const dotsWrap = (wrapEv && wrapEv.querySelector('.carrossel-passeio-dots')) || document.getElementById('carrossel-dots-' + alertaId);
-      if (dotsWrap) Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle('active', i === prox));
+      const idxAtual = (typeof track._idxAlvoCarrossel === 'number' && Date.now() < (track._animSlideUntil || 0))
+        ? track._idxAlvoCarrossel
+        : Math.round(track.scrollLeft / w);
+      const prox = ((idxAtual + delta) % total + total) % total;
+      _irParaSlideCarrosselTrack(track, wrapEv || track.closest('.carrossel-passeio-wrap'), prox);
+      const cntId = document.getElementById('carrossel-counter-' + alertaId);
+      if (!wrapEv && cntId) cntId.textContent = `${prox + 1} / ${total}`;
+      const dotsId = document.getElementById('carrossel-dots-' + alertaId);
+      if (!wrapEv && dotsId) Array.from(dotsId.children).forEach((d, i) => d.classList.toggle('active', i === prox));
     };
 
     window.sincronizarSlideCarrossel = function(trackEl, alertaId) {
       if (!trackEl) return;
+      if (Date.now() < (trackEl._animSlideUntil || 0)) return;
       const wrap = trackEl.closest ? trackEl.closest('.carrossel-passeio-wrap') : null;
       const w = trackEl.clientWidth || 320;
       const total = trackEl.children.length || 1;
       const idx = Math.max(0, Math.min(total - 1, Math.round(trackEl.scrollLeft / w)));
+      trackEl._idxAlvoCarrossel = idx;
       const cnt = (wrap && wrap.querySelector('.carrossel-passeio-counter')) || document.getElementById('carrossel-counter-' + alertaId);
       if (cnt) cnt.textContent = `${idx + 1} / ${total}`;
       const dotsWrap = (wrap && wrap.querySelector('.carrossel-passeio-dots')) || document.getElementById('carrossel-dots-' + alertaId);
@@ -14338,8 +14452,8 @@
         const lblE = document.getElementById('btn-edit-pet-foto-label');
         if (lblE) {
           lblE.textContent = lista.length === 0
-            ? 'Envie uma foto'
-            : (lista.length === 1 ? 'Capa salva • Se quiser, inclua momentos extras abaixo' : 'Capa preservada • Toque em "Trocar" no momento p/ substituir');
+            ? 'Envie uma foto principal'
+            : (lista.length === 1 ? 'Capa salva! Se quiser, adicione momentos extras abaixo.' : 'Capa principal e momentos ativos. Use os botões abaixo de cada foto.');
         }
       } else if (ctx === 'mp') {
         window.__meuPetFotoUploadUrl = capa;
@@ -14352,9 +14466,9 @@
           } else if (!podeExtras) {
             hintM.textContent = 'Capa de identificação salva! Depois de salvar o pet, toque em Editar para incluir mais fotos.';
           } else if (lista.length === 1) {
-            hintM.textContent = 'Capa de identificação salva! Toque abaixo em "+ Foto de momento" para incluir até 2 fotos extras no perfil.';
+            hintM.textContent = 'Capa de identificação salva! Toque abaixo em "+ Foto de momento" para incluir até 2 fotos extras.';
           } else {
-            hintM.textContent = 'Capa salva + momento(s) ativo(s). Para atualizar um momento, toque em "Trocar" por cima.';
+            hintM.textContent = 'Capa principal e momentos ativos. Use os botões abaixo de cada imagem para trocar a foto ou escolher a capa.';
           }
         }
       }
@@ -14391,47 +14505,56 @@
       } else if (lista.length === 1) {
         const url = lista[0];
         const acoesHtml = podeExtras
-          ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
-               <button type="button" onclick="trocarFoto3('${ctx}', 0)" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">${ehItem ? 'Trocar foto' : 'Trocar capa'}</button>
-               <button type="button" onclick="adicionarFoto3('${ctx}')" style="height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">${ehItem ? '+ Adicionar outra foto' : '+ Foto de momento'}</button>
+          ? `<div class="pet-foto3-card-acoes unica-2col">
+               <button type="button" class="pet-foto3-btn" onclick="trocarFoto3('${ctx}', 0)">${ehItem ? 'Trocar foto' : 'Trocar capa'}</button>
+               <button type="button" class="pet-foto3-btn capa-btn" onclick="adicionarFoto3('${ctx}')">${ehItem ? '+ Adicionar outra foto' : '+ Foto de momento'}</button>
              </div>`
-          : `<div style="margin-top:8px;">
-               <button type="button" onclick="trocarFoto3('${ctx}', 0)" style="width:100%; height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">${ehItem ? 'Trocar foto' : 'Trocar capa'}</button>
+          : `<div class="pet-foto3-card-acoes">
+               <button type="button" class="pet-foto3-btn" onclick="trocarFoto3('${ctx}', 0)">${ehItem ? 'Trocar foto' : 'Trocar capa'}</button>
              </div>`;
         html = `
-          <div style="position:relative; border-radius:14px; overflow:hidden; border:1px solid #E2E8F0; background:#F8FAFC;">
-            <img src="${escapeAttr(url)}" alt="Capa de identificação" onclick="abrirFotoZoom('${escapeAttr(url)}', '${ehItem ? 'Foto do item' : 'Capa de identificação'}')" style="width:100%; height:195px; object-fit:cover; display:block; cursor:pointer;">
-            <span style="position:absolute; left:8px; bottom:8px; padding:3px 9px; border-radius:999px; background:rgba(15,23,42,0.78); color:#FFFFFF; font-size:10px; font-weight:900; pointer-events:none;">${ehItem ? 'FOTO PRINCIPAL' : 'CAPA • IDENTIFICAÇÃO'}</span>
-            <button type="button" class="pet-foto3-rm" onclick="removerFoto3('${ctx}', 0)" title="Remover foto">✕</button>
-          </div>
-          ${acoesHtml}`;
+          <div class="pet-foto3-slot unica">
+            <div class="pet-foto3-card-top eh-capa">
+              <span class="pet-foto3-card-lbl">${ehItem ? 'FOTO PRINCIPAL' : 'CAPA • IDENTIFICAÇÃO'}</span>
+              <button type="button" class="pet-foto3-rm" onclick="removerFoto3('${ctx}', 0)" title="Remover foto">✕</button>
+            </div>
+            <div class="pet-foto3-img-box">
+              <img src="${escapeAttr(url)}" alt="Capa de identificação" onclick="abrirFotoZoom('${escapeAttr(url)}', '${ehItem ? 'Foto do item' : 'Capa de identificação'}')">
+            </div>
+            ${acoesHtml}
+          </div>`;
       } else {
-        const colsCss = lista.length === 2 ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
         let cards = '';
         for (let i = 0; i < lista.length; i++) {
           const url = lista[i];
-          const topBadge = i === 0
-            ? `<span style="position:absolute; left:4px; top:4px; padding:2px 6px; border-radius:6px; background:rgba(21,128,61,0.92); color:#FFFFFF; font-size:9px; font-weight:900; z-index:3; pointer-events:none;">${ehItem ? 'CAPA' : 'CAPA (ID)'}</span>`
-            : `<span style="position:absolute; left:4px; top:4px; padding:2px 6px; border-radius:6px; background:rgba(15,23,42,0.78); color:#FFFFFF; font-size:9px; font-weight:800; z-index:3; pointer-events:none;">${ehItem ? 'Foto ' + (i + 1) : 'Momento ' + i}</span>`;
-          const bottomBar = i === 0
-            ? `<button type="button" class="pet-foto3-capa-btn" onclick="trocarFoto3('${ctx}', 0)">Trocar Capa</button>`
-            : `<div style="position:absolute; left:4px; right:4px; bottom:4px; display:flex; gap:3px; z-index:3;">
-                 <button type="button" onclick="trocarFoto3('${ctx}', ${i})" style="flex:1; height:22px; border-radius:6px; border:1px solid #CBD5E1; background:rgba(255,255,255,0.96); color:#0F172A; font-size:9px; font-weight:900; cursor:pointer; padding:0 2px;">Trocar</button>
-                 <button type="button" onclick="definirFoto3ComoCapa('${ctx}', ${i})" style="flex:1; height:22px; border-radius:6px; border:1px solid #CBD5E1; background:rgba(255,255,255,0.96); color:#15803D; font-size:9px; font-weight:900; cursor:pointer; padding:0 2px;">Usar Capa</button>
+          const ehCapa = i === 0;
+          const lblTopo = ehCapa ? (ehItem ? 'CAPA PRINCIPAL' : 'CAPA (ID)') : (ehItem ? 'Foto ' + (i + 1) : 'Momento ' + i);
+          const acoesCard = ehCapa
+            ? `<div class="pet-foto3-card-acoes">
+                 <button type="button" class="pet-foto3-btn" onclick="trocarFoto3('${ctx}', 0)">Trocar capa</button>
+                 <div class="pet-foto3-btn capa-badge">Capa principal</div>
+               </div>`
+            : `<div class="pet-foto3-card-acoes">
+                 <button type="button" class="pet-foto3-btn" onclick="trocarFoto3('${ctx}', ${i})">Trocar foto</button>
+                 <button type="button" class="pet-foto3-btn capa-btn" onclick="definirFoto3ComoCapa('${ctx}', ${i})">Definir como capa</button>
                </div>`;
           cards += `
             <div class="pet-foto3-slot">
-              ${topBadge}
-              <img src="${escapeAttr(url)}" alt="${i === 0 ? 'Capa' : 'Momento ' + i}" onclick="abrirFotoZoom('${escapeAttr(url)}', '${i === 0 ? 'Capa de identificação' : 'Momento ' + i}')">
-              <button type="button" class="pet-foto3-rm" onclick="removerFoto3('${ctx}', ${i})" title="Remover foto">✕</button>
-              ${bottomBar}
+              <div class="pet-foto3-card-top ${ehCapa ? 'eh-capa' : ''}">
+                <span class="pet-foto3-card-lbl">${lblTopo}</span>
+                <button type="button" class="pet-foto3-rm" onclick="removerFoto3('${ctx}', ${i})" title="Remover foto">✕</button>
+              </div>
+              <div class="pet-foto3-img-box">
+                <img src="${escapeAttr(url)}" alt="${ehCapa ? 'Capa' : 'Momento ' + i}" onclick="abrirFotoZoom('${escapeAttr(url)}', '${ehCapa ? 'Capa de identificação' : 'Momento ' + i}')">
+              </div>
+              ${acoesCard}
             </div>`;
         }
-        html = `<div class="pet-fotos3-grid" style="grid-template-columns:${colsCss};">${cards}</div>`;
+        html = `<div class="pet-fotos3-grid">${cards}</div>`;
         if (lista.length < 3) {
           html += `
             <div style="margin-top:8px;">
-              <button type="button" onclick="adicionarFoto3('${ctx}')" style="width:100%; height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">${ehItem ? '+ Adicionar mais uma foto' : '+ Adicionar outro momento'}</button>
+              <button type="button" onclick="adicionarFoto3('${ctx}')" style="width:100%; height:40px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">${ehItem ? '+ Adicionar mais uma foto' : '+ Adicionar outro momento'}</button>
             </div>`;
         }
       }
@@ -21424,20 +21547,34 @@ let meioAmbienteLayer = null;
         const condDonoTxt = [Array.isArray(f.condicoes_medicas) ? f.condicoes_medicas.join(', ') : '', f.medicacao_detalhe].filter(Boolean).join(' — ');
         const medosDonoTxt = Array.isArray(f.medos) ? f.medos.join(', ') : '';
         const rotDonoTxt = Array.isArray(f.rotina_habitos) ? f.rotina_habitos.join(', ') : '';
+        const convDonoTxt = Array.isArray(f.convive_com) ? f.convive_com.join(', ') : '';
+        const abordDonoTxt = resOutro(f.abordagem, f.abordagem_outro);
         const saudeDonoHtml = [
           item('Castrado(a)', f.castrado_status === 'sim' ? 'Sim' : (Number(p.castrado) === 1 ? 'Sim' : (f.castrado_status === 'nao' ? 'Não' : ''))),
+          item('Fase / Estado', cfg.mostrarReprodutivo ? resOutro(f.estado_reprodutivo, f.fase_outro) : ''),
           item('Vacinação', vacDonoTxt, true),
           item('Vermífugo / Antipulgas', [f.parasitas, f.parasitas_produto].filter(Boolean).join(' • '), true),
           item('Exames / Tipo Sanguíneo', [resOutro(f.teste_viral, f.exame_outro), f.tipo_sanguineo].filter(Boolean).join(' • '), true),
           item('Medicação / Saúde', condDonoTxt, true),
           item('Clínica / Vet Habitual', [f.clinica_vet_nome, f.clinica_vet_tel].filter(Boolean).join(' • '), true),
-          item('Pet Shop / Banho e Tosa', f.pet_shop_nome, true),
-          item('Alimentação / Medos / Rotina', [f.alimentacao, f.alimentacao_detalhe, medosDonoTxt, rotDonoTxt].filter(Boolean).join(' • '), true)
+          item('Pet Shop / Banho e Tosa', f.pet_shop_nome, true)
+        ].join('');
+        const compDonoHtml = [
+          item('Atende pelo nome', cfg.mostrarAtendeNome ? f.atende_nome : ''),
+          item(cfg.lblAbordagem || 'Comportamento / Abordagem', abordDonoTxt, true, Boolean(abordDonoTxt && abordDonoTxt.includes('NÃO'))),
+          item('Convive bem com', convDonoTxt, true),
+          item('Nível de Energia', cfg.mostrarEnergia ? f.energia : ''),
+          item('Medos Específicos', medosDonoTxt, true),
+          item('Alimentação', [f.alimentacao, f.alimentacao_detalhe].filter(Boolean).join(' • '), true),
+          item('Rotina & Ambiente', rotDonoTxt, true),
+          item('Coleira / Medalhinha', [f.acessorio, f.acessorio_cor, f.medalhinha, f.medalhinha_texto].filter(Boolean).join(' • '), true),
+          item('Observações', p.observacoes || p.descricao || '', true)
         ].join('');
         return `
           <div class="pet-espelho-wrap">
             ${cardSec('Identificação & Aparência', b1)}
             ${cardSec('Ficha Privada do Tutor (Saúde & Veterinário)', saudeDonoHtml)}
+            ${cardSec('Comportamento, Convívio & Rotina', compDonoHtml)}
             ${cidadeSegTxt ? cardSec('Localidade', item('Cidade', cidadeSegTxt, true)) : ''}
           </div>
         `;
@@ -24185,54 +24322,81 @@ let meioAmbienteLayer = null;
       return `AlertaPet_${nomeLimpo}.png`;
     }
 
+    async function _compartilharCanvasPngNativo(canvas, nomeArq, legenda, msgFallback) {
+      if (!canvas) return;
+      const dataUrl = canvas.toDataURL('image/png');
+      if (window.AndroidAlerta && typeof window.AndroidAlerta.compartilharImagemNativo === 'function') {
+        window.AndroidAlerta.compartilharImagemNativo(dataUrl, legenda || '');
+        return;
+      }
+      if (window.AndroidAlerta && typeof window.AndroidAlerta.compartilharImagemWhatsApp === 'function') {
+        window.AndroidAlerta.compartilharImagemWhatsApp(dataUrl, legenda || '');
+        return;
+      }
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      if (blob && navigator.share && navigator.canShare) {
+        const arquivoPng = new File([blob], nomeArq || 'AlertaPet.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [arquivoPng] })) {
+          try {
+            await navigator.share({
+              files: [arquivoPng],
+              title: 'Alerta Pet Brasil',
+              text: legenda || ''
+            });
+            return;
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') return;
+          }
+        }
+      }
+      if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarImagemGaleria === 'function') {
+        window.AndroidAlerta.salvarImagemGaleria(dataUrl);
+        mostrarToast(msgFallback || 'Imagem salva na Galeria! Anexe no WhatsApp para enviar.');
+        return;
+      }
+      await _baixarCanvasPngArquivo(canvas, nomeArq || 'AlertaPet.png', msgFallback || 'Imagem baixada! Anexe no WhatsApp para enviar.');
+    }
+
+    async function _baixarCanvasPngArquivo(canvas, nomeArq, msgOk) {
+      if (!canvas) return;
+      const dataUrl = canvas.toDataURL('image/png');
+      if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarImagemGaleria === 'function') {
+        window.AndroidAlerta.salvarImagemGaleria(dataUrl);
+        mostrarToast(msgOk || 'Imagem salva na galeria do celular!');
+        return;
+      }
+      const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+      if (blob) {
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl;
+        a.download = nomeArq || 'AlertaPet.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+        mostrarToast(msgOk || 'Imagem baixada com sucesso!');
+      } else {
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = nomeArq || 'AlertaPet.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        mostrarToast(msgOk || 'Imagem baixada com sucesso!');
+      }
+    }
+
     async function compartilharImagemWhatsAppCard() {
       const canvas = document.getElementById('canvas-folder-compartilhar');
       if (!canvas || !bannerPetAtual) return;
-
-      const legenda = gerarTextoWhatsAppOficialPet(bannerPetAtual);
-      const nomeArq = obterNomeArquivoFolder(bannerPetAtual);
-
       try {
-        const dataUrl = canvas.toDataURL('image/png');
-
-        // 1. App Android nativo: abre o seletor do celular (WhatsApp + escolher contatos/grupos, Instagram, Status, etc.)
-        if (window.AndroidAlerta && typeof window.AndroidAlerta.compartilharImagemNativo === 'function') {
-          window.AndroidAlerta.compartilharImagemNativo(dataUrl, legenda);
-          return;
-        }
-        if (window.AndroidAlerta && typeof window.AndroidAlerta.compartilharImagemWhatsApp === 'function') {
-          window.AndroidAlerta.compartilharImagemWhatsApp(dataUrl, legenda);
-          return;
-        }
-
-        // 2. Web Share API Level 2 (Chrome / Android / iOS Safari -> envia a IMAGEM PNG anexada direto no WhatsApp!)
-        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-        if (blob && navigator.share && navigator.canShare) {
-          const arquivoPng = new File([blob], nomeArq, { type: 'image/png' });
-          if (navigator.canShare({ files: [arquivoPng] })) {
-            try {
-              await navigator.share({
-                files: [arquivoPng],
-                title: 'Alerta Pet Brasil',
-                text: legenda
-              });
-              return;
-            } catch (shareErr) {
-              if (shareErr && shareErr.name === 'AbortError') return;
-            }
-          }
-        }
-
-        // 3. Fallback para APK Android anterior (salva o folder direto na Galeria e orienta anexar no WhatsApp)
-        if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarImagemGaleria === 'function') {
-          window.AndroidAlerta.salvarImagemGaleria(dataUrl);
-          mostrarToast('Folder salvo na sua Galeria (Pictures/AlertaPet)! Selecione a imagem no WhatsApp para enviar.');
-          return;
-        }
-
-        // 4. Fallback Desktop: baixa o PNG pronto para arrastar no WhatsApp Web
-        await baixarFolderImagemPet();
-        mostrarToast('Folder baixado! Anexe a imagem salva no WhatsApp para enviar.');
+        await _compartilharCanvasPngNativo(
+          canvas,
+          obterNomeArquivoFolder(bannerPetAtual),
+          gerarTextoWhatsAppOficialPet(bannerPetAtual),
+          'Folder salvo! Anexe a imagem no WhatsApp para enviar.'
+        );
       } catch (err) {
         console.error('Erro ao compartilhar imagem do folder:', err);
         mostrarToast('Não foi possível gerar a imagem. Tente novamente.');
@@ -24242,39 +24406,8 @@ let meioAmbienteLayer = null;
     async function baixarFolderImagemPet() {
       const canvas = document.getElementById('canvas-folder-compartilhar');
       if (!canvas || !bannerPetAtual) return;
-
-      const nomeArq = obterNomeArquivoFolder(bannerPetAtual);
       try {
-        const dataUrl = canvas.toDataURL('image/png');
-
-        // 1. App Android nativo: salva direto na Galeria (Pictures/AlertaPet)
-        if (window.AndroidAlerta && typeof window.AndroidAlerta.salvarImagemGaleria === 'function') {
-          window.AndroidAlerta.salvarImagemGaleria(dataUrl);
-          mostrarToast('Folder salvo na galeria do celular!');
-          return;
-        }
-
-        // 2. Navegador Web / Mobile: download nativo de Blob PNG
-        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-        if (blob) {
-          const objUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = objUrl;
-          a.download = nomeArq;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
-          mostrarToast('Folder baixado com sucesso!');
-        } else {
-          const a = document.createElement('a');
-          a.href = dataUrl;
-          a.download = nomeArq;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          mostrarToast('Folder baixado com sucesso!');
-        }
+        await _baixarCanvasPngArquivo(canvas, obterNomeArquivoFolder(bannerPetAtual), 'Folder salvo com sucesso!');
       } catch (err) {
         console.error('Erro ao baixar folder:', err);
         mostrarToast('Erro ao baixar o folder. Tente novamente.');
@@ -30483,41 +30616,287 @@ let meioAmbienteLayer = null;
       } catch (_) {}
     }
 
-    window.compartilharFichaVeterinariaMeuPet = function(petId) {
-      const mp = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(petId));
-      if (!mp) { mostrarToast('Abra Meus Pets para carregar a ficha completa.'); return; }
+    window.__fichaVetAtualCtx = null;
+
+    function _extrairDadosFichaVetCompleta(mp) {
       const fm = (mp.ficha_pet && typeof mp.ficha_pet === 'object') ? mp.ficha_pet : _parseFichaObj(mp.ficha_pet_json);
-      const linhas = [
-        `*FICHA VETERINÁRIA — ALERTA PET BRASIL*`,
-        `*Animal:* ${mp.nome || 'Pet'}`,
-        `*Espécie / Raça:* ${[mp.especie, mp.raca].filter(Boolean).join(' • ') || '-'}`,
-        `*Sexo / Porte / Idade / Peso:* ${[mp.sexo, mp.porte, mp.idade_texto || fm.idade_exata || fm.idade_faixa, fm.peso_aprox].filter(Boolean).join(' • ') || '-'}`,
-        `*Pelagem / Cor:* ${[mp.cor || fm.cor, fm.pelagem].filter(Boolean).join(' • ') || '-'}`,
-        `*Castração:* ${(fm.castrado_status === 'sim' || Number(mp.castrado) === 1) ? 'Sim' : (fm.castrado_status || 'Não informado')}`,
-        `*Vacinas:* ${[fm.vacinado_status || (Number(mp.vacinado) === 1 ? 'Em dia' : ''), Array.isArray(fm.vacinas_lista) ? fm.vacinas_lista.join(', ') : '', fm.vacina_data].filter(Boolean).join(' • ') || 'Não informado'}`,
-        `*Vermífugo / Antipulgas:* ${[fm.parasitas, fm.parasitas_produto].filter(Boolean).join(' • ') || 'Não informado'}`,
-        (fm.teste_viral || fm.tipo_sanguineo) ? `*Exames / Tipo Sanguíneo:* ${[fm.teste_viral, fm.exame_outro, fm.tipo_sanguineo].filter(Boolean).join(' • ')}` : '',
-        (Array.isArray(fm.condicoes_medicas) && fm.condicoes_medicas.length) || fm.medicacao_detalhe ? `*Condições Médicas / Medicação:* ${[Array.isArray(fm.condicoes_medicas) ? fm.condicoes_medicas.join(', ') : '', fm.medicacao_detalhe].filter(Boolean).join(' — ')}` : '',
-        (fm.alimentacao || fm.alimentacao_detalhe) ? `*Alimentação:* ${[fm.alimentacao, fm.alimentacao_detalhe].filter(Boolean).join(' • ')}` : '',
-        (fm.abordagem || (Array.isArray(fm.medos) && fm.medos.length)) ? `*Comportamento / Abordagem:* ${[fm.abordagem, Array.isArray(fm.medos) ? 'Medos: ' + fm.medos.join(', ') : ''].filter(Boolean).join(' • ')}` : '',
-        (fm.clinica_vet_nome || fm.clinica_vet_tel) ? `*Clínica / Vet Habitual:* ${[fm.clinica_vet_nome, fm.clinica_vet_tel].filter(Boolean).join(' • ')}` : '',
-        mp.observacoes ? `*Observações do Tutor:* ${mp.observacoes}` : '',
-        `*Tutor Responsável:* ${(state.perfil && state.perfil.nome) || mp.tutor_responsavel_nome || 'Tutor'}${state.perfil && state.perfil.whatsapp ? ' (' + state.perfil.whatsapp + ')' : ''}`
-      ].filter(Boolean);
-      const textoFicha = linhas.join('\n');
-      try {
-        if (navigator.share) {
-          navigator.share({ title: `Ficha Veterinária • ${mp.nome || 'Pet'}`, text: textoFicha }).catch(() => {});
-          return;
+      const cfg = _obterConfigFichaEspecie(mp.especie || '');
+      const resOutro = (v, outTxt) => (String(v || '') === 'Outros' && outTxt) ? String(outTxt).trim() : String(v || '').trim();
+      const idadeTxt = [resOutro(fm.idade_faixa, ''), mp.idade_texto || fm.idade_exata].filter(Boolean).join(' • ');
+      const pesoTxt = [resOutro(fm.peso_faixa, fm.peso_outro), fm.peso_aprox, fm.peso_kg ? (String(fm.peso_kg).toLowerCase().match(/kg|\bg\b|cm/) ? fm.peso_kg : `${fm.peso_kg} kg`) : ''].filter((v, idx, a) => v && a.indexOf(v) === idx).join(' • ');
+      const corTxt = [resOutro(mp.cor || fm.cor, fm.cor_outro), resOutro(fm.padrao_cor, fm.padrao_cor_outro), fm.cor_secundaria].filter(Boolean).join(' • ');
+      const pelagemTxt = [resOutro(fm.pelagem, fm.pelagem_outro), cfg.mostrarTosa ? fm.recem_tosado : ''].filter(Boolean).join(' • ');
+      const marcasTxt = [Array.isArray(fm.marcas) ? fm.marcas.join(', ') : '', fm.marcas_detalhe].filter(Boolean).join(' — ');
+      const castMap = { sim: 'Sim', nao: 'Não', nao_sei: 'Não informado' };
+      const vacMap = { em_dia: 'Em dia', parcial: 'Parcial / Atrasada', nao: 'Não vacinado', nao_sei: 'Não informado' };
+      const castStr = fm.castrado_status ? (castMap[fm.castrado_status] || fm.castrado_status) : (Number(mp.castrado) === 1 ? 'Sim' : 'Não informado');
+      const vacStr = [fm.vacinado_status ? (vacMap[fm.vacinado_status] || fm.vacinado_status) : (Number(mp.vacinado) === 1 ? 'Em dia' : 'Não informado'), Array.isArray(fm.vacinas_lista) ? fm.vacinas_lista.join(', ') : '', fm.vacina_data, fm.vacina_outro].filter(Boolean).join(' • ');
+      const condTxt = [Array.isArray(fm.condicoes_medicas) ? fm.condicoes_medicas.join(', ') : '', fm.medicacao_detalhe].filter(Boolean).join(' — ');
+      const abordTxt = resOutro(fm.abordagem, fm.abordagem_outro);
+      const conviveTxt = Array.isArray(fm.convive_com) && fm.convive_com.length ? fm.convive_com.join(', ') : '';
+      const medosTxt = Array.isArray(fm.medos) && fm.medos.length ? fm.medos.join(', ') : '';
+      const rotinaTxt = Array.isArray(fm.rotina_habitos) && fm.rotina_habitos.length ? fm.rotina_habitos.join(', ') : '';
+      const alimTxt = [fm.alimentacao, fm.alimentacao_detalhe].filter(Boolean).join(' • ');
+      const fotoUrl = (Array.isArray(mp.fotos) && mp.fotos[0]) || mp.foto_url || '/static/patinha_amarela_vazada.png';
+      const tutorNome = (state.perfil && state.perfil.nome) || mp.tutor_responsavel_nome || mp.autor_nome || 'Tutor';
+      const tutorWa = (state.perfil && state.perfil.whatsapp) || '';
+      const localTxt = [mp.bairro, mp.cidade, mp.estado].filter(Boolean).join(' • ');
+      const fItem = (k, v, destaque = false) => ({ k, v: String(v || '').trim(), destaque });
+      const secoes = [
+        {
+          titulo: 'Identificação & Aparência',
+          itens: [
+            fItem('Espécie', mp.especie || 'Pet'),
+            fItem('Raça', mp.raca || 'Não informada'),
+            fItem('Sexo', mp.sexo || 'Não informado'),
+            fItem('Porte', mp.porte || 'Não informado'),
+            fItem(cfg.lblAgua || 'Estrutura', cfg.lblAgua ? fm.estrutura : ''),
+            fItem('Fase / Estado', cfg.mostrarReprodutivo ? resOutro(fm.estado_reprodutivo, fm.fase_outro) : ''),
+            fItem('Idade', idadeTxt || 'Não informada'),
+            fItem('Peso', pesoTxt),
+            fItem('Cor / Padrão', corTxt),
+            fItem(cfg.lblPelagem || 'Pelagem', pelagemTxt),
+            fItem(cfg.lblOrelhas || 'Orelhas', cfg.mostrarOrelhas ? resOutro(fm.orelhas, fm.orelhas_outro) : ''),
+            fItem(cfg.lblCauda || 'Cauda / Rabo', cfg.mostrarCauda ? resOutro(fm.cauda, fm.cauda_outro) : ''),
+            fItem('Olhos', cfg.mostrarOlhos ? resOutro(fm.olhos, fm.olhos_outro) : ''),
+            fItem('Marcas / Sinais', marcasTxt),
+            fItem('Coleira / Acessório', [resOutro(fm.acessorio, fm.acessorio_outro), fm.acessorio_cor].filter(Boolean).join(' • ')),
+            fItem('Medalhinha / Placa', [resOutro(fm.medalhinha, fm.medalhinha_outro), fm.medalhinha_texto].filter(Boolean).join(' • '))
+          ].filter(x => x.v)
+        },
+        {
+          titulo: 'Saúde & Histórico Clínico',
+          itens: [
+            fItem('Castração', castStr),
+            fItem('Vacinação', vacStr),
+            fItem('Vermífugo / Antipulgas', [fm.parasitas, fm.parasitas_produto].filter(Boolean).join(' • ') || 'Não informado'),
+            fItem('Exames / Tipo Sanguíneo', [resOutro(fm.teste_viral, fm.exame_outro), fm.tipo_sanguineo].filter(Boolean).join(' • ')),
+            fItem('Condições / Medicação', condTxt, Boolean(condTxt)),
+            fItem('Clínica / Vet Habitual', [fm.clinica_vet_nome, fm.clinica_vet_tel].filter(Boolean).join(' • ')),
+            fItem('Pet Shop / Estética', fm.pet_shop_nome)
+          ].filter(x => x.v)
+        },
+        {
+          titulo: 'Comportamento, Manejo & Convivência',
+          itens: [
+            fItem(cfg.lblAbordagem || 'Abordagem / Temperamento', abordTxt || 'Não informado', Boolean(abordTxt)),
+            fItem('Convive bem com', conviveTxt || 'Não informado', true),
+            fItem('Atende pelo nome', cfg.mostrarAtendeNome ? fm.atende_nome : ''),
+            fItem('Nível de Energia', cfg.mostrarEnergia ? fm.energia : ''),
+            fItem('Medos / Gatilhos', medosTxt)
+          ].filter(x => x.v)
+        },
+        {
+          titulo: 'Alimentação, Rotina & Tutor',
+          itens: [
+            fItem('Alimentação', alimTxt),
+            fItem('Rotina & Ambiente', rotinaTxt),
+            fItem('Observações do Tutor', mp.observacoes),
+            fItem('Tutor Responsável', [tutorNome, tutorWa].filter(Boolean).join(' • ')),
+            fItem('Localidade', localTxt)
+          ].filter(x => x.v)
         }
-      } catch (_) {}
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(textoFicha).catch(() => {});
+      ].filter(s => s.itens.length > 0);
+      const linhasTexto = ['*FICHA VETERINÁRIA COMPLETA — ALERTA PET BRASIL*', `*Pet:* ${mp.nome || 'Animal'}`];
+      secoes.forEach(s => {
+        linhasTexto.push(`\n*${s.titulo.toUpperCase()}*`);
+        s.itens.forEach(it => linhasTexto.push(`• *${it.k}:* ${it.v}`));
+      });
+      return {
+        nomePet: mp.nome || 'Pet',
+        subtitulo: [mp.especie, mp.raca, mp.sexo, mp.porte].filter(Boolean).join(' • '),
+        fotoUrl,
+        secoes,
+        textoCompleto: linhasTexto.join('\n')
+      };
+    }
+
+    async function _renderizarCanvasFichaVet(dados) {
+      const canvas = document.getElementById('canvas-ficha-veterinaria');
+      if (!canvas || !dados) return;
+      const ctx = canvas.getContext('2d');
+      const W = 960;
+      const pad = 44;
+      const innerW = W - pad * 2;
+      ctx.font = '600 22px "Plus Jakarta Sans", Arial, sans-serif';
+      const layoutSecoes = dados.secoes.map(sec => {
+        const linhasItem = [];
+        sec.itens.forEach(it => {
+          const txt = `${it.k}: ${it.v}`;
+          const queb = quebrarLinhasCanvas(ctx, txt, innerW - 36, 4);
+          queb.forEach((l, li) => linhasItem.push({ l, destaque: it.destaque && li === 0, kLen: li === 0 ? it.k.length + 1 : 0 }));
+        });
+        const alt = 58 + linhasItem.length * 32 + 18;
+        return { titulo: sec.titulo, linhasItem, alt };
+      });
+      const headerH = 260;
+      const totalH = headerH + layoutSecoes.reduce((acc, s) => acc + s.alt + 18, 0) + 64;
+      canvas.width = W;
+      canvas.height = Math.max(900, totalH);
+
+      const draw = (img) => {
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(0, 0, W, canvas.height);
+
+        // Cabeçalho Limpo com Foto do Animal
+        ctx.fillStyle = '#15803D';
+        ctx.fillRect(0, 0, W, 86);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 28px "Plus Jakarta Sans", Arial, sans-serif';
+        ctx.fillText('FICHA VETERINÁRIA COMPLETA • ALERTA PET BRASIL', pad, 54);
+
+        const cardHeadY = 104;
+        ctx.save();
+        drawRoundRectFolder(ctx, pad, cardHeadY, innerW, 144, 20);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        const fotoSz = 116;
+        const fotoX = pad + 14;
+        const fotoY = cardHeadY + 14;
+        ctx.save();
+        drawRoundRectFolder(ctx, fotoX, fotoY, fotoSz, fotoSz, 16);
+        ctx.clip();
+        if (img && img.width > 0) {
+          const ratio = Math.max(fotoSz / img.width, fotoSz / img.height);
+          const dw = img.width * ratio;
+          const dh = img.height * ratio;
+          ctx.drawImage(img, fotoX + (fotoSz - dw) / 2, fotoY + (fotoSz - dh) / 2, dw, dh);
+        } else {
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fillRect(fotoX, fotoY, fotoSz, fotoSz);
         }
-      } catch (_) {}
-      window.open('https://wa.me/?text=' + encodeURIComponent(textoFicha), '_blank');
-      mostrarToast('Ficha veterinária preparada para enviar à clínica!');
+        ctx.restore();
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '800 34px "Plus Jakarta Sans", Arial, sans-serif';
+        const nomeLin = quebrarLinhasCanvas(ctx, dados.nomePet, innerW - 170, 1)[0] || dados.nomePet;
+        ctx.fillText(nomeLin, fotoX + fotoSz + 20, cardHeadY + 62);
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 21px "Plus Jakarta Sans", Arial, sans-serif';
+        const subLin = quebrarLinhasCanvas(ctx, dados.subtitulo || 'Prontuário de Identificação e Anamnese', innerW - 170, 2);
+        subLin.forEach((sl, idx) => ctx.fillText(sl, fotoX + fotoSz + 20, cardHeadY + 98 + idx * 28));
+
+        let curY = headerH + 8;
+        layoutSecoes.forEach(sec => {
+          ctx.save();
+          drawRoundRectFolder(ctx, pad, curY, innerW, sec.alt, 18);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = '#15803D';
+          ctx.font = '800 22px "Plus Jakarta Sans", Arial, sans-serif';
+          ctx.fillText(sec.titulo.toUpperCase(), pad + 20, curY + 38);
+
+          let ly = curY + 74;
+          sec.linhasItem.forEach(itemL => {
+            ctx.fillStyle = itemL.destaque ? '#991B1B' : '#0F172A';
+            ctx.font = (itemL.destaque ? '800' : '600') + ' 21px "Plus Jakarta Sans", Arial, sans-serif';
+            ctx.fillText(itemL.l, pad + 20, ly);
+            ly += 32;
+          });
+          curY += sec.alt + 16;
+        });
+
+        ctx.fillStyle = '#64748B';
+        ctx.font = '700 18px "Plus Jakarta Sans", Arial, sans-serif';
+        ctx.fillText('Alerta Pet Brasil • Gerado pelo tutor responsável para atendimento veterinário', pad, canvas.height - 22);
+      };
+
+      return new Promise(resolve => {
+        if (!dados.fotoUrl) { draw(null); resolve(); return; }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { draw(img); resolve(); };
+        img.onerror = () => { draw(null); resolve(); };
+        img.src = (typeof obterUrlFotoSeguroCanvas === 'function') ? obterUrlFotoSeguroCanvas(dados.fotoUrl) : dados.fotoUrl;
+      });
+    }
+
+    window.fecharModalFichaVeterinaria = function() {
+      const m = document.getElementById('modal-ficha-veterinaria-pet');
+      if (m) m.style.display = 'none';
+    };
+
+    window.compartilharFichaVeterinariaVisual = async function() {
+      const ctxV = window.__fichaVetAtualCtx;
+      const canvas = document.getElementById('canvas-ficha-veterinaria');
+      if (!ctxV || !canvas) return;
+      try {
+        const nomeArq = 'FichaVet_' + String(ctxV.nomePet || 'Pet').replace(/[^a-zA-Z0-9]+/g, '_') + '.png';
+        await _compartilharCanvasPngNativo(canvas, nomeArq, ctxV.textoCompleto, 'Ficha salva na galeria! Envie a imagem para a clínica no WhatsApp.');
+      } catch (_) {
+        enviarTextoFichaVeterinariaWhatsApp();
+      }
+    };
+
+    window.baixarFichaVeterinariaPng = async function() {
+      const ctxV = window.__fichaVetAtualCtx;
+      const canvas = document.getElementById('canvas-ficha-veterinaria');
+      if (!ctxV || !canvas) return;
+      const nomeArq = 'FichaVet_' + String(ctxV.nomePet || 'Pet').replace(/[^a-zA-Z0-9]+/g, '_') + '.png';
+      await _baixarCanvasPngArquivo(canvas, nomeArq, 'Ficha veterinária em imagem salva com sucesso!');
+    };
+
+    window.enviarTextoFichaVeterinariaWhatsApp = function() {
+      const ctxV = window.__fichaVetAtualCtx;
+      if (!ctxV) return;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ctxV.textoCompleto).catch(() => {}); } catch (_) {}
+      window.open('https://wa.me/?text=' + encodeURIComponent(ctxV.textoCompleto), '_blank');
+      mostrarToast('Ficha veterinária completa preparada no WhatsApp!');
+    };
+
+    window.compartilharFichaVeterinariaMeuPet = async function(petId) {
+      let mp = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(petId));
+      if (!mp) {
+        try {
+          const r = await fetch(`/api/meus-pets?autor_token=${encodeURIComponent(state.autorToken || '')}`);
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && Array.isArray(j.pets)) {
+            window.__meusPetsCache = j.pets;
+            mp = j.pets.find(x => Number(x.id) === Number(petId));
+          }
+        } catch (_) {}
+      }
+      if (!mp) { mostrarToast('Abra Meus Pets para carregar a ficha completa.'); return; }
+      const dados = _extrairDadosFichaVetCompleta(mp);
+      window.__fichaVetAtualCtx = dados;
+
+      const prevEl = document.getElementById('ficha-vet-preview-html');
+      if (prevEl) {
+        const secsHtml = dados.secoes.map(sec => `
+          <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:14px; padding:12px 13px; margin-bottom:10px;">
+            <div style="font-size:11.5px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.35px; margin-bottom:8px;">${escapeHtml(sec.titulo)}</div>
+            <div style="display:flex; flex-direction:column; gap:5px;">
+              ${sec.itens.map(it => `
+                <div style="font-size:12.5px; line-height:1.4; color:${it.destaque ? '#991B1B' : '#0F172A'};">
+                  <strong style="color:#334155;">${escapeHtml(it.k)}:</strong>
+                  <span style="font-weight:${it.destaque ? '800' : '600'};">${escapeHtml(it.v)}</span>
+                </div>`).join('')}
+            </div>
+          </div>`).join('');
+        prevEl.innerHTML = `
+          <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:16px; padding:12px; margin-bottom:10px; display:flex; align-items:center; gap:12px;">
+            <img src="${escapeAttr(dados.fotoUrl)}" alt="${escapeAttr(dados.nomePet)}" style="width:82px; height:82px; border-radius:12px; object-fit:cover; flex-shrink:0; border:1px solid #E2E8F0;">
+            <div style="min-width:0; flex:1;">
+              <div style="font-size:10.5px; font-weight:900; color:#15803D; letter-spacing:0.4px; text-transform:uppercase;">Alerta Pet Brasil • Prontuário</div>
+              <div style="font-size:18px; font-weight:900; color:#0F172A; margin-top:2px;">${escapeHtml(dados.nomePet)}</div>
+              <div style="font-size:12px; font-weight:700; color:#475569; margin-top:2px;">${escapeHtml(dados.subtitulo)}</div>
+            </div>
+          </div>
+          ${secsHtml}`;
+      }
+      const modVet = document.getElementById('modal-ficha-veterinaria-pet');
+      if (modVet) modVet.style.display = 'flex';
+      await _renderizarCanvasFichaVet(dados);
     };
 
     function _rotuloCicloMeuPet(statusCiclo) {
