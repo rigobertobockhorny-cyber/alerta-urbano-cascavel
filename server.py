@@ -1401,6 +1401,7 @@ def init_db():
             etapa_acesso TEXT DEFAULT 'navegando',
             tempo_uso_segundos INTEGER DEFAULT 0,
             ultimo_batimento TIMESTAMP,
+            autor_token TEXT DEFAULT '',
             primeiro_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             ultimo_acesso TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
@@ -1413,6 +1414,8 @@ def init_db():
         cur.execute("ALTER TABLE dispositivos_visitantes ADD COLUMN tempo_uso_segundos INTEGER DEFAULT 0;")
     if "ultimo_batimento" not in dvcols:
         cur.execute("ALTER TABLE dispositivos_visitantes ADD COLUMN ultimo_batimento TIMESTAMP;")
+    if "autor_token" not in dvcols:
+        cur.execute("ALTER TABLE dispositivos_visitantes ADD COLUMN autor_token TEXT DEFAULT '';")
     cur.execute('''
         CREATE TABLE IF NOT EXISTS mesa_setores_senhas (
             setor TEXT PRIMARY KEY,
@@ -11498,6 +11501,7 @@ def api_ping_dispositivo():
     if not device_id:
         return jsonify({"ok": False}), 400
     cadastrado = 1 if data.get("cadastrado") else 0
+    autor_token_in = (data.get("autor_token") or "").strip()[:100]
     raw_etapa = (data.get("etapa_acesso") or "").strip().lower()[:30]
     etapa_acesso = (
         "cadastrado"
@@ -11533,8 +11537,8 @@ def api_ping_dispositivo():
             except Exception:
                 pass
     conn.execute("""
-        INSERT INTO dispositivos_visitantes (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, tempo_uso_segundos, ultimo_batimento, primeiro_acesso, ultimo_acesso)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO dispositivos_visitantes (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, tempo_uso_segundos, ultimo_batimento, autor_token, primeiro_acesso, ultimo_acesso)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(device_id) DO UPDATE SET
             cidade = CASE
                 WHEN excluded.etapa_acesso = 'tela_inicial'
@@ -11561,10 +11565,14 @@ def api_ping_dispositivo():
                 THEN dispositivos_visitantes.etapa_acesso
                 ELSE excluded.etapa_acesso
             END,
+            autor_token = CASE
+                WHEN COALESCE(TRIM(excluded.autor_token), '') != '' THEN excluded.autor_token
+                ELSE COALESCE(dispositivos_visitantes.autor_token, '')
+            END,
             tempo_uso_segundos = COALESCE(dispositivos_visitantes.tempo_uso_segundos, 0) + excluded.tempo_uso_segundos,
             ultimo_batimento = excluded.ultimo_batimento,
             ultimo_acesso = excluded.ultimo_acesso
-    """, (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, duracao_seg, agora, agora, agora))
+    """, (device_id, cidade, estado, plataforma, cadastrado, etapa_acesso, duracao_seg, agora, autor_token_in, agora, agora))
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
@@ -11703,11 +11711,20 @@ def api_mesa_diretoria_resumo():
         SELECT device_id, cidade, estado as uf, plataforma, cadastrado,
                COALESCE(etapa_acesso, 'navegando') as etapa_acesso,
                COALESCE(tempo_uso_segundos, 0) as tempo_uso_segundos,
+               COALESCE(autor_token, '') as autor_token,
                primeiro_acesso, ultimo_acesso
         FROM dispositivos_visitantes
         ORDER BY ultimo_acesso DESC
         LIMIT 1000
     """).fetchall()]
+
+    tempo_por_tok = {}
+    for _dv in visitantes_all:
+        _tk = (_dv.get("autor_token") or "").strip()
+        if _tk:
+            tempo_por_tok[_tk] = tempo_por_tok.get(_tk, 0) + max(0, int(_dv.get("tempo_uso_segundos") or 0))
+    for _u in usuarios_todos_validacao:
+        _u["tempo_uso_segundos"] = tempo_por_tok.get((_u.get("autor_token") or "").strip(), 0)
 
     patrocinadores_all = []
     try:
