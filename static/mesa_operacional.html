@@ -1477,12 +1477,24 @@
             <span id="dir-visitantes-filtro-texto" style="font-size:11.5px; font-weight:800; color:#92400E;">Filtro ativo.</span>
             <button type="button" class="btn-excel-tool primary" onclick="limparFiltroTopoDiretoria()">Ver Brasil Inteiro</button>
           </div>
+          <div id="dir-visitantes-resumo-cards" style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-bottom:8px;"></div>
           <div id="dir-visitantes-telemetria-strip" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; font-size:11px; font-weight:800;"></div>
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:6px;" id="dir-visitantes-periodo-pills">
+            <span style="font-size:10.5px; font-weight:900; color:#475569; margin-right:2px; text-transform:uppercase;">Atividade:</span>
+            <button type="button" class="dir-status-pill" data-per="online" onclick="filtrarPeriodoVisitantesDiretoria('online')" style="color:#15803D;">● Online 2 min (<span id="dir-vis-per-online">0</span>)</button>
+            <button type="button" class="dir-status-pill" data-per="24h" onclick="filtrarPeriodoVisitantesDiretoria('24h')">Hoje / 24h (<span id="dir-vis-per-24h">0</span>)</button>
+            <button type="button" class="dir-status-pill" data-per="7d" onclick="filtrarPeriodoVisitantesDiretoria('7d')">7 dias (<span id="dir-vis-per-7d">0</span>)</button>
+            <button type="button" class="dir-status-pill" data-per="30d" onclick="filtrarPeriodoVisitantesDiretoria('30d')">30 dias (<span id="dir-vis-per-30d">0</span>)</button>
+            <button type="button" class="dir-status-pill" data-per="inativos" onclick="filtrarPeriodoVisitantesDiretoria('inativos')">Parados +30d (<span id="dir-vis-per-inativos">0</span>)</button>
+            <button type="button" class="dir-status-pill active" data-per="todos" onclick="filtrarPeriodoVisitantesDiretoria('todos')">Histórico Total (<span id="dir-vis-per-todos">0</span>)</button>
+          </div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;" id="dir-visitantes-plat-pills">
+              <span style="font-size:10.5px; font-weight:900; color:#475569; margin-right:2px; text-transform:uppercase;">Origem:</span>
               <button type="button" class="dir-status-pill active" data-plat="todos" onclick="filtrarPlataformaVisitantesDiretoria('todos')">Todos (<span id="dir-vis-cnt-todos">0</span>)</button>
               <button type="button" class="dir-status-pill" data-plat="android" onclick="filtrarPlataformaVisitantesDiretoria('android')">Só App Celular (<span id="dir-vis-cnt-android">0</span>)</button>
               <button type="button" class="dir-status-pill" data-plat="web" onclick="filtrarPlataformaVisitantesDiretoria('web')">Só Navegador Web (<span id="dir-vis-cnt-web">0</span>)</button>
+              <button type="button" class="dir-status-pill" data-plat="cadastrados" onclick="filtrarPlataformaVisitantesDiretoria('cadastrados')">Cadastrados (<span id="dir-vis-cnt-cad">0</span>)</button>
               <button type="button" class="dir-status-pill" data-plat="anonimos" onclick="filtrarPlataformaVisitantesDiretoria('anonimos')">Sem Cadastro (<span id="dir-vis-cnt-anon">0</span>)</button>
             </div>
             <button type="button" class="btn-excel-tool primary" onclick="exportarVisitantesDiretoriaCSV()">Baixar Aparelhos (.CSV)</button>
@@ -4569,12 +4581,29 @@
     };
 
     window.__dirPlatVisitantesFiltro = 'todos';
+    window.__dirPeriodoVisitantesFiltro = 'todos';
     window.__dirVisitantesFiltradosCache = [];
+
+    window._mesaParseUtcMs = function(str) {
+      const s = String(str || '').trim();
+      if (!s) return 0;
+      const norm = s.includes('T') ? (s.endsWith('Z') ? s : s + 'Z') : (s.replace(' ', 'T') + 'Z');
+      const ms = Date.parse(norm);
+      return isNaN(ms) ? 0 : ms;
+    };
 
     window.filtrarPlataformaVisitantesDiretoria = function(modo) {
       window.__dirPlatVisitantesFiltro = modo || 'todos';
       document.querySelectorAll('#dir-visitantes-plat-pills .dir-status-pill').forEach(b => {
         b.classList.toggle('active', b.getAttribute('data-plat') === window.__dirPlatVisitantesFiltro);
+      });
+      renderizarVisitantesDiretoria();
+    };
+
+    window.filtrarPeriodoVisitantesDiretoria = function(periodo) {
+      window.__dirPeriodoVisitantesFiltro = periodo || 'todos';
+      document.querySelectorAll('#dir-visitantes-periodo-pills .dir-status-pill').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-per') === window.__dirPeriodoVisitantesFiltro);
       });
       renderizarVisitantesDiretoria();
     };
@@ -4596,56 +4625,136 @@
     window.renderizarVisitantesDiretoria = function() {
       const tbVis = document.getElementById('tbody-dir-visitantes');
       if (!tbVis) return;
-      const todos = (window.__dirResumoCache && (window.__dirResumoCache.dispositivos_todos || window.__dirResumoCache.visitantes)) || [];
-      const qAnd = todos.filter(v => String(v.plataforma || '').toLowerCase().includes('android')).length;
-      const qWeb = todos.length - qAnd;
-      const qCad = todos.filter(v => Number(v.cadastrado || 0) === 1).length;
-      const qAnon = todos.length - qCad;
-      const qIni = todos.filter(v => String(v.etapa_acesso || '') === 'tela_inicial' || String(v.cidade || '').toLowerCase() === 'tela inicial').length;
-      const comTempo = todos.filter(v => Number(v.tempo_uso_segundos || 0) > 0);
+      const cache = window.__dirResumoCache || {};
+      const todos = cache.dispositivos_todos || cache.visitantes || [];
+      const agoraMs = _mesaParseUtcMs(cache.server_now_utc) || Date.now();
+      const MIN2 = 2 * 60 * 1000;
+      const H24 = 24 * 3600 * 1000;
+      const D7 = 7 * H24;
+      const D30 = 30 * H24;
+
+      const batePlat = (v, m) => {
+        const ehAnd = String(v.plataforma || '').toLowerCase().includes('android');
+        const ehCad = Number(v.cadastrado || 0) === 1;
+        if (m === 'android' || m === 'sem_web') return ehAnd;
+        if (m === 'web') return !ehAnd;
+        if (m === 'cadastrados') return ehCad;
+        if (m === 'anonimos') return !ehCad;
+        return true;
+      };
+      const msUlt = (v) => _mesaParseUtcMs(v.ultimo_batimento || v.ultimo_acesso);
+      const batePer = (v, p) => {
+        if (!p || p === 'todos') return true;
+        const t = msUlt(v);
+        if (!t) return p === 'inativos';
+        const diff = Math.max(0, agoraMs - t);
+        if (p === 'online') return diff <= MIN2;
+        if (p === '24h') return diff <= H24;
+        if (p === '7d') return diff <= D7;
+        if (p === '30d') return diff <= D30;
+        if (p === 'inativos') return diff > D30;
+        return true;
+      };
+
+      const modo = window.__dirPlatVisitantesFiltro || 'todos';
+      const periodo = window.__dirPeriodoVisitantesFiltro || 'todos';
+
+      // Cruzamento: contagens de período respeitam a Origem selecionada; contagens de Origem respeitam o Período
+      const basePorPlat = todos.filter(v => batePlat(v, modo));
+      const basePorPer = todos.filter(v => batePer(v, periodo));
+
+      const setC = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setC('dir-vis-per-online', basePorPlat.filter(v => batePer(v, 'online')).length);
+      setC('dir-vis-per-24h', basePorPlat.filter(v => batePer(v, '24h')).length);
+      setC('dir-vis-per-7d', basePorPlat.filter(v => batePer(v, '7d')).length);
+      setC('dir-vis-per-30d', basePorPlat.filter(v => batePer(v, '30d')).length);
+      setC('dir-vis-per-inativos', basePorPlat.filter(v => batePer(v, 'inativos')).length);
+      setC('dir-vis-per-todos', basePorPlat.length);
+
+      const qAndPer = basePorPer.filter(v => String(v.plataforma || '').toLowerCase().includes('android')).length;
+      const qWebPer = basePorPer.length - qAndPer;
+      const qCadPer = basePorPer.filter(v => Number(v.cadastrado || 0) === 1).length;
+      const qAnonPer = basePorPer.length - qCadPer;
+      setC('dir-vis-cnt-todos', basePorPer.length);
+      setC('dir-vis-cnt-android', qAndPer);
+      setC('dir-vis-cnt-web', qWebPer);
+      setC('dir-vis-cnt-cad', qCadPer);
+      setC('dir-vis-cnt-anon', qAnonPer);
+
+      // Resumo executivo (sempre coerente com a Origem + Região selecionadas)
+      const boxCards = document.getElementById('dir-visitantes-resumo-cards');
+      if (boxCards) {
+        const nOnline = basePorPlat.filter(v => batePer(v, 'online')).length;
+        const n24h = basePorPlat.filter(v => batePer(v, '24h')).length;
+        const n7d = basePorPlat.filter(v => batePer(v, '7d')).length;
+        const n30d = basePorPlat.filter(v => batePer(v, '30d')).length;
+        const nInat = basePorPlat.filter(v => batePer(v, 'inativos')).length;
+        const nNovos24 = basePorPlat.filter(v => { const t = _mesaParseUtcMs(v.primeiro_acesso); return t > 0 && (agoraMs - t) <= H24; }).length;
+        const nNovos7 = basePorPlat.filter(v => { const t = _mesaParseUtcMs(v.primeiro_acesso); return t > 0 && (agoraMs - t) <= D7; }).length;
+        const nCadP = basePorPlat.filter(v => Number(v.cadastrado || 0) === 1).length;
+        const nVisP = basePorPlat.length - nCadP;
+        const nAndAll = basePorPlat.filter(v => String(v.plataforma || '').toLowerCase().includes('android')).length;
+        const lblOrig = modo === 'android' ? 'Só App Android (sem dupl. Web)' : (modo === 'web' ? 'Só Navegador Web' : (modo === 'cadastrados' ? 'Só Cadastrados' : (modo === 'anonimos' ? 'Só Sem Cadastro' : `${nAndAll} App • ${basePorPlat.length - nAndAll} Web`)));
+        boxCards.innerHTML = `
+          <div class="kpi-office-card" style="padding:8px 10px;">
+            <span class="kpi-title">Baixaram / Abriram</span>
+            <span class="kpi-num" style="font-size:18px;">${basePorPlat.length}</span>
+            <span class="kpi-sub">${_escMesa(lblOrig)}</span>
+          </div>
+          <div class="kpi-office-card" style="padding:8px 10px;">
+            <span class="kpi-title">Online Agora (2 min)</span>
+            <span class="kpi-num" style="font-size:18px; color:#15803D;">${nOnline}</span>
+            <span class="kpi-sub">Ativos hoje (24h): ${n24h}</span>
+          </div>
+          <div class="kpi-office-card" style="padding:8px 10px;">
+            <span class="kpi-title">Ativos (7d / 30d)</span>
+            <span class="kpi-num" style="font-size:18px; color:#0369A1;">${n7d} / ${n30d}</span>
+            <span class="kpi-sub">Novos hoje: ${nNovos24} • 7d: ${nNovos7}</span>
+          </div>
+          <div class="kpi-office-card" style="padding:8px 10px;">
+            <span class="kpi-title">Conta vs Visitante</span>
+            <span class="kpi-num" style="font-size:18px; color:#0F766E;">${nCadP} / ${nVisP}</span>
+            <span class="kpi-sub">Parados +30d: ${nInat}</span>
+          </div>
+        `;
+      }
+
+      const filtrados = todos.filter(v => batePlat(v, modo) && batePer(v, periodo)).slice().sort((a, b) => {
+        if (periodo !== 'todos') return msUlt(b) - msUlt(a);
+        const dt = Number(b.tempo_uso_segundos || 0) - Number(a.tempo_uso_segundos || 0);
+        return dt !== 0 ? dt : (msUlt(b) - msUlt(a));
+      });
+      window.__dirVisitantesFiltradosCache = filtrados;
+
+      const comTempo = filtrados.filter(v => Number(v.tempo_uso_segundos || 0) > 0);
       const mediaTempoSeg = comTempo.length
         ? Math.round(comTempo.reduce((acc, v) => acc + Number(v.tempo_uso_segundos || 0), 0) / comTempo.length)
         : 0;
-
-      const setC = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setC('dir-vis-cnt-todos', todos.length);
-      setC('dir-vis-cnt-android', qAnd);
-      setC('dir-vis-cnt-anon', qAnon);
-      setC('dir-vis-cnt-web', qWeb);
-
       const strip = document.getElementById('dir-visitantes-telemetria-strip');
       if (strip) {
         const totSeg = comTempo.reduce((acc, v) => acc + Number(v.tempo_uso_segundos || 0), 0);
+        const qAndF = filtrados.filter(v => String(v.plataforma || '').toLowerCase().includes('android')).length;
+        const qCadF = filtrados.filter(v => Number(v.cadastrado || 0) === 1).length;
+        const qIniF = filtrados.filter(v => String(v.etapa_acesso || '') === 'tela_inicial' || String(v.cidade || '').toLowerCase() === 'tela inicial').length;
         const fCidS = (document.getElementById('dir-top-filtro-cidade')?.value || '').trim();
         const fUfS = (document.getElementById('dir-top-filtro-uf')?.value || '').trim().toUpperCase();
         const regLbl = fCidS ? `${fCidS}${fUfS ? ' - ' + fUfS : ''}` : (fUfS ? `Estado ${fUfS}` : 'Brasil Inteiro');
         strip.innerHTML = `
-          <span style="background:#F0FDF4; border:1px solid #BBF7D0; color:#15803D; padding:4px 9px; border-radius:4px;">Recorte: ${_escMesa(regLbl)} • ${todos.length} aparelhos (${qAnd} App • ${qWeb} Web)</span>
-          <span style="background:#E0F2FE; border:1px solid #BAE6FD; color:#0369A1; padding:4px 9px; border-radius:4px;">${qCad} cadastrados • ${qAnon} sem cadastro${qIni > 0 ? ` • ${qIni} na tela inicial` : ''}</span>
+          <span style="background:#F0FDF4; border:1px solid #BBF7D0; color:#15803D; padding:4px 9px; border-radius:4px;">Exibindo: ${_escMesa(regLbl)} • ${filtrados.length} aparelhos (${qAndF} App • ${filtrados.length - qAndF} Web)</span>
+          <span style="background:#E0F2FE; border:1px solid #BAE6FD; color:#0369A1; padding:4px 9px; border-radius:4px;">${qCadF} cadastrados • ${filtrados.length - qCadF} sem cadastro${qIniF > 0 ? ` • ${qIniF} na tela inicial` : ''}</span>
           <span style="background:#ECFDF5; border:1px solid #6EE7B7; color:#047857; padding:4px 9px; border-radius:4px;">Tempo Total: ${_escMesa(_mesaFmtTempoUso(totSeg) || '—')} • Média (${comTempo.length} medidos): ${_escMesa(_mesaFmtTempoUso(mediaTempoSeg) || '—')}</span>
         `;
       }
 
-      const modo = window.__dirPlatVisitantesFiltro || 'todos';
-      const filtrados = todos.filter(v => {
-        const ehAnd = String(v.plataforma || '').toLowerCase().includes('android');
-        const ehCad = Number(v.cadastrado || 0) === 1;
-        if (modo === 'android') return ehAnd;
-        if (modo === 'web') return !ehAnd;
-        if (modo === 'sem_web') return ehAnd;
-        if (modo === 'anonimos') return !ehCad;
-        return true;
-      }).slice().sort((a, b) => Number(b.tempo_uso_segundos || 0) - Number(a.tempo_uso_segundos || 0));
-      window.__dirVisitantesFiltradosCache = filtrados;
-
       if (!filtrados.length) {
-        tbVis.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748B;">Nenhum aparelho encontrado para este filtro de plataforma/região.</td></tr>';
+        tbVis.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748B;">Nenhum aparelho encontrado para este filtro de atividade/plataforma/região.</td></tr>';
         return;
       }
 
       tbVis.innerHTML = filtrados.map(v => {
         const ehAnd = String(v.plataforma || '').toLowerCase().includes('android');
         const ehCad = Number(v.cadastrado || 0) === 1;
+        const ehOnline = batePer(v, 'online');
         const etapa = String(v.etapa_acesso || (ehCad ? 'cadastrado' : 'navegando')).toLowerCase();
         const ehIni = etapa === 'tela_inicial' || String(v.cidade || '').toLowerCase() === 'tela inicial';
         const platBadge = ehAnd
@@ -4656,6 +4765,9 @@
           : (ehIni
               ? '<span style="display:inline-block; background:#F3E8FF; border:1px solid #DDD6FE; color:#6D28D9; font-size:9.5px; font-weight:800; padding:1px 5px; border-radius:4px; margin-left:4px;">Tela Inicial</span>'
               : '<span style="display:inline-block; background:#FEF3C7; border:1px solid #FDE68A; color:#92400E; font-size:9.5px; font-weight:800; padding:1px 5px; border-radius:4px; margin-left:4px;">Anônimo</span>');
+        const onlineBadge = ehOnline
+          ? '<span style="display:inline-block; background:#DCFCE7; color:#15803D; font-size:9.5px; font-weight:900; padding:1px 5px; border-radius:999px; margin-left:4px;">● Online</span>'
+          : '';
         const cidShow = ehIni ? '<span style="color:#6D28D9; font-weight:800;">Tela Inicial (sem cidade)</span>' : `<strong>${_escMesa(v.cidade)}</strong>`;
         const tempoFmt = _mesaFmtTempoUso(v.tempo_uso_segundos);
         const tempoCell = tempoFmt
@@ -4668,7 +4780,7 @@
             <td style="text-align:center; font-weight:800;">${_escMesa(v.uf)}</td>
             <td style="white-space:nowrap;">${platBadge}${statusBadge}</td>
             <td style="font-size:11px; white-space:nowrap;">${_escMesa(_mesaFmtDataBrt(v.primeiro_acesso))}</td>
-            <td style="font-size:11px; white-space:nowrap;">${_escMesa(_mesaFmtDataBrt(v.ultimo_acesso))}</td>
+            <td style="font-size:11px; white-space:nowrap;">${_escMesa(_mesaFmtDataBrt(v.ultimo_acesso))}${onlineBadge}</td>
             <td style="font-size:11.5px; white-space:nowrap; text-align:center;">${tempoCell}</td>
           </tr>
         `;

@@ -11770,7 +11770,7 @@ def api_mesa_diretoria_resumo():
                COALESCE(etapa_acesso, 'navegando') as etapa_acesso,
                COALESCE(tempo_uso_segundos, 0) as tempo_uso_segundos,
                COALESCE(autor_token, '') as autor_token,
-               primeiro_acesso, ultimo_acesso
+               primeiro_acesso, ultimo_acesso, ultimo_batimento
         FROM dispositivos_visitantes
         ORDER BY ultimo_acesso DESC
         LIMIT 1000
@@ -12138,6 +12138,7 @@ def api_mesa_diretoria_resumo():
             "tempo_uso_segundos": int(v.get("tempo_uso_segundos") or 0),
             "primeiro_acesso": v.get("primeiro_acesso") or "",
             "ultimo_acesso": v.get("ultimo_acesso") or "",
+            "ultimo_batimento": v.get("ultimo_batimento") or v.get("ultimo_acesso") or "",
         }
         dispositivos_todos_filt.append(item_dev)
         if not cad_flag:
@@ -12149,6 +12150,7 @@ def api_mesa_diretoria_resumo():
     ranking_estados_filt = _agrupar_estados(ranking_lista)
 
     return jsonify({
+        "server_now_utc": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
         "filtro": {"cidade": f_cid, "uf": f_uf},
         "total_cidades_brasil": len(ranking_map),
         "total_estados_brasil": len(ranking_estados_brasil),
