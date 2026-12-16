@@ -31368,22 +31368,48 @@ let meioAmbienteLayer = null;
     window.__meusPetsCache = [];
     window.__meuPetFotoUploadUrl = '';
 
+    function _salvarBackupMeusPets(lista) {
+      try {
+        if (!state.autorToken || !Array.isArray(lista)) return;
+        localStorage.setItem('apb_meus_pets_bak_' + state.autorToken, JSON.stringify(lista));
+      } catch (_) {}
+    }
+
+    function _lerBackupMeusPets() {
+      try {
+        if (!state.autorToken) return [];
+        const raw = localStorage.getItem('apb_meus_pets_bak_' + state.autorToken);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function _atualizarTextoResumoMeusPets(lista) {
+      const subEl = document.getElementById('perfil-resumo-meus-pets');
+      if (!subEl || !Array.isArray(lista)) return;
+      if (lista.length === 0) {
+        subEl.textContent = 'Cadastre seus animais e ative alerta em 1 toque se sumir';
+      } else {
+        const perd = lista.filter(p => p.status_ciclo === 'perdido').length;
+        subEl.textContent = perd > 0
+          ? `${lista.length} pet(s) cadastrado(s) • ${perd} em alerta perdido`
+          : `${lista.length} pet(s) visível(is) no seu perfil público`;
+      }
+    }
+
     async function atualizarResumoMeusPetsPerfil() {
       const subEl = document.getElementById('perfil-resumo-meus-pets');
       if (!subEl || !state.autorToken) return;
       try {
-        const r = await fetch(`/api/meus-pets?autor_token=${encodeURIComponent(state.autorToken)}`);
-        const j = await r.json().catch(() => ({}));
-        const lista = Array.isArray(j.pets) ? j.pets : [];
-        window.__meusPetsCache = lista;
-        if (lista.length === 0) {
-          subEl.textContent = 'Cadastre seus animais e ative alerta em 1 toque se sumir';
-        } else {
-          const perd = lista.filter(p => p.status_ciclo === 'perdido').length;
-          subEl.textContent = perd > 0
-            ? `${lista.length} pet(s) cadastrado(s) • ${perd} em alerta perdido`
-            : `${lista.length} pet(s) visível(is) no seu perfil público`;
-        }
+        const r = await fetch(`/api/meus-pets?autor_token=${encodeURIComponent(state.autorToken)}`, { cache: 'no-cache' });
+        if (!r.ok) return;
+        const j = await r.json().catch(() => null);
+        if (!j || !Array.isArray(j.pets)) return;
+        window.__meusPetsCache = j.pets;
+        _salvarBackupMeusPets(j.pets);
+        _atualizarTextoResumoMeusPets(j.pets);
       } catch (_) {}
     }
 
@@ -31629,7 +31655,7 @@ let meioAmbienteLayer = null;
       let mp = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(petId));
       if (!mp) {
         try {
-          const r = await fetch(`/api/meus-pets?autor_token=${encodeURIComponent(state.autorToken || '')}`);
+          const r = await fetch(`/api/meus-pets?autor_token=${encodeURIComponent(state.autorToken || '')}`, { cache: 'no-cache' });
           const j = await r.json().catch(() => ({}));
           if (r.ok && Array.isArray(j.pets)) {
             window.__meusPetsCache = j.pets;
@@ -31855,20 +31881,60 @@ let meioAmbienteLayer = null;
       carregarCoTutoresFamilia();
       const box = document.getElementById('lista-carteira-meus-pets');
       if (!box) return;
-      box.innerHTML = '<div style="padding:18px; text-align:center; color:#15803D; font-weight:800;">Carregando Meus Pets...</div>';
+      const previa = (Array.isArray(window.__meusPetsCache) && window.__meusPetsCache.length)
+        ? window.__meusPetsCache
+        : _lerBackupMeusPets();
+      if (!previa.length) {
+        box.innerHTML = '<div style="padding:18px; text-align:center; color:#15803D; font-weight:800;">Carregando Meus Pets...</div>';
+      }
+      const _buscarMeusPetsServidor = async () => {
+        const r = await fetch(`/api/meus-pets?autor_token=${encodeURIComponent(state.autorToken || '')}`, { cache: 'no-cache' });
+        if (!r.ok) return { ok: false };
+        const j = await r.json().catch(() => null);
+        if (!j || !Array.isArray(j.pets)) return { ok: false };
+        return { ok: true, pets: j.pets };
+      };
       try {
-        const r = await fetch(`/api/meus-pets?autor_token=${encodeURIComponent(state.autorToken || '')}`);
-        const j = await r.json().catch(() => ({}));
-        const pets = Array.isArray(j.pets) ? j.pets : [];
-        window.__meusPetsCache = pets;
-        atualizarResumoMeusPetsPerfil();
+        let res = null;
+        let avisoOffline = '';
+        if (!state.autorToken) {
+          res = { ok: false };
+        } else {
+          try {
+            res = await _buscarMeusPetsServidor();
+          } catch (_) {
+            res = { ok: false };
+          }
+          if (!res || !res.ok) {
+            await new Promise(rs => setTimeout(rs, 650));
+            try {
+              res = await _buscarMeusPetsServidor();
+            } catch (_) {
+              res = { ok: false };
+            }
+          }
+        }
+        let pets = [];
+        if (res && res.ok) {
+          pets = res.pets;
+          window.__meusPetsCache = pets;
+          _salvarBackupMeusPets(pets);
+          _atualizarTextoResumoMeusPets(pets);
+        } else if (previa.length) {
+          pets = previa;
+          window.__meusPetsCache = previa;
+          avisoOffline = '<div style="background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; border-radius:12px; padding:9px 11px; margin-bottom:10px; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:8px;"><span>Servidor atualizando ou sem conexão. Exibindo seus pets salvos.</span><button type="button" onclick="carregarMeusPetsCarteira()" style="border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; border-radius:8px; padding:5px 9px; font-size:11px; font-weight:800; cursor:pointer; flex-shrink:0;">Atualizar</button></div>';
+        } else {
+          box.innerHTML = '<div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:20px; text-align:center; color:#334155; font-size:13px; line-height:1.5;">Não foi possível consultar seus pets agora (o servidor pode estar atualizando).<br><button type="button" onclick="carregarMeusPetsCarteira()" style="margin-top:10px; height:38px; padding:0 16px; border:none; border-radius:10px; background:#15803D; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">Tentar novamente</button></div>';
+          return;
+        }
         const btnCadCart = document.getElementById('btn-cadastrar-meu-pet-carteira');
         if (btnCadCart) btnCadCart.textContent = pets.length > 0 ? '+ Cadastrar Mais Pets' : '+ Cadastrar Pet';
         if (!pets.length) {
           box.innerHTML = '<div style="background:#FFFFFF; border:none; box-shadow:0 2px 8px rgba(15,23,42,0.04); border-radius:14px; padding:22px; text-align:center; color:#334155; font-size:13px; line-height:1.5;">Você ainda não cadastrou nenhum animal.<br>Toque em <b>+ Cadastrar Pet</b> acima para começar.</div>';
           return;
         }
-        box.innerHTML = pets.map(p => {
+        box.innerHTML = avisoOffline + pets.map(p => {
           const st = _rotuloCicloMeuPet(p.status_ciclo);
           const foto = p.foto_url || '/static/patinha_amarela_vazada.png';
           const fm = (p.ficha_pet && typeof p.ficha_pet === 'object') ? p.ficha_pet : {};
@@ -31958,7 +32024,7 @@ let meioAmbienteLayer = null;
           `;
         }).join('');
       } catch (_) {
-        box.innerHTML = '<div style="padding:18px; text-align:center; color:#B91C1C; font-weight:700;">Erro ao carregar Meus Pets.</div>';
+        box.innerHTML = '<div style="padding:18px; text-align:center; color:#B91C1C; font-weight:700;">Erro ao carregar Meus Pets.<br><button type="button" onclick="carregarMeusPetsCarteira()" style="margin-top:10px; height:36px; padding:0 14px; border:none; border-radius:10px; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer;">Tentar novamente</button></div>';
       }
     }
 
