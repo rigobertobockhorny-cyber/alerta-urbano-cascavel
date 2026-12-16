@@ -448,7 +448,7 @@ def _setores_permitidos_para_rota(path):
     if path.startswith("/api/cockpit/"):
         return {"diretoria", "operacao"}
     if path.startswith("/api/mesa/patrocinadores"):
-        return {"diretoria", "operacao"}
+        return {"diretoria", "comercial"}
     return {"diretoria"}
 
 
@@ -4869,13 +4869,47 @@ def salvar_parceiro():
 
 @app.route("/api/parceiros/<int:parceiro_id>", methods=["DELETE"])
 def excluir_parceiro(parceiro_id):
+    hdr_tok = (request.headers.get("X-Admin-Token") or "").strip()
+    autorizado_hdr = bool(hdr_tok and hmac.compare_digest(hdr_tok, ADMIN_TOKEN))
+    if not autorizado_hdr:
+        sessao = _ler_sessao_mesa()
+        if not sessao["portal_ok"]:
+            return jsonify({"error": "Acesso restrito. Faça login na Mesa Operacional."}), 401
+        if not sessao["eh_diretoria"] and "comercial" not in sessao["setores"]:
+            return jsonify({"error": "Acesso negado: exclusão de parceiros pertence ao Comercial/Diretoria."}), 403
+
+    data = request.get_json(silent=True) or {}
+    sync_pat = str(request.args.get("sync", "")).lower() in ("1", "true", "sim") or bool(data.get("sync_patrocinador"))
     conn = get_db()
     cur = conn.cursor()
+    row = cur.execute("SELECT id, nome, cidade FROM parceiros WHERE id=?", (parceiro_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Parceiro não encontrado."}), 404
+
+    nome_p = (row["nome"] or "").strip()
+    cid_p = _norm_cidade_rede(row["cidade"] or "")
     cur.execute("DELETE FROM parceiro_produtos WHERE parceiro_id=?", (parceiro_id,))
     cur.execute("DELETE FROM parceiros WHERE id=?", (parceiro_id,))
+    espelhos_removidos = 0
+    if sync_pat and nome_p:
+        _ensure_patrocinadores_table(cur)
+        cands = cur.execute(
+            "SELECT id, cidade FROM patrocinadores_campanhas WHERE LOWER(TRIM(COALESCE(nome, ''))) = LOWER(TRIM(?))",
+            (nome_p,),
+        ).fetchall()
+        for c in cands:
+            if not cid_p or _norm_cidade_rede(c["cidade"] or "") == cid_p:
+                try:
+                    cur.execute("DELETE FROM patrocinadores_eventos WHERE patrocinador_id=?", (c["id"],))
+                except Exception:
+                    pass
+                cur.execute("DELETE FROM patrocinadores_campanhas WHERE id=?", (c["id"],))
+                espelhos_removidos += 1
     conn.commit()
     conn.close()
-    return jsonify({"ok": True, "mensagem": "Parceiro excluído com sucesso."})
+    msg_extra = f" (+ {espelhos_removidos} campanha(s) espelhada(s) removida(s) dos Rastros/Passeio)" if espelhos_removidos else ""
+    return jsonify({"ok": True, "id": parceiro_id, "espelhos_removidos": espelhos_removidos, "mensagem": f"Parceiro '{nome_p}' excluído com sucesso{msg_extra}."})
 
 
 def _calcular_escassez_mercado(cur):
@@ -5200,13 +5234,37 @@ def api_mesa_patrocinador_toggle(pat_id):
 
 @app.route("/api/mesa/patrocinadores/<int:pat_id>", methods=["DELETE"])
 def api_mesa_patrocinador_delete(pat_id):
+    data = request.get_json(silent=True) or {}
+    sync_parc = str(request.args.get("sync", "")).lower() in ("1", "true", "sim") or bool(data.get("sync_parceiros"))
     conn = get_db()
     cur = conn.cursor()
     _ensure_patrocinadores_table(cur)
+    row = cur.execute("SELECT id, nome, cidade FROM patrocinadores_campanhas WHERE id=?", (pat_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Patrocinador não encontrado."}), 404
+    nome_p = (row["nome"] or "").strip()
+    cid_p = _norm_cidade_rede(row["cidade"] or "")
+    try:
+        cur.execute("DELETE FROM patrocinadores_eventos WHERE patrocinador_id=?", (pat_id,))
+    except Exception:
+        pass
     cur.execute("DELETE FROM patrocinadores_campanhas WHERE id=?", (pat_id,))
+    espelhos_removidos = 0
+    if sync_parc and nome_p:
+        cands = cur.execute(
+            "SELECT id, cidade FROM parceiros WHERE LOWER(TRIM(COALESCE(nome, ''))) = LOWER(TRIM(?))",
+            (nome_p,),
+        ).fetchall()
+        for c in cands:
+            if not cid_p or _norm_cidade_rede(c["cidade"] or "") == cid_p:
+                cur.execute("DELETE FROM parceiro_produtos WHERE parceiro_id=?", (c["id"],))
+                cur.execute("DELETE FROM parceiros WHERE id=?", (c["id"],))
+                espelhos_removidos += 1
     conn.commit()
     conn.close()
-    return jsonify({"ok": True, "id": pat_id})
+    msg_extra = f" (+ {espelhos_removidos} pino(s) espelhado(s) removido(s) do Mapa/Comercial)" if espelhos_removidos else ""
+    return jsonify({"ok": True, "id": pat_id, "espelhos_removidos": espelhos_removidos, "mensagem": f"Patrocinador '{nome_p}' excluído{msg_extra}."})
 
 
 # =====================================================================
@@ -13907,6 +13965,44 @@ def api_admin_status_estetica():
     conn.close()
     invalidar_cache_alertas()
     return jsonify({"ok": True, "status": novo_status})
+
+
+@app.route("/api/admin/esteticas/excluir", methods=["POST"])
+@app.route("/api/admin/esteticas/<int:est_id>/excluir", methods=["POST", "DELETE"])
+def api_admin_excluir_estetica_definitivo(est_id=None):
+    """Exclui definitivamente uma Estética Animal (pendente, aprovada, suspensa ou recusada) pela Mesa, limpando membros, marcações e carrosséis."""
+    data = request.get_json(silent=True) or {}
+    alvo_id = est_id if est_id is not None else data.get("estetica_id")
+    if not alvo_id:
+        return jsonify({"error": "ID da estética ausente."}), 400
+    try:
+        alvo_id_int = int(alvo_id)
+    except (TypeError, ValueError):
+        return jsonify({"error": "ID da estética inválido."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute("SELECT id, nome FROM esteticas_pet WHERE id = ?", (alvo_id_int,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Estética não encontrada."}), 404
+
+    nome_est = row["nome"] or "Estética"
+    try:
+        cur.execute("DELETE FROM estetica_membros WHERE estetica_id = ?", (alvo_id_int,))
+    except Exception:
+        pass
+    try:
+        cur.execute("DELETE FROM estetica_pet_marcacoes WHERE estetica_id = ?", (alvo_id_int,))
+    except Exception:
+        pass
+    cur.execute("UPDATE alertas SET ativo = 0, status_moderacao = 'removido_mesa' WHERE LOWER(COALESCE(entidade_tipo, '')) = 'estetica' AND entidade_id = ?", (alvo_id_int,))
+    cur.execute("DELETE FROM alertas WHERE LOWER(COALESCE(entidade_tipo, '')) = 'estetica' AND entidade_id = ?", (alvo_id_int,))
+    cur.execute("DELETE FROM esteticas_pet WHERE id = ?", (alvo_id_int,))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "id": alvo_id_int, "mensagem": f"Estética '{nome_est}' excluída definitivamente da Mesa e do Aplicativo."})
 
 
 @app.route("/api/pagina/<entidade_tipo>/<int:entidade_id>", methods=["GET"])

@@ -958,19 +958,19 @@
           </button>
           <div class="mesa-dropdown-sep"></div>
           <button type="button" class="mesa-dropdown-item" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('comercial', 'tatica');">
-            <span>Comercial</span>
+            <span>Comercial — Parceiros &amp; Leads</span>
             <span id="badge-dir-notif-comercial" style="display:none; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10px; font-weight:900; align-items:center; justify-content:center;">0</span>
+          </button>
+          <button type="button" class="mesa-dropdown-item" style="color:#15803D; font-weight:800;" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('comercial', 'patrocinadores');">
+            <span>Comercial — Patrocinadores &amp; Propagandas</span>
           </button>
           <button type="button" class="mesa-dropdown-item" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('financeiro', 'financeiro');">
             <span>Financeiro</span>
             <span id="badge-dir-notif-financeiro" style="display:none; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10px; font-weight:900; align-items:center; justify-content:center;">0</span>
           </button>
           <button type="button" class="mesa-dropdown-item" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('operacao', 'pets');">
-            <span>Operação (Pets &amp; ONGs)</span>
+            <span>Operação (ONGs, Estética &amp; Pets)</span>
             <span id="badge-dir-notif-operacao" style="display:none; min-width:18px; height:18px; padding:0 5px; border-radius:999px; background:#DC2626; color:#FFFFFF; font-size:10px; font-weight:900; align-items:center; justify-content:center;">0</span>
-          </button>
-          <button type="button" class="mesa-dropdown-item" style="color:#15803D; font-weight:800;" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('operacao', 'patrocinadores');">
-            <span>Operação — Patrocinadores &amp; Propagandas</span>
           </button>
           <button type="button" class="mesa-dropdown-item" onclick="fecharDropdownsMesa(); solicitarAcessoSetorMesa('ti', 'engenharia');">
             <span>TI / Engenharia</span>
@@ -1081,7 +1081,7 @@
             </div>
             <h3 style="font-size:16px; font-weight:900; color:var(--text-main); margin-bottom:6px;">Comercial</h3>
             <p style="font-size:11.5px; color:var(--text-muted); line-height:1.45; margin-bottom:14px;">
-              Gestão de parceiros institucionais e apoiadores oficiais da causa animal. Convênios diretos e alinhamento com a rede de proteção animal.
+              Parceiros no mapa, solicitações "Seja Parceiro", patrocinadores, logos, banners e propagandas por cidade (tudo centralizado aqui).
             </p>
           </div>
           <button type="button" onclick="solicitarAcessoSetorMesa('comercial', 'tatica')" class="btn-excel-tool" style="width:100%; justify-content:center; padding:8px 12px;">
@@ -1115,7 +1115,7 @@
             </div>
             <h3 style="font-size:16px; font-weight:900; color:var(--text-main); margin-bottom:6px;">Operação</h3>
             <p style="font-size:11.5px; color:var(--text-muted); line-height:1.45; margin-bottom:14px;">
-              Homologação oficial de ONGs e protetores, gestão do mapa de ocorrências cívicas, moderação e filtro geográfico por cidades da região.
+              Aprovação e gestão de ONGs, Estética Animal (Banho &amp; Tosa), auditoria de carrosséis e lista dos animais reais ativos no app.
             </p>
           </div>
           <button type="button" onclick="solicitarAcessoSetorMesa('operacao', 'pets')" class="btn-excel-tool" style="width:100%; justify-content:center; padding:8px 12px;">
@@ -1517,6 +1517,7 @@
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
+          <button type="button" class="btn-excel-tool" style="background:#ECFDF5; border-color:#16A34A; color:#15803D; font-weight:800;" onclick="trocarVisao('patrocinadores')">Patrocinadores &amp; Propagandas →</button>
           <button type="button" class="btn-excel-tool" onclick="carregarComercialLimpoMesa()">Atualizar Parceiros</button>
           <button type="button" class="btn-excel-tool primary" onclick="exportarComercialCSV()">Baixar Excel (.CSV)</button>
         </div>
@@ -1608,7 +1609,7 @@
                 <th>Endereço</th>
                 <th>WhatsApp</th>
                 <th style="width:76px;">Mapa</th>
-                <th style="width:92px;">Ações</th>
+                <th style="width:155px;">Ações</th>
               </tr>
             </thead>
             <tbody id="tbody-comercial-limpo">
@@ -1806,20 +1807,31 @@
       </div>
     </section>
 
-    <!-- VISAO 4: INCLUSÃO OPERACIONAL DE PETS (PONTOS DE GPS) -->
-    <section id="view-pets" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:16px;">
-      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <h2 style="font-size:16px; font-weight:900; color:#000000; margin:0 0 2px 0;">Setor 4: Operação, ONGs & Animais Reais do Aplicativo</h2>
-          <p style="font-size:11.5px; color:var(--text-muted); margin:0;">Homologação de ONGs (interligada com a Expansão de Cidades) e listagem 100% real dos animais cadastrados no banco de dados.</p>
+    <!-- VISAO 4: OPERAÇÃO — ABAS CONGELADAS NO TOPO (ZERO SCROLL INFINITO) -->
+    <section id="view-pets" style="display:none; flex-direction:column; width:100%; height:100%; overflow:hidden; padding:10px 20px 12px; box-sizing:border-box; gap:8px;">
+      <div style="flex-shrink:0; display:flex; flex-direction:column; gap:8px;">
+        <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid var(--brand-yellow-dark); border-radius:4px; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="font-size:15.5px; font-weight:900; color:#000000; margin:0 0 2px 0;">Setor 4: Operação — ONGs, Estética Animal &amp; Animais Reais</h2>
+            <p style="font-size:11px; color:var(--text-muted); margin:0;">Escolha uma aba abaixo para gerenciar sem rolagem infinita. Patrocinadores e propagandas agora ficam no <strong>Comercial</strong>.</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
+            <button type="button" class="btn-excel-tool primary" onclick="carregarOperacaoRealMesa()">Atualizar Operação</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
-          <button type="button" class="btn-excel-tool" style="background:#ECFDF5; border-color:#16A34A; color:#15803D; font-weight:800;" onclick="trocarVisao('patrocinadores')">Patrocinadores &amp; Propagandas →</button>
-          <button type="button" class="btn-excel-tool primary" onclick="carregarOperacaoRealMesa()">Atualizar Operação</button>
+
+        <div class="dir-tabs-bar" style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:6px 10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <button type="button" id="btn-op-tab-ongs" class="btn-excel-tool primary" onclick="trocarSubabaOperacao('ongs')">ONGs (<span id="op-tab-cnt-ongs">0</span>)<span id="op-tab-pend-ongs" style="display:none; margin-left:5px; background:#DC2626; color:#FFFFFF; font-size:9.5px; font-weight:900; padding:1px 6px; border-radius:999px;">0</span></button>
+          <button type="button" id="btn-op-tab-esteticas" class="btn-excel-tool" onclick="trocarSubabaOperacao('esteticas')">Estética Animal (<span id="op-tab-cnt-esteticas">0</span>)<span id="op-tab-pend-esteticas" style="display:none; margin-left:5px; background:#DC2626; color:#FFFFFF; font-size:9.5px; font-weight:900; padding:1px 6px; border-radius:999px;">0</span></button>
+          <button type="button" id="btn-op-tab-animais" class="btn-excel-tool" onclick="trocarSubabaOperacao('animais')">Animais Reais Ativos (<span id="op-tab-cnt-animais">0</span>)</button>
+          <button type="button" id="btn-op-tab-carrosseis" class="btn-excel-tool" onclick="trocarSubabaOperacao('carrosseis')">Carrosséis Denunciados (<span id="op-tab-cnt-carrosseis">0</span>)</button>
+          <span style="margin-left:auto; font-size:10.5px; color:#64748B; font-weight:700; white-space:nowrap;">Setor 4: Operação</span>
         </div>
       </div>
 
+      <div id="op-scroll-unico" style="flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+        <div id="op-subtab-ongs" style="display:flex; flex-direction:column; gap:12px;">
       <!-- Bloco 1: ONGs Aguardando Homologação -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -1973,9 +1985,11 @@
           </div>
         </div>
       </div>
+        </div><!-- /op-subtab-ongs -->
 
+        <div id="op-subtab-esteticas" style="display:none; flex-direction:column; gap:12px;">
       <!-- Bloco 2B: Estética Animal / Banho & Tosa (Gratuitas — Carrossel 30 dias) -->
-      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px; margin-bottom:14px;">
+      <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h3 style="font-size:12.5px; font-weight:900; color:#0F766E; margin:0; text-transform:uppercase;">Estética Animal / Banho &amp; Tosa (Pendentes: <span id="op-count-esteticas-pend">0</span> • Aprovadas: <span id="op-count-esteticas-ativas">0</span>)</h3>
           <button type="button" class="btn-excel-tool" onclick="carregarEsteticasECarrosseisMesa()">Atualizar Filas</button>
@@ -2018,9 +2032,11 @@
           </table>
         </div>
       </div>
+        </div><!-- /op-subtab-esteticas -->
 
+        <div id="op-subtab-carrosseis" style="display:none; flex-direction:column; gap:12px;">
       <!-- Bloco 2C: Auditoria de Carrosséis Denunciados (3+ Denúncias) -->
-      <div style="background:#FFFFFF; border:1px solid #FECACA; border-radius:4px; padding:14px; margin-bottom:14px;">
+      <div style="background:#FFFFFF; border:1px solid #FECACA; border-radius:4px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <h3 style="font-size:12.5px; font-weight:900; color:#991B1B; margin:0; text-transform:uppercase;">Auditoria de Carrosséis Suspensos por 3+ Denúncias (<span id="op-count-carrosseis-den">0</span>)</h3>
         </div>
@@ -2042,7 +2058,9 @@
           </table>
         </div>
       </div>
+        </div><!-- /op-subtab-carrosseis -->
 
+        <div id="op-subtab-animais" style="display:none; flex-direction:column; gap:12px;">
       <!-- Bloco 3: Animais Reais do Banco de Dados (Planilha Excel Separada) -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-radius:4px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -2119,6 +2137,8 @@
           </table>
         </div>
       </div>
+        </div><!-- /op-subtab-animais -->
+      </div><!-- /op-scroll-unico -->
     </section>
 
     <!-- VISAO 5: CENTRAL DE MODERAÇÃO & SEGURANÇA (ANTI-SPAM / ANTI-PORNOGRAFIA) -->
@@ -2849,11 +2869,12 @@
     <section id="view-patrocinadores" style="display:none; flex-direction:column; width:100%; height:100%; overflow-y:auto; padding:20px 28px; box-sizing:border-box; gap:16px;">
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid #16A34A; border-radius:6px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
-          <h2 style="font-size:16.5px; font-weight:900; color:#0F172A; margin:0 0 3px 0;">Setor Operacional — Patrocinadores, Logos &amp; Banners por Cidade</h2>
+          <h2 style="font-size:16.5px; font-weight:900; color:#0F172A; margin:0 0 3px 0;">Setor Comercial — Patrocinadores, Logos &amp; Banners por Cidade</h2>
           <p style="font-size:12px; color:#475569; margin:0;">Subiu a logo (para os mini cards da esteira) e o banner (para o card grande das ocorrências), aparece na hora no celular conforme o intervalo configurado.</p>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn-excel-tool" onclick="voltarTelaAnteriorMesa()">← Voltar</button>
+          <button type="button" class="btn-excel-tool" onclick="trocarVisao('tatica')">← Parceiros &amp; Leads</button>
           <button type="button" class="btn-excel-tool" onclick="limparFormPatrocinadorMesa()">+ Novo Patrocinador</button>
           <button type="button" class="btn-excel-tool primary" onclick="carregarPatrocinadoresMesa()">Atualizar Lista</button>
         </div>
@@ -4863,8 +4884,8 @@
                   ${st === 'pendente'
                     ? `<button type="button" class="btn-excel-tool primary" style="font-size:10.5px; padding:3px 8px; margin-right:3px;" onclick="aprovarEsteticaMesa(${e.id}, '${nomeE}')">Aprovar</button><button type="button" class="btn-excel-tool" style="font-size:10.5px; padding:3px 8px; color:#DC2626;" onclick="recusarEsteticaMesa(${e.id}, '${nomeE}')">Recusar</button>`
                     : (st === 'aprovada'
-                        ? `<button type="button" class="btn-excel-tool" style="font-size:10.5px; padding:3px 8px; color:#DC2626;" onclick="alternarStatusEsteticaMesa(${e.id}, 'suspensa')">Suspender</button>`
-                        : `<button type="button" class="btn-excel-tool primary" style="font-size:10.5px; padding:3px 8px;" onclick="alternarStatusEsteticaMesa(${e.id}, 'aprovada')">Reativar</button>`)}
+                        ? `<button type="button" class="btn-excel-tool" style="font-size:10.5px; padding:3px 8px; margin-right:3px; color:#DC2626;" onclick="alternarStatusEsteticaMesa(${e.id}, 'suspensa')">Suspender</button><button type="button" class="btn-excel-tool" style="font-size:10.5px; padding:3px 8px; color:#991B1B;" onclick="excluirEsteticaDefinitivoMesa(${e.id}, '${nomeE}')">Excluir</button>`
+                        : `<button type="button" class="btn-excel-tool primary" style="font-size:10.5px; padding:3px 8px; margin-right:3px;" onclick="alternarStatusEsteticaMesa(${e.id}, 'aprovada')">Reativar</button><button type="button" class="btn-excel-tool" style="font-size:10.5px; padding:3px 8px; color:#991B1B;" onclick="excluirEsteticaDefinitivoMesa(${e.id}, '${nomeE}')">Excluir</button>`)}
                 </td>
               </tr>
             `;
@@ -7116,7 +7137,7 @@
       'financeiro': 'financeiro',
       'pets': 'operacao',
       'moderacao': 'operacao',
-      'patrocinadores': 'operacao',
+      'patrocinadores': 'comercial',
       'engenharia': 'ti',
       'expansao': 'expansao',
       'denuncias': 'denuncias'
@@ -7404,7 +7425,7 @@
           'tatica': 'Comercial — Alerta Pet Brasil',
           'financeiro': 'Financeiro — Alerta Pet Brasil',
           'segmentos': 'Comercial & Segmentos — Alerta Pet Brasil',
-          'pets': 'Operação (Pets & ONGs) — Alerta Pet Brasil',
+          'pets': 'Operação (ONGs, Estética & Pets) — Alerta Pet Brasil',
           'moderacao': 'Moderação — Alerta Pet Brasil',
           'engenharia': 'TI / Engenharia — Alerta Pet Brasil',
           'expansao': 'Expansão Nacional — Alerta Pet Brasil',
@@ -7412,7 +7433,7 @@
           'projecao': 'Projeção 12M & Escala — Alerta Pet Brasil',
           'cofre': 'Cofre & Contas (Privado) — Alerta Pet Brasil',
           'urbano': 'Alerta Urbano (Cascavel) — Alerta Pet Brasil',
-          'patrocinadores': 'Operação — Patrocinadores & Propagandas'
+          'patrocinadores': 'Comercial — Patrocinadores & Propagandas'
         };
         const ondeEl = document.getElementById('mesa-onde-estou');
         if (ondeEl) ondeEl.textContent = TITULOS_ONDE_ESTOU[visao] || 'Mesa Operacional — Alerta Pet Brasil';
@@ -8479,12 +8500,32 @@
             <td style="font-size:11px;">${_escMesa(p.endereco || '-')}</td>
             <td style="font-size:11px; white-space:nowrap;">${_escMesa(whats || '-')}</td>
             <td><span style="font-weight:800; color:${noMapa ? '#16A34A' : '#64748B'};">${noMapa ? 'Ativo' : 'Sem Pin'}</span></td>
-            <td>
-              ${whats ? `<a href="https://api.whatsapp.com/send?phone=55${String(whats).replace(/\D/g,'')}" target="_blank" class="btn-excel-tool" style="text-decoration:none; font-size:10.5px;">WhatsApp</a>` : '-'}
+            <td style="white-space:nowrap;">
+              ${whats ? `<a href="https://api.whatsapp.com/send?phone=55${String(whats).replace(/\D/g,'')}" target="_blank" class="btn-excel-tool" style="text-decoration:none; font-size:10.5px; margin-right:4px;">WhatsApp</a>` : ''}
+              <button type="button" class="btn-excel-tool" style="font-size:10.5px; padding:4px 8px; color:#DC2626;" onclick="excluirParceiroComercialMesa(${Number(p.id) || 0}, '${_escMesa((p.nome || 'Parceiro').replace(/'/g, ''))}')">Excluir</button>
             </td>
           </tr>
         `;
       }).join('');
+    };
+
+    window.excluirParceiroComercialMesa = async function(parceiroId, nomeParc) {
+      if (!parceiroId) return;
+      if (!confirm(`CONFIRMAR EXCLUSÃO da empresa "${nomeParc}"?\n\nIsso remove:\n• O pino do Mapa (Parceiros);\n• A empresa de Farejar → Empresas e do Comercial;\n• Qualquer campanha espelhada de mesmo nome/cidade nos Rastros de Hoje e Passeio.`)) return;
+      try {
+        const r = await fetch(`/api/parceiros/${parceiroId}?sync=1`, { method: 'DELETE' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) {
+          alert(j.error || 'Erro ao excluir parceiro.');
+          return;
+        }
+        alert(j.mensagem || 'Parceiro excluído com sucesso.');
+        await carregarComercialLimpoMesa();
+        if (typeof carregarPatrocinadoresMesa === 'function' && window.__mesaVisaoAtual === 'patrocinadores') carregarPatrocinadoresMesa();
+        if (typeof carregarResumoDiretoriaMesa === 'function') carregarResumoDiretoriaMesa();
+      } catch (_) {
+        alert('Falha de conexão ao excluir parceiro.');
+      }
     };
 
     window.exportarComercialCSV = function() {
@@ -8851,6 +8892,43 @@
     window.__opOngsAtivasFiltradas = [];
     window.__opAnimaisFiltradosCache = [];
 
+    window.trocarSubabaOperacao = function(aba) {
+      const abas = ['ongs', 'esteticas', 'animais', 'carrosseis'];
+      const alvo = abas.includes(aba) ? aba : 'ongs';
+      abas.forEach(k => {
+        const p = document.getElementById('op-subtab-' + k);
+        const b = document.getElementById('btn-op-tab-' + k);
+        if (p) p.style.display = (k === alvo) ? 'flex' : 'none';
+        if (b) b.classList.toggle('primary', k === alvo);
+      });
+      const sc = document.getElementById('op-scroll-unico');
+      if (sc) sc.scrollTop = 0;
+    };
+
+    window.atualizarBadgesAbasOperacao = function() {
+      const pOng = (window.__opOngsPendentesCache || []).length;
+      const aOng = (window.__opOngsAtivasCache || []).length;
+      const pEst = Number(document.getElementById('op-count-esteticas-pend')?.textContent || 0);
+      const aEst = Number(document.getElementById('op-count-esteticas-ativas')?.textContent || 0);
+      const cCar = Number(document.getElementById('op-count-carrosseis-den')?.textContent || 0);
+      const cAni = (window.__opAnimaisReais || []).length;
+
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setT('op-tab-cnt-ongs', pOng + aOng);
+      setT('op-tab-cnt-esteticas', pEst + aEst);
+      setT('op-tab-cnt-animais', cAni);
+      setT('op-tab-cnt-carrosseis', cCar);
+
+      const bpOng = document.getElementById('op-tab-pend-ongs');
+      if (bpOng) { bpOng.textContent = `${pOng} pend.`; bpOng.style.display = pOng > 0 ? 'inline-block' : 'none'; }
+      const bpEst = document.getElementById('op-tab-pend-esteticas');
+      if (bpEst) { bpEst.textContent = `${pEst} pend.`; bpEst.style.display = pEst > 0 ? 'inline-block' : 'none'; }
+      const btCar = document.getElementById('btn-op-tab-carrosseis');
+      if (btCar && !btCar.classList.contains('primary')) {
+        btCar.style.color = cCar > 0 ? '#DC2626' : '';
+      }
+    };
+
     window.carregarOperacaoRealMesa = async function() {
       if (typeof window.carregarEsteticasECarrosseisMesa === 'function') {
         window.carregarEsteticasECarrosseisMesa();
@@ -8914,6 +8992,7 @@
 
         renderizarOngsAtivasOperacao();
         renderizarAnimaisReaisOperacao();
+        if (typeof atualizarBadgesAbasOperacao === 'function') atualizarBadgesAbasOperacao();
       } catch (err) {
         console.error('Erro carregarOperacaoRealMesa:', err);
       }
@@ -9133,8 +9212,9 @@
                 <td><span style="font-weight:800; color:${ativa ? '#15803D' : '#DC2626'};">${_escMesa((e.status || '').toUpperCase())}</span></td>
                 <td style="white-space:nowrap;">
                   ${ativa
-                    ? `<button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#B91C1C;" onclick="alternarStatusEsteticaMesa(${e.id}, 'suspensa')">Suspender</button>`
-                    : `<button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:4px 9px;" onclick="alternarStatusEsteticaMesa(${e.id}, 'aprovada')">Reativar</button>`}
+                    ? `<button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; margin-right:3px; color:#B91C1C;" onclick="alternarStatusEsteticaMesa(${e.id}, 'suspensa')">Suspender</button>`
+                    : `<button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:4px 9px; margin-right:3px;" onclick="alternarStatusEsteticaMesa(${e.id}, 'aprovada')">Reativar</button>`}
+                  <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 9px; color:#991B1B;" onclick="excluirEsteticaDefinitivoMesa(${e.id}, '${_escMesa((e.nome || 'Estética').replace(/'/g, ''))}')">Excluir Estética</button>
                 </td>
               </tr>`;
           }).join('') : '<tr><td colspan="7" style="text-align:center; padding:12px; color:#64748B;">Nenhuma estética aprovada ou suspensa ainda.</td></tr>';
@@ -9159,7 +9239,29 @@
               </tr>`;
           }).join('') : '<tr><td colspan="6" style="text-align:center; padding:12px; color:#64748B;">Nenhum carrossel aguardando auditoria.</td></tr>';
         }
+        if (typeof atualizarBadgesAbasOperacao === 'function') atualizarBadgesAbasOperacao();
       } catch (_) {}
+    };
+
+    window.excluirEsteticaDefinitivoMesa = async function(estId, estNome) {
+      if (!confirm(`CONFIRMAR EXCLUSÃO DEFINITIVA da Estética Animal "${estNome}"?\n\nIsso remove:\n• O perfil e código de convite da estética;\n• Os membros e marcações de banho/tosa;\n• Todos os carrosséis publicados por essa estética no Passeio.`)) return;
+      try {
+        const r = await fetch(`/api/admin/esteticas/${estId}/excluir`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ estetica_id: estId })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) {
+          alert(j.error || 'Erro ao excluir estética.');
+          return;
+        }
+        alert(j.mensagem || 'Estética excluída definitivamente.');
+        await carregarEsteticasECarrosseisMesa();
+        if (typeof carregarResumoDiretoriaMesa === 'function') await carregarResumoDiretoriaMesa();
+      } catch (_) {
+        alert('Falha de conexão ao excluir estética.');
+      }
     };
 
     window.aprovarEsteticaMesa = async function(id, nome) {
@@ -10468,9 +10570,21 @@
     };
 
     window.excluirPatrocinadorMesa = async function(id) {
-      if (!confirm('Remover este patrocinador e parar a exibição no celular?')) return;
-      await fetch(`/api/mesa/patrocinadores/${id}`, { method: 'DELETE' });
-      carregarPatrocinadoresMesa();
+      if (!confirm('Remover este patrocinador dos Rastros de Hoje e Passeio?\n\nSe houver uma empresa espelhada com mesmo nome e cidade no Mapa/Comercial, ela também será removida automaticamente.')) return;
+      try {
+        const r = await fetch(`/api/mesa/patrocinadores/${id}?sync=1`, { method: 'DELETE' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) {
+          alert(j.error || 'Erro ao excluir patrocinador.');
+          return;
+        }
+        alert(j.mensagem || 'Patrocinador excluído com sucesso.');
+        await carregarPatrocinadoresMesa();
+        if (typeof carregarComercialLimpoMesa === 'function') carregarComercialLimpoMesa();
+        if (typeof carregarResumoDiretoriaMesa === 'function') carregarResumoDiretoriaMesa();
+      } catch (_) {
+        alert('Falha de conexão ao excluir patrocinador.');
+      }
     };
 
     window.popularSelectRelatorioPatrocinadores = function(lista) {
