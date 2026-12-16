@@ -11709,6 +11709,16 @@ def api_mesa_diretoria_resumo():
         LIMIT 1000
     """).fetchall()]
 
+    patrocinadores_all = []
+    try:
+        patrocinadores_all = [dict(r) for r in cur.execute("""
+            SELECT id, nome, cidade, COALESCE(estado, 'PR') as uf, COALESCE(ativo, 1) as ativo
+            FROM patrocinadores_campanhas
+            WHERE COALESCE(ativo, 1) = 1
+        """).fetchall()]
+    except Exception:
+        patrocinadores_all = []
+
     alertas_setores = {
         "comercial": 0, "financeiro": 0, "operacao": 0,
         "ti": 0, "expansao": 0, "denuncias": 0, "urbano": 0,
@@ -11854,6 +11864,8 @@ def api_mesa_diretoria_resumo():
         ongs_pd = [o for o in lista_ongs_t if str(o.get("status") or "").lower() == "pendente"]
         est_at = [e for e in lista_est_t if str(e.get("status") or "").lower() == "aprovada"]
         est_pd = [e for e in lista_est_t if str(e.get("status") or "").lower() == "pendente"]
+        tempo_tot_seg = sum(max(0, int(v.get("tempo_uso_segundos") or 0)) for v in lista_vis)
+        medidos_cnt = sum(1 for v in lista_vis if int(v.get("tempo_uso_segundos") or 0) > 0)
         return {
             "perfis_cadastrados": len(lista_usr),
             "perfis_reais_novos": sum(1 for u in lista_usr if not str(u.get("autor_token") or "").startswith("seed_")),
@@ -11866,6 +11878,9 @@ def api_mesa_diretoria_resumo():
             "aparelhos_web": sum(1 for v in lista_vis if "android" not in str(v.get("plataforma") or "").lower()),
             "aparelhos_web_anonimos": sum(1 for v in lista_vis if (not v.get("cadastrado")) and "android" not in str(v.get("plataforma") or "").lower()),
             "aparelhos_tela_inicial": sum(1 for v in lista_vis if _norm_cidade_rede(v.get("cidade") or "") == "tela inicial"),
+            "tempo_total_segundos": tempo_tot_seg,
+            "aparelhos_medidos": medidos_cnt,
+            "tempo_media_segundos": int(round(tempo_tot_seg / medidos_cnt)) if medidos_cnt else 0,
             "animais_perdidos": cnt["perdido"],
             "animais_resgatados": cnt["resgatado"],
             "para_adocao": cnt["adocao"],
@@ -11884,7 +11899,7 @@ def api_mesa_diretoria_resumo():
             "ocorrencias_totais": len(lista_ani),
         }
 
-    # Ranking completo por cidade
+    # Ranking completo por cidade e por estado (UF)
     ranking_map = {}
     def get_bucket(cid, uf):
         c_limpa = (cid or "Cascavel").strip() or "Cascavel"
@@ -11893,9 +11908,12 @@ def api_mesa_diretoria_resumo():
         if chave not in ranking_map:
             ranking_map[chave] = {
                 "cidade": c_limpa, "uf": u_limpa,
-                "cadastrados": 0, "anonimos": 0, "anonimos_android": 0, "anonimos_web": 0, "aparelhos_cadastrados": 0,
-                "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0, "ongs": 0, "empresas": 0,
-                "animais_total": 0, "perdidos": 0, "seguros": 0,
+                "cadastrados": 0, "anonimos": 0, "anonimos_android": 0, "anonimos_web": 0,
+                "aparelhos_cadastrados": 0, "aparelhos_total": 0, "aparelhos_android": 0, "aparelhos_web": 0,
+                "aparelhos_medidos": 0, "tempo_total_segundos": 0, "tempo_media_segundos": 0,
+                "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0,
+                "ongs": 0, "esteticas": 0, "empresas": 0, "patrocinios": 0,
+                "animais_total": 0, "perdidos": 0, "resgatados": 0, "adocao": 0, "seguros": 0,
             }
         return ranking_map[chave]
 
@@ -11916,19 +11934,38 @@ def api_mesa_diretoria_resumo():
         b = get_bucket(o.get("cidade"), o.get("uf"))
         b["ongs"] += 1
 
+    for est in esteticas_todas:
+        if str(est.get("status") or "").lower() == "aprovada":
+            b = get_bucket(est.get("cidade"), est.get("uf"))
+            b["esteticas"] += 1
+
     for emp in parceiros_all:
         b = get_bucket(emp.get("cidade"), emp.get("uf"))
         b["empresas"] += 1
+
+    for pat in patrocinadores_all:
+        b = get_bucket(pat.get("cidade"), pat.get("uf"))
+        b["patrocinios"] += 1
 
     for v in visitantes_all:
         if _norm_cidade_rede(v.get("cidade") or "") == "tela inicial":
             continue
         b = get_bucket(v.get("cidade"), v.get("uf"))
+        t_v = max(0, int(v.get("tempo_uso_segundos") or 0))
+        eh_and = "android" in str(v.get("plataforma") or "").lower()
+        b["aparelhos_total"] += 1
+        if eh_and:
+            b["aparelhos_android"] += 1
+        else:
+            b["aparelhos_web"] += 1
+        b["tempo_total_segundos"] += t_v
+        if t_v > 0:
+            b["aparelhos_medidos"] += 1
         if v.get("cadastrado"):
             b["aparelhos_cadastrados"] += 1
         else:
             b["anonimos"] += 1
-            if "android" in str(v.get("plataforma") or "").lower():
+            if eh_and:
                 b["anonimos_android"] += 1
             else:
                 b["anonimos_web"] += 1
@@ -11938,8 +11975,68 @@ def api_mesa_diretoria_resumo():
         b["animais_total"] += 1
         if ani["status_chave"] == "perdido":
             b["perdidos"] += 1
+        elif ani["status_chave"] == "resgatado":
+            b["resgatados"] += 1
+        elif ani["status_chave"] == "adocao":
+            b["adocao"] += 1
         elif ani["status_chave"] == "seguro":
             b["seguros"] += 1
+
+    for b in ranking_map.values():
+        b["tempo_media_segundos"] = int(round(b["tempo_total_segundos"] / b["aparelhos_medidos"])) if b["aparelhos_medidos"] else 0
+
+    def _agrupar_estados(lista_cidades):
+        est_map = {}
+        for c in lista_cidades:
+            uf_c = (c.get("uf") or "BR").upper()[:2] or "BR"
+            if uf_c not in est_map:
+                est_map[uf_c] = {
+                    "uf": uf_c, "cidades_count": 0,
+                    "cadastrados": 0, "anonimos": 0, "anonimos_android": 0, "anonimos_web": 0,
+                    "aparelhos_cadastrados": 0, "aparelhos_total": 0, "aparelhos_android": 0, "aparelhos_web": 0,
+                    "aparelhos_medidos": 0, "tempo_total_segundos": 0, "tempo_media_segundos": 0,
+                    "tutores": 0, "voluntarios": 0, "protetores": 0, "presidentes": 0,
+                    "ongs": 0, "esteticas": 0, "empresas": 0, "patrocinios": 0,
+                    "animais_total": 0, "perdidos": 0, "resgatados": 0, "adocao": 0, "seguros": 0,
+                }
+            e = est_map[uf_c]
+            e["cidades_count"] += 1
+            for campo in (
+                "cadastrados", "anonimos", "anonimos_android", "anonimos_web",
+                "aparelhos_cadastrados", "aparelhos_total", "aparelhos_android", "aparelhos_web",
+                "aparelhos_medidos", "tempo_total_segundos",
+                "tutores", "voluntarios", "protetores", "presidentes",
+                "ongs", "esteticas", "empresas", "patrocinios",
+                "animais_total", "perdidos", "resgatados", "adocao", "seguros",
+            ):
+                e[campo] += int(c.get(campo) or 0)
+        res = list(est_map.values())
+        for e in res:
+            e["tempo_media_segundos"] = int(round(e["tempo_total_segundos"] / e["aparelhos_medidos"])) if e["aparelhos_medidos"] else 0
+        res.sort(key=lambda x: (x["tempo_total_segundos"], x["cadastrados"] + x["animais_total"] + x["anonimos"]), reverse=True)
+        return res
+
+    def _resumo_tempo(lista_vis):
+        tot_seg = sum(max(0, int(v.get("tempo_uso_segundos") or 0)) for v in lista_vis)
+        med = sum(1 for v in lista_vis if int(v.get("tempo_uso_segundos") or 0) > 0)
+        cad_seg = sum(max(0, int(v.get("tempo_uso_segundos") or 0)) for v in lista_vis if v.get("cadastrado"))
+        anon_seg = tot_seg - cad_seg
+        and_seg = sum(max(0, int(v.get("tempo_uso_segundos") or 0)) for v in lista_vis if "android" in str(v.get("plataforma") or "").lower())
+        web_seg = tot_seg - and_seg
+        ini_list = [v for v in lista_vis if _norm_cidade_rede(v.get("cidade") or "") == "tela inicial"]
+        ini_seg = sum(max(0, int(v.get("tempo_uso_segundos") or 0)) for v in ini_list)
+        return {
+            "tempo_total_segundos": tot_seg,
+            "aparelhos_total": len(lista_vis),
+            "aparelhos_medidos": med,
+            "tempo_media_segundos": int(round(tot_seg / med)) if med else 0,
+            "tempo_cad_segundos": cad_seg,
+            "tempo_anon_segundos": anon_seg,
+            "tempo_android_segundos": and_seg,
+            "tempo_web_segundos": web_seg,
+            "tela_inicial_count": len(ini_list),
+            "tela_inicial_segundos": ini_seg,
+        }
 
     # Filtrados pela região selecionada na Diretoria
     usuarios_filt = [u for u in usuarios_pessoas if bate_local(u.get("cidade"), u.get("uf"))]
@@ -11972,13 +12069,20 @@ def api_mesa_diretoria_resumo():
             visitantes_anon_filt.append(item_dev)
 
     ranking_lista = [b for b in ranking_map.values() if bate_local(b["cidade"], b["uf"])]
-    ranking_lista.sort(key=lambda x: (x["cadastrados"] + x["animais_total"] + x["anonimos"], x["ongs"]), reverse=True)
+    ranking_lista.sort(key=lambda x: (x["cadastrados"] + x["animais_total"] + x["anonimos"], x["tempo_total_segundos"], x["ongs"]), reverse=True)
+    ranking_estados_brasil = _agrupar_estados(list(ranking_map.values()))
+    ranking_estados_filt = _agrupar_estados(ranking_lista)
 
     return jsonify({
         "filtro": {"cidade": f_cid, "uf": f_uf},
         "total_cidades_brasil": len(ranking_map),
+        "total_estados_brasil": len(ranking_estados_brasil),
         "kpis_brasil": _contar_kpis(animais_unificados_all, usuarios_todos_validacao, visitantes_all, ongs_todas, esteticas_todas, parceiros_all),
         "kpis": _contar_kpis(animais_filt, usuarios_todos_filt, visitantes_vis_filt, ongs_todas_filt, esteticas_todas_filt, parceiros_filt),
+        "tempo_resumo_brasil": _resumo_tempo(visitantes_all),
+        "tempo_resumo": _resumo_tempo(visitantes_vis_filt),
+        "ranking_estados_brasil": ranking_estados_brasil,
+        "ranking_estados": ranking_estados_filt,
         "ranking_cidades": ranking_lista,
         "usuarios": usuarios_filt[:500],
         "usuarios_todos": usuarios_todos_filt[:800],
