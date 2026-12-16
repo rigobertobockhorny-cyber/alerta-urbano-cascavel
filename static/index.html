@@ -18198,8 +18198,14 @@ let meioAmbienteLayer = null;
         });
       }
 
+      // Motor de compatibilidade flexível (>= 50%):
+      // Categoria, Bairro (se escolhido) e Espécie continuam como base obrigatória.
+      // Características (porte, sexo, cor, raça, pelagem, idade, extras) pontuam de 0 a N:
+      // - 100% (exatos) sempre no topo
+      // - com 2+ características marcadas, parecidos >= 50% aparecem logo abaixo!
+      const criterios = [];
       if (fPorte) {
-        pets = pets.filter(p => {
+        criterios.push(p => {
           const porte = (p.porte || '').toLowerCase();
           if (fPorte === 'pequeno') return porte.includes('pequen') || porte === 'p';
           if (fPorte === 'medio') return porte.includes('méd') || porte.includes('med') || porte === 'm';
@@ -18207,40 +18213,39 @@ let meioAmbienteLayer = null;
           return true;
         });
       }
-
       if (fSexo) {
-        pets = pets.filter(p => {
+        criterios.push(p => {
           const sx = (p.sexo || p.genero || '').toLowerCase();
           if (fSexo === 'macho') return sx.startsWith('m');
           if (fSexo === 'femea') return sx.startsWith('f');
           return true;
         });
       }
-
       if (fCor) {
-        pets = pets.filter(p => {
-          const texto = `${p.cor || ''} ${p.titulo || ''} ${p.descricao || ''}`.toLowerCase();
+        criterios.push(p => {
+          const fc = _extrairFichaObjFiltro(p);
+          const texto = normalizarTextoFiltroPet(`${p.cor || ''} ${fc.cor || ''} ${fc.cor_secundaria || ''} ${fc.padrao_cor || ''} ${p.titulo || ''} ${p.descricao || ''}`);
           if (fCor === 'caramelo') return texto.includes('caramel');
           if (fCor === 'preto') return texto.includes('pret');
           if (fCor === 'branco') return texto.includes('branc');
           if (fCor === 'marrom') return texto.includes('marrom') || texto.includes('chocolate');
           if (fCor === 'cinza') return texto.includes('cinz');
           if (fCor === 'amarelo') return texto.includes('amarel') || texto.includes('dourad');
-          if (fCor === 'rajado') return texto.includes('rajad') || texto.includes('malhad') || texto.includes('tricolor');
+          if (fCor === 'rajado') return texto.includes('rajad') || texto.includes('malhad') || texto.includes('tricolor') || texto.includes('manchad');
           return true;
         });
       }
-
       if (fRaca) {
-        pets = pets.filter(p => {
-          const texto = `${p.raca || ''} ${p.titulo || ''} ${p.descricao || ''}`.toLowerCase();
-          return texto.includes(fRaca);
+        const fRacaNorm = normalizarTextoFiltroPet(fRaca);
+        criterios.push(p => {
+          const fc = _extrairFichaObjFiltro(p);
+          const texto = normalizarTextoFiltroPet(`${p.raca || ''} ${fc.raca_sel || ''} ${p.titulo || ''} ${p.descricao || ''}`);
+          return texto.includes(fRacaNorm);
         });
       }
-
       const fPelagem = String(f.pelagem || '').toLowerCase();
       if (fPelagem) {
-        pets = pets.filter(p => {
+        criterios.push(p => {
           const fc = _extrairFichaObjFiltro(p);
           const pel = normalizarTextoFiltroPet(`${fc.pelagem || ''} ${p.pelagem || ''} ${p.descricao || ''}`);
           if (fPelagem === 'curto') return pel.includes('curt') || pel.includes('rasteir') || pel.includes('lis');
@@ -18251,10 +18256,9 @@ let meioAmbienteLayer = null;
           return true;
         });
       }
-
       const fIdade = String(f.idade || '').toLowerCase();
       if (fIdade) {
-        pets = pets.filter(p => {
+        criterios.push(p => {
           const fc = _extrairFichaObjFiltro(p);
           const idd = normalizarTextoFiltroPet(`${fc.idade_faixa || ''} ${fc.idade_exata || ''} ${p.faixa_etaria || ''} ${p.idade_texto || ''}`);
           if (fIdade === 'filhote') return idd.includes('filhot') || idd.includes('mes');
@@ -18263,26 +18267,38 @@ let meioAmbienteLayer = null;
           return true;
         });
       }
-
       const fExtras = Array.isArray(f.extras) ? f.extras : [];
-      if (fExtras.length > 0) {
-        pets = pets.filter(p => {
+      fExtras.forEach(ex => {
+        criterios.push(p => {
           const fc = _extrairFichaObjFiltro(p);
           const acess = normalizarTextoFiltroPet(fc.acessorio || '');
           const med = normalizarTextoFiltroPet(fc.medalhinha || '');
           const txtDesc = normalizarTextoFiltroPet(`${p.descricao || ''} ${fc.medalhinha_texto || ''}`);
-          return fExtras.every(ex => {
-            if (ex === 'coleira') return (acess && !acess.includes('sem nada')) || txtDesc.includes('coleira') || txtDesc.includes('peitoral');
-            if (ex === 'sem_coleira') return acess.includes('sem nada') || (!acess && txtDesc.includes('sem coleira'));
-            if (ex === 'medalhinha') return (med && !med.includes('nao tem') && !med.includes('sem')) || txtDesc.includes('medalhinha') || txtDesc.includes('plaquinha');
-            if (ex === 'castrado') return fc.castrado_status === 'sim' || Number(p.castrado) === 1;
-            if (ex === 'vacinado') return fc.vacinado_status === 'em_dia' || fc.vacinado_status === 'parcial' || Number(p.vacinado) === 1;
-            return true;
-          });
+          if (ex === 'coleira') return (acess && !acess.includes('sem nada')) || txtDesc.includes('coleira') || txtDesc.includes('peitoral');
+          if (ex === 'sem_coleira') return acess.includes('sem nada') || (!acess && txtDesc.includes('sem coleira'));
+          if (ex === 'medalhinha') return (med && !med.includes('nao tem') && !med.includes('sem')) || txtDesc.includes('medalhinha') || txtDesc.includes('plaquinha');
+          if (ex === 'castrado') return fc.castrado_status === 'sim' || Number(p.castrado) === 1;
+          if (ex === 'vacinado') return fc.vacinado_status === 'em_dia' || fc.vacinado_status === 'parcial' || Number(p.vacinado) === 1;
+          return true;
         });
-      }
+      });
 
-      return pets;
+      if (!criterios.length) {
+        return pets.map(p => Object.assign({}, p, { _farejarTotal: 0, _farejarPontos: 0, _farejarPct: 100 }));
+      }
+      const minPct = criterios.length >= 2 ? 50 : 100;
+      const scored = [];
+      pets.forEach(p => {
+        let pontos = 0;
+        for (const fn of criterios) {
+          if (fn(p)) pontos++;
+        }
+        const pct = Math.round((pontos / criterios.length) * 100);
+        if (pct >= minPct) {
+          scored.push(Object.assign({}, p, { _farejarTotal: criterios.length, _farejarPontos: pontos, _farejarPct: pct }));
+        }
+      });
+      return scored;
     }
 
     /** Preenche as pilulas clicaveis de bairros no Farejar (busca + contagem real baseada nos filtros marcados, sem select nativo). */
@@ -20300,8 +20316,12 @@ let meioAmbienteLayer = null;
       atualizarResumoBarraFiltroPets(pets.length, f);
       buscarCompativeisMeusPetsFarejar(f);
 
-      // Ordenação estilo Facebook: mais recentes (ou recém-avistados) sempre no topo
+      // Ordenação: quando há filtros de características no Farejar, Exatos (100%) sempre no topo,
+      // seguidos por Parecidos (>= 50%) em ordem decrescente de compatibilidade; empate = mais recente primeiro.
       pets.sort((a, b) => {
+        const pa = Number(a._farejarPct ?? 100);
+        const pb = Number(b._farejarPct ?? 100);
+        if (pb !== pa) return pb - pa;
         const ta = Math.max(
           new Date((a.created_at || '').replace(' ', 'T')).getTime() || 0,
           a.ultimo_avistamento_at ? (new Date(String(a.ultimo_avistamento_at).replace(' ', 'T')).getTime() || 0) : 0
@@ -20378,7 +20398,28 @@ let meioAmbienteLayer = null;
            </div>`
         : '';
 
-      el.innerHTML = bannerFinalFeliz + pets.map((p, idx) => gerarHtmlCardPet(p, idx, false)).join('');
+      const temCriteriosScore = pets.some(p => Number(p._farejarTotal || 0) > 0);
+      if (temCriteriosScore) {
+        const exatosF = pets.filter(p => Number(p._farejarPct || 0) === 100);
+        const parecidosF = pets.filter(p => Number(p._farejarPct || 0) < 100);
+        const partesHtml = [];
+        if (exatosF.length) {
+          partesHtml.push(`<div style="background:#DCFCE7; color:#14532D; border-radius:12px; padding:7px 12px; font-size:12px; font-weight:900; margin:2px 0 8px;">Correspondência exata (100%) • ${exatosF.length} ${exatosF.length === 1 ? 'animal' : 'animais'}</div>`);
+          exatosF.forEach((p, idx) => {
+            partesHtml.push(gerarHtmlCardPet(p, idx, false));
+          });
+        }
+        if (parecidosF.length) {
+          partesHtml.push(`<div style="background:#FEF3C7; color:#92400E; border-radius:12px; padding:7px 12px; font-size:12px; font-weight:900; margin:${exatosF.length ? '14px' : '2px'} 0 8px;">Parecidos (50% ou mais compatíveis) • ${parecidosF.length} ${parecidosF.length === 1 ? 'animal' : 'animais'}</div>`);
+          parecidosF.forEach((p, idx) => {
+            const selo = `<div style="display:inline-flex; align-items:center; gap:5px; background:#FEF3C7; color:#92400E; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px; margin:0 0 4px 2px;">${p._farejarPct}% parecido • ${p._farejarPontos}/${p._farejarTotal} características</div>`;
+            partesHtml.push(selo + gerarHtmlCardPet(p, idx, false));
+          });
+        }
+        el.innerHTML = bannerFinalFeliz + partesHtml.join('');
+      } else {
+        el.innerHTML = bannerFinalFeliz + pets.map((p, idx) => gerarHtmlCardPet(p, idx, false)).join('');
+      }
     }
 
     /* =========================================================================
