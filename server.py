@@ -104,7 +104,7 @@ MESA_LOGIN_HTML = """<!DOCTYPE html>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Mesa Operacional — Alerta Pet Brasil</title>
+  <title>Mesa Operacional — Voz dos Pets Brasil</title>
   <link rel="icon" type="image/png" href="/static/patinha_amarela_vazada.png">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
@@ -278,9 +278,9 @@ MESA_LOGIN_HTML = """<!DOCTYPE html>
   <div class="login-shell">
     <div class="login-hero">
       <div class="logo-ring">
-        <img src="/static/patinha_amarela_vazada.png" alt="Logo Alerta Pet Brasil">
+        <img src="/static/patinha_amarela_vazada.png" alt="Logo Voz dos Pets Brasil">
       </div>
-      <h1>Alerta Pet Brasil</h1>
+      <h1>Voz dos Pets Brasil</h1>
     </div>
 
     <div class="login-body">
