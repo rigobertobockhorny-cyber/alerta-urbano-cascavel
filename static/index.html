@@ -15429,21 +15429,7 @@ let meioAmbienteLayer = null;
             iconAnchor: [22, 22]
           });
 
-          const usaArea200m = (p.precisao_local === 'aproximada_200m' || Number(p.raio_privacidade_m) > 0);
-          if (usaArea200m && areasPrivacidadeLayer) {
-            const corArea = ehComunitarioPin ? '#0D9488' : (ehResgatePin ? '#15803D' : '#DC2626');
-            const circ = L.circle([p.lat, p.lng], {
-              radius: 200,
-              color: corArea,
-              weight: 2,
-              dashArray: '6, 5',
-              fillColor: corArea,
-              fillOpacity: 0.14,
-              interactive: false
-            });
-            areasPrivacidadeLayer.addLayer(circ);
-          }
-
+          // Mapa geral exibe apenas a bolinha (coordenada ja mascarada server-side em 200 m); o circulo tracejado aparece somente no Mapa do Rastro.
           const m = L.marker([p.lat, p.lng], { icon: customIcon });
           m.on('click', () => abrirDetalheById(p.id));
           markersLayer.addLayer(m);
