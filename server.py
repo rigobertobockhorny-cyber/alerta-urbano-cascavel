@@ -105,7 +105,7 @@ MESA_LOGIN_HTML = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Mesa Operacional — Voz dos Pets Brasil</title>
-  <link rel="icon" type="image/png" href="/static/brand/voz_dos_pets_brasil/icone_c3b_mesa.png">
+  <link rel="icon" type="image/png" href="/static/brand/voz_dos_pets_brasil/icone_c2_mesa.png">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
@@ -278,7 +278,7 @@ MESA_LOGIN_HTML = """<!DOCTYPE html>
   <div class="login-shell">
     <div class="login-hero">
       <div class="logo-ring">
-        <img src="/static/brand/voz_dos_pets_brasil/icone_c3b_mesa.png" alt="Logo Voz dos Pets Brasil">
+        <img src="/static/brand/voz_dos_pets_brasil/icone_c2_mesa.png" alt="Logo Voz dos Pets Brasil">
       </div>
       <h1>Voz dos Pets Brasil</h1>
     </div>
