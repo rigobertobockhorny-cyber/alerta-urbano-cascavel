@@ -10715,7 +10715,7 @@
       <div style="width:74px;"></div>
     </div>
 
-    <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 40px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box;">
+    <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px 24px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box;">
       <input type="hidden" id="edit-pet-id" value="">
       <input type="hidden" id="edit-pet-foto-url" value="">
 
@@ -10782,17 +10782,18 @@
           <input type="text" class="form-input" id="edit-pet-bairro" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
         </div>
         <div>
-          <label class="form-label" for="edit-pet-rua" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Referência Aprox. (Opcional)</label>
-          <input type="text" class="form-input" id="edit-pet-rua" placeholder="Só o Bairro vai na Pegada" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+          <label class="form-label" for="edit-pet-rua" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Referência (Opcional)</label>
+          <input type="text" class="form-input" id="edit-pet-rua" placeholder="Ex.: perto da praça" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
         </div>
       </div>
 
       <!-- História / Observações -->
-      <div style="margin-bottom:16px;">
+      <div style="margin-bottom:8px;">
         <label class="form-label" id="lbl-edit-pet-descricao" for="edit-pet-descricao" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">História / Observações Complementares</label>
         <textarea id="edit-pet-descricao" rows="3" style="width:100%; padding:10px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13.5px; font-weight:600; color:#0F172A; box-sizing:border-box; resize:vertical;"></textarea>
       </div>
-
+    </div>
+    <div style="flex-shrink:0; background:#FFFFFF; border-top:1px solid #E2E8F0; padding:10px 16px calc(env(safe-area-inset-bottom, 0px) + 12px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box;">
       <button type="button" id="btn-salvar-edicao-pet" onclick="salvarEdicaoPet()" style="width:100%; height:48px; border-radius:14px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(21, 128, 61,0.3);">
         Salvar Alterações
       </button>
@@ -14630,11 +14631,46 @@
       renderizarGradeFotos3(ctx);
     };
 
+    window.salvarFotosEdicaoPetAuto = async function() {
+      const petId = Number(document.getElementById('edit-pet-id')?.value || 0);
+      if (!petId) return;
+      const lista = (window.__petFotos3State && Array.isArray(window.__petFotos3State.edit)) ? window.__petFotos3State.edit.slice(0, 4) : [];
+      const hEl = document.getElementById('btn-edit-pet-foto-label');
+      if (hEl) hEl.textContent = 'Salvando fotos...';
+      try {
+        const res = await fetch(`/api/alertas/${petId}/editar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: state.autorToken || '',
+            foto_url: lista[0] || '',
+            fotos: lista
+          })
+        });
+        if (res.ok) {
+          const item = (state.alertas || []).find(x => Number(x.id) === petId);
+          if (item) {
+            item.foto_url = lista[0] || '';
+            item.fotos = lista.slice();
+            item.carrossel_fotos = lista.slice();
+            item.carrossel_fotos_json = JSON.stringify(lista);
+          }
+          if (hEl) hEl.textContent = '✓ Salvo automaticamente';
+          if (typeof renderizarFeed === 'function') renderizarFeed();
+        } else {
+          if (hEl) hEl.textContent = 'Toque em Salvar Alterações';
+        }
+      } catch (_) {
+        if (hEl) hEl.textContent = 'Toque em Salvar Alterações';
+      }
+    };
+
     window.removerFoto3 = function(ctx, idx) {
       const lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx] : [];
       lista.splice(idx, 1);
       window.__petFotos3State[ctx] = lista;
       renderizarGradeFotos3(ctx);
+      if (ctx === 'edit' && typeof window.salvarFotosEdicaoPetAuto === 'function') window.salvarFotosEdicaoPetAuto();
     };
 
     window.definirFoto3ComoCapa = function(ctx, idx) {
@@ -14644,7 +14680,12 @@
       lista.unshift(escolhida);
       window.__petFotos3State[ctx] = lista;
       renderizarGradeFotos3(ctx);
-      mostrarToast('Foto definida como capa principal!');
+      if (ctx === 'edit' && typeof window.salvarFotosEdicaoPetAuto === 'function') {
+        window.salvarFotosEdicaoPetAuto();
+        mostrarToast('Nova capa salva automaticamente!');
+      } else {
+        mostrarToast('Foto definida como capa principal!');
+      }
     };
 
     window.uploadFotos3 = async function(ctx, input) {
@@ -14664,6 +14705,7 @@
       const hEl = document.getElementById(hintId);
       if (hEl) hEl.textContent = 'Otimizando e enviando foto...';
 
+      let alterouFotoAuto = false;
       for (const fRaw of lote) {
         try {
           const comp = (typeof comprimirImagemClientSide === 'function') ? await comprimirImagemClientSide(fRaw, 1080, 0.78) : fRaw;
@@ -14680,6 +14722,7 @@
             }
             window.__petFotos3State[ctx] = lista;
             renderizarGradeFotos3(ctx);
+            alterouFotoAuto = true;
           } else {
             _sincronizarCamposFoto3(ctx);
             mostrarToast((data && data.error) || `Erro ao enviar foto (${resp.status}).`);
@@ -14688,6 +14731,9 @@
           _sincronizarCamposFoto3(ctx);
           mostrarToast('Falha de conexão ao enviar foto.');
         }
+      }
+      if (alterouFotoAuto && ctx === 'edit' && typeof window.salvarFotosEdicaoPetAuto === 'function') {
+        await window.salvarFotosEdicaoPetAuto();
       }
       try { input.value = ''; } catch (_) {}
     };
@@ -14784,6 +14830,7 @@
     let baseTileLayer = null;
     let labelsTileLayer = null;
     let markersLayer = null;
+    let areasPrivacidadeLayer = null;
     let trailLayer = null;
 let meioAmbienteLayer = null;
     let heatLayer = null;
@@ -15187,6 +15234,7 @@ let meioAmbienteLayer = null;
       } else {
         markersLayer = L.layerGroup().addTo(map);
       }
+      areasPrivacidadeLayer = L.layerGroup().addTo(map);
       trailLayer = L.layerGroup().addTo(map);
       meioAmbienteLayer = L.layerGroup().addTo(map);
       map.on('click', function(ev) {
@@ -15285,6 +15333,7 @@ let meioAmbienteLayer = null;
       // DIRETRIZ SUPREMA DO RASTRO (RIGO): Quando em modo rastro, ZERO outros animais no mapa!
       if (state.modoRastro) return;
       if (markersLayer) markersLayer.clearLayers();
+      if (areasPrivacidadeLayer) areasPrivacidadeLayer.clearLayers();
       if (meioAmbienteLayer) meioAmbienteLayer.clearLayers();
       if (heatLayer) { map.removeLayer(heatLayer); heatLayer = null; }
 
@@ -15358,7 +15407,7 @@ let meioAmbienteLayer = null;
           });
 
           const usaArea200m = (p.precisao_local === 'aproximada_200m' || Number(p.raio_privacidade_m) > 0);
-          if (usaArea200m) {
+          if (usaArea200m && areasPrivacidadeLayer) {
             const corArea = ehComunitarioPin ? '#0D9488' : (ehResgatePin ? '#15803D' : '#DC2626');
             const circ = L.circle([p.lat, p.lng], {
               radius: 200,
@@ -15367,10 +15416,9 @@ let meioAmbienteLayer = null;
               dashArray: '6, 5',
               fillColor: corArea,
               fillOpacity: 0.14,
-              interactive: true
+              interactive: false
             });
-            circ.on('click', () => abrirDetalheById(p.id));
-            markersLayer.addLayer(circ);
+            areasPrivacidadeLayer.addLayer(circ);
           }
 
           const m = L.marker([p.lat, p.lng], { icon: customIcon });
@@ -20981,7 +21029,7 @@ let meioAmbienteLayer = null;
           condicoesOpts: ['Medicação contínua', 'Insuficiência renal / Urinária', 'FIV/FeLV', 'Cego / Surdo', 'Alergia alimentar', 'Recém-operado', 'Outros'],
           mostrarAtendeNome: true, mostrarMedos: true, medosOpts: ['Fogos / Trovões', 'Cães', 'Motos / Ruas', 'Pessoas estranhas'], mostrarEnergia: true,
           lblAbordagem: 'Como Abordar / Comportamento',
-          abordagemOpts: ['Dócil, vem fácil', 'Assustado — esconde em motores/telhados', 'Arisco — NÃO agarrar à força', 'Só sai com sachê / petisco', 'Outros'],
+          abordagemOpts: ['Dócil, vem fácil', 'Assustado (motor/telhado)', 'Arisco — NÃO agarrar à força', 'Só sai com sachê / petisco', 'Outros'],
           conviveOpts: ['Outros gatos', 'Cães', 'Crianças', 'Idosos'],
           rotinaOpts: ['Usa caixa de areia', 'Apto / Casa telado obrigatório', 'Chora se ficar só', 'Só dentro de casa'],
           alimOpts: ['Ração comercial', 'Sachê / Úmida', 'Ração urinária / especial', 'Outros'],
@@ -25275,6 +25323,7 @@ let meioAmbienteLayer = null;
 
           // REGRA PÉTREA RIGO: Oculta 100% dos pinos de outros animais no mapa!
           if (markersLayer) markersLayer.clearLayers();
+          if (areasPrivacidadeLayer) areasPrivacidadeLayer.clearLayers();
           if (!trailLayer) trailLayer = L.layerGroup().addTo(map);
           trailLayer.clearLayers();
 
@@ -25303,7 +25352,8 @@ let meioAmbienteLayer = null;
                   weight: 2,
                   dashArray: '6, 5',
                   fillColor: '#DC2626',
-                  fillOpacity: 0.12
+                  fillOpacity: 0.12,
+                  interactive: false
                 }).addTo(trailLayer);
               }
               const thumbHtml = fotoPet
@@ -25345,7 +25395,8 @@ let meioAmbienteLayer = null;
                   weight: 2,
                   dashArray: '6, 5',
                   fillColor: '#15803D',
-                  fillOpacity: 0.14
+                  fillOpacity: 0.14,
+                  interactive: false
                 }).addTo(trailLayer);
               }
               const labelAvistamento = ehResgate ? (ehResgateArea200m ? 'Resgate (200 m)' : 'Resgate') : `${pt.etapa}º Avistamento`;
@@ -25383,7 +25434,8 @@ let meioAmbienteLayer = null;
                 weight: 2,
                 dashArray: '6, 5',
                 fillColor: '#DC2626',
-                fillOpacity: 0.12
+                fillOpacity: 0.12,
+                interactive: false
               }).addTo(trailLayer);
             }
             const thumbHtml = fotoPet
@@ -34915,7 +34967,7 @@ let meioAmbienteLayer = null;
         cont.addEventListener('touchstart', (e) => {
           if (window.__ptrAtualizando) return;
           if (!e.touches || e.touches.length !== 1) return;
-          if (cont.scrollTop > 2) return;
+          if (cont.scrollTop > 0) return;
           if (_ptrAlgumModalAberto() || _ptrInlineBloqueado(cont)) return;
           const t = e.target;
           if (t && t.closest('.stories-reel-viewport, .carrossel-passeio-viewport, .leaflet-container, input, textarea, select')) return;
@@ -34929,7 +34981,7 @@ let meioAmbienteLayer = null;
         cont.addEventListener('touchmove', (e) => {
           if (!tracking || window.__ptrAtualizando) return;
           if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
-          if (cont.scrollTop > 2) {
+          if (cont.scrollTop > 0) {
             tracking = false;
             puxada = 0;
             ind.classList.remove('pulling', 'ready');
@@ -34943,12 +34995,12 @@ let meioAmbienteLayer = null;
             if (puxada === 0 && Math.abs(dx) > 10) tracking = false;
             return;
           }
-          if (dy > 8) {
-            puxada = Math.min(84, (dy - 8) * 0.55);
+          if (dy > 28) {
+            puxada = Math.min(92, (dy - 28) * 0.5);
             ind.classList.add('pulling');
             ind.style.height = puxada + 'px';
-            ind.style.opacity = String(Math.min(1, puxada / 45));
-            const pronto = puxada >= 52;
+            ind.style.opacity = String(Math.min(1, puxada / 56));
+            const pronto = puxada >= 72;
             ind.classList.toggle('ready', pronto);
             if (txtEl) txtEl.textContent = pronto ? 'Solte para atualizar' : 'Puxe para atualizar...';
             if (pronto && !vibrou) {
@@ -34962,7 +35014,7 @@ let meioAmbienteLayer = null;
           if (!tracking) return;
           tracking = false;
           ind.classList.remove('pulling');
-          if (puxada >= 52 && !window.__ptrAtualizando) {
+          if (puxada >= 72 && !window.__ptrAtualizando) {
             executarPullToRefreshManual(ind);
           } else {
             ind.classList.remove('ready');
