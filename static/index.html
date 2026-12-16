@@ -14007,17 +14007,30 @@
       `;
     };
 
-    window.abrirCadastroEsteticaModal = function(origem) {
-      window.__origemCadastroEstetica = origem || '';
+    window.limparFormularioCadastroEstetica = function() {
       esteticaLogoBase64 = '';
       ['est-cad-nome', 'est-cad-cnpj', 'est-cad-whatsapp', 'est-cad-responsavel', 'est-cad-bairro', 'est-cad-bio'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      const fileLogo = document.getElementById('est-cad-logo-file');
+      if (fileLogo) fileLogo.value = '';
       const prev = document.getElementById('est-preview-logo-img');
       const ph = document.getElementById('est-preview-logo-placeholder');
       if (prev) { prev.src = ''; prev.style.display = 'none'; }
       if (ph) ph.style.display = 'block';
+      const cidAtiva = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : null) || { cidade: 'Cascavel', uf: 'PR' };
+      const cidEl = document.getElementById('est-cad-cidade');
+      const ufEl = document.getElementById('est-cad-estado');
+      if (cidEl) cidEl.value = cidAtiva.cidade || 'Cascavel';
+      if (ufEl) ufEl.value = (cidAtiva.uf || 'PR').toUpperCase();
+      const sc = document.querySelector('#modal-cadastro-estetica .fs-content');
+      if (sc) sc.scrollTop = 0;
+    };
+
+    window.abrirCadastroEsteticaModal = function(origem) {
+      window.__origemCadastroEstetica = origem || '';
+      window.limparFormularioCadastroEstetica();
       const pf = state.perfil || {};
       const cidEl = document.getElementById('est-cad-cidade');
       const ufEl = document.getElementById('est-cad-estado');
@@ -14093,11 +14106,10 @@
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { mostrarAlertaCentral(j.error || 'Não foi possível enviar solicitação.', 'erro'); return; }
-        window.__origemCadastroEstetica = '';
-        fecharModal('modal-incluir-rede');
-        fecharModal('modal-cadastro-estetica');
-        if (typeof fecharSeletorIncluirRedeInline === 'function') fecharSeletorIncluirRedeInline(true);
-        mostrarAlertaCentral(j.mensagem || 'Solicitação enviada para análise da Mesa!', 'sucesso', 'Estética Protocolada');
+        window.limparFormularioCadastroEstetica();
+        mostrarAlertaCentral(j.mensagem || 'Solicitação enviada para análise da Mesa!', 'sucesso', 'Estética Protocolada', {
+          onClose: () => { if (typeof fecharCadastroEsteticaModal === 'function') fecharCadastroEsteticaModal(); }
+        });
         await carregarMinhasPaginas(true);
       } catch (_) {
         mostrarAlertaCentral('Falha de conexão ao enviar solicitação.', 'erro');
@@ -15155,6 +15167,10 @@ let meioAmbienteLayer = null;
         }
         if (lastFs && lastFs.id === 'modal-cadastro-ong' && typeof fecharCadastroOngModal === 'function') {
           fecharCadastroOngModal();
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-cadastro-estetica' && typeof fecharCadastroEsteticaModal === 'function') {
+          fecharCadastroEsteticaModal();
           return;
         }
         if (lastFs && lastFs.id === 'modal-cadastro-empresa-rede' && typeof fecharCadastroEmpresaRedeModal === 'function') {
@@ -33365,12 +33381,17 @@ let meioAmbienteLayer = null;
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      const cidAtiva = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : null) || { cidade: 'Cascavel', uf: 'PR' };
       const cidOng = document.getElementById('ong-cad-cidade');
       const ufOng = document.getElementById('ong-cad-estado');
-      if (cidOng) cidOng.value = 'Cascavel';
-      if (ufOng) ufOng.value = 'PR';
+      if (cidOng) cidOng.value = cidAtiva.cidade || 'Cascavel';
+      if (ufOng) ufOng.value = (cidAtiva.uf || 'PR').toUpperCase();
       ongFotoCapaBase64 = '';
       ongLogoBase64 = '';
+      const fCapa = document.getElementById('ong-cad-capa-file');
+      const fLogo = document.getElementById('ong-cad-logo-file');
+      if (fCapa) fCapa.value = '';
+      if (fLogo) fLogo.value = '';
       const imgCapa = document.getElementById('ong-preview-capa-img');
       const phCapa = document.getElementById('ong-preview-capa-placeholder');
       const imgLogo = document.getElementById('ong-preview-logo-img');
@@ -33379,6 +33400,8 @@ let meioAmbienteLayer = null;
       if (phCapa) phCapa.style.display = '';
       if (imgLogo) { imgLogo.src = ''; imgLogo.style.display = 'none'; }
       if (phLogo) phLogo.style.display = 'flex';
+      const scOng = document.querySelector('#modal-cadastro-ong .fs-content');
+      if (scOng) scOng.scrollTop = 0;
     }
 
     function fecharSeletorIncluirRedeInline(atualizarResumo = true) {
@@ -33469,6 +33492,8 @@ let meioAmbienteLayer = null;
       const ufEl = document.getElementById('emp-cad-estado');
       if (cidEl) cidEl.value = cidAtiva.cidade || 'Cascavel';
       if (ufEl) ufEl.value = cidAtiva.uf || 'PR';
+      const scEmp = document.querySelector('#modal-cadastro-empresa-rede .fs-content');
+      if (scEmp) scEmp.scrollTop = 0;
     }
 
     function abrirCadastroEmpresaRedeModal(origem) {
@@ -33488,11 +33513,11 @@ let meioAmbienteLayer = null;
       fecharModal('modal-cadastro-empresa-rede');
       if (origEmp === 'rede_inline') {
         if (typeof abrirSeletorIncluirRede === 'function') abrirSeletorIncluirRede(true);
-      } else if (origEmp === 'modal-incluir-rede') {
-        const mi = document.getElementById('modal-incluir-rede');
-        if (mi) {
-          mi.style.display = 'flex';
-          mi.classList.add('open');
+      } else if (origEmp) {
+        const elOrig = document.getElementById(origEmp);
+        if (elOrig) {
+          elOrig.style.display = 'flex';
+          elOrig.classList.add('open');
         }
       }
     }
@@ -33543,10 +33568,10 @@ let meioAmbienteLayer = null;
           mostrarAlertaCentral(j.error || 'Erro ao enviar cadastro da empresa.', 'erro');
           return;
         }
-        window.__origemCadastroEmpresaRede = '';
-        fecharModal('modal-incluir-rede');
-        fecharModal('modal-cadastro-empresa-rede');
-        mostrarAlertaCentral('Solicitação de parceria registrada com sucesso! Nossa equipe comercial entrará em contato pelo WhatsApp para conversar sobre o credenciamento oficial.', 'sucesso', 'Solicitação Recebida');
+        limparFormularioCadastroEmpresaRede();
+        mostrarAlertaCentral('Solicitação de parceria registrada com sucesso! Nossa equipe comercial entrará em contato pelo WhatsApp para conversar sobre o credenciamento oficial.', 'sucesso', 'Solicitação Recebida', {
+          onClose: () => { if (typeof fecharCadastroEmpresaRedeModal === 'function') fecharCadastroEmpresaRedeModal(); }
+        });
       } catch (_) {
         mostrarAlertaCentral('Falha de conexão ao enviar solicitação de parceria.', 'erro');
       }
@@ -33623,10 +33648,10 @@ let meioAmbienteLayer = null;
           state.perfil.verificado_ong = 0;
           try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(_) {}
         }
-        window.__origemCadastroOng = '';
-        fecharModal('modal-incluir-rede');
-        fecharModal('modal-cadastro-ong');
-        mostrarAlertaCentral('Solicitação protocolada com sucesso! Seu perfil pessoal continua intacto e, após a aprovação na Mesa, sua Página da ONG aparecerá aqui em Minhas Páginas junto com o código de convite da equipe.', 'sucesso', 'Solicitação Protocolada');
+        limparFormularioCadastroOng();
+        mostrarAlertaCentral('Solicitação protocolada com sucesso! Seu perfil pessoal continua intacto e, após a aprovação na Mesa, sua Página da ONG aparecerá aqui em Minhas Páginas junto com o código de convite da equipe.', 'sucesso', 'Solicitação Protocolada', {
+          onClose: () => { if (typeof fecharCadastroOngModal === 'function') fecharCadastroOngModal(); }
+        });
         if (typeof carregarMinhasPaginas === 'function') await carregarMinhasPaginas(true);
         carregarPainelMinhaOng();
       } catch (_) {
@@ -34788,6 +34813,7 @@ let meioAmbienteLayer = null;
       }
 
       const opts = (opcoes && typeof opcoes === 'object') ? opcoes : {};
+      window.__alertaCentralOnClose = (typeof opts.onClose === 'function') ? opts.onClose : null;
       const titCustom = sanitizarTextoSemEmojis(titulo);
       const precisaBotao = (opts.apenasMensagem === true)
         ? false
@@ -34837,6 +34863,11 @@ let meioAmbienteLayer = null;
       const card = document.getElementById('modal-alerta-card');
       if (card) card.style.transform = 'scale(0.96)';
       if (modal) modal.style.display = 'none';
+      const cb = window.__alertaCentralOnClose;
+      window.__alertaCentralOnClose = null;
+      if (typeof cb === 'function') {
+        try { cb(); } catch (_) {}
+      }
     }
 
     // Todos os avisos rápidos aparecem no Card Verde limpo (ALERTA PET + mensagem) e saem sozinhos em 2,5s sem exigir clique em Entendido
