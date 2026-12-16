@@ -14386,15 +14386,38 @@
       `;
     };
 
-    function _irParaSlideCarrosselTrack(track, wrapOpt, prox) {
+    function _irParaSlideCarrosselTrack(track, wrapOpt, prox, deltaHint) {
       if (!track) return;
       const wrap = wrapOpt || (track.closest ? track.closest('.carrossel-passeio-wrap') : null);
       const w = track.clientWidth || 320;
       const total = track.children.length || 1;
+      const idxAtual = (typeof track._idxAlvoCarrossel === 'number' && Date.now() < (track._animSlideUntil || 0))
+        ? track._idxAlvoCarrossel
+        : Math.round(track.scrollLeft / w);
       const norm = ((prox % total) + total) % total;
+      const dir = (typeof deltaHint === 'number' && deltaHint !== 0)
+        ? (deltaHint > 0 ? 1 : -1)
+        : (norm >= idxAtual ? 1 : -1);
+      const ehVolta = total > 2 && ((dir > 0 && norm < idxAtual) || (dir < 0 && norm > idxAtual) || Math.abs(norm - idxAtual) > 1);
       track._idxAlvoCarrossel = norm;
-      track._animSlideUntil = Date.now() + 450;
-      track.scrollTo({ left: norm * w, behavior: 'smooth' });
+      track._animSlideUntil = Date.now() + (ehVolta ? 260 : 450);
+      if (ehVolta) {
+        track.scrollTo({ left: norm * w, behavior: 'auto' });
+        try {
+          const slideDest = track.children[norm];
+          if (slideDest && typeof slideDest.animate === 'function') {
+            slideDest.animate(
+              [
+                { transform: `translateX(${dir > 0 ? 22 : -22}px)`, opacity: 0.72 },
+                { transform: 'translateX(0px)', opacity: 1 }
+              ],
+              { duration: 190, easing: 'ease-out' }
+            );
+          }
+        } catch (_) {}
+      } else {
+        track.scrollTo({ left: norm * w, behavior: 'smooth' });
+      }
       const cnt = (wrap && wrap.querySelector('.carrossel-passeio-counter')) || null;
       if (cnt) cnt.textContent = `${norm + 1} / ${total}`;
       const dotsWrap = (wrap && wrap.querySelector('.carrossel-passeio-dots')) || null;
@@ -14423,9 +14446,9 @@
       if (Math.abs(dx) < 28 || Math.abs(dx) <= Math.abs(dy)) return;
       const wrap = track.closest ? track.closest('.carrossel-passeio-wrap') : null;
       if (idxIni >= total - 1 && dx < 0) {
-        setTimeout(() => _irParaSlideCarrosselTrack(track, wrap, 0), 10);
+        setTimeout(() => _irParaSlideCarrosselTrack(track, wrap, 0, 1), 10);
       } else if (idxIni <= 0 && dx > 0) {
-        setTimeout(() => _irParaSlideCarrosselTrack(track, wrap, total - 1), 10);
+        setTimeout(() => _irParaSlideCarrosselTrack(track, wrap, total - 1, -1), 10);
       }
     };
 
@@ -14440,7 +14463,7 @@
         ? track._idxAlvoCarrossel
         : Math.round(track.scrollLeft / w);
       const prox = ((idxAtual + delta) % total + total) % total;
-      _irParaSlideCarrosselTrack(track, wrapEv || track.closest('.carrossel-passeio-wrap'), prox);
+      _irParaSlideCarrosselTrack(track, wrapEv || track.closest('.carrossel-passeio-wrap'), prox, delta);
       const cntId = document.getElementById('carrossel-counter-' + alertaId);
       if (!wrapEv && cntId) cntId.textContent = `${prox + 1} / ${total}`;
       const dotsId = document.getElementById('carrossel-dots-' + alertaId);
