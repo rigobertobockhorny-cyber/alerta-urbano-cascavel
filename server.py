@@ -695,7 +695,7 @@ def proteger_rotas_mesa_operacional():
     if not sessao["portal_ok"]:
         return jsonify({"error": "Acesso restrito. Faça login na Mesa Operacional."}), 401
 
-    if path == "/api/mesa/auth/setor":
+    if path == "/api/mesa/auth/setor" or path.startswith("/api/mesa/plano-rebranding"):
         return None
 
     if sessao["eh_diretoria"]:
@@ -834,6 +834,56 @@ def api_mesa_auth_senhas():
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "setor": setor, "mensagem": "Senha atualizada com sucesso!"})
+
+
+def _ensure_plano_rebranding_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS mesa_plano_rebranding (
+            item_num INTEGER PRIMARY KEY,
+            concluido INTEGER DEFAULT 0,
+            nota TEXT DEFAULT '',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+
+@app.route("/api/mesa/plano-rebranding", methods=["GET", "POST"])
+def api_mesa_plano_rebranding():
+    """Persistência oficial dos 13 itens do Plano de Ação Voz dos Pets Brasil na Mesa Operacional."""
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_plano_rebranding_table(cur)
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        try:
+            item_num = int(data.get("item_num") or 0)
+        except (TypeError, ValueError):
+            item_num = 0
+        if item_num < 1 or item_num > 13:
+            conn.close()
+            return jsonify({"ok": False, "error": "Item inválido (1 a 13)."}), 400
+        concluido = 1 if data.get("concluido") else 0
+        nota = str(data.get("nota") or "").strip()[:300]
+        cur.execute("""
+            INSERT INTO mesa_plano_rebranding (item_num, concluido, nota, updated_at)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(item_num) DO UPDATE SET
+                concluido = excluded.concluido,
+                nota = excluded.nota,
+                updated_at = CURRENT_TIMESTAMP
+        """, (item_num, concluido, nota))
+        conn.commit()
+    rows = cur.execute("SELECT item_num, concluido, nota, updated_at FROM mesa_plano_rebranding ORDER BY item_num ASC").fetchall()
+    conn.close()
+    itens = {
+        str(r["item_num"]): {
+            "concluido": int(r["concluido"] or 0),
+            "nota": r["nota"] or "",
+            "updated_at": r["updated_at"] or "",
+        }
+        for r in rows
+    }
+    return jsonify({"ok": True, "itens": itens})
 
 
 @app.route("/api/mesa/auth/logout", methods=["POST"])
@@ -1434,6 +1484,14 @@ def init_db():
             """,
             (_setor, _nome, _login_u, _senha, _ordem),
         )
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS mesa_plano_rebranding (
+            item_num INTEGER PRIMARY KEY,
+            concluido INTEGER DEFAULT 0,
+            nota TEXT DEFAULT '',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    ''')
     cur.execute('''
         CREATE TABLE IF NOT EXISTS leads_parceiros (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
