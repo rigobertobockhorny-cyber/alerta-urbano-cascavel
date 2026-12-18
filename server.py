@@ -695,7 +695,7 @@ def proteger_rotas_mesa_operacional():
     if not sessao["portal_ok"]:
         return jsonify({"error": "Acesso restrito. Faça login na Mesa Operacional."}), 401
 
-    if path == "/api/mesa/auth/setor" or path.startswith("/api/mesa/plano-rebranding"):
+    if path == "/api/mesa/auth/setor" or path.startswith("/api/mesa/plano-rebranding") or path.startswith("/api/mesa/agenda"):
         return None
 
     if sessao["eh_diretoria"]:
@@ -884,6 +884,151 @@ def api_mesa_plano_rebranding():
         for r in rows
     }
     return jsonify({"ok": True, "itens": itens})
+
+
+def _ensure_agenda_table(cur):
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS mesa_agenda_compromissos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            chave_unica TEXT UNIQUE DEFAULT '',
+            titulo TEXT NOT NULL,
+            data_hora_brt TEXT NOT NULL,
+            contato TEXT DEFAULT '',
+            instituicao TEXT DEFAULT '',
+            setor_contato TEXT DEFAULT '',
+            observacoes TEXT DEFAULT '',
+            prioridade TEXT DEFAULT 'critica',
+            concluido INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS sistema_flags (
+            chave TEXT PRIMARY KEY,
+            valor TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'mesa_agenda_sebrae_20270111_v1'").fetchone():
+        cur.execute("""
+            INSERT OR IGNORE INTO mesa_agenda_compromissos
+                (chave_unica, titulo, data_hora_brt, contato, instituicao, setor_contato, observacoes, prioridade, concluido)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'critica', 0)
+        """, (
+            "sebrae_murilo_20270111_1000",
+            "Reunião SEBRAE — Murilo (Setor de Startup)",
+            "2027-01-11 10:00",
+            "Murilo",
+            "SEBRAE",
+            "Setor de Startup",
+            "Reunião agendada para segunda-feira, 11/01/2027 às 10:00 da manhã (horário de Brasília) com o Murilo do setor de Startup do SEBRAE.",
+        ))
+        cur.execute(
+            "INSERT OR REPLACE INTO sistema_flags (chave, valor) VALUES ('mesa_agenda_sebrae_20270111_v1', '1')"
+        )
+
+
+def _listar_agenda_compromissos(cur):
+    rows = cur.execute("""
+        SELECT id, chave_unica, titulo, data_hora_brt, contato, instituicao,
+               setor_contato, observacoes, prioridade, concluido, created_at, updated_at
+        FROM mesa_agenda_compromissos
+        ORDER BY COALESCE(concluido, 0) ASC, data_hora_brt ASC, id ASC
+    """).fetchall()
+    return [
+        {
+            "id": int(r["id"]),
+            "chave_unica": r["chave_unica"] or "",
+            "titulo": r["titulo"] or "",
+            "data_hora_brt": r["data_hora_brt"] or "",
+            "contato": r["contato"] or "",
+            "instituicao": r["instituicao"] or "",
+            "setor_contato": r["setor_contato"] or "",
+            "observacoes": r["observacoes"] or "",
+            "prioridade": (r["prioridade"] or "critica").lower(),
+            "concluido": int(r["concluido"] or 0),
+            "created_at": r["created_at"] or "",
+            "updated_at": r["updated_at"] or "",
+        }
+        for r in rows
+    ]
+
+
+@app.route("/api/mesa/agenda", methods=["GET", "POST"])
+def api_mesa_agenda():
+    """Agenda persistente da Diretoria / Mesa Operacional (compromissos e reuniões com contador)."""
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_agenda_table(cur)
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        titulo = str(data.get("titulo") or "").strip()[:160]
+        data_hora_brt = str(data.get("data_hora_brt") or "").strip()[:16].replace("T", " ")
+        contato = str(data.get("contato") or "").strip()[:80]
+        instituicao = str(data.get("instituicao") or "").strip()[:80]
+        setor_contato = str(data.get("setor_contato") or "").strip()[:80]
+        observacoes = str(data.get("observacoes") or "").strip()[:500]
+        prioridade = str(data.get("prioridade") or "critica").strip().lower()
+        if prioridade not in ("critica", "normal"):
+            prioridade = "critica"
+        concluido = 1 if data.get("concluido") else 0
+        if not titulo or not re.match(r"^\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}$", data_hora_brt):
+            conn.close()
+            return jsonify({"ok": False, "error": "Informe título e data/hora válida (AAAA-MM-DD HH:MM)."}), 400
+        try:
+            ag_id = int(data.get("id") or 0)
+        except (TypeError, ValueError):
+            ag_id = 0
+        if ag_id > 0:
+            cur.execute("""
+                UPDATE mesa_agenda_compromissos
+                SET titulo = ?, data_hora_brt = ?, contato = ?, instituicao = ?,
+                    setor_contato = ?, observacoes = ?, prioridade = ?, concluido = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            """, (titulo, data_hora_brt, contato, instituicao, setor_contato, observacoes, prioridade, concluido, ag_id))
+        else:
+            chave = str(data.get("chave_unica") or "").strip()[:80]
+            if not chave:
+                chave = f"ag_{int(datetime.utcnow().timestamp() * 1000)}"
+            cur.execute("""
+                INSERT INTO mesa_agenda_compromissos
+                    (chave_unica, titulo, data_hora_brt, contato, instituicao, setor_contato, observacoes, prioridade, concluido)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (chave, titulo, data_hora_brt, contato, instituicao, setor_contato, observacoes, prioridade, concluido))
+        conn.commit()
+    itens = _listar_agenda_compromissos(cur)
+    conn.close()
+    return jsonify({"ok": True, "server_now_utc": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"), "itens": itens})
+
+
+@app.route("/api/mesa/agenda/<int:ag_id>/toggle", methods=["POST"])
+def api_mesa_agenda_toggle(ag_id):
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_agenda_table(cur)
+    cur.execute("""
+        UPDATE mesa_agenda_compromissos
+        SET concluido = CASE WHEN COALESCE(concluido, 0) = 1 THEN 0 ELSE 1 END,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+    """, (ag_id,))
+    conn.commit()
+    itens = _listar_agenda_compromissos(cur)
+    conn.close()
+    return jsonify({"ok": True, "server_now_utc": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"), "itens": itens})
+
+
+@app.route("/api/mesa/agenda/<int:ag_id>", methods=["DELETE"])
+def api_mesa_agenda_delete(ag_id):
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_agenda_table(cur)
+    cur.execute("DELETE FROM mesa_agenda_compromissos WHERE id = ?", (ag_id,))
+    conn.commit()
+    itens = _listar_agenda_compromissos(cur)
+    conn.close()
+    return jsonify({"ok": True, "server_now_utc": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"), "itens": itens})
 
 
 @app.route("/api/mesa/auth/logout", methods=["POST"])
@@ -1492,6 +1637,7 @@ def init_db():
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     ''')
+    _ensure_agenda_table(cur)
     cur.execute('''
         CREATE TABLE IF NOT EXISTS leads_parceiros (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -11984,15 +12130,28 @@ def api_mesa_diretoria_resumo():
         })
 
     def _contar_kpis(lista_ani, lista_usr, lista_vis, lista_ongs_t, lista_est_t, lista_parc):
+        agora_utc_k = datetime.utcnow()
+        def _eh_24h(ts_val):
+            s = str(ts_val or "").strip().replace("T", " ")[:19]
+            if not s:
+                return False
+            try:
+                dt_v = datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
+                return 0 <= (agora_utc_k - dt_v).total_seconds() <= 86400
+            except Exception:
+                return False
         cnt = {
             "perdido": 0, "resgatado": 0, "adocao": 0, "seguro": 0,
             "comunitario": 0, "doacao": 0, "carrossel": 0, "memorial": 0,
             "encontrado": 0, "denuncia": 0, "avistado": 0,
         }
+        novos_24h_cnt = 0
         for item in lista_ani:
             k = item["status_chave"]
             if k in cnt:
                 cnt[k] += 1
+            if _eh_24h(item.get("created_at")):
+                novos_24h_cnt += 1
         ongs_at = [o for o in lista_ongs_t if str(o.get("status") or "").lower() == "aprovada"]
         ongs_pd = [o for o in lista_ongs_t if str(o.get("status") or "").lower() == "pendente"]
         est_at = [e for e in lista_est_t if str(e.get("status") or "").lower() == "aprovada"]
@@ -12018,6 +12177,7 @@ def api_mesa_diretoria_resumo():
             "animais_resgatados": cnt["resgatado"],
             "para_adocao": cnt["adocao"],
             "em_casa_seguro": cnt["seguro"],
+            "posts_novos_24h": novos_24h_cnt,
             "comunitarios": cnt["comunitario"],
             "doacoes": cnt["doacao"],
             "carrosseis": cnt["carrossel"],
@@ -12186,6 +12346,7 @@ def api_mesa_diretoria_resumo():
         h = hashlib.sha256((v["device_id"] + "_apb_anon").encode("utf-8")).hexdigest()[:6].upper()
         cad_flag = 1 if v.get("cadastrado") else 0
         etapa_v = (v.get("etapa_acesso") or ("cadastrado" if cad_flag else "navegando")).strip().lower()
+        tok_v = (v.get("autor_token") or "").strip()
         item_dev = {
             "codigo_anonimo": f"DEV-{h}",
             "cidade": v.get("cidade") or "Cascavel",
@@ -12194,6 +12355,8 @@ def api_mesa_diretoria_resumo():
             "cadastrado": cad_flag,
             "etapa_acesso": etapa_v,
             "tempo_uso_segundos": int(v.get("tempo_uso_segundos") or 0),
+            "qtd_posts": int(posts_por_tok.get(tok_v, 0)) if tok_v else 0,
+            "qtd_pets": int(pets_por_tok.get(tok_v, 0)) if tok_v else 0,
             "primeiro_acesso": v.get("primeiro_acesso") or "",
             "ultimo_acesso": v.get("ultimo_acesso") or "",
             "ultimo_batimento": v.get("ultimo_batimento") or v.get("ultimo_acesso") or "",
@@ -12207,13 +12370,17 @@ def api_mesa_diretoria_resumo():
     ranking_estados_brasil = _agrupar_estados(list(ranking_map.values()))
     ranking_estados_filt = _agrupar_estados(ranking_lista)
 
+    kpis_br_final = _contar_kpis(animais_unificados_all, usuarios_todos_validacao, visitantes_all, ongs_todas, esteticas_todas, parceiros_all)
+    kpis_filt_final = _contar_kpis(animais_filt, usuarios_todos_filt, visitantes_vis_filt, ongs_todas_filt, esteticas_todas_filt, parceiros_filt)
+    alertas_setores["posts_24h"] = int(kpis_br_final.get("posts_novos_24h") or 0)
+
     return jsonify({
         "server_now_utc": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
         "filtro": {"cidade": f_cid, "uf": f_uf},
         "total_cidades_brasil": len(ranking_map),
         "total_estados_brasil": len(ranking_estados_brasil),
-        "kpis_brasil": _contar_kpis(animais_unificados_all, usuarios_todos_validacao, visitantes_all, ongs_todas, esteticas_todas, parceiros_all),
-        "kpis": _contar_kpis(animais_filt, usuarios_todos_filt, visitantes_vis_filt, ongs_todas_filt, esteticas_todas_filt, parceiros_filt),
+        "kpis_brasil": kpis_br_final,
+        "kpis": kpis_filt_final,
         "tempo_resumo_brasil": _resumo_tempo(visitantes_all),
         "tempo_resumo": _resumo_tempo(visitantes_vis_filt),
         "ranking_estados_brasil": ranking_estados_brasil,

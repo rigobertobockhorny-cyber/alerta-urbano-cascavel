@@ -1006,6 +1006,10 @@
             <span>← Voltar Tela Anterior</span>
           </button>
           <div class="mesa-dropdown-sep"></div>
+          <button type="button" class="mesa-dropdown-item" style="color:#C2410C; font-weight:900;" onclick="fecharDropdownsMesa(); abrirModalAgendaMesa();">
+            <span>Agenda &amp; Reuniões (SEBRAE)</span>
+          </button>
+          <div class="mesa-dropdown-sep"></div>
           <button type="button" class="mesa-dropdown-item" onclick="fecharDropdownsMesa(); abrirModalSenhasSetoresMesa();">
             <span>Gerenciar Senhas dos Setores</span>
           </button>
@@ -1046,6 +1050,21 @@
     </button>
   </div>
 
+  <!-- ==================== FAIXA ALERTA VERMELHO-LARANJA-PRETO: AGENDA & REUNIÕES CRÍTICAS (CONTADOR AO VIVO) ==================== -->
+  <div id="mesa-banner-agenda-critica" onclick="abrirModalAgendaMesa()" style="flex-shrink:0; background:linear-gradient(90deg, #111827 0%, #B91C1C 44%, #EA580C 100%); color:#FFFFFF; padding:8px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; cursor:pointer; border-bottom:3px solid #9A3412; box-shadow:0 3px 12px rgba(234,88,12,0.40); z-index:44;">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span id="agenda-banner-contador" style="display:inline-flex; align-items:center; background:#FACC15; color:#111827; border:2px solid #111827; border-radius:6px; padding:3px 10px; font-size:12px; font-weight:900; letter-spacing:0.4px; font-variant-numeric:tabular-nums; white-space:nowrap;">
+        CONTADOR: --d --h --m --s
+      </span>
+      <span id="agenda-banner-texto" style="font-size:13px; font-weight:900; letter-spacing:0.25px; text-transform:uppercase;">
+        AGENDA: 11/01/2027 ÀS 10:00 (SEG) • REUNIÃO SEBRAE — MURILO (SETOR DE STARTUP)
+      </span>
+    </div>
+    <button type="button" id="btn-abrir-agenda-mesa" onclick="event.stopPropagation(); abrirModalAgendaMesa();" style="background:#111827; color:#FACC15; border:2px solid #FACC15; border-radius:6px; padding:5px 14px; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap; letter-spacing:0.3px;">
+      ABRIR AGENDA (1)
+    </button>
+  </div>
+
   <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
   <main class="mesa-content">
 
@@ -1059,6 +1078,9 @@
         </div>
         <span style="font-size:11px; font-weight:800; background:var(--bg-subtle); border:1px solid var(--border-grid); padding:3px 8px; border-radius:4px; color:var(--brand-green);">SISTEMA 100% OPERACIONAL</span>
       </div>
+
+      <!-- Alerta Gigantesco de Agenda com Contador Regressivo (SEBRAE 11/01 10h) -->
+      <div id="mesa-agenda-hub-destaque" onclick="abrirModalAgendaMesa()" style="cursor:pointer; background:linear-gradient(135deg, #111827 0%, #7F1D1D 48%, #EA580C 100%); border:3px solid #F97316; border-radius:10px; padding:16px 20px; color:#FFFFFF; box-shadow:0 10px 28px rgba(234,88,12,0.32); display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;"></div>
 
       <!-- Alerta Automático de Vencimentos (5 dias antes • Diretriz Rigo) -->
       <div id="mesa-alerta-vencimentos-hub" style="display:none;"></div>
@@ -1210,11 +1232,14 @@
             <button type="button" id="dir-alert-card-denuncias" onclick="solicitarAcessoSetorMesa('denuncias', 'denuncias')" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px;">
               <span>Denúncias:</span> <strong id="dir-alert-num-denuncias" style="color:#15803D;">0 novas</strong>
             </button>
+            <button type="button" id="dir-alert-card-posts24h" onclick="clicarDashboardDiretoria('animais', 'novos24h')" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px;">
+              <span>Posts (24h):</span> <strong id="dir-alert-num-posts24h" style="color:#15803D;">0 novos</strong>
+            </button>
             <button type="button" id="dir-alert-card-urbano" onclick="solicitarAcessoSetorMesa('diretoria', 'urbano')" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px;">
               <span>Urbano:</span> <strong id="dir-alert-num-urbano" style="color:#0F766E;">0 ativos</strong>
             </button>
           </div>
-          <span style="font-size:10px; color:#64748B; font-weight:700; white-space:nowrap;">Pendências em tempo real</span>
+          <span id="dir-auto-refresh-status" style="font-size:10px; color:#64748B; font-weight:700; white-space:nowrap;">Auto-atualiza a cada 20s</span>
         </div>
 
         <!-- LINHA 1B: FILTRO REGIONAL INDEPENDENTE (VALE PARA TODAS AS ABAS ABAIXO) -->
@@ -1298,6 +1323,7 @@
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;" id="dir-animais-status-pills">
               <button type="button" class="dir-status-pill active" data-st="todos" onclick="filtrarStatusAnimaisDiretoria('todos', this)">Todos</button>
+              <button type="button" class="dir-status-pill" data-st="novos24h" onclick="filtrarStatusAnimaisDiretoria('novos24h', this)">Novos 24h</button>
               <button type="button" class="dir-status-pill" data-st="perdido" onclick="filtrarStatusAnimaisDiretoria('perdido', this)">Perdidos</button>
               <button type="button" class="dir-status-pill" data-st="resgatado" onclick="filtrarStatusAnimaisDiretoria('resgatado', this)">Resgatados</button>
               <button type="button" class="dir-status-pill" data-st="adocao" onclick="filtrarStatusAnimaisDiretoria('adocao', this)">Adoção</button>
@@ -1520,10 +1546,11 @@
                 <th style="width:136px;">1º Acesso (BRT)</th>
                 <th style="width:136px;">Último Acesso (BRT)</th>
                 <th style="width:108px; text-align:center;">Tempo no App</th>
+                <th style="width:106px; text-align:center;">Posts / Pets</th>
               </tr>
             </thead>
             <tbody id="tbody-dir-visitantes">
-              <tr><td colspan="7" style="text-align:center; padding:14px;">Nenhum aparelho registrado ainda.</td></tr>
+              <tr><td colspan="8" style="text-align:center; padding:14px;">Nenhum aparelho registrado ainda.</td></tr>
             </tbody>
           </table>
         </div>
@@ -4225,6 +4252,7 @@
         // Contagens dinâmicas nos subfiltros de status dentro de Posts & Animais
         const rotStatus = {
           todos: `Todos (${k.ocorrencias_totais ?? 0})`,
+          novos24h: `Novos 24h (${k.posts_novos_24h ?? 0})`,
           perdido: `Perdidos (${k.animais_perdidos ?? 0})`,
           resgatado: `Resgatados (${k.animais_resgatados ?? 0})`,
           adocao: `Adoção (${k.para_adocao ?? 0})`,
@@ -4259,6 +4287,12 @@
         atualizarCardAlertaDir('comercial', Number(alSetores.comercial || 0), 'nova', 'novas');
         atualizarCardAlertaDir('expansao', Number(alSetores.expansao || 0), 'pedido', 'pedidos');
         atualizarCardAlertaDir('denuncias', Number(alSetores.denuncias || 0), 'nova', 'novas');
+        atualizarCardAlertaDir('posts24h', Number(alSetores.posts_24h ?? kBr.posts_novos_24h ?? 0), 'novo', 'novos');
+        const stAutoEl = document.getElementById('dir-auto-refresh-status');
+        if (stAutoEl) {
+          const dtH = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          stAutoEl.textContent = `Auto-atualiza 20s • Última: ${dtH}`;
+        }
         const urbNum = Number(alSetores.urbano || 0);
         const elUrbN = document.getElementById('dir-alert-num-urbano');
         if (elUrbN) elUrbN.textContent = `${urbNum} ${urbNum === 1 ? 'ativo' : 'ativos'}`;
@@ -4758,7 +4792,7 @@
       }
 
       if (!filtrados.length) {
-        tbVis.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748B;">Nenhum aparelho encontrado para este filtro de atividade/plataforma/região.</td></tr>';
+        tbVis.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:#64748B;">Nenhum aparelho encontrado para este filtro de atividade/plataforma/região.</td></tr>';
         return;
       }
 
@@ -4784,6 +4818,11 @@
         const tempoCell = tempoFmt
           ? `<span style="color:#15803D; font-weight:800;">${_escMesa(tempoFmt)}</span>`
           : '<span title="Acesso anterior ao medidor de tempo ou inferior a 3 segundos" style="color:#94A3B8; font-weight:600;">—</span>';
+        const qPostsDev = Number(v.qtd_posts || 0);
+        const qPetsDev = Number(v.qtd_pets || 0);
+        const postsPetsCell = (qPostsDev > 0 || qPetsDev > 0)
+          ? `<span style="display:inline-block; background:#DCFCE7; border:1px solid #86EFAC; color:#15803D; font-size:10px; font-weight:900; padding:2px 6px; border-radius:4px;">${qPostsDev} post${qPostsDev === 1 ? '' : 's'} • ${qPetsDev} pet${qPetsDev === 1 ? '' : 's'}</span>`
+          : '<span style="color:#94A3B8; font-weight:600; font-size:11px;">0</span>';
         return `
           <tr>
             <td><code>${_escMesa(v.codigo_anonimo)}</code></td>
@@ -4793,6 +4832,7 @@
             <td style="font-size:11px; white-space:nowrap;">${_escMesa(_mesaFmtDataBrt(v.primeiro_acesso))}</td>
             <td style="font-size:11px; white-space:nowrap;">${_escMesa(_mesaFmtDataBrt(v.ultimo_acesso))}${onlineBadge}</td>
             <td style="font-size:11.5px; white-space:nowrap; text-align:center;">${tempoCell}</td>
+            <td style="white-space:nowrap; text-align:center;">${postsPetsCell}</td>
           </tr>
         `;
       }).join('');
@@ -4863,8 +4903,12 @@
       const st = (window.__dirStatusAnimalFiltro || 'todos').toLowerCase();
       const q = _normBuscaMesa(document.getElementById('dir-animais-busca')?.value || '');
 
+      const agoraMsAni = _mesaParseUtcMs((window.__dirResumoCache && window.__dirResumoCache.server_now_utc) || '') || Date.now();
       const filtrados = todos.filter(item => {
-        if (st !== 'todos' && item.status_chave !== st) return false;
+        if (st === 'novos24h') {
+          const tMs = _mesaParseUtcMs(item.created_at);
+          if (!tMs || (agoraMsAni - tMs) > 24 * 3600 * 1000) return false;
+        } else if (st !== 'todos' && item.status_chave !== st) return false;
         if (q) {
           const hay = _normBuscaMesa(`${item.titulo || ''} ${item.especie || ''} ${item.raca || ''} ${item.cor || ''} ${item.bairro || ''} ${item.cidade || ''} ${item.autor_nome || ''} ${item.status_label || ''}`);
           if (!hay.includes(q)) return false;
@@ -5244,10 +5288,28 @@
         : ((window.__dirResumoCache && (window.__dirResumoCache.dispositivos_todos || window.__dirResumoCache.visitantes)) || []);
       baixarCSVExcel(
         'VozDosPets_Diretoria_Aparelhos_Acessos',
-        ['Código Anônimo', 'Cidade', 'UF', 'Plataforma', 'Cadastrado', 'Etapa Acesso', '1º Acesso', 'Último Acesso', 'Tempo no App', 'Tempo no App (s)'],
-        viss.map(v => [v.codigo_anonimo, v.cidade, v.uf, v.plataforma, Number(v.cadastrado || 0) === 1 ? 'Sim' : 'Não', v.etapa_acesso || '', v.primeiro_acesso, v.ultimo_acesso, _mesaFmtTempoUso(v.tempo_uso_segundos) || '—', Number(v.tempo_uso_segundos || 0)])
+        ['Código Anônimo', 'Cidade', 'UF', 'Plataforma', 'Cadastrado', 'Etapa Acesso', '1º Acesso', 'Último Acesso', 'Tempo no App', 'Tempo no App (s)', 'Posts', 'Pets'],
+        viss.map(v => [v.codigo_anonimo, v.cidade, v.uf, v.plataforma, Number(v.cadastrado || 0) === 1 ? 'Sim' : 'Não', v.etapa_acesso || '', v.primeiro_acesso, v.ultimo_acesso, _mesaFmtTempoUso(v.tempo_uso_segundos) || '—', Number(v.tempo_uso_segundos || 0), Number(v.qtd_posts || 0), Number(v.qtd_pets || 0)])
       );
     };
+
+    // Auto-atualização silenciosa da Diretoria a cada 20s (posts novos caem na hora na Mesa!)
+    if (!window.__dirAutoRefreshTimer) {
+      window.__dirAutoRefreshBusy = false;
+      window.__dirAutoRefreshTimer = setInterval(async () => {
+        try {
+          if (window.__dirAutoRefreshBusy) return;
+          if (document.visibilityState !== 'visible') return;
+          const vDir = document.getElementById('view-painel-geral');
+          if (!vDir || vDir.style.display === 'none') return;
+          window.__dirAutoRefreshBusy = true;
+          await carregarResumoDiretoriaMesa();
+        } catch (_) {
+        } finally {
+          window.__dirAutoRefreshBusy = false;
+        }
+      }, 20000);
+    }
 
     async function carregarFeedCockpit() {
       try {
@@ -8844,6 +8906,21 @@
       const chips = [];
       let temCritico = false;
 
+      // 0) Agenda Crítica — Reuniões & Compromissos Pendentes
+      const pendentesAgenda = (typeof window._agendaObterPendentes === 'function') ? window._agendaObterPendentes() : [];
+      if (pendentesAgenda.length) {
+        const px = pendentesAgenda[0];
+        const cd = (typeof window._agendaCalcularRestante === 'function') ? window._agendaCalcularRestante(px.data_hora_brt) : null;
+        const faltaStr = cd ? (cd.vencido ? 'HOJE / AGORA!' : `Faltam ${cd.dias}d ${String(cd.horas).padStart(2,'0')}h ${String(cd.min).padStart(2,'0')}m`) : '';
+        if (!cd || cd.dias <= 30 || cd.vencido) {
+          if (cd && (cd.vencido || cd.dias <= 3)) temCritico = true;
+          chips.push(`
+            <span class="mesa-alerta-chip critico" onclick="abrirModalAgendaMesa()" style="background:#FFF7ED; border-color:#EA580C; color:#9A3412;" title="${_escMesa(px.observacoes || px.titulo)}">
+              <span><strong>AGENDA:</strong> ${_escMesa(px.titulo)} (${_escMesa(_agendaFmtData(px.data_hora_brt))})${faltaStr ? ' • ' + _escMesa(faltaStr) : ''}</span>
+            </span>`);
+        }
+      }
+
       // 1) Alertas Financeiros (pagamentos nos próximos 5 dias)
       lista.forEach((c, idx) => {
         if ((c.freq === 'Mensal' || c.freq === 'Anual') && Number(c.valor || 0) > 0 && c.dia_vencimento) {
@@ -10913,6 +10990,45 @@
     };
   </script>
 
+  <!-- ==================== MODAL AGENDA CRÍTICA & CONTADOR REGRESSIVO ==================== -->
+  <div id="modal-agenda-mesa" onclick="if(event.target===this) fecharModalAgendaMesa();" style="display:none; position:fixed; inset:0; z-index:9995; background:rgba(15,23,42,0.78); align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
+    <div style="background:#FFFFFF; border-radius:12px; max-width:900px; width:100%; height:90vh; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 64px rgba(0,0,0,0.50); border:3px solid #EA580C;">
+      <div style="background:linear-gradient(90deg, #111827 0%, #B91C1C 48%, #EA580C 100%); color:#FFFFFF; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-shrink:0;">
+        <div>
+          <div style="font-size:11px; font-weight:900; letter-spacing:0.8px; color:#FACC15; text-transform:uppercase;">ALERTA GIGANTE DE COMPROMISSO • SALVO NO SERVIDOR</div>
+          <h2 style="margin:2px 0 0 0; font-size:19px; font-weight:900;">AGENDA &amp; CONTADOR REGRESSIVO</h2>
+        </div>
+        <button type="button" onclick="fecharModalAgendaMesa()" style="background:#FFFFFF; color:#0F172A; border:none; border-radius:6px; width:34px; height:34px; font-size:18px; font-weight:900; cursor:pointer; flex-shrink:0;">✕</button>
+      </div>
+      <div id="agenda-modal-scroll" style="flex:1 1 auto; min-height:0; overflow-y:auto; padding:16px 18px; display:block; background:#F8FAFC;">
+        <div id="agenda-hero-card" style="background:linear-gradient(135deg, #111827 0%, #7F1D1D 52%, #EA580C 100%); color:#FFFFFF; border:3px solid #F97316; border-radius:10px; padding:18px 20px; margin-bottom:16px; box-shadow:0 10px 26px rgba(234,88,12,0.28);"></div>
+
+        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:14px; margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:900; color:#9A3412; text-transform:uppercase; margin-bottom:10px;">+ Agendar Nova Reunião / Compromisso na Mesa</div>
+          <div style="display:grid; grid-template-columns:2fr 1.05fr 1.15fr; gap:8px; margin-bottom:8px;">
+            <input type="text" id="ag-novo-titulo" class="excel-input" placeholder="Título (ex.: Retorno SEBRAE / Receita / Cartório)" style="width:100%;">
+            <input type="datetime-local" id="ag-novo-datahora" class="excel-input" style="width:100%;">
+            <select id="ag-novo-prioridade" class="excel-select" style="width:100%;">
+              <option value="critica">Alerta Crítico (Destaque)</option>
+              <option value="normal">Normal</option>
+            </select>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px;">
+            <input type="text" id="ag-novo-contato" class="excel-input" placeholder="Contato (ex.: Murilo)" style="width:100%;">
+            <input type="text" id="ag-novo-inst" class="excel-input" placeholder="Instituição (ex.: SEBRAE)" style="width:100%;">
+            <input type="text" id="ag-novo-setor" class="excel-input" placeholder="Setor (ex.: Setor de Startup)" style="width:100%;">
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="ag-novo-obs" class="excel-input" placeholder="Observações / pauta / endereço..." style="flex:1;">
+            <button type="button" onclick="salvarNovoCompromissoAgendaMesa()" style="background:#EA580C; color:#FFFFFF; border:none; border-radius:6px; padding:8px 16px; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap;">SALVAR NA AGENDA</button>
+          </div>
+        </div>
+
+        <div id="agenda-lista-host" style="display:block;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL PAINEL SEMAFÓRICO: PLANO DE AÇÃO 13 ITENS (VOZ DOS PETS BRASIL) ==================== -->
   <div id="modal-plano-rebranding-mesa" onclick="if(event.target===this) fecharModalPlanoRebrandingMesa();" style="display:none; position:fixed; inset:0; z-index:9990; background:rgba(15,23,42,0.72); align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
     <div style="background:#FFFFFF; border-radius:10px; max-width:920px; width:100%; height:90vh; max-height:92vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.42); border:3px solid #DC2626;" id="modal-plano-rebranding-box">
@@ -11160,7 +11276,333 @@
     window.addEventListener('DOMContentLoaded', () => {
       window.atualizarVisualSemaforoPlanoReb();
       setTimeout(() => { window.carregarPlanoRebrandingMesa(); }, 400);
+      window.iniciarAgendaMesa();
     });
+
+    /* =====================================================================
+       AGENDA CRÍTICA & CONTADOR REGRESSIVO (SALVO EM SQLITE + BRT -03:00)
+       ===================================================================== */
+    window.AGENDA_COMPROMISSOS_PADRAO = [
+      {
+        id: 0,
+        chave_unica: 'sebrae_murilo_20270111_1000',
+        titulo: 'Reunião SEBRAE — Murilo (Setor de Startup)',
+        data_hora_brt: '2027-01-11 10:00',
+        contato: 'Murilo',
+        instituicao: 'SEBRAE',
+        setor_contato: 'Setor de Startup',
+        observacoes: 'Reunião agendada para segunda-feira, 11/01/2027 às 10:00 da manhã (horário de Brasília) com o Murilo do setor de Startup do SEBRAE.',
+        prioridade: 'critica',
+        concluido: 0
+      }
+    ];
+    window.__agendaItens = window.AGENDA_COMPROMISSOS_PADRAO.slice();
+    window.__agendaTickTimer = null;
+
+    function _agendaLerLocal() {
+      try {
+        const arr = JSON.parse(localStorage.getItem('apb_agenda_mesa_v1') || '[]');
+        return Array.isArray(arr) && arr.length ? arr : null;
+      } catch (_) { return null; }
+    }
+    function _agendaSalvarLocal(itens) {
+      try { localStorage.setItem('apb_agenda_mesa_v1', JSON.stringify(itens || [])); } catch (_) {}
+    }
+
+    function _agendaParseBrtMs(str) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})[\sT](\d{2}):(\d{2})/.exec(String(str || '').trim());
+      if (!m) return 0;
+      // Horário oficial de Brasília (-03:00): 10:00 BRT = 13:00 UTC
+      return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]) + 3, Number(m[5]), 0);
+    }
+
+    window._agendaFmtData = function(str) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})[\sT](\d{2}):(\d{2})/.exec(String(str || '').trim());
+      if (!m) return String(str || '');
+      const diasSem = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+      const dtUtc = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0));
+      return `${m[3]}/${m[2]}/${m[1]} às ${m[4]}:${m[5]} (${diasSem[dtUtc.getUTCDay()]})`;
+    };
+
+    window._agendaCalcularRestante = function(dataHoraBrt) {
+      const alvoMs = _agendaParseBrtMs(dataHoraBrt);
+      if (!alvoMs) return null;
+      const diffMs = alvoMs - Date.now();
+      if (diffMs <= 0) {
+        return { vencido: true, dias: 0, horas: 0, min: 0, seg: 0, diffMs };
+      }
+      const totSeg = Math.floor(diffMs / 1000);
+      const dias = Math.floor(totSeg / 86400);
+      const horas = Math.floor((totSeg % 86400) / 3600);
+      const min = Math.floor((totSeg % 3600) / 60);
+      const seg = totSeg % 60;
+      return { vencido: false, dias, horas, min, seg, diffMs };
+    };
+
+    window._agendaObterPendentes = function() {
+      return (window.__agendaItens || []).filter(it => Number(it.concluido || 0) === 0);
+    };
+
+    function _agendaBlocosDigitalHtml(cd, grande) {
+      if (!cd) return '';
+      if (cd.vencido) {
+        return `<div style="background:#FACC15; color:#111827; padding:${grande ? '12px 20px' : '8px 14px'}; border-radius:8px; font-size:${grande ? '22px' : '16px'}; font-weight:900; border:2px solid #FFFFFF; text-align:center;">COMPROMISSO HOJE / EM ANDAMENTO!</div>`;
+      }
+      const boxPad = grande ? '10px 14px' : '8px 11px';
+      const numSz = grande ? '28px' : '22px';
+      const minW = grande ? '74px' : '62px';
+      const boxes = [
+        [String(cd.dias).padStart(2, '0'), 'DIAS'],
+        [String(cd.horas).padStart(2, '0'), 'HORAS'],
+        [String(cd.min).padStart(2, '0'), 'MIN'],
+        [String(cd.seg).padStart(2, '0'), 'SEG'],
+      ];
+      return `
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          ${boxes.map(([val, lbl]) => `
+            <div style="background:rgba(17,24,39,0.92); border:2px solid #FACC15; border-radius:8px; padding:${boxPad}; min-width:${minW}; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.35);">
+              <div style="font-size:${numSz}; font-weight:900; color:#FACC15; line-height:1; font-variant-numeric:tabular-nums;">${val}</div>
+              <div style="font-size:9.5px; font-weight:900; color:#FED7AA; margin-top:4px; letter-spacing:0.6px;">${lbl}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    window.atualizarContadoresAgendaMesa = function() {
+      const pendentes = window._agendaObterPendentes();
+      const prox = pendentes[0] || null;
+      const banner = document.getElementById('mesa-banner-agenda-critica');
+      const cntEl = document.getElementById('agenda-banner-contador');
+      const txtEl = document.getElementById('agenda-banner-texto');
+      const btnEl = document.getElementById('btn-abrir-agenda-mesa');
+      const hubDest = document.getElementById('mesa-agenda-hub-destaque');
+      const hero = document.getElementById('agenda-hero-card');
+
+      if (!prox) {
+        if (banner) {
+          banner.style.background = 'linear-gradient(90deg, #14532D 0%, #15803D 100%)';
+          banner.style.borderBottomColor = '#14532D';
+        }
+        if (cntEl) {
+          cntEl.style.background = '#DCFCE7';
+          cntEl.style.color = '#14532D';
+          cntEl.textContent = 'AGENDA EM DIA ✓';
+        }
+        if (txtEl) txtEl.textContent = 'NENHUMA REUNIÃO CRÍTICA PENDENTE NA AGENDA';
+        if (btnEl) btnEl.textContent = 'ABRIR AGENDA (0)';
+        if (hubDest) {
+          hubDest.style.display = 'none';
+        }
+        if (hero) {
+          hero.innerHTML = '<div style="font-size:15px; font-weight:900;">Todos os compromissos cadastrados foram concluídos ✓</div><div style="font-size:12px; color:#FED7AA; margin-top:4px;">Use o formulário abaixo sempre que quiser marcar uma nova reunião com contador.</div>';
+        }
+        return;
+      }
+
+      const cd = window._agendaCalcularRestante(prox.data_hora_brt);
+      const dataFmt = window._agendaFmtData(prox.data_hora_brt);
+      const urgente = cd && (cd.vencido || cd.dias <= 3);
+
+      if (banner) {
+        banner.style.background = urgente
+          ? 'linear-gradient(90deg, #000000 0%, #DC2626 50%, #F97316 100%)'
+          : 'linear-gradient(90deg, #111827 0%, #B91C1C 44%, #EA580C 100%)';
+        banner.style.borderBottomColor = '#9A3412';
+      }
+      if (cntEl) {
+        cntEl.style.background = urgente ? '#EF4444' : '#FACC15';
+        cntEl.style.color = urgente ? '#FFFFFF' : '#111827';
+        cntEl.textContent = cd
+          ? (cd.vencido
+              ? 'AGORA / HOJE!'
+              : `FALTAM ${cd.dias}d ${String(cd.horas).padStart(2,'0')}h ${String(cd.min).padStart(2,'0')}m ${String(cd.seg).padStart(2,'0')}s`)
+          : dataFmt;
+      }
+      if (txtEl) {
+        txtEl.textContent = `AGENDA: ${dataFmt.toUpperCase()} • ${prox.titulo.toUpperCase()}`;
+      }
+      if (btnEl) {
+        btnEl.textContent = `ABRIR AGENDA (${pendentes.length})`;
+      }
+
+      const detalheContato = [prox.instituicao, prox.setor_contato, prox.contato ? `Contato: ${prox.contato}` : ''].filter(Boolean).join(' • ');
+      if (hubDest) {
+        hubDest.style.display = 'flex';
+        hubDest.innerHTML = `
+          <div style="flex:1; min-width:260px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+              <span style="background:#FACC15; color:#111827; font-size:10.5px; font-weight:900; padding:3px 9px; border-radius:4px; letter-spacing:0.5px; text-transform:uppercase;">ALERTA GIGANTE • COMPROMISSO MARCADO</span>
+              ${detalheContato ? `<span style="background:rgba(255,255,255,0.16); color:#FFF7ED; font-size:11px; font-weight:800; padding:3px 9px; border-radius:4px;">${_escMesa(detalheContato)}</span>` : ''}
+            </div>
+            <div style="font-size:21px; font-weight:900; color:#FFFFFF; line-height:1.2;">${_escMesa(prox.titulo)}</div>
+            <div style="font-size:14px; font-weight:900; color:#FDE047; margin-top:4px;">${_escMesa(dataFmt)} (Horário de Brasília)</div>
+            ${prox.observacoes ? `<div style="font-size:12px; color:#FFEDD5; margin-top:5px; line-height:1.4;">${_escMesa(prox.observacoes)}</div>` : ''}
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:10px;">
+            ${_agendaBlocosDigitalHtml(cd, false)}
+            <span style="font-size:11px; font-weight:900; color:#FFFFFF; background:rgba(17,24,39,0.75); border:1px solid #FDBA74; border-radius:6px; padding:5px 12px;">Clique para abrir Agenda / Adicionar outro →</span>
+          </div>
+        `;
+      }
+
+      if (hero) {
+        hero.innerHTML = `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:240px;">
+              <div style="font-size:11px; font-weight:900; color:#FACC15; text-transform:uppercase; letter-spacing:0.6px;">PRÓXIMO COMPROMISSO PRIORITÁRIO</div>
+              <div style="font-size:22px; font-weight:900; margin-top:4px; line-height:1.2;">${_escMesa(prox.titulo)}</div>
+              <div style="font-size:14.5px; font-weight:900; color:#FDE047; margin-top:6px;">${_escMesa(dataFmt)}</div>
+              ${detalheContato ? `<div style="font-size:12.5px; font-weight:800; color:#FED7AA; margin-top:4px;">${_escMesa(detalheContato)}</div>` : ''}
+              ${prox.observacoes ? `<div style="font-size:12px; color:#FFF7ED; margin-top:6px; line-height:1.45;">${_escMesa(prox.observacoes)}</div>` : ''}
+            </div>
+            ${_agendaBlocosDigitalHtml(cd, true)}
+          </div>
+        `;
+      }
+    };
+
+    window.renderizarListaAgendaMesa = function() {
+      const host = document.getElementById('agenda-lista-host');
+      if (!host) return;
+      const itens = window.__agendaItens || [];
+      if (!itens.length) {
+        host.innerHTML = '<div style="padding:18px; text-align:center; color:#64748B; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:8px;">Nenhum compromisso cadastrado na agenda.</div>';
+        return;
+      }
+      host.innerHTML = itens.map(it => {
+        const ok = Number(it.concluido || 0) === 1;
+        const cd = window._agendaCalcularRestante(it.data_hora_brt);
+        const faltaTxt = ok ? 'CONCLUÍDO ✓' : (cd ? (cd.vencido ? 'HOJE / AGORA!' : `Faltam ${cd.dias}d ${String(cd.horas).padStart(2,'0')}h ${String(cd.min).padStart(2,'0')}m`) : '');
+        const subInfo = [window._agendaFmtData(it.data_hora_brt), it.instituicao, it.setor_contato, it.contato ? `Contato: ${it.contato}` : ''].filter(Boolean).join(' • ');
+        return `
+          <div style="background:${ok ? '#F0FDF4' : '#FFF7ED'}; border:2px solid ${ok ? '#86EFAC' : '#EA580C'}; border-radius:8px; padding:12px 14px; margin-bottom:10px; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:240px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="background:${ok ? '#16A34A' : '#DC2626'}; color:#FFFFFF; font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:4px;">${_escMesa(faltaTxt)}</span>
+                <strong style="font-size:14.5px; color:${ok ? '#14532D' : '#7C2D12'}; text-decoration:${ok ? 'line-through' : 'none'};">${_escMesa(it.titulo)}</strong>
+              </div>
+              <div style="font-size:12px; font-weight:800; color:${ok ? '#166534' : '#9A3412'}; margin-top:4px;">${_escMesa(subInfo)}</div>
+              ${it.observacoes ? `<div style="font-size:11.5px; color:#334155; margin-top:4px; line-height:1.4;">${_escMesa(it.observacoes)}</div>` : ''}
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+              <button type="button" onclick="alternarAgendaMesa(${Number(it.id)})" style="border:none; border-radius:6px; padding:7px 12px; font-size:11.5px; font-weight:900; cursor:pointer; background:${ok ? '#64748B' : '#16A34A'}; color:#FFFFFF;">${ok ? 'REABRIR' : 'CONCLUÍDO ✓'}</button>
+              <button type="button" onclick="excluirAgendaMesa(${Number(it.id)})" style="border:1px solid #FCA5A5; border-radius:6px; padding:7px 10px; font-size:11.5px; font-weight:800; cursor:pointer; background:#FEF2F2; color:#991B1B;">Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.carregarAgendaMesa = async function() {
+      const local = _agendaLerLocal();
+      if (local) {
+        window.__agendaItens = local;
+        window.atualizarContadoresAgendaMesa();
+      }
+      try {
+        const r = await fetch('/api/mesa/agenda?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (j && j.ok && Array.isArray(j.itens)) {
+          window.__agendaItens = j.itens;
+          _agendaSalvarLocal(j.itens);
+          window.atualizarContadoresAgendaMesa();
+          if (typeof atualizarAlertasVencimentoMesa === 'function') atualizarAlertasVencimentoMesa();
+          if (document.getElementById('modal-agenda-mesa')?.style.display === 'flex') {
+            window.renderizarListaAgendaMesa();
+          }
+        }
+      } catch (_) {}
+    };
+
+    window.abrirModalAgendaMesa = async function() {
+      const m = document.getElementById('modal-agenda-mesa');
+      if (m) m.style.display = 'flex';
+      window.atualizarContadoresAgendaMesa();
+      window.renderizarListaAgendaMesa();
+      await window.carregarAgendaMesa();
+    };
+
+    window.fecharModalAgendaMesa = function() {
+      const m = document.getElementById('modal-agenda-mesa');
+      if (m) m.style.display = 'none';
+    };
+
+    window.salvarNovoCompromissoAgendaMesa = async function() {
+      const titulo = (document.getElementById('ag-novo-titulo')?.value || '').trim();
+      const dtRaw = (document.getElementById('ag-novo-datahora')?.value || '').trim();
+      const contato = (document.getElementById('ag-novo-contato')?.value || '').trim();
+      const instituicao = (document.getElementById('ag-novo-inst')?.value || '').trim();
+      const setor_contato = (document.getElementById('ag-novo-setor')?.value || '').trim();
+      const observacoes = (document.getElementById('ag-novo-obs')?.value || '').trim();
+      const prioridade = (document.getElementById('ag-novo-prioridade')?.value || 'critica').trim();
+      if (!titulo || !dtRaw) {
+        alert('Preencha o título e a data/hora do compromisso.');
+        return;
+      }
+      const data_hora_brt = dtRaw.replace('T', ' ').slice(0, 16);
+      try {
+        const r = await fetch('/api/mesa/agenda', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ titulo, data_hora_brt, contato, instituicao, setor_contato, observacoes, prioridade })
+        });
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        window.__agendaItens = j.itens || [];
+        _agendaSalvarLocal(window.__agendaItens);
+        ['ag-novo-titulo', 'ag-novo-datahora', 'ag-novo-contato', 'ag-novo-inst', 'ag-novo-setor', 'ag-novo-obs'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.value = '';
+        });
+        window.atualizarContadoresAgendaMesa();
+        window.renderizarListaAgendaMesa();
+        if (typeof atualizarAlertasVencimentoMesa === 'function') atualizarAlertasVencimentoMesa();
+      } catch (e) {
+        alert('Erro ao salvar na agenda: ' + e.message);
+      }
+    };
+
+    window.alternarAgendaMesa = async function(agId) {
+      if (!agId) return;
+      try {
+        const r = await fetch(`/api/mesa/agenda/${agId}/toggle`, { method: 'POST' });
+        const j = await r.json();
+        if (r.ok && j.ok) {
+          window.__agendaItens = j.itens || [];
+          _agendaSalvarLocal(window.__agendaItens);
+          window.atualizarContadoresAgendaMesa();
+          window.renderizarListaAgendaMesa();
+          if (typeof atualizarAlertasVencimentoMesa === 'function') atualizarAlertasVencimentoMesa();
+        }
+      } catch (_) {}
+    };
+
+    window.excluirAgendaMesa = async function(agId) {
+      if (!agId) return;
+      if (!confirm('Remover este compromisso da agenda?')) return;
+      try {
+        const r = await fetch(`/api/mesa/agenda/${agId}`, { method: 'DELETE' });
+        const j = await r.json();
+        if (r.ok && j.ok) {
+          window.__agendaItens = j.itens || [];
+          _agendaSalvarLocal(window.__agendaItens);
+          window.atualizarContadoresAgendaMesa();
+          window.renderizarListaAgendaMesa();
+          if (typeof atualizarAlertasVencimentoMesa === 'function') atualizarAlertasVencimentoMesa();
+        }
+      } catch (_) {}
+    };
+
+    window.iniciarAgendaMesa = function() {
+      window.atualizarContadoresAgendaMesa();
+      if (!window.__agendaTickTimer) {
+        window.__agendaTickTimer = setInterval(() => {
+          window.atualizarContadoresAgendaMesa();
+        }, 1000);
+      }
+      setTimeout(() => { window.carregarAgendaMesa(); }, 500);
+    };
   </script>
 </body>
 </html>
