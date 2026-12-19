@@ -2265,6 +2265,9 @@
           <button type="button" onclick="abrirModalSemearTestador()" class="btn-excel-tool primary">
             Semear Pets para Testadores (com seletor de cidade)
           </button>
+          <button type="button" onclick="semearTodasCidadesTestadoras()" class="btn-excel-tool" style="background:#059669; color:#FFFFFF; border-color:#059669; font-weight:800;">
+            Espalhar 24 Pets em Todas Cidades Testadoras
+          </button>
           <button type="button" onclick="limparPetsTestadores()" class="btn-excel-tool" style="color:var(--brand-red);">
             Limpar Registros de Teste do Banco
           </button>
@@ -2340,9 +2343,12 @@
             <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.03); padding:10px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
               <div>
                 <div style="font-size:12.5px; font-weight:800; color:#FFF;">Semear Pets para Testadores</div>
-                <div style="font-size:11px; color:#94A3B8;">Insere 5 pets fictícios no mapa de Cascavel</div>
+                <div style="font-size:11px; color:#94A3B8;">Espalha até 24 pets fictícios em anéis pela cidade escolhida</div>
               </div>
-              <button type="button" onclick="abrirModalSemearTestador()" style="background:#059669; border:none; color:#FFF; padding:6px 12px; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;">Semear</button>
+              <div style="display:flex; gap:6px;">
+                <button type="button" onclick="abrirModalSemearTestador()" style="background:#059669; border:none; color:#FFF; padding:6px 12px; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;">Semear</button>
+                <button type="button" onclick="semearTodasCidadesTestadoras()" style="background:#0284C7; border:none; color:#FFF; padding:6px 10px; border-radius:8px; font-size:11.5px; font-weight:800; cursor:pointer;" title="Completa 24 pets em todas as cidades com aparelhos testadores">Todas (24)</button>
+              </div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.03); padding:10px 14px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);">
               <div>
@@ -4133,7 +4139,7 @@
         lngVal = parts[1];
       }
 
-      const qtd = prompt('Quantos pets fictícios deseja criar perto do ponto (padrão 6)?', '6') || '6';
+      const qtd = prompt('Quantos pets fictícios deseja criar espalhados pela cidade (padrão 24, máx 30)?', '24') || '24';
 
       try {
         const resp = await fetch('/api/testador/semear_cidade', {
@@ -4153,6 +4159,23 @@
           carregarMetricasCockpit();
         } else {
           alert('Erro ao semear: ' + (res.error || 'Erro desconhecido'));
+        }
+      } catch (e) {
+        alert('Erro na requisição: ' + e.message);
+      }
+    }
+
+    async function semearTodasCidadesTestadoras() {
+      if (!confirm('Deseja preencher automaticamente até 24 pets fictícios (espalhados por toda a cidade) em todas as cidades com aparelhos testadores ativos? (Cascavel e cidades reais não são afetadas)')) return;
+      try {
+        const resp = await fetch('/api/testador/semear_cidades_visitantes', { method: 'POST' });
+        const res = await resp.json();
+        if (res.ok) {
+          const resumo = (res.detalhes || []).map(d => `• ${d.cidade} (${d.uf}): +${d.criados} (total ${d.total})`).join('\n');
+          alert(`✅ Semeadura concluída!\nCidades atualizadas: ${res.cidades_processadas || 0}\nTotal de pets criados: ${res.total_criados || 0}${resumo ? '\n\n' + resumo : ''}`);
+          carregarMetricasCockpit();
+        } else {
+          alert('Erro ao semear cidades: ' + (res.error || 'Erro desconhecido'));
         }
       } catch (e) {
         alert('Erro na requisição: ' + e.message);
