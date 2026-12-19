@@ -10552,7 +10552,7 @@ def listar_testadores():
 _DEMO_TESTADOR_TUTORES = [
     ("Carlos Mendes (Teste)", "Região Central"),
     ("Mariana Costa (Teste)", "Bairro Próximo"),
-    ("Rodrigo Alves (Teste)", "Vila Nova (Teste)"),
+    ("Rodrigo Alves (Teste)", "Vila Nova"),
     ("Beatriz Lima (Teste)", "Área Comercial"),
     ("Fernando Silva (Teste)", "Jardim Sul"),
     ("Camila Prado (Teste)", "Parque Central"),
@@ -10561,6 +10561,8 @@ _DEMO_TESTADOR_TUTORES = [
     ("Gustavo Rocha (Teste)", "Praça Central"),
     ("Juliana Ribeiro (Teste)", "Setor Residencial"),
 ]
+
+_CIDADES_DEMO_COORD_CACHE = {}
 
 _DEMO_TESTADOR_CATALOGO = [
     {
@@ -10856,7 +10858,31 @@ def api_experiencia_cidade():
         conn.close()
         return jsonify({"ok": True, "status": "cidade_com_dados_reais", "criados": 0, "modo_demo": False})
 
-    # 2. Resolve coordenada alvo (prioriza GPS real quando valido dentro do Brasil; senao centro do municipio)
+    # 2. Resolve coordenada real da cidade escolhida (cache RAM em processo para 0ms nas proximas chamadas)
+    cache_geo_k = f"{cid_norm}|{estado}"
+    if cache_geo_k in _CIDADES_DEMO_COORD_CACHE:
+        cid_lat, cid_lng, uf_res_cid, coord_cidade_real_ok = _CIDADES_DEMO_COORD_CACHE[cache_geo_k]
+    else:
+        lat_fb, lng_fb, cid_res, uf_res, _ = _resolver_coord_por_cidade(cidade, estado)
+        cid_lat, cid_lng = float(lat_fb), float(lng_fb)
+        uf_res_cid = (uf_res or estado or "BR").upper()[:2]
+        coord_cidade_real_ok = not (cid_norm != "cascavel" and abs(cid_lat + 24.9555) < 0.02 and abs(cid_lng + 53.4550) < 0.02)
+        if not coord_cidade_real_ok:
+            try:
+                f_clat = float(data.get("cidade_lat") or 0)
+                f_clng = float(data.get("cidade_lng") or 0)
+                if (-35.0 <= f_clat <= 6.0) and (-75.0 <= f_clng <= -30.0) and not (abs(f_clat + 24.9555) < 0.02 and abs(f_clng + 53.4550) < 0.02):
+                    cid_lat, cid_lng = f_clat, f_clng
+                    coord_cidade_real_ok = True
+            except (TypeError, ValueError):
+                pass
+        if coord_cidade_real_ok:
+            _CIDADES_DEMO_COORD_CACHE[cache_geo_k] = (cid_lat, cid_lng, uf_res_cid, True)
+
+    uf_final = (estado or uf_res_cid or "BR").upper()[:2]
+
+    # 3. Avalia se o GPS real pertence a mesma regiao da cidade selecionada (<= 45 km).
+    # Se quem entrou estiver longe (ex.: voce em Cascavel testando Diamantina - MG), posiciona no centro REAL de Diamantina!
     tem_gps_req = bool(data.get("tem_gps"))
     try:
         lat_req = float(data.get("lat") or 0)
@@ -10865,20 +10891,24 @@ def api_experiencia_cidade():
         lat_req, lng_req = 0.0, 0.0
 
     gps_valido = tem_gps_req and (-35.0 <= lat_req <= 6.0) and (-75.0 <= lng_req <= -30.0) and (abs(lat_req) > 0.01 or abs(lng_req) > 0.01)
+    usar_gps_usuario = False
     if gps_valido:
-        lat_c, lng_c = lat_req, lng_req
-        uf_final = estado or "BR"
-    else:
-        lat_fb, lng_fb, cid_res, uf_res, _ = _resolver_coord_por_cidade(cidade, estado)
-        # Se front ja tinha lat/lng geocodificado valido diferente de Cascavel, aproveita sem esperar API externa
-        front_geo_valido = (-35.0 <= lat_req <= 6.0) and (-75.0 <= lng_req <= -30.0) and not (abs(lat_req + 24.9555) < 0.02 and abs(lng_req + 53.4550) < 0.02)
-        if front_geo_valido:
-            lat_c, lng_c = lat_req, lng_req
+        if coord_cidade_real_ok:
+            dist_gps_cidade_m = haversine_m(lat_req, lng_req, cid_lat, cid_lng)
+            if dist_gps_cidade_m <= 45000.0:
+                usar_gps_usuario = True
+                lat_c, lng_c = lat_req, lng_req
+            else:
+                usar_gps_usuario = False
+                lat_c, lng_c = cid_lat, cid_lng
         else:
-            lat_c, lng_c = float(lat_fb), float(lng_fb)
-        uf_final = (uf_res or estado or "BR").upper()[:2]
+            usar_gps_usuario = True
+            lat_c, lng_c = lat_req, lng_req
+    else:
+        lat_c, lng_c = cid_lat, cid_lng
 
-    # 3. Checa se ja existem pets demo suficientes no raio de ~950m (quando GPS ativo) ou na cidade (quando sem GPS)
+    # 4. Autolimpeza: se existirem pets demo antigos gravados fora da cidade real (> 45 km do centro da cidade),
+    # remove automaticamente esse lote inconsistente antes de avaliar duplicidade
     existentes = cur.execute("""
         SELECT id, tipo, status_pet, lat, lng, autor_token
         FROM alertas
@@ -10887,21 +10917,31 @@ def api_experiencia_cidade():
         ORDER BY id DESC
     """, (cid_norm,)).fetchall()
 
-    if gps_valido:
+    if coord_cidade_real_ok and existentes:
+        mismatched_ids = [
+            int(r["id"]) for r in existentes
+            if haversine_m(cid_lat, cid_lng, float(r["lat"] or 0), float(r["lng"] or 0)) > 45000.0
+        ]
+        if mismatched_ids:
+            _limpar_demo_ids_relacionados(cur, mismatched_ids)
+            existentes = [r for r in existentes if int(r["id"]) not in set(mismatched_ids)]
+
+    if usar_gps_usuario:
         perdidos_no_raio = [
             r for r in existentes
             if (r["tipo"] == "pet_perdido" or r["status_pet"] == "desaparecido")
             and haversine_m(lat_c, lng_c, float(r["lat"] or 0), float(r["lng"] or 0)) <= 950.0
         ]
         if len(perdidos_no_raio) >= 2:
+            conn.commit()
             conn.close()
-            return jsonify({"ok": True, "status": "ja_ativo_no_raio", "criados": 0, "modo_demo": True})
+            return jsonify({"ok": True, "status": "ja_ativo_no_raio", "criados": 0, "modo_demo": True, "usou_gps": True})
 
         # Remove lote inicial sem-GPS sem interacao humana antes de posicionar exatamente ao redor do GPS real do testador
         if data.get("substituir_sem_gps"):
             semgps_ids = [
                 int(r["id"]) for r in existentes
-                if str(r["autor_token"] or "").startswith("demo_testador_semgps_")
+                if str(r["autor_token"] or "").startswith("demo_testador_semgps_") or str(r["autor_token"] or "").startswith("demo_testador_cid_")
             ]
             if semgps_ids:
                 ph_sg = ",".join("?" for _ in semgps_ids)
@@ -10924,15 +10964,16 @@ def api_experiencia_cidade():
         tag_orig = "gps"
     else:
         if len(existentes) >= 4:
+            conn.commit()
             conn.close()
-            return jsonify({"ok": True, "status": "ja_ativo_cidade", "criados": 0, "modo_demo": True})
-        tag_orig = "semgps"
+            return jsonify({"ok": True, "status": "ja_ativo_cidade", "criados": 0, "modo_demo": True, "usou_gps": False})
+        tag_orig = "cid" if gps_valido else "semgps"
 
     criados = _inserir_lote_demo_testador(cur, cidade, uf_final, lat_c, lng_c, quantidade=6, tag_origem=tag_orig, incluir_rastros=True)
     conn.commit()
     conn.close()
     invalidar_cache_alertas()
-    return jsonify({"ok": True, "status": "criado", "criados": criados, "modo_demo": True, "cidade": cidade, "uf": uf_final, "lat": lat_c, "lng": lng_c})
+    return jsonify({"ok": True, "status": "criado", "criados": criados, "modo_demo": True, "usou_gps": usar_gps_usuario, "cidade": cidade, "uf": uf_final, "lat": lat_c, "lng": lng_c})
 
 
 @app.route("/api/testador/semear_cidade", methods=["POST"])

@@ -16069,6 +16069,32 @@ let meioAmbienteLayer = null;
       return null;
     }
 
+    function _obterCentroCidadeSelecionada() {
+      const { cidade, uf } = obterCidadeUsuarioAtiva();
+      const chaveBase = `${_normCidadeMapa(cidade)}|${String(uf || 'PR').toUpperCase().slice(0, 2)}`;
+      const geoTag = localStorage.getItem('au_perfil_geo_cidade') || '';
+      const pLat = parseFloat(localStorage.getItem('au_perfil_lat') || '');
+      const pLng = parseFloat(localStorage.getItem('au_perfil_lng') || '');
+      if (geoTag === `${cidade}|${String(uf || 'PR').toUpperCase().slice(0, 2)}|v2` && !isNaN(pLat) && !isNaN(pLng) && pLat !== 0) {
+        return { lat: pLat, lng: pLng };
+      }
+      if (COORDENADAS_CIDADES_BR[chaveBase]) {
+        const [lat, lng] = COORDENADAS_CIDADES_BR[chaveBase];
+        return { lat, lng };
+      }
+      if (state.cidadeStatus && state.cidadeStatus.lat && state.cidadeStatus.lng) {
+        return { lat: Number(state.cidadeStatus.lat), lng: Number(state.cidadeStatus.lng) };
+      }
+      return null;
+    }
+
+    function _gpsPertenceACidadeSelecionada(lat, lng) {
+      if (!lat || !lng || typeof calcularDistanciaM !== 'function') return false;
+      const cc = _obterCentroCidadeSelecionada();
+      if (!cc) return true;
+      return calcularDistanciaM(Number(lat), Number(lng), Number(cc.lat), Number(cc.lng)) <= 45000;
+    }
+
     function centralizarMapaNaCidadeDoUsuario() {
       if (!map) return;
       if (window.__espiandoPiloto) {
@@ -16076,28 +16102,22 @@ let meioAmbienteLayer = null;
         return;
       }
       const { cidade, uf } = obterCidadeUsuarioAtiva();
+      const cc = _obterCentroCidadeSelecionada();
       if (!(state.cidadeStatus && state.cidadeStatus.liberada) && state.userLat && state.userLng && typeof calcularDistanciaM === 'function') {
         const temDemoPerto = (state.alertas || []).some(a => a && a.fonte_tipo === 'demo_testador' && a.lat && a.lng && calcularDistanciaM(state.userLat, state.userLng, Number(a.lat), Number(a.lng)) <= 2500);
-        if (temDemoPerto) {
+        if (temDemoPerto && _gpsPertenceACidadeSelecionada(state.userLat, state.userLng)) {
           map.setView([Number(state.userLat), Number(state.userLng)], 14);
           return;
         }
       }
-      const chaveBase = `${_normCidadeMapa(cidade)}|${String(uf || 'PR').toUpperCase().slice(0, 2)}`;
-      const geoTag = localStorage.getItem('au_perfil_geo_cidade') || '';
-      const pLat = parseFloat(localStorage.getItem('au_perfil_lat') || '');
-      const pLng = parseFloat(localStorage.getItem('au_perfil_lng') || '');
-      if (geoTag === `${cidade}|${String(uf || 'PR').toUpperCase().slice(0, 2)}|v2` && !isNaN(pLat) && !isNaN(pLng) && pLat !== 0) {
-        map.setView([pLat, pLng], 13);
+      if (cc) {
+        const temDemoNaCidade = !(state.cidadeStatus && state.cidadeStatus.liberada) && (state.alertas || []).some(a => a && a.fonte_tipo === 'demo_testador');
+        map.setView([cc.lat, cc.lng], temDemoNaCidade ? 14 : 13);
         return;
       }
-      if (COORDENADAS_CIDADES_BR[chaveBase]) {
-        const [lat, lng] = COORDENADAS_CIDADES_BR[chaveBase];
-        map.setView([lat, lng], 13);
-        return;
-      }
-      if (state.cidadeStatus && state.cidadeStatus.lat && state.cidadeStatus.lng) {
-        map.setView([state.cidadeStatus.lat, state.cidadeStatus.lng], 13);
+      const firstDemo = (state.alertas || []).find(a => a && a.fonte_tipo === 'demo_testador' && a.lat && a.lng);
+      if (firstDemo) {
+        map.setView([Number(firstDemo.lat), Number(firstDemo.lng)], 14);
       }
     }
 
@@ -16247,6 +16267,7 @@ let meioAmbienteLayer = null;
       if (window.__expCidadeLocks[lockKey]) return false;
       window.__expCidadeLocks[lockKey] = true;
 
+      const cc = _obterCentroCidadeSelecionada();
       try {
         const resp = await fetch('/api/testador/experiencia_cidade', {
           method: 'POST',
@@ -16256,10 +16277,14 @@ let meioAmbienteLayer = null;
             estado: uf || '',
             lat: geo.lat,
             lng: geo.lng,
+            cidade_lat: cc ? cc.lat : null,
+            cidade_lng: cc ? cc.lng : null,
             tem_gps: Boolean(geo.temGps),
             substituir_sem_gps: Boolean(opcoes.substituirSemGps)
           })
         });
+        window.__expCidadeValidadaSessao = window.__expCidadeValidadaSessao || {};
+        window.__expCidadeValidadaSessao[cidNorm] = true;
         const res = await resp.json().catch(() => ({}));
         if (resp.ok && res.ok && Number(res.criados || 0) > 0) {
           const rAl = await fetch(`/api/alertas?cidade=${encodeURIComponent(cidade)}&autor_token=${encodeURIComponent(state.autorToken || '')}&_t=${Date.now()}`, { cache: 'no-store' }).catch(() => null);
@@ -16295,6 +16320,7 @@ let meioAmbienteLayer = null;
       if (window.__espiandoPiloto) return;
       if (state.cidadeStatus && state.cidadeStatus.liberada) return;
       if (_cidadeTemPetsReais(state.alertas)) return;
+      if (!_gpsPertenceACidadeSelecionada(lat, lng)) return;
       if (_temPetDemoPertoDoGps(lat, lng, state.alertas)) return;
       const { cidade, uf } = obterCidadeUsuarioAtiva();
       const cidNorm = String(cidade || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
@@ -16527,14 +16553,17 @@ let meioAmbienteLayer = null;
           state.alertas = await resAlertas.value.json();
           if (!window.__espiandoPiloto && state.cidadeStatus && !state.cidadeStatus.liberada && !_cidadeTemPetsReais(state.alertas)) {
             const geoExp = _obterGpsAtualOuNativo();
+            const cidValidada = Boolean(window.__expCidadeValidadaSessao && window.__expCidadeValidadaSessao[normCid(cidAlvo)]);
+            const gpsDentroCidade = geoExp.temGps && _gpsPertenceACidadeSelecionada(geoExp.lat, geoExp.lng);
             const precisaSeed = !state.alertas.some(a => a && a.pilar === 'pet' && !a.pet_pai_id) ||
-              (geoExp.temGps && !_temPetDemoPertoDoGps(geoExp.lat, geoExp.lng, state.alertas));
+              !cidValidada ||
+              (gpsDentroCidade && !_temPetDemoPertoDoGps(geoExp.lat, geoExp.lng, state.alertas));
             if (precisaSeed) {
               await garantirExperienciaTestadorCidade(cidAlvo, ufAlvo, {
                 lat: geoExp.lat,
                 lng: geoExp.lng,
                 temGps: geoExp.temGps,
-                substituirSemGps: geoExp.temGps,
+                substituirSemGps: gpsDentroCidade,
                 silenciosoRender: true
               });
             }
