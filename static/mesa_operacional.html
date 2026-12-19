@@ -4114,19 +4114,26 @@
     let filtroModeracaoAtual = 'todos';
 
     async function abrirModalSemearTestador() {
-      const cidade = prompt('Semear Pets para Testadores:\nInforme o Nome da Cidade do Testador (ex: São Paulo, Brasília, Curitiba):', 'São Paulo');
+      const cidade = prompt('Semear Pets Fictícios para Testadores:\nInforme o Nome da Cidade do Testador (ex: Abaiara, Adamantina, Brasília):', 'São Paulo');
       if (!cidade) return;
 
-      const coords = prompt(`Informe a Latitude e Longitude de ${cidade} separadas por vírgula:\n(Ex: -23.5505, -46.6333)`, '-23.5505, -46.6333');
-      if (!coords) return;
+      const estado = prompt(`Informe a UF (2 letras) de ${cidade} (ex: CE, SP, PR, DF):`, '') || '';
+      const coords = prompt(`Informe Latitude e Longitude de ${cidade} separadas por vírgula (ou deixe em branco para localizar pela cidade automaticamente):`, '');
+      if (coords === null) return;
 
-      const parts = coords.split(',').map(s => parseFloat(s.trim()));
-      if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) {
-        alert('Coordenadas inválidas.');
-        return;
+      let latVal = null;
+      let lngVal = null;
+      if (coords.trim()) {
+        const parts = coords.split(',').map(s => parseFloat(s.trim()));
+        if (parts.length < 2 || isNaN(parts[0]) || isNaN(parts[1])) {
+          alert('Coordenadas inválidas.');
+          return;
+        }
+        latVal = parts[0];
+        lngVal = parts[1];
       }
 
-      const qtd = prompt('Quantos pets e perfis deseja semear?', '10') || '10';
+      const qtd = prompt('Quantos pets fictícios deseja criar perto do ponto (padrão 6)?', '6') || '6';
 
       try {
         const resp = await fetch('/api/testador/semear_cidade', {
@@ -4134,15 +4141,15 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             cidade: cidade.trim(),
-            estado: 'BR',
-            lat: parts[0],
-            lng: parts[1],
-            quantidade: parseInt(qtd)
+            estado: estado.trim().toUpperCase().slice(0, 2),
+            lat: latVal,
+            lng: lngVal,
+            quantidade: parseInt(qtd, 10)
           })
         });
         const res = await resp.json();
         if (res.ok) {
-          alert(`✅ Sucesso! ${res.criados} pets e tutores semeados com sucesso em ${cidade}!`);
+          alert(`✅ Sucesso! ${res.criados} pets fictícios de teste semeados em ${res.cidade || cidade}${res.uf ? ' - ' + res.uf : ''}!`);
           carregarMetricasCockpit();
         } else {
           alert('Erro ao semear: ' + (res.error || 'Erro desconhecido'));
@@ -4949,14 +4956,18 @@
         if (item.origem === 'alerta') {
           window.__mesaItensInspecao[String(item.id)] = item;
         }
-        const origTxt = item.origem === 'meu_pet' ? 'Meus Pets' : 'Passeio';
+        const ehDemoTest = item.fonte_tipo === 'demo_testador';
+        const origTxt = item.origem === 'meu_pet' ? 'Meus Pets' : (ehDemoTest ? 'Teste Demo' : 'Passeio');
+        const origStyle = item.origem === 'meu_pet'
+          ? 'background:#E0F2FE; color:#0369A1;'
+          : (ehDemoTest ? 'background:#DCFCE7; color:#15803D;' : 'background:#F1F5F9; color:#334155;');
         const dataFmt = (item.created_at || '').slice(0, 16).replace('T', ' ');
         const espRaca = [item.especie || 'Pet', item.raca].filter(Boolean).join(' • ');
         const tituloEsc = _escMesa((item.titulo || 'Sem nome').replace(/'/g, ''));
         return `
           <tr>
             <td style="font-family:monospace; font-weight:800;">#${item.id}</td>
-            <td><span style="font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px; background:${item.origem === 'meu_pet' ? '#E0F2FE' : '#F1F5F9'}; color:${item.origem === 'meu_pet' ? '#0369A1' : '#334155'};">${origTxt}</span></td>
+            <td><span style="font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px; ${origStyle}">${origTxt}</span></td>
             <td style="white-space:nowrap; font-size:10.5px;">${_escMesa(dataFmt || '--')}</td>
             <td><strong>${_escMesa(item.cidade || 'Cascavel')}</strong></td>
             <td style="text-align:center; font-weight:800;">${_escMesa(item.uf || 'PR')}</td>

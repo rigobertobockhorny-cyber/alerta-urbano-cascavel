@@ -8702,7 +8702,8 @@ def registrar_avistamento_pet(pet_id):
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, titulo, bairro, cidade, especie, porte, foto_url, autor_token, lat, lng
+        SELECT id, titulo, bairro, cidade, especie, porte, foto_url, autor_token, lat, lng,
+               COALESCE(fonte_tipo, '') AS fonte_tipo
         FROM alertas
         WHERE id = ? AND pilar = 'pet' AND ativo = 1
     """, (pet_id,))
@@ -8712,9 +8713,10 @@ def registrar_avistamento_pet(pet_id):
         return jsonify({"error": "Pet não encontrado ou já encerrado."}), 404
 
     autor_token = (data.get("autor_token") or "").strip()[:100]
+    eh_demo_pai = (pet_pai["fonte_tipo"] or "").strip().lower() == "demo_testador"
 
     # 1. Checagem de bloqueio específico deste informante pelo tutor deste pet
-    if autor_token and pet_pai["autor_token"]:
+    if autor_token and pet_pai["autor_token"] and not eh_demo_pai:
         cur.execute("""
             SELECT 1 FROM informantes_bloqueados_tutor
             WHERE tutor_token = ? AND informante_token = ?
@@ -8744,7 +8746,8 @@ def registrar_avistamento_pet(pet_id):
     bairro = (data.get("bairro") or pet_pai["bairro"] or "Cascavel").strip()
 
     # 3. Trava de Cooldown e Anti-Spam por usuário no mesmo pet (Diretriz Suprema Rigo)
-    if autor_token:
+    # Em pets fictícios de teste (demo_testador), permite testar livremente o Mapa do Rastro
+    if autor_token and not eh_demo_pai:
         cur.execute("""
             SELECT id, lat, lng, created_at, foto_url
             FROM alertas
@@ -8779,7 +8782,7 @@ def registrar_avistamento_pet(pet_id):
     dist_do_pet_m = haversine_m(lat, lng, pet_pai["lat"], pet_pai["lng"]) if (pet_pai["lat"] is not None and pet_pai["lng"] is not None) else 0.0
     dist_do_pet_km = dist_do_pet_m / 1000.0
 
-    if dist_do_pet_km > 25.0 and not foto_avistamento:
+    if not eh_demo_pai and dist_do_pet_km > 25.0 and not foto_avistamento:
         conn.close()
         return jsonify({
             "error": f"Este ponto fica a {dist_do_pet_km:.1f} km do local de desaparecimento. Para distâncias superiores a 25 km, é obrigatório anexar uma foto do animal para evitar alarmes falsos ao tutor."
@@ -8796,13 +8799,15 @@ def registrar_avistamento_pet(pet_id):
 
     prec_av_ins = "aproximada_200m" if eh_resgate else "exata"
     cid_av_pai = pet_pai["cidade"] or "Cascavel"
+    fonte_tipo_av = "demo_testador" if eh_demo_pai else "comunidade_pet"
+    fonte_nome_av = "Experiência de Teste" if eh_demo_pai else "Comunidade"
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, titulo, descricao, rua, bairro, lat, lng,
             peso, foto_url, autor_token, fonte_tipo, fonte_nome,
             especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome, subtipo_evento, precisao_local, created_at
         )
-        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, 'comunidade_pet', 'Comunidade', ?, ?, 'avistado', ?, ?, ?, ?, ?, ?)
+        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, ?, ?, ?, ?, 'avistado', ?, ?, ?, ?, ?, ?)
     """, (
         cid_av_pai,
         normalizar_cidade_busca(cid_av_pai),
@@ -8814,6 +8819,8 @@ def registrar_avistamento_pet(pet_id):
         float(lng),
         foto_avistamento,
         autor_token,
+        fonte_tipo_av,
+        fonte_nome_av,
         pet_pai["especie"] or "",
         pet_pai["porte"] or "",
         pet_id,
@@ -8846,7 +8853,7 @@ def registrar_avistamento_pet(pet_id):
 
     conn.commit()
     conn.close()
-
+    invalidar_cache_alertas()
     push_enviado = False
     if tutor_fcm:
         push_titulo = f"POSSÍVEL RESGATE: {pet_pai['titulo']}" if eh_resgate else f"Avistamento: {pet_pai['titulo']}"
@@ -8954,7 +8961,7 @@ def reivindicar_tutor_pet_resgatado(pet_id):
 
     conn.commit()
     conn.close()
-
+    invalidar_cache_alertas()
     push_enviado = False
     if resgatador_fcm:
         push_enviado = enviar_push_firebase(
@@ -10542,100 +10549,447 @@ def listar_testadores():
     return jsonify({"ok": True, "testadores": testadores})
 
 
-@app.route("/api/testador/semear_cidade", methods=["POST"])
-def api_semear_cidade():
-    """
-    Semeador Inteligente de Pets & Perfis de Teste para Testadores:
-    Gera perfis de tutores realistas e alertas de animais espalhados ao redor da posição do testador.
-    """
+_DEMO_TESTADOR_TUTORES = [
+    ("Carlos Mendes (Teste)", "Região Central"),
+    ("Mariana Costa (Teste)", "Bairro Próximo"),
+    ("Rodrigo Alves (Teste)", "Vila Nova (Teste)"),
+    ("Beatriz Lima (Teste)", "Área Comercial"),
+    ("Fernando Silva (Teste)", "Jardim Sul"),
+    ("Camila Prado (Teste)", "Parque Central"),
+    ("Lucas Ferreira (Teste)", "Centro Leste"),
+    ("Patrícia Duarte (Teste)", "Av. Principal"),
+    ("Gustavo Rocha (Teste)", "Praça Central"),
+    ("Juliana Ribeiro (Teste)", "Setor Residencial"),
+]
+
+_DEMO_TESTADOR_CATALOGO = [
+    {
+        "nome": "Thor",
+        "especie": "Cachorro",
+        "porte": "Médio",
+        "sexo": "Macho",
+        "raca": "Vira-lata Caramelo (SRD)",
+        "cor": "Caramelo",
+        "tipo": "pet_perdido",
+        "status": "desaparecido",
+        "foto": "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg",
+        "detalhes": "Muito dócil e esperto, usa gravatinha escura. Animal fictício criado perto de você para testar Mapa do Rastro, Marcar Onde Vi e Patinha Atenta.",
+        "ficha": {"raca_sel": "SRD (Vira-lata)", "peso_faixa": "10 a 20 kg", "idade_faixa": "Adulto", "cor": "Caramelo", "pelagem": "Curta", "orelhas": "Semidobradas", "cauda": "Longa", "acessorio": "Gravata / lenço"},
+        "rastro": [
+            (240, 35, "Ponto de teste: Thor foi visto caminhando calmo próximo à esquina."),
+            (480, 95, "Avistamento recente de teste seguindo na direção do bairro vizinho."),
+        ],
+    },
+    {
+        "nome": "Luna",
+        "especie": "Gato",
+        "porte": "Pequeno",
+        "sexo": "Fêmea",
+        "raca": "Siamês",
+        "cor": "Creme",
+        "tipo": "pet_perdido",
+        "status": "desaparecido",
+        "foto": "/static/darkplanner_pets/gata_01_siamesa.jpg",
+        "detalhes": "Gatinha de olhos azuis com lacinho rosa na orelha. Animal fictício de teste — clique em Mapa do Rastro ou Marcar Onde Vi para experimentar.",
+        "ficha": {"raca_sel": "Siamês", "peso_faixa": "Até 5 kg", "idade_faixa": "Jovem", "cor": "Creme", "cor_secundaria": "Marrom", "padrao_cor": "Pontas escuras", "pelagem": "Curta", "olhos": "Azuis", "acessorio": "Laço / fita"},
+        "rastro": [
+            (320, 215, "Avistamento de teste: Luna vista perto de um muro nesta rua."),
+        ],
+    },
+    {
+        "nome": "Mel",
+        "especie": "Cachorro",
+        "porte": "Pequeno",
+        "sexo": "Fêmea",
+        "raca": "Shih Tzu",
+        "cor": "Branco",
+        "tipo": "pet_perdido",
+        "status": "desaparecido",
+        "foto": "/static/darkplanner_pets/cachorra_01_shih_tzu.jpg",
+        "detalhes": "Cadelinha pequena branca e dourada com lacinho rosa no topete. Animal fictício para você testar avisos da Patinha Atenta na sua cidade.",
+        "ficha": {"raca_sel": "Shih Tzu", "peso_faixa": "Até 5 kg", "idade_faixa": "Adulto", "cor": "Branco", "cor_secundaria": "Caramelo", "padrao_cor": "Malhado", "pelagem": "Longa", "orelhas": "Caídas"},
+        "rastro": [],
+    },
+    {
+        "nome": "Chico",
+        "especie": "Ave",
+        "porte": "Pequeno",
+        "sexo": "Macho",
+        "raca": "Calopsita",
+        "cor": "Amarelo",
+        "tipo": "pet_perdido",
+        "status": "desaparecido",
+        "foto": "/static/darkplanner_pets/ave_01_calopsita_amarela.jpg",
+        "detalhes": "Calopsita amarela mansa, costuma assobiar. Registro fictício para demonstrar o filtro Farejar e avisos por proximidade.",
+        "ficha": {"raca_sel": "Calopsita", "peso_faixa": "Até 5 kg", "idade_faixa": "Jovem", "cor": "Amarelo", "cor_secundaria": "Laranja", "padrao_cor": "Bicolor"},
+        "rastro": [],
+    },
+    {
+        "nome": "Pipoca",
+        "especie": "Cachorro",
+        "porte": "Pequeno",
+        "sexo": "Fêmea",
+        "raca": "Beagle",
+        "cor": "Tricolor",
+        "tipo": "pet_adocao",
+        "status": "adocao",
+        "foto": "/static/darkplanner_pets/cachorra_07_beagle.jpg",
+        "detalhes": "Muito carinhosa e brincalhona, pronta para adoção responsável. Perfil fictício para testar o botão Quero Adotar.",
+        "ficha": {"raca_sel": "Beagle", "peso_faixa": "5 a 10 kg", "idade_faixa": "Jovem", "cor": "Marrom", "cor_secundaria": "Branco", "padrao_cor": "Tricolor", "pelagem": "Curta", "orelhas": "Caídas", "castrado_status": "Castrado", "vacinado_status": "Vacinado"},
+        "rastro": [],
+    },
+    {
+        "nome": "Frajola",
+        "especie": "Gato",
+        "porte": "Médio",
+        "sexo": "Macho",
+        "raca": "SRD",
+        "cor": "Preto",
+        "tipo": "pet_adocao",
+        "status": "adocao",
+        "foto": "/static/darkplanner_pets/gato_01_frajola.jpg",
+        "detalhes": "Gato preto e branco super dócil de gravatinha borboleta. Registro fictício para você simular interesse em adoção responsável.",
+        "ficha": {"raca_sel": "SRD (Vira-lata)", "peso_faixa": "Até 5 kg", "idade_faixa": "Adulto", "cor": "Preto", "cor_secundaria": "Branco", "padrao_cor": "Bicolor", "pelagem": "Curta", "castrado_status": "Castrado", "vacinado_status": "Vacinado"},
+        "rastro": [],
+    },
+    {
+        "nome": "Nina",
+        "especie": "Cachorro",
+        "porte": "Pequeno",
+        "sexo": "Fêmea",
+        "raca": "Dachshund",
+        "cor": "Marrom",
+        "tipo": "pet_perdido",
+        "status": "desaparecido",
+        "foto": "/static/darkplanner_pets/cachorra_09_dachshund.jpg",
+        "detalhes": "Dachshund chocolate de orelhas compridas. Animal fictício para ampliar sua experiência de teste no mapa.",
+        "ficha": {"raca_sel": "Dachshund (Salsicha)", "peso_faixa": "5 a 10 kg", "idade_faixa": "Adulto", "cor": "Marrom", "pelagem": "Curta", "orelhas": "Caídas"},
+        "rastro": [],
+    },
+    {
+        "nome": "Bento",
+        "especie": "Cachorro",
+        "porte": "Médio",
+        "sexo": "Macho",
+        "raca": "Border Collie",
+        "cor": "Preto",
+        "tipo": "pet_adocao",
+        "status": "adocao",
+        "foto": "/static/darkplanner_pets/cachorro_04_border_collie.jpg",
+        "detalhes": "Cão jovem muito inteligente e dócil. Registro fictício de demonstração para testes na plataforma.",
+        "ficha": {"raca_sel": "Border Collie", "peso_faixa": "10 a 20 kg", "idade_faixa": "Jovem", "cor": "Preto", "cor_secundaria": "Branco", "padrao_cor": "Bicolor", "pelagem": "Média", "castrado_status": "Castrado"},
+        "rastro": [],
+    },
+    {
+        "nome": "Amora",
+        "especie": "Gato",
+        "porte": "Pequeno",
+        "sexo": "Fêmea",
+        "raca": "Persa",
+        "cor": "Creme",
+        "tipo": "pet_perdido",
+        "status": "desaparecido",
+        "foto": "/static/darkplanner_pets/gata_06_persa_creme.jpg",
+        "detalhes": "Gatinha persa creme com lacinho amarelo. Registro fictício para teste do radar de proximidade.",
+        "ficha": {"raca_sel": "Persa", "peso_faixa": "Até 5 kg", "idade_faixa": "Adulto", "cor": "Creme", "pelagem": "Longa"},
+        "rastro": [],
+    },
+    {
+        "nome": "Theo",
+        "especie": "Gato",
+        "porte": "Médio",
+        "sexo": "Macho",
+        "raca": "SRD",
+        "cor": "Laranja",
+        "tipo": "pet_adocao",
+        "status": "adocao",
+        "foto": "/static/darkplanner_pets/gato_02_laranjinha.jpg",
+        "detalhes": "Gato laranja simpático aguardando adoção responsável. Registro fictício de teste no aplicativo.",
+        "ficha": {"raca_sel": "SRD (Vira-lata)", "peso_faixa": "Até 5 kg", "idade_faixa": "Adulto", "cor": "Laranja", "padrao_cor": "Rajado / Tigrado", "pelagem": "Curta", "castrado_status": "Castrado"},
+        "rastro": [],
+    },
+]
+
+
+def _deslocar_coord_metros(lat_c, lng_c, dist_m, ang_graus):
+    import math
+    rad = math.radians(ang_graus)
+    d_lat = (float(dist_m) / 111320.0) * math.sin(rad)
+    cos_lat = max(0.3, math.cos(math.radians(float(lat_c))))
+    d_lng = (float(dist_m) / (111320.0 * cos_lat)) * math.cos(rad)
+    return round(float(lat_c) + d_lat, 6), round(float(lng_c) + d_lng, 6)
+
+
+def _limpar_demo_ids_relacionados(cur, demo_ids):
+    """Remove registros filhos/interacoes vinculados a alertas ficticios de testadores sem deixar orfaos."""
+    if not demo_ids:
+        return
+    ph = ",".join("?" for _ in demo_ids)
+    # Remove avistamentos denunciados ligados aos pais ou filhos demo
+    child_ids = [
+        r[0] for r in cur.execute(
+            f"SELECT id FROM alertas WHERE pet_pai_id IN ({ph})",
+            tuple(demo_ids),
+        ).fetchall()
+    ]
+    all_ids = list(set(demo_ids + child_ids))
+    ph_all = ",".join("?" for _ in all_ids)
+    for tbl, col in (
+        ("avistamentos_denuncias", "avistamento_id"),
+        ("comentarios_pets", "alerta_id"),
+        ("apoios_pets", "pet_id"),
+        ("adocao_aceites", "pet_id"),
+    ):
+        try:
+            cur.execute(f"DELETE FROM {tbl} WHERE {col} IN ({ph_all})", tuple(all_ids))
+        except Exception:
+            pass
+    cur.execute(f"DELETE FROM alertas WHERE pet_pai_id IN ({ph})", tuple(demo_ids))
+    cur.execute(f"DELETE FROM alertas WHERE id IN ({ph})", tuple(demo_ids))
+
+
+def _inserir_lote_demo_testador(cur, cidade, estado, lat_centro, lng_centro, quantidade=6, tag_origem="gps", incluir_rastros=True):
+    """Cria lote limpo e identificavel de pets ficticios ao redor de ~180m-720m de lat/lng para experiencia de testadores."""
     import random
-    from datetime import datetime, timedelta
-    data = request.json or {}
-    lat_centro = float(data.get("lat") or -24.9555)
-    lng_centro = float(data.get("lng") or -53.4550)
-    cidade = (data.get("cidade") or "Cascavel").strip()
-    estado = (data.get("estado") or "PR").strip()
-    qtd = min(max(int(data.get("quantidade") or 10), 1), 25)
-
-    # Central Oficial Rigo Alerta Pet Brasil para centralizar todas as ocorrências de testes
-    tutores_pool = [
-        ("Carlos Mendes", "554598143263", "Centro"),
-        ("Mariana Vasconcelos", "554598143263", "Jardim América"),
-        ("Rodrigo Silveira", "554598143263", "Bela Vista"),
-        ("Beatriz Alencar", "554598143263", "Parque das Flores"),
-        ("Fernando Henrique", "554598143263", "Vila Nova"),
-        ("Camila Fontes", "554598143263", "Alto Alegre"),
-        ("Lucas Pinheiro", "554598143263", "São Cristóvão"),
-        ("Patrícia Duarte", "554598143263", "Primavera"),
-        ("Gustavo Barbosa", "554598143263", "Santa Cruz"),
-        ("Juliana Prado", "554598143263", "Aeroporto")
-    ]
-
-    pets_pool = [
-        {"nome": "Thor", "especie": "cao", "porte": "Médio", "sexo": "Macho", "tipo": "pet_desaparecido", "status": "desaparecido", "foto": "/static/darkplanner_pets/cao_01_golden_retriever.jpg", "detalhes": "Dócil, sumiu perto da praça. Atende pelo nome de Thor."},
-        {"nome": "Luna", "especie": "gato", "porte": "Pequeno", "sexo": "Fêmea", "tipo": "pet_desaparecido", "status": "desaparecido", "foto": "/static/darkplanner_pets/gata_01_siamesa.jpg", "detalhes": "Gatinha dócil com coleira vermelha, assustada com barulho de carro."},
-        {"nome": "Bob", "especie": "cao", "porte": "Pequeno", "sexo": "Macho", "tipo": "pet_adocao", "status": "adocao", "foto": "/static/darkplanner_pets/cao_02_pastor_alemao.jpg", "detalhes": "Castrado e vacinado. Esperando por um lar amoroso e responsável."},
-        {"nome": "Mel", "especie": "cao", "porte": "Pequeno", "sexo": "Fêmea", "tipo": "pet_desaparecido", "status": "desaparecido", "foto": "/static/darkplanner_pets/cao_03_labrador_amarelo.jpg", "detalhes": "Muito pequenina e carinhosa. Recompensa para quem acolher com cuidado."},
-        {"nome": "Pipoca", "especie": "cao", "porte": "Médio", "sexo": "Fêmea", "tipo": "pet_adocao", "status": "adocao", "foto": "/static/darkplanner_pets/cao_04_beagle.jpg", "detalhes": "Super brincalhona, adora crianças e outros animais. Adoção imediata."},
-        {"nome": "Max", "especie": "cao", "porte": "Grande", "sexo": "Macho", "tipo": "pet_desaparecido", "status": "desaparecido", "foto": "/static/darkplanner_pets/cao_05_buldogue_frances.jpg", "detalhes": "Cão de guarda dócil com a família. Escapou pelo portão."},
-        {"nome": "Amora", "especie": "gato", "porte": "Pequeno", "sexo": "Fêmea", "tipo": "pet_adocao", "status": "adocao", "foto": "/static/darkplanner_pets/gata_02_persa.jpg", "detalhes": "Resgatada de situação de rua, castrada, muito carinhosa e ronronadora."},
-        {"nome": "Fred", "especie": "cao", "porte": "Médio", "sexo": "Macho", "tipo": "pet_desaparecido", "status": "desaparecido", "foto": "/static/darkplanner_pets/cao_06_poodle.jpg", "detalhes": "Pelagem preta e branca. Visto correndo perto da avenida."},
-        {"nome": "Nina", "especie": "cao", "porte": "Pequeno", "sexo": "Fêmea", "tipo": "pet_desaparecido", "status": "desaparecido", "foto": "/static/darkplanner_pets/cao_07_salsicha.jpg", "detalhes": "Laço rosa na orelha, dócil, precisa de medicação."},
-        {"nome": "Chico", "especie": "ave", "porte": "Pequeno", "sexo": "Macho", "tipo": "pet_desaparecido", "status": "desaparecido", "foto": "/static/darkplanner_pets/ave_01_calopsita_amarela.jpg", "detalhes": "Mansa, assobia. Escapou durante a limpeza da gaiola."}
-    ]
-
-    conn = get_db()
-    cur = conn.cursor()
+    base_ts = int(time.time())
+    agora_dt = datetime.now()
+    cidade_limpa = (cidade or "Cascavel").strip()[:80] or "Cascavel"
+    cidade_norm_val = normalizar_cidade_busca(cidade_limpa)
+    uf_limpa = (estado or "BR").strip().upper()[:2] or "BR"
     criados = 0
-    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    angulos_base = [25, 110, 195, 285, 65, 240, 150, 325, 5, 170]
+    dists_base = [220, 340, 470, 590, 410, 680, 520, 300, 640, 440]
 
-    for i in range(qtd):
-        tutor = tutores_pool[i % len(tutores_pool)]
-        pet = pets_pool[i % len(pets_pool)]
-        token_tutor = f"demo_testador_{int(time.time())}_{i}_{random.randint(100, 999)}"
+    for i in range(quantidade):
+        tutor = _DEMO_TESTADOR_TUTORES[i % len(_DEMO_TESTADOR_TUTORES)]
+        pet = _DEMO_TESTADOR_CATALOGO[i % len(_DEMO_TESTADOR_CATALOGO)]
+        token_tutor = f"demo_testador_{tag_origem}_{base_ts}_{i}_{random.randint(100, 999)}"
+        dt_pet = (agora_dt - timedelta(minutes=(quantidade - i) * 35)).strftime("%Y-%m-%d %H:%M:%S")
 
         cur.execute("""
-            INSERT OR REPLACE INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (token_tutor, tutor[0], tutor[1], tutor[2], cidade, estado, estado, agora, agora))
+            INSERT OR REPLACE INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, tipo_perfil, created_at, updated_at)
+            VALUES (?, ?, '', ?, ?, ?, ?, 'tutor', ?, ?)
+        """, (token_tutor, tutor[0], f"{tutor[1]} • {cidade_limpa}", cidade_limpa, uf_limpa, uf_limpa, dt_pet, dt_pet))
 
-        offset_lat = random.uniform(-0.018, 0.018)
-        offset_lng = random.uniform(-0.018, 0.018)
-        p_lat = round(lat_centro + offset_lat, 6)
-        p_lng = round(lng_centro + offset_lng, 6)
+        dist_m = dists_base[i % len(dists_base)] + random.randint(-35, 35)
+        ang = angulos_base[i % len(angulos_base)] + random.randint(-12, 12)
+        p_lat, p_lng = _deslocar_coord_metros(lat_centro, lng_centro, dist_m, ang)
 
-        titulo_alerta = f"{pet['nome']} • {pet['especie'].capitalize()}"
-        desc = f"{pet['detalhes']} Tutor: {tutor[0]} ({tutor[2]})."
+        titulo_alerta = f"{pet['nome']} • {pet['especie']}"
+        desc = f"{pet['detalhes']} [EXPERIÊNCIA DE TESTE • ANIMAL FICTÍCIO]"
+        ficha_str = json.dumps(pet.get("ficha") or {}, ensure_ascii=False)
+        bairro_lbl = f"{tutor[1]} ({cidade_limpa})"
+        prec_local = _resolver_precisao_local(pet["tipo"], pet["status"], "", None)
 
         cur.execute("""
             INSERT INTO alertas (
-                tipo, pilar, cidade, estado, uf, titulo, descricao, rua, bairro, lat, lng,
-                peso, foto_url, contato, consentimento_contato, autor_token, autor_nome,
-                fonte_tipo, fonte_nome, especie, porte, status_pet, sexo, ativo, created_at
-            ) VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, 1, ?, ?, 'demo_testador', 'Comunidade Pet', ?, ?, ?, ?, 1, ?)
+                tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
+                peso, foto_url, contato, recompensa, consentimento_contato, autor_token, autor_nome,
+                fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, sexo, faixa_etaria,
+                ficha_pet_json, precisao_local, ativo, created_at
+            ) VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, 1, ?, '', '', 0, ?, ?, 'demo_testador', 'Experiência de Teste', ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
         """, (
-            pet['tipo'], cidade, estado, estado, titulo_alerta, desc, f"Rua Próxima {i+1}", tutor[2],
-            p_lat, p_lng, pet['foto'], tutor[1], token_tutor, tutor[0],
-            pet['especie'], pet['porte'], pet['status'], pet['sexo'], agora
+            pet["tipo"], cidade_limpa, cidade_norm_val, uf_limpa, uf_limpa,
+            titulo_alerta, desc, bairro_lbl, p_lat, p_lng,
+            pet["foto"], token_tutor, tutor[0],
+            pet["especie"], pet["raca"], pet["cor"], pet["porte"], pet["status"], pet["sexo"],
+            (pet.get("ficha") or {}).get("idade_faixa", "Adulto"),
+            ficha_str, prec_local, dt_pet
         ))
-        criados += 1
+        novo_id = cur.lastrowid
 
+        if incluir_rastros and pet.get("rastro"):
+            for r_idx, (r_dist, r_ang, r_obs) in enumerate(pet["rastro"], start=1):
+                av_lat, av_lng = _deslocar_coord_metros(lat_centro, lng_centro, r_dist, r_ang)
+                dt_av = (agora_dt - timedelta(minutes=max(4, (len(pet["rastro"]) - r_idx + 1) * 10))).strftime("%Y-%m-%d %H:%M:%S")
+                av_tok = f"demo_testador_av_{tag_origem}_{base_ts}_{novo_id}_{r_idx}"
+                cur.execute("""
+                    INSERT INTO alertas (
+                        tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
+                        peso, foto_url, autor_token, fonte_tipo, fonte_nome,
+                        especie, porte, status_pet, pet_pai_id, subtipo_evento, precisao_local, ativo, created_at
+                    ) VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, 'demo_testador', 'Experiência de Teste', ?, ?, 'avistado', ?, 'avistamento', 'exata', 1, ?)
+                """, (
+                    cidade_limpa, cidade_norm_val, uf_limpa, uf_limpa,
+                    f"Avistado: {titulo_alerta}", f"{r_obs} [SIMULAÇÃO TESTE]", bairro_lbl, bairro_lbl,
+                    av_lat, av_lng, pet["foto"], av_tok,
+                    pet["especie"], pet["porte"], novo_id, dt_av
+                ))
+            _recalcular_ultimo_avistamento_pai_cur(cur, novo_id)
+
+        criados += 1
+    return criados
+
+
+@app.route("/api/testador/experiencia_cidade", methods=["POST"])
+def api_experiencia_cidade():
+    """
+    Ativa automaticamente a experiencia demonstrativa com pets ficticios (num raio <= 1 km)
+    apenas em cidades fora da cidade-piloto e sem alertas reais ativos.
+    """
+    data = request.json or {}
+    cidade = (data.get("cidade") or "").strip()[:80]
+    estado = (data.get("estado") or data.get("uf") or "").strip().upper()[:2]
+    if not cidade:
+        return jsonify({"ok": False, "error": "Cidade obrigatória."}), 400
+
+    cid_norm = normalizar_cidade_busca(cidade)
+    if not cid_norm or cid_norm == "cascavel":
+        return jsonify({"ok": True, "status": "cidade_piloto", "criados": 0, "modo_demo": False})
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    # 1. Se cidade estiver homologada/liberada ou ja tiver ao menos 1 pet REAL ativo, nunca injeta dados demo
+    cid_lib = cur.execute(
+        "SELECT 1 FROM cidades_liberadas WHERE cidade_norm = ? AND ativa = 1 LIMIT 1",
+        (cid_norm,),
+    ).fetchone()
+    real_cnt = cur.execute("""
+        SELECT COUNT(*) FROM alertas
+        WHERE ativo = 1 AND pilar = 'pet' AND pet_pai_id IS NULL
+          AND cidade_norm = ?
+          AND COALESCE(fonte_tipo, '') != 'demo_testador'
+          AND COALESCE(tipo, '') NOT IN ('pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+    """, (cid_norm,)).fetchone()[0]
+    if cid_lib or int(real_cnt or 0) > 0:
+        conn.close()
+        return jsonify({"ok": True, "status": "cidade_com_dados_reais", "criados": 0, "modo_demo": False})
+
+    # 2. Resolve coordenada alvo (prioriza GPS real quando valido dentro do Brasil; senao centro do municipio)
+    tem_gps_req = bool(data.get("tem_gps"))
+    try:
+        lat_req = float(data.get("lat") or 0)
+        lng_req = float(data.get("lng") or 0)
+    except (TypeError, ValueError):
+        lat_req, lng_req = 0.0, 0.0
+
+    gps_valido = tem_gps_req and (-35.0 <= lat_req <= 6.0) and (-75.0 <= lng_req <= -30.0) and (abs(lat_req) > 0.01 or abs(lng_req) > 0.01)
+    if gps_valido:
+        lat_c, lng_c = lat_req, lng_req
+        uf_final = estado or "BR"
+    else:
+        lat_fb, lng_fb, cid_res, uf_res, _ = _resolver_coord_por_cidade(cidade, estado)
+        # Se front ja tinha lat/lng geocodificado valido diferente de Cascavel, aproveita sem esperar API externa
+        front_geo_valido = (-35.0 <= lat_req <= 6.0) and (-75.0 <= lng_req <= -30.0) and not (abs(lat_req + 24.9555) < 0.02 and abs(lng_req + 53.4550) < 0.02)
+        if front_geo_valido:
+            lat_c, lng_c = lat_req, lng_req
+        else:
+            lat_c, lng_c = float(lat_fb), float(lng_fb)
+        uf_final = (uf_res or estado or "BR").upper()[:2]
+
+    # 3. Checa se ja existem pets demo suficientes no raio de ~950m (quando GPS ativo) ou na cidade (quando sem GPS)
+    existentes = cur.execute("""
+        SELECT id, tipo, status_pet, lat, lng, autor_token
+        FROM alertas
+        WHERE ativo = 1 AND pilar = 'pet' AND pet_pai_id IS NULL
+          AND fonte_tipo = 'demo_testador' AND cidade_norm = ?
+        ORDER BY id DESC
+    """, (cid_norm,)).fetchall()
+
+    if gps_valido:
+        perdidos_no_raio = [
+            r for r in existentes
+            if (r["tipo"] == "pet_perdido" or r["status_pet"] == "desaparecido")
+            and haversine_m(lat_c, lng_c, float(r["lat"] or 0), float(r["lng"] or 0)) <= 950.0
+        ]
+        if len(perdidos_no_raio) >= 2:
+            conn.close()
+            return jsonify({"ok": True, "status": "ja_ativo_no_raio", "criados": 0, "modo_demo": True})
+
+        # Remove lote inicial sem-GPS sem interacao humana antes de posicionar exatamente ao redor do GPS real do testador
+        if data.get("substituir_sem_gps"):
+            semgps_ids = [
+                int(r["id"]) for r in existentes
+                if str(r["autor_token"] or "").startswith("demo_testador_semgps_")
+            ]
+            if semgps_ids:
+                ph_sg = ",".join("?" for _ in semgps_ids)
+                com_interacao = set(
+                    int(cr[0]) for cr in cur.execute(
+                        f"SELECT DISTINCT alerta_id FROM comentarios_pets WHERE alerta_id IN ({ph_sg})",
+                        tuple(semgps_ids),
+                    ).fetchall()
+                )
+                semgps_limpar = [did for did in semgps_ids if did not in com_interacao]
+                if semgps_limpar:
+                    _limpar_demo_ids_relacionados(cur, semgps_limpar)
+                    existentes = [r for r in existentes if int(r["id"]) not in set(semgps_limpar)]
+
+        # Limite de seguranca por cidade para nunca inflar feed com multiplos lotes antigos
+        if len(existentes) >= 18:
+            excedente_ids = [int(r["id"]) for r in existentes[12:]]
+            _limpar_demo_ids_relacionados(cur, excedente_ids)
+
+        tag_orig = "gps"
+    else:
+        if len(existentes) >= 4:
+            conn.close()
+            return jsonify({"ok": True, "status": "ja_ativo_cidade", "criados": 0, "modo_demo": True})
+        tag_orig = "semgps"
+
+    criados = _inserir_lote_demo_testador(cur, cidade, uf_final, lat_c, lng_c, quantidade=6, tag_origem=tag_orig, incluir_rastros=True)
     conn.commit()
     conn.close()
-    return jsonify({"ok": True, "criados": criados, "cidade": cidade, "lat": lat_centro, "lng": lng_centro})
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "status": "criado", "criados": criados, "modo_demo": True, "cidade": cidade, "uf": uf_final, "lat": lat_c, "lng": lng_c})
+
+
+@app.route("/api/testador/semear_cidade", methods=["POST"])
+def api_semear_cidade():
+    """
+    Semeador Inteligente de Pets & Perfis Ficticios para Testadores (Mesa TI):
+    Gera ocorrencias ficticias dentro de ~1 km do centro informado ou geocodificado pela cidade/UF.
+    """
+    data = request.json or {}
+    cidade = (data.get("cidade") or "Cascavel").strip()
+    estado = (data.get("estado") or "").strip().upper()[:2]
+    lat_raw = data.get("lat")
+    lng_raw = data.get("lng")
+    if lat_raw not in (None, "") and lng_raw not in (None, ""):
+        lat_centro = float(lat_raw)
+        lng_centro = float(lng_raw)
+        uf_final = estado or "PR"
+    else:
+        lat_fb, lng_fb, cid_res, uf_res, _ = _resolver_coord_por_cidade(cidade, estado)
+        lat_centro, lng_centro = float(lat_fb), float(lng_fb)
+        uf_final = (estado or uf_res or "BR").upper()[:2]
+        if cid_res:
+            cidade = cid_res
+    qtd = min(max(int(data.get("quantidade") or 6), 1), 25)
+
+    conn = get_db()
+    cur = conn.cursor()
+    criados = _inserir_lote_demo_testador(cur, cidade, uf_final, lat_centro, lng_centro, quantidade=qtd, tag_origem="mesa", incluir_rastros=True)
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "criados": criados, "cidade": cidade, "uf": uf_final, "lat": lat_centro, "lng": lng_centro})
 
 
 @app.route("/api/testador/limpar_semeados", methods=["POST"])
 def api_limpar_semeados():
-    """Expurga todas as ocorrências e perfis de teste gerados pelo semeador."""
+    """Expurga todas as ocorrencias, rastros de teste e perfis ficticios gerados para testadores."""
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("DELETE FROM alertas WHERE fonte_tipo = 'demo_testador'")
-    total_alertas = cur.rowcount
+    demo_ids = [
+        int(r[0]) for r in cur.execute(
+            "SELECT id FROM alertas WHERE fonte_tipo = 'demo_testador' OR autor_token LIKE 'demo_testador_%'"
+        ).fetchall()
+    ]
+    total_alertas = len(demo_ids)
+    _limpar_demo_ids_relacionados(cur, demo_ids)
+    cur.execute("DELETE FROM alertas WHERE fonte_tipo = 'demo_testador' OR autor_token LIKE 'demo_testador_%'")
+    total_alertas += max(0, cur.rowcount)
+    try:
+        cur.execute("DELETE FROM notificacoes_usuario WHERE autor_token LIKE 'demo_testador_%'")
+    except Exception:
+        pass
     cur.execute("DELETE FROM usuarios WHERE autor_token LIKE 'demo_testador_%'")
     total_usuarios = cur.rowcount
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     return jsonify({"ok": True, "alertas_removidos": total_alertas, "usuarios_removidos": total_usuarios})
 
 
@@ -11945,6 +12299,7 @@ def api_mesa_diretoria_resumo():
         SELECT id, titulo, especie, raca, cor, porte, sexo, bairro, rua, cidade,
                COALESCE(estado, uf, 'PR') as uf, tipo, status_pet, pilar, ativo,
                autor_nome, autor_token, entidade_tipo, entidade_id, fonte_nome,
+               COALESCE(fonte_tipo, '') as fonte_tipo,
                foto_url, sigiloso, created_at, data_reencontro,
                COALESCE(status_moderacao, 'ativo') as status_moderacao
         FROM alertas
@@ -12088,6 +12443,7 @@ def api_mesa_diretoria_resumo():
             "titulo": a.get("titulo") or "Sem nome",
             "autor_nome": a.get("autor_nome") or a.get("fonte_nome") or "Tutor",
             "entidade_tipo": a.get("entidade_tipo") or "",
+            "fonte_tipo": a.get("fonte_tipo") or "",
             "foto_url": a.get("foto_url") or "",
             "status_chave": sk,
             "status_label": sl,
@@ -12160,8 +12516,8 @@ def api_mesa_diretoria_resumo():
         medidos_cnt = sum(1 for v in lista_vis if int(v.get("tempo_uso_segundos") or 0) > 0)
         return {
             "perfis_cadastrados": len(lista_usr),
-            "perfis_reais_novos": sum(1 for u in lista_usr if not str(u.get("autor_token") or "").startswith("seed_")),
-            "perfis_seed_demo": sum(1 for u in lista_usr if str(u.get("autor_token") or "").startswith("seed_")),
+            "perfis_reais_novos": sum(1 for u in lista_usr if not (str(u.get("autor_token") or "").startswith("seed_") or str(u.get("autor_token") or "").startswith("demo_testador_"))),
+            "perfis_seed_demo": sum(1 for u in lista_usr if (str(u.get("autor_token") or "").startswith("seed_") or str(u.get("autor_token") or "").startswith("demo_testador_"))),
             "aparelhos_anonimos": sum(1 for v in lista_vis if not v.get("cadastrado")),
             "aparelhos_total": len(lista_vis),
             "aparelhos_cadastrados": sum(1 for v in lista_vis if v.get("cadastrado")),
