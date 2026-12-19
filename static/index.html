@@ -11065,7 +11065,7 @@
   </div>
 
   <!-- ==================== TELA CHEIA: DENUNCIAR PUBLICAÇÃO (SUBTELA AREIA • DIRETRIZ RIGO) ==================== -->
-  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-denunciar-pet" style="display:none; z-index:2800; background:var(--cor-fundo-padrao, #FFFFFF); flex-direction:column; top:0; left:0; right:0; bottom:0;">
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-denunciar-pet" style="display:none; z-index:3480; background:var(--cor-fundo-padrao, #FFFFFF); flex-direction:column; top:0; left:0; right:0; bottom:0;">
     <div class="subtela-header-areia">
       <button type="button" class="btn-subtela-voltar" onclick="fecharModal('modal-denunciar-pet')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -14850,6 +14850,10 @@
             <div style="display:flex; flex-direction:column; gap:14px;">${cardsHtml}</div>
           </div>
         `;
+        box.scrollTop = 0;
+        if (typeof _empilharDetalheParaSubtelaSeAberto === 'function') {
+          _empilharDetalheParaSubtelaSeAberto();
+        }
         const modal = document.getElementById('modal-perfil-protetor');
         if (modal) {
           modal.style.display = 'flex';
@@ -14904,8 +14908,220 @@ let meioAmbienteLayer = null;
       aplicarTema(state.theme === 'dark' ? 'light' : 'dark');
     }
 
-    /* ==================== NAVEGAÇÃO ESTILO FACEBOOK ==================== */
+    /* ==================== NAVEGAÇÃO ESTILO FACEBOOK + PILHA DE RETORNO EM CAMADAS ==================== */
     window.__fbLastScrollMap = { inicio: 0, pets: 0, urbano: 0, rede: 0 };
+    window.__tabScrollSalvo = window.__tabScrollSalvo || { inicio: 0, pets: 0, urbano: 0, rede: 0, parceiros: 0 };
+    window.__feedInicioLimiteExibido = window.__feedInicioLimiteExibido || 20;
+    window.__feedInicioCidadeLimite = window.__feedInicioCidadeLimite || '';
+    window.__pilhaSubtelasPegada = window.__pilhaSubtelasPegada || [];
+
+    function _obterScrollElPorAba(aba) {
+      if (aba === 'inicio') return document.getElementById('home-scroll-container') || document.getElementById('tab-inicio');
+      if (aba === 'pets') return document.querySelector('.pets-scroll-viewport');
+      if (aba === 'urbano') return document.querySelector('.urbano-scroll-viewport');
+      if (aba === 'rede') return document.querySelector('.rede-scroll-viewport');
+      if (aba === 'parceiros') return document.getElementById('tab-parceiros');
+      return null;
+    }
+
+    function _estaModalAberto(id) {
+      const el = document.getElementById(id);
+      if (!el) return false;
+      const ds = el.style ? el.style.display : '';
+      return el.classList.contains('open') || ds === 'flex' || ds === 'block';
+    }
+
+    function _restaurarScrollElComSeguranca(el, y, chaveAba) {
+      const alvoY = Math.max(0, Number(y || 0));
+      if (!el) return;
+      const aplicar = () => {
+        try { el.scrollTop = alvoY; } catch (_) {}
+        if (chaveAba && window.__fbLastScrollMap) {
+          window.__fbLastScrollMap[chaveAba] = Math.max(0, el.scrollTop || alvoY);
+        }
+      };
+      aplicar();
+      requestAnimationFrame(aplicar);
+      setTimeout(aplicar, 75);
+    }
+
+    function _empilharDetalheParaSubtelaSeAberto() {
+      if (!_estaModalAberto('modal-detalhe')) return false;
+      const detEl = document.getElementById('modal-detalhe');
+      const detBody = document.getElementById('detalhe-conteudo');
+      const meta = window.__detalheAtualMeta || {};
+      if (meta.petObj || meta.petId) {
+        window.__pilhaSubtelasPegada.push({
+          tipo: 'detalhe',
+          petId: meta.petId || null,
+          petObj: meta.petObj || null,
+          scrollTop: detBody ? Math.max(0, detBody.scrollTop || 0) : 0
+        });
+      }
+      if (detEl) {
+        detEl.classList.remove('open');
+        detEl.style.display = 'none';
+      }
+      return true;
+    }
+
+    function _empilharPerfilProtetorSeAberto() {
+      if (!_estaModalAberto('modal-perfil-protetor')) return false;
+      const modProt = document.getElementById('modal-perfil-protetor');
+      const box = document.getElementById('protetor-fs-conteudo');
+      const nomeEl = document.getElementById('protetor-fs-nome');
+      const subEl = document.getElementById('protetor-fs-subtopo');
+      window.__pilhaSubtelasPegada.push({
+        tipo: 'perfil_protetor',
+        html: box ? box.innerHTML : '',
+        scrollTop: box ? Math.max(0, box.scrollTop || 0) : 0,
+        pag: window.__perfilPublicoPag ? Object.assign({}, window.__perfilPublicoPag) : null,
+        nome: nomeEl ? nomeEl.textContent : '',
+        sub: subEl ? subEl.textContent : '',
+        subDisplay: subEl ? (subEl.style.display || 'none') : 'none'
+      });
+      if (modProt) {
+        modProt.classList.remove('open');
+        modProt.style.display = 'none';
+      }
+      return true;
+    }
+
+    function _restaurarOverlayAnteriorDaPilha(tipoEsperado) {
+      const pilha = window.__pilhaSubtelasPegada;
+      if (!Array.isArray(pilha) || !pilha.length) return false;
+      if (tipoEsperado) {
+        const topo = pilha[pilha.length - 1];
+        if (!topo || topo.tipo !== tipoEsperado) return false;
+      }
+      const item = pilha.pop();
+      if (!item) return false;
+      if (item.tipo === 'detalhe') {
+        const freshObj = item.petId ? _obterAlertaPorIdLocal(item.petId) : null;
+        const alvoObj = freshObj || item.petObj;
+        if (alvoObj && typeof abrirDetalhe === 'function') {
+          abrirDetalhe(alvoObj, { restaurandoStack: true });
+          const detBody = document.getElementById('detalhe-conteudo');
+          _restaurarScrollElComSeguranca(detBody, item.scrollTop || 0);
+          return true;
+        }
+      } else if (item.tipo === 'perfil_protetor') {
+        const modProt = document.getElementById('modal-perfil-protetor');
+        const box = document.getElementById('protetor-fs-conteudo');
+        const nomeEl = document.getElementById('protetor-fs-nome');
+        const subEl = document.getElementById('protetor-fs-subtopo');
+        if (box && item.html) box.innerHTML = item.html;
+        if (nomeEl && item.nome !== undefined) nomeEl.textContent = item.nome;
+        if (subEl) {
+          subEl.textContent = item.sub || '';
+          subEl.style.display = item.subDisplay || 'none';
+        }
+        if (item.pag) window.__perfilPublicoPag = item.pag;
+        if (modProt) {
+          modProt.style.display = 'flex';
+          modProt.classList.add('open');
+          _setScrollFundoDetalheTravado(true);
+          _restaurarScrollElComSeguranca(box, item.scrollTop || 0);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function _capturarSnapshotContextoApp() {
+      const abaAt = state.tab || 'inicio';
+      const scrollEl = _obterScrollElPorAba(abaAt);
+      const scrollAba = scrollEl ? Math.max(0, scrollEl.scrollTop || 0) : Math.max(0, window.__tabScrollSalvo[abaAt] || 0);
+      const detBody = document.getElementById('detalhe-conteudo');
+      const protBox = document.getElementById('protetor-fs-conteudo');
+      const nomeProt = document.getElementById('protetor-fs-nome');
+      const subProt = document.getElementById('protetor-fs-subtopo');
+      const filtroRede = (typeof __redeFiltroAtual !== 'undefined' && __redeFiltroAtual)
+        ? __redeFiltroAtual
+        : ((window.__filtrosRede && window.__filtrosRede.tipo) || 'tudo');
+      return {
+        aba: abaAt,
+        scrollY: scrollAba,
+        feedLimiteInicio: Math.max(20, Number(window.__feedInicioLimiteExibido || 20)),
+        redeFilter: filtroRede,
+        detalheAberto: _estaModalAberto('modal-detalhe'),
+        detalhePetId: (window.__detalheAtualMeta && window.__detalheAtualMeta.petId) || null,
+        detalhePetObj: (window.__detalheAtualMeta && window.__detalheAtualMeta.petObj) || null,
+        detalheScrollTop: detBody ? Math.max(0, detBody.scrollTop || 0) : 0,
+        perfilProtetorAberto: _estaModalAberto('modal-perfil-protetor'),
+        perfilProtetorSnap: _estaModalAberto('modal-perfil-protetor') ? {
+          tipo: 'perfil_protetor',
+          html: protBox ? protBox.innerHTML : '',
+          scrollTop: protBox ? Math.max(0, protBox.scrollTop || 0) : 0,
+          pag: window.__perfilPublicoPag ? Object.assign({}, window.__perfilPublicoPag) : null,
+          nome: nomeProt ? nomeProt.textContent : '',
+          sub: subProt ? subProt.textContent : '',
+          subDisplay: subProt ? (subProt.style.display || 'none') : 'none'
+        } : null,
+        parceiroAberto: _estaModalAberto('modal-parceiro'),
+        parceiroObj: window.__parceiroModalAtual || null,
+        menuSheetPetId: window.__origemMenuPetId || window.__origemRastroMenuPetId || null,
+        pilhaSobreposicao: Array.isArray(window.__pilhaSubtelasPegada) ? window.__pilhaSubtelasPegada.slice() : []
+      };
+    }
+
+    function _restaurarSnapshotContextoApp(snap) {
+      if (!snap || !snap.aba) return false;
+      window.__restaurandoRetornoMapa = true;
+      try {
+        if (snap.feedLimiteInicio) {
+          window.__feedInicioLimiteExibido = Math.max(Number(window.__feedInicioLimiteExibido || 20), Number(snap.feedLimiteInicio || 20));
+        }
+        window.__tabScrollSalvo[snap.aba] = Math.max(0, Number(snap.scrollY || 0));
+        window.__restaurarScrollAbaPendente = { aba: snap.aba, y: Math.max(0, Number(snap.scrollY || 0)) };
+        if (snap.aba === 'pets') {
+          window.__preservarEstadoPetsAoVoltar = true;
+        } else if (snap.aba === 'rede') {
+          window.__redePreserveSubFiltro = snap.redeFilter || 'tudo';
+        }
+        if (typeof trocarAba === 'function') {
+          trocarAba(snap.aba);
+        }
+        window.__pilhaSubtelasPegada = Array.isArray(snap.pilhaSobreposicao) ? snap.pilhaSobreposicao.slice() : [];
+
+        if (snap.perfilProtetorAberto && snap.perfilProtetorSnap) {
+          const ps = snap.perfilProtetorSnap;
+          const modProt = document.getElementById('modal-perfil-protetor');
+          const box = document.getElementById('protetor-fs-conteudo');
+          const nomeEl = document.getElementById('protetor-fs-nome');
+          const subEl = document.getElementById('protetor-fs-subtopo');
+          if (box && ps.html) box.innerHTML = ps.html;
+          if (nomeEl) nomeEl.textContent = ps.nome || '';
+          if (subEl) { subEl.textContent = ps.sub || ''; subEl.style.display = ps.subDisplay || 'none'; }
+          if (ps.pag) window.__perfilPublicoPag = ps.pag;
+          if (modProt) {
+            modProt.style.display = 'flex';
+            modProt.classList.add('open');
+            _setScrollFundoDetalheTravado(true);
+            _restaurarScrollElComSeguranca(box, ps.scrollTop || 0);
+          }
+        }
+
+        if (snap.parceiroAberto && snap.parceiroObj && typeof abrirFolderParceiro === 'function') {
+          abrirFolderParceiro(snap.parceiroObj);
+        }
+
+        if (snap.detalheAberto && (snap.detalhePetObj || snap.detalhePetId)) {
+          const objFres = snap.detalhePetId ? _obterAlertaPorIdLocal(snap.detalhePetId) : null;
+          const alvoDet = objFres || snap.detalhePetObj;
+          if (alvoDet && typeof abrirDetalhe === 'function') {
+            abrirDetalhe(alvoDet, { restaurandoStack: true });
+            const detBody = document.getElementById('detalhe-conteudo');
+            _restaurarScrollElComSeguranca(detBody, snap.detalheScrollTop || 0);
+          }
+        } else if (snap.menuSheetPetId && typeof abrirMenuPetCard === 'function') {
+          setTimeout(() => { abrirMenuPetCard(snap.menuSheetPetId); }, 60);
+        }
+        return true;
+      } finally {
+        setTimeout(() => { window.__restaurandoRetornoMapa = false; }, 120);
+      }
+    }
 
     function _setScrollFundoDetalheTravado(travar) {
       const valOv = travar ? 'hidden' : '';
@@ -14933,6 +15149,13 @@ let meioAmbienteLayer = null;
         return;
       }
       if (typeof fecharModal === 'function') fecharModal('modal-perfil');
+      const abaAnterior = state.tab;
+      if (abaAnterior && abaAnterior !== aba) {
+        const elAnt = _obterScrollElPorAba(abaAnterior);
+        if (elAnt) {
+          window.__tabScrollSalvo[abaAnterior] = Math.max(0, elAnt.scrollTop || 0);
+        }
+      }
       state.tab = aba;
       document.body.className = document.body.className.replace(/\btab-\w+\b/g, '').trim();
       document.body.classList.add('tab-' + aba);
@@ -14959,8 +15182,11 @@ let meioAmbienteLayer = null;
       const btnPetsFilt = document.getElementById('btn-pets-sub-filtro');
       if (btnPetsFilt && aba === 'rede') btnPetsFilt.classList.add('active');
 
+      const preservarPetsRetorno = Boolean(window.__preservarEstadoPetsAoVoltar);
+      window.__preservarEstadoPetsAoVoltar = false;
+
       if (aba === 'pets') {
-        if (!window.__manterInlinePetsNaTroca) {
+        if (!window.__manterInlinePetsNaTroca && !preservarPetsRetorno) {
           if (typeof fecharPaineisInlinePets === 'function') fecharPaineisInlinePets();
           // Ao entrar/voltar para Pets, limpa filtros do Farejar e mostra o Passeio cronológico
           if (typeof resetarEstadoFiltrosPets === 'function') {
@@ -14994,11 +15220,14 @@ let meioAmbienteLayer = null;
       }
 
       if (aba !== 'mapa' && state.modoRastro) {
-        limparTrilhaMapa();
+        limparTrilhaMapa({ apenasLimparMapa: true });
       }
 
       if (aba !== 'mapa') {
-        window.__origemRetornoAba = null;
+        if (!window.__restaurandoRetornoMapa) {
+          window.__origemRetornoAba = null;
+          window.__origemFocoMapaSnapshot = null;
+        }
         if (typeof resetarMapaParaPets === 'function') resetarMapaParaPets();
       }
 
@@ -15026,7 +15255,10 @@ let meioAmbienteLayer = null;
       } else if (aba === 'parceiros') {
         renderizarAbaParceiros();
       } else if (aba === 'pets') {
-        renderizarPetsAba();
+        const listaPetsEl = document.getElementById('pets-full-list');
+        if (!preservarPetsRetorno || !listaPetsEl || !listaPetsEl.children.length) {
+          renderizarPetsAba();
+        }
       } else if (aba === 'urbano') {
         state.universoAtual = 'urbano';
         if (typeof sincronizarAlternadorCascavel === 'function') sincronizarAlternadorCascavel();
@@ -15051,7 +15283,17 @@ let meioAmbienteLayer = null;
           filtrarRede('tudo', null);
         }
       } else if (aba === 'inicio') {
-        renderizarDashboard();
+        const feedEl = document.getElementById('home-facebook-feed');
+        if (!window.__restaurandoRetornoMapa || !feedEl || !feedEl.children.length) {
+          renderizarDashboard();
+        }
+      }
+
+      if (window.__restaurarScrollAbaPendente && window.__restaurarScrollAbaPendente.aba === aba) {
+        const yPend = window.__restaurarScrollAbaPendente.y;
+        window.__restaurandoRetornoMapa = window.__restaurandoRetornoMapa;
+        window.__restaurarScrollAbaPendente = null;
+        _restaurarScrollElComSeguranca(_obterScrollElPorAba(aba), yPend, aba);
       }
     }
 
@@ -15157,6 +15399,46 @@ let meioAmbienteLayer = null;
           mostrarToast('Conclua seu cadastro ou escolha sua cidade abaixo para entrar no aplicativo.');
           return;
         }
+        if (lastFs && lastFs.id === 'modal-perfil-protetor' && typeof fecharPerfilPublicoProtetor === 'function') {
+          fecharPerfilPublicoProtetor();
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-detalhe' && typeof fecharModal === 'function') {
+          fecharModal('modal-detalhe');
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-avistamento' && typeof fecharModal === 'function') {
+          fecharModal('modal-avistamento');
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-denunciar-pet' && typeof fecharModal === 'function') {
+          fecharModal('modal-denunciar-pet');
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-editar-pet' && typeof fecharModalEditarPet === 'function') {
+          fecharModalEditarPet();
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-reivindicar-tutor' && typeof fecharModalReivindicarTutor === 'function') {
+          fecharModalReivindicarTutor();
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-homenagem-memorial' && typeof fecharModalMemorial === 'function') {
+          fecharModalMemorial();
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-ciclo-perdido-meu-pet' && typeof fecharModalSumicoMeuPet === 'function') {
+          fecharModalSumicoMeuPet();
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-form-meu-pet' && typeof fecharFormMeuPet === 'function') {
+          fecharFormMeuPet();
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-parceiro' && typeof fecharModalParceiro === 'function') {
+          fecharModalParceiro();
+          return;
+        }
         if (lastFs && lastFs.id === 'modal-gerador-card-pet' && typeof fecharGeradorCardPet === 'function') {
           fecharGeradorCardPet();
           return;
@@ -15179,9 +15461,6 @@ let meioAmbienteLayer = null;
         }
         lastFs.classList.remove('open');
         lastFs.style.display = 'none';
-        if (lastFs && lastFs.id === 'modal-detalhe') {
-          _setScrollFundoDetalheTravado(false);
-        }
         if (lastFs && ['modal-avistamento', 'modal-denunciar-pet', 'modal-reivindicar-tutor', 'modal-editar-pet'].includes(lastFs.id)) {
           voltarParaOrigemMenuSeHouver();
         }
@@ -15198,13 +15477,23 @@ let meioAmbienteLayer = null;
         return;
       }
 
-      // 2.5 Se entrou no Mapa vindo de Rede (ex: Empresas -> Como Chegar), retorna para a aba anterior exata!
+      // 2.5 Se entrou no Mapa vindo de uma Pegada / Passeio / Rede, retorna ao contexto exato (aba + scroll + Pegada)!
+      if (state.tab === 'mapa' && window.__origemFocoMapaSnapshot) {
+        const snapFoco = window.__origemFocoMapaSnapshot;
+        window.__origemFocoMapaSnapshot = null;
+        window.__origemRetornoAba = null;
+        _restaurarSnapshotContextoApp(snapFoco);
+        return;
+      }
       if (state.tab === 'mapa' && window.__origemRetornoAba && window.__origemRetornoAba.aba) {
         const orig = window.__origemRetornoAba;
         window.__origemRetornoAba = null;
         if (orig.aba === 'rede') {
           window.__redePreserveSubFiltro = orig.redeFilter || 'tudo';
+        } else if (orig.aba === 'pets') {
+          window.__preservarEstadoPetsAoVoltar = true;
         }
+        window.__restaurarScrollAbaPendente = { aba: orig.aba, y: window.__tabScrollSalvo[orig.aba] || 0 };
         trocarAba(orig.aba);
         return;
       }
@@ -15222,8 +15511,9 @@ let meioAmbienteLayer = null;
         }
       }
 
-      // 3. Se estiver em outra aba, volta para o Início
+      // 3. Se estiver em outra aba, volta para o Início preservando posição e Passeio expandido
       if (state.tab !== 'inicio') {
+        window.__restaurarScrollAbaPendente = { aba: 'inicio', y: window.__tabScrollSalvo.inicio || 0 };
         trocarAba('inicio');
         return;
       }
@@ -16625,6 +16915,14 @@ let meioAmbienteLayer = null;
         : ((typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' });
       const normCidHome = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
       const cidAtivaNorm = normCidHome(cidInfoHome.cidade || 'Cascavel');
+      if (window.__feedInicioCidadeLimite && window.__feedInicioCidadeLimite !== cidAtivaNorm) {
+        window.__feedInicioLimiteExibido = 20;
+        if (window.__tabScrollSalvo) window.__tabScrollSalvo.inicio = 0;
+      }
+      window.__feedInicioCidadeLimite = cidAtivaNorm;
+      const _scrollInicioElPrev = document.getElementById('home-scroll-container');
+      const _inicioAtivaAgora = Boolean(document.getElementById('tab-inicio')?.classList.contains('active'));
+      const _prevScrollInicioRender = (_inicioAtivaAgora && _scrollInicioElPrev) ? Math.max(0, _scrollInicioElPrev.scrollTop || 0) : 0;
 
       const todosPets = (state.alertas || []).filter(a => {
         if (a.pilar !== 'pet') return false;
@@ -16992,7 +17290,8 @@ let meioAmbienteLayer = null;
             tentarInserirOficial();
           }
           window.__streamInicioRestante = [];
-          const limiteInicialFeed = 20;
+          const limiteInicialFeed = Math.max(20, Number(window.__feedInicioLimiteExibido || 20));
+          window.__feedInicioLimiteExibido = limiteInicialFeed;
           if (stream.length > limiteInicialFeed + 2) {
             window.__streamInicioRestante = stream.slice(limiteInicialFeed);
             const btnMais = `<div id="btn-mais-feed-inicio-wrap" style="padding:10px 14px 18px; text-align:center;">
@@ -17004,11 +17303,15 @@ let meioAmbienteLayer = null;
           } else {
             feedContainer.innerHTML = stream.join('');
           }
+          if (_prevScrollInicioRender > 0 && _scrollInicioElPrev) {
+            _scrollInicioElPrev.scrollTop = _prevScrollInicioRender;
+          }
           window.__expandirFeedInicio = function() {
             const rest = window.__streamInicioRestante || [];
             const wrap = document.getElementById('btn-mais-feed-inicio-wrap');
             if (!wrap) return;
             const lote = rest.splice(0, 25);
+            window.__feedInicioLimiteExibido = Math.max(20, Number(window.__feedInicioLimiteExibido || 20)) + lote.length;
             wrap.insertAdjacentHTML('beforebegin', lote.join(''));
             if (rest.length > 0) {
               const btn = wrap.querySelector('button');
@@ -19964,6 +20267,10 @@ let meioAmbienteLayer = null;
           }, 4500);
         }
 
+        box.scrollTop = 0;
+        if (typeof _empilharDetalheParaSubtelaSeAberto === 'function') {
+          _empilharDetalheParaSubtelaSeAberto();
+        }
         const modal = document.getElementById('modal-perfil-protetor');
         if (modal) {
           modal.style.display = 'flex';
@@ -19976,12 +20283,18 @@ let meioAmbienteLayer = null;
       }
     }
 
-    function fecharPerfilPublicoProtetor() {
+    function fecharPerfilPublicoProtetor(opcoes) {
       if (window.__timerCapaOficial) { clearInterval(window.__timerCapaOficial); window.__timerCapaOficial = null; }
       const modal = document.getElementById('modal-perfil-protetor');
       if (modal) {
         modal.classList.remove('open');
         modal.style.display = 'none';
+      }
+      if (!(opcoes && opcoes.silencioStack) && typeof _restaurarOverlayAnteriorDaPilha === 'function') {
+        const rest = _restaurarOverlayAnteriorDaPilha();
+        if (!rest && !_estaModalAberto('modal-detalhe')) {
+          _setScrollFundoDetalheTravado(false);
+        }
       }
     }
 
@@ -22544,7 +22857,7 @@ let meioAmbienteLayer = null;
         const alvoIdMem = Number(p._meuPetId || p.id || 0);
         actionButtonsHtml = (ehDono && alvoIdMem) ? `
           <div class="pet-card-action-btns com-1-botao">
-            <button type="button" class="btn-pet-cta-secondary" style="width:100%; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-weight:900;" onclick="fecharModal('modal-detalhe'); abrirModalMemorial('${alvoTipoMem}', ${alvoIdMem})">
+            <button type="button" class="btn-pet-cta-secondary" style="width:100%; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-weight:900;" onclick="if(typeof _empilharDetalheParaSubtelaSeAberto==='function'){_empilharDetalheParaSubtelaSeAberto();}else{fecharModal('modal-detalhe');} abrirModalMemorial('${alvoTipoMem}', ${alvoIdMem})">
               <span>Editar Homenagem / Foto</span>
             </button>
           </div>
@@ -22555,10 +22868,10 @@ let meioAmbienteLayer = null;
             <button type="button" style="width:100%; background:#F0FDFA; color:#0F766E; border:1px solid #CBD5E1; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="compartilharFichaVeterinariaMeuPet(${Number(p._meuPetId)})">
               <span>Compartilhar Ficha com Veterinário / Clínica</span>
             </button>
-            <button type="button" style="width:100%; background:#DC2626; color:#FFFFFF; border:none; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="fecharModal('modal-detalhe'); abrirModalConfirmarSumicoMeuPet(${Number(p._meuPetId)})">
+            <button type="button" style="width:100%; background:#DC2626; color:#FFFFFF; border:none; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="if(typeof _empilharDetalheParaSubtelaSeAberto==='function'){_empilharDetalheParaSubtelaSeAberto();}else{fecharModal('modal-detalhe');} abrirModalConfirmarSumicoMeuPet(${Number(p._meuPetId)})">
               <span>Sumiu! Ativar Alerta de Perdido</span>
             </button>
-            <button type="button" style="width:100%; background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="fecharModal('modal-detalhe'); abrirFormMeuPet(${Number(p._meuPetId)})">
+            <button type="button" style="width:100%; background:#FFFFFF; color:#0F172A; border:1px solid #CBD5E1; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="if(typeof _empilharDetalheParaSubtelaSeAberto==='function'){_empilharDetalheParaSubtelaSeAberto();}else{fecharModal('modal-detalhe');} abrirFormMeuPet(${Number(p._meuPetId)})">
               <span>Editar Dados e Incluir Fotos</span>
             </button>
           </div>
@@ -23294,6 +23607,9 @@ let meioAmbienteLayer = null;
       if (m) {
         m.classList.remove('open');
         m.style.display = 'none';
+      }
+      if (!voltarParaOrigemMenuSeHouver() && typeof _restaurarOverlayAnteriorDaPilha === 'function') {
+        _restaurarOverlayAnteriorDaPilha('detalhe');
       }
     }
 
@@ -24063,7 +24379,10 @@ let meioAmbienteLayer = null;
       const inputMotivo = document.getElementById('denuncia-motivo-texto');
       if (inputMotivo) inputMotivo.value = '';
       const modal = document.getElementById('modal-denunciar-pet');
-      if (modal) modal.style.display = 'flex';
+      if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('open');
+      }
     }
 
     async function enviarDenunciaPet() {
@@ -25100,7 +25419,26 @@ let meioAmbienteLayer = null;
       }
     }
 
-    function abrirDetalhe(a) {
+    function abrirDetalhe(a, opcoes) {
+      if (!(opcoes && opcoes.restaurandoStack)) {
+        const elTabAt = (typeof _obterScrollElPorAba === 'function') ? _obterScrollElPorAba(state.tab) : null;
+        if (elTabAt && window.__tabScrollSalvo) {
+          window.__tabScrollSalvo[state.tab] = Math.max(0, elTabAt.scrollTop || 0);
+        }
+        if (typeof _estaModalAberto === 'function' && _estaModalAberto('modal-perfil-protetor')) {
+          if (typeof _empilharPerfilProtetorSeAberto === 'function') _empilharPerfilProtetorSeAberto();
+        } else if (typeof _estaModalAberto === 'function' && _estaModalAberto('modal-detalhe')) {
+          const antId = window.__detalheAtualMeta && window.__detalheAtualMeta.petId;
+          if (antId && String(antId) !== String(a && a.id) && typeof _empilharDetalheParaSubtelaSeAberto === 'function') {
+            _empilharDetalheParaSubtelaSeAberto();
+          }
+        }
+      }
+      window.__detalheAtualMeta = { petId: (a && a.id !== undefined) ? a.id : null, petObj: a || null };
+      if (!(opcoes && opcoes.restaurandoStack)) {
+        try { history.pushState({ modal: 'detalhe_pet' }, ''); } catch (_) {}
+      }
+
       const box = document.getElementById('detalhe-conteudo');
       const ehPet = a.pilar === 'pet';
       const ehDono = a.autor_token && a.autor_token === state.autorToken;
@@ -25326,6 +25664,7 @@ let meioAmbienteLayer = null;
        - Exclusividade total: ZERO outros animais ou pinos no mapa
        ========================================================================= */
     async function verTrilhaPetNoMapa(petId) {
+      window.__origemRastroSnapshot = (typeof _capturarSnapshotContextoApp === 'function') ? _capturarSnapshotContextoApp() : null;
       if (window.__origemMenuPetId) {
         window.__origemRastroMenuPetId = window.__origemMenuPetId;
         window.__origemMenuPetId = null;
@@ -25335,7 +25674,10 @@ let meioAmbienteLayer = null;
       if (state.tab && state.tab !== 'mapa') {
         window.__origemRastroAba = state.tab;
       }
-      fecharModal('modal-detalhe');
+      fecharModal('modal-detalhe', { silencioSnapshot: true });
+      if (typeof fecharPerfilPublicoProtetor === 'function') {
+        fecharPerfilPublicoProtetor({ silencioStack: true });
+      }
       const pet = (state.alertas || []).find(a => a.id === petId);
 
       // 1. Ativa estado exclusivo de rastro
@@ -25345,6 +25687,7 @@ let meioAmbienteLayer = null;
 
       // 2. Abre a aba do mapa
       trocarAba('mapa');
+      try { history.pushState({ aba: 'mapa_rastro', petId: petId }, ''); } catch (_) {}
 
       // 3. Oculta submenu padrão e ativa o card superior de rastro (100% abaixo do cabeçalho, sem cortar!)
       if (typeof aplicarOffsetHeaderFacebook === 'function') {
@@ -25571,7 +25914,7 @@ let meioAmbienteLayer = null;
       }
     }
 
-    function limparTrilhaMapa() {
+    function limparTrilhaMapa(opcoes) {
       state.modoRastro = false;
       state.petRastroId = null;
       if (trailLayer) trailLayer.clearLayers();
@@ -25584,34 +25927,57 @@ let meioAmbienteLayer = null;
       if (typeof sincronizarAlturaHeader === 'function') sincronizarAlturaHeader();
       renderizarMapa();
 
+      const apenasLimparMapa = Boolean(opcoes && opcoes.apenasLimparMapa);
+      const snapRastro = window.__origemRastroSnapshot || null;
       const origMenuPid = window.__origemRastroMenuPetId;
       const origAba = window.__origemRastroAba;
+      window.__origemRastroSnapshot = null;
       window.__origemRastroMenuPetId = null;
       window.__origemRastroAba = null;
+      if (apenasLimparMapa) return;
+
+      if (snapRastro && typeof _restaurarSnapshotContextoApp === 'function') {
+        _restaurarSnapshotContextoApp(snapRastro);
+        return;
+      }
       if (origMenuPid) {
         if (origAba && origAba !== 'mapa' && typeof trocarAba === 'function') trocarAba(origAba);
         setTimeout(() => {
           if (typeof abrirMenuPetCard === 'function') abrirMenuPetCard(origMenuPid);
         }, 80);
+      } else if (origAba && origAba !== 'mapa' && typeof trocarAba === 'function') {
+        if (origAba === 'pets') window.__preservarEstadoPetsAoVoltar = true;
+        window.__restaurarScrollAbaPendente = { aba: origAba, y: (window.__tabScrollSalvo && window.__tabScrollSalvo[origAba]) || 0 };
+        trocarAba(origAba);
       }
     }
 
-    function focarPontoNoMapa(lat, lng, pilar) {
-      fecharModal('modal-detalhe');
-      const abaAnterior = state.tab;
-      const filtroRedeAnterior = (typeof __redeFiltroAtual !== 'undefined' && __redeFiltroAtual)
-        ? __redeFiltroAtual
-        : ((window.__filtrosRede && window.__filtrosRede.tipo) || 'tudo');
+    function focarPontoNoMapa(lat, lng, pilar, opcoesFoco) {
+      const snapFoco = (opcoesFoco && opcoesFoco.snapshot) ? opcoesFoco.snapshot : ((typeof _capturarSnapshotContextoApp === 'function') ? _capturarSnapshotContextoApp() : null);
+      fecharModal('modal-detalhe', { silencioSnapshot: true });
+      if (typeof fecharPerfilPublicoProtetor === 'function') {
+        fecharPerfilPublicoProtetor({ silencioStack: true });
+      }
+      const abaAnterior = (snapFoco && snapFoco.aba) || state.tab;
+      const filtroRedeAnterior = (snapFoco && snapFoco.redeFilter)
+        ? snapFoco.redeFilter
+        : ((typeof __redeFiltroAtual !== 'undefined' && __redeFiltroAtual)
+            ? __redeFiltroAtual
+            : ((window.__filtrosRede && window.__filtrosRede.tipo) || 'tudo'));
       let pilarNormalizado = (pilar || '').toLowerCase();
       if (pilarNormalizado === 'utilidade') pilarNormalizado = 'transito';
+      window.__restaurandoRetornoMapa = true;
+      window.__origemFocoMapaSnapshot = snapFoco;
+      if (abaAnterior && abaAnterior !== 'mapa') {
+        window.__origemRetornoAba = { aba: abaAnterior, redeFilter: filtroRedeAnterior };
+      }
       if (['seguranca', 'transito', 'parceiros', 'pet'].includes(pilarNormalizado)) {
         irParaMapaComFiltro(pilarNormalizado);
       } else {
         trocarAba('mapa');
       }
-      if (abaAnterior && abaAnterior !== 'mapa' && abaAnterior !== 'inicio') {
-        window.__origemRetornoAba = { aba: abaAnterior, redeFilter: filtroRedeAnterior };
-      }
+      try { history.pushState({ aba: 'mapa_foco' }, ''); } catch (_) {}
+      setTimeout(() => { window.__restaurandoRetornoMapa = false; }, 120);
       setTimeout(() => {
         if (map && lat && lng) {
           map.flyTo([lat, lng], 16, { duration: 0.6 });
@@ -26908,7 +27274,11 @@ let meioAmbienteLayer = null;
 
     function abrirModalAvistamento(petId, ehImprensa, subtipoInicial) {
       if (!verificarUsuarioLogado("marcar onde viu")) return;
-      fecharModal('modal-detalhe');
+      if (typeof _empilharDetalheParaSubtelaSeAberto === 'function') {
+        _empilharDetalheParaSubtelaSeAberto();
+      } else {
+        fecharModal('modal-detalhe', { silencioSnapshot: true });
+      }
       limparFotoAvistamento();
       document.getElementById('av-pet-id').value = petId;
       document.getElementById('av-obs').value = '';
@@ -27238,6 +27608,9 @@ let meioAmbienteLayer = null;
       if (m) {
         m.style.display = 'none';
         m.classList.remove('open');
+      }
+      if (!voltarParaOrigemMenuSeHouver() && typeof _restaurarOverlayAnteriorDaPilha === 'function') {
+        _restaurarOverlayAnteriorDaPilha('detalhe');
       }
     }
 
@@ -32131,6 +32504,9 @@ let meioAmbienteLayer = null;
     function fecharFormMeuPet() {
       const m = document.getElementById('modal-form-meu-pet');
       if (m) m.style.display = 'none';
+      if (typeof _restaurarOverlayAnteriorDaPilha === 'function') {
+        _restaurarOverlayAnteriorDaPilha('detalhe');
+      }
     }
 
     async function previewFotoMeuPet(input) {
@@ -32355,6 +32731,9 @@ let meioAmbienteLayer = null;
     function fecharModalSumicoMeuPet() {
       const m = document.getElementById('modal-ciclo-perdido-meu-pet');
       if (m) m.style.display = 'none';
+      if (typeof _restaurarOverlayAnteriorDaPilha === 'function') {
+        _restaurarOverlayAnteriorDaPilha('detalhe');
+      }
     }
 
     async function confirmarAtivarPerdidoMeuPet() {
@@ -32438,6 +32817,9 @@ let meioAmbienteLayer = null;
     function fecharModalMemorial() {
       const m = document.getElementById('modal-homenagem-memorial');
       if (m) m.style.display = 'none';
+      if (typeof _restaurarOverlayAnteriorDaPilha === 'function') {
+        _restaurarOverlayAnteriorDaPilha('detalhe');
+      }
     }
 
     async function previewFotoMemorialModal(input) {
@@ -34414,21 +34796,24 @@ let meioAmbienteLayer = null;
       } else {
         window.__patModalDwellAtivo = null;
       }
+      window.__parceiroModalAtual = pComp || parc;
       box.innerHTML = gerarHtmlCardParceiro(pComp || parc);
       modal.style.display = 'flex';
       modal.classList.add('open');
     }
 
     function verParceiroNoMapa(parcId, lat, lng) {
+      const snapParc = (typeof _capturarSnapshotContextoApp === 'function') ? _capturarSnapshotContextoApp() : null;
       fecharModalParceiro();
       if (!lat || !lng) {
         const p = (state.parceiros || []).find(item => String(item.id) === String(parcId));
         if (p) { lat = Number(p.lat); lng = Number(p.lng); }
       }
-      focarPontoNoMapa(lat, lng, 'parceiros');
+      focarPontoNoMapa(lat, lng, 'parceiros', { snapshot: snapParc });
     }
 
-    function fecharModal(id) {
+    function fecharModal(id, opcoes) {
+      const silencioStack = Boolean(opcoes && (opcoes.silencioSnapshot || opcoes.preservandoParaMapa));
       if (id === 'modal-parceiro' && typeof window._finalizarDwellPatrocinador === 'function') {
         window._finalizarDwellPatrocinador();
       }
@@ -34443,14 +34828,23 @@ let meioAmbienteLayer = null;
       if (id === 'modal-incluir-rede' && typeof fecharSeletorIncluirRedeInline === 'function') {
         fecharSeletorIncluirRedeInline(true);
       }
-      if (id === 'modal-detalhe') {
-        _setScrollFundoDetalheTravado(false);
+      if (id === 'modal-detalhe' && !silencioStack) {
+        const rest = (typeof _restaurarOverlayAnteriorDaPilha === 'function') ? _restaurarOverlayAnteriorDaPilha() : false;
+        if (!rest && !(typeof _estaModalAberto === 'function' && _estaModalAberto('modal-perfil-protetor'))) {
+          _setScrollFundoDetalheTravado(false);
+          if (typeof _restaurarScrollElComSeguranca === 'function' && typeof _obterScrollElPorAba === 'function' && window.__tabScrollSalvo) {
+            const yTab = window.__tabScrollSalvo[state.tab] || 0;
+            if (yTab > 0) _restaurarScrollElComSeguranca(_obterScrollElPorAba(state.tab), yTab, state.tab);
+          }
+        }
       }
       if (id === 'modal-perfil') {
         atualizarIndicadorStatusConta();
       }
-      if (['modal-avistamento', 'modal-denunciar-pet', 'modal-reivindicar-tutor', 'modal-editar-pet'].includes(id)) {
-        voltarParaOrigemMenuSeHouver();
+      if (['modal-avistamento', 'modal-denunciar-pet', 'modal-reivindicar-tutor', 'modal-editar-pet'].includes(id) && !silencioStack) {
+        if (!voltarParaOrigemMenuSeHouver() && typeof _restaurarOverlayAnteriorDaPilha === 'function') {
+          _restaurarOverlayAnteriorDaPilha('detalhe');
+        }
       }
     }
 
@@ -34523,11 +34917,49 @@ let meioAmbienteLayer = null;
         return; // Interrompe o evento e impede o Android de sair do aplicativo!
       }
 
+      // -0.8. Se a Gaveta de Comentários estiver aberta (z-index 9600), fecha ela primeiro!
+      const modalComent = document.getElementById('modal-comentarios-pet');
+      if (modalComent && modalComent.style.display === 'flex') {
+        if (typeof fecharComentariosPet === 'function') fecharComentariosPet();
+        return;
+      }
+
+      // -0.6. Modais altos sobre a Pegada
+      const modalGenCard = document.getElementById('modal-gerador-card-pet');
+      if (modalGenCard && (modalGenCard.classList.contains('open') || modalGenCard.style.display === 'flex')) {
+        if (typeof fecharGeradorCardPet === 'function') fecharGeradorCardPet();
+        return;
+      }
+      const modalFichaVet = document.getElementById('modal-ficha-veterinaria-pet');
+      if (modalFichaVet && (modalFichaVet.classList.contains('open') || modalFichaVet.style.display === 'flex')) {
+        if (typeof fecharModalFichaVeterinaria === 'function') fecharModalFichaVeterinaria();
+        return;
+      }
+      const modalAvist = document.getElementById('modal-avistamento');
+      if (modalAvist && (modalAvist.classList.contains('open') || modalAvist.style.display === 'flex')) {
+        fecharModal('modal-avistamento');
+        return;
+      }
+      const modalProtAd = document.getElementById('modal-protocolo-adocao');
+      if (modalProtAd && (modalProtAd.classList.contains('open') || modalProtAd.style.display === 'flex')) {
+        if (typeof fecharProtocoloAdocao === 'function') fecharProtocoloAdocao();
+        return;
+      }
+      const modalReiv = document.getElementById('modal-reivindicar-tutor');
+      if (modalReiv && (modalReiv.classList.contains('open') || modalReiv.style.display === 'flex')) {
+        if (typeof fecharModalReivindicarTutor === 'function') fecharModalReivindicarTutor();
+        return;
+      }
+      const modalEditP = document.getElementById('modal-editar-pet');
+      if (modalEditP && (modalEditP.classList.contains('open') || modalEditP.style.display === 'flex')) {
+        if (typeof fecharModalEditarPet === 'function') fecharModalEditarPet();
+        return;
+      }
+
       // -0.5. SE O MODAL DE DENÚNCIA ESTIVER ABERTO, FECHA ELE! (DIRETRIZ 13)
       const modalDen = document.getElementById('modal-denunciar-pet');
       if (modalDen && (modalDen.style.display === 'flex' || modalDen.style.display === 'block' || modalDen.classList.contains('open'))) {
-        modalDen.style.display = 'none';
-        modalDen.classList.remove('open');
+        fecharModal('modal-denunciar-pet');
         return;
       }
 
@@ -34547,17 +34979,20 @@ let meioAmbienteLayer = null;
 
       const modalMemorial = document.getElementById('modal-homenagem-memorial');
       if (modalMemorial && modalMemorial.style.display === 'flex') {
-        modalMemorial.style.display = 'none';
+        if (typeof fecharModalMemorial === 'function') fecharModalMemorial();
+        else modalMemorial.style.display = 'none';
         return;
       }
       const modalCicloPerd = document.getElementById('modal-ciclo-perdido-meu-pet');
       if (modalCicloPerd && modalCicloPerd.style.display === 'flex') {
-        modalCicloPerd.style.display = 'none';
+        if (typeof fecharModalSumicoMeuPet === 'function') fecharModalSumicoMeuPet();
+        else modalCicloPerd.style.display = 'none';
         return;
       }
       const modalFormMeuPet = document.getElementById('modal-form-meu-pet');
       if (modalFormMeuPet && modalFormMeuPet.style.display === 'flex') {
-        modalFormMeuPet.style.display = 'none';
+        if (typeof fecharFormMeuPet === 'function') fecharFormMeuPet();
+        else modalFormMeuPet.style.display = 'none';
         return;
       }
 
@@ -34583,18 +35018,28 @@ let meioAmbienteLayer = null;
         }
       }
 
-      // 1. Se a tela de perfil público da ONG estiver aberta
+      // 1. Se a Pegada (#modal-detalhe) ou Parceiro ou Perfil público da ONG estiver aberto
+      const modalDetPop = document.getElementById('modal-detalhe');
+      if (modalDetPop && (modalDetPop.classList.contains('open') || modalDetPop.style.display === 'flex')) {
+        fecharModal('modal-detalhe');
+        return;
+      }
+      const modalParcPop = document.getElementById('modal-parceiro');
+      if (modalParcPop && (modalParcPop.classList.contains('open') || modalParcPop.style.display === 'flex')) {
+        if (typeof fecharModalParceiro === 'function') fecharModalParceiro();
+        else { modalParcPop.classList.remove('open'); modalParcPop.style.display = 'none'; }
+        return;
+      }
       const modalProt = document.getElementById('modal-perfil-protetor');
       if (modalProt && (modalProt.classList.contains('open') || modalProt.style.display === 'flex')) {
-        modalProt.classList.remove('open');
-        modalProt.style.display = 'none';
+        if (typeof fecharPerfilPublicoProtetor === 'function') fecharPerfilPublicoProtetor();
+        else { modalProt.classList.remove('open'); modalProt.style.display = 'none'; }
         return;
       }
 
-      // 1.5 Se a Gaveta de Comentários estiver aberta
-      const modalComent = document.getElementById('modal-comentarios-pet');
-      if (modalComent && modalComent.style.display === 'flex') {
-        if (typeof fecharComentariosPet === 'function') fecharComentariosPet();
+      // 1.2 Se estiver no Mapa (Rastro ou Ver Região no Mapa), retorna para o ponto exato de origem
+      if (state.tab === 'mapa' && (state.modoRastro || window.__origemFocoMapaSnapshot || window.__origemRetornoAba)) {
+        if (typeof voltarNavegacao === 'function') voltarNavegacao();
         return;
       }
 
