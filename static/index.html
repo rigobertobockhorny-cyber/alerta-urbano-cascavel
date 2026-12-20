@@ -3567,6 +3567,31 @@
     .trail-bar-voltar-btn:active {
       transform: scale(0.96);
     }
+    .trail-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .trail-bar-reset-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1.5px solid #D97706 !important;
+      background: #FEF3C7 !important;
+      color: #92400E !important;
+      font-size: 11.5px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .trail-bar-reset-btn:active {
+      transform: scale(0.96);
+    }
     .trail-bar-sub {
       background: #F0FDF4;
       border: 1px solid rgba(158, 133, 96, 0.26);
@@ -7720,6 +7745,13 @@
       color: #CBD5E1 !important;
     }
 
+    [data-theme="dark"] #btn-trail-resetar,
+    body.theme-dark #btn-trail-resetar {
+      background: #451A03 !important;
+      color: #FDE68A !important;
+      border-color: #F59E0B !important;
+    }
+
     [data-theme="dark"] .map-tool-btn,
     body.theme-dark .map-tool-btn {
       background: #000000 !important;
@@ -9681,7 +9713,10 @@
               <span class="trail-bar-badge">RASTRO</span>
               <div class="trail-bar-title" id="trail-bar-title">Rastro do Pet</div>
             </div>
-            <button type="button" class="trail-bar-voltar-btn" id="btn-trail-voltar" onclick="limparTrilhaMapa()">← Voltar</button>
+            <div class="trail-bar-actions">
+              <button type="button" class="trail-bar-reset-btn" id="btn-trail-resetar" style="display:none;" onclick="resetarBuscaPet(state.petRastroId)">Resetar Busca</button>
+              <button type="button" class="trail-bar-voltar-btn" id="btn-trail-voltar" onclick="limparTrilhaMapa()">← Voltar</button>
+            </div>
           </div>
           <div class="trail-bar-sub" id="trail-bar-sub">Carregando trajeto do animal...</div>
         </div>
@@ -24346,6 +24381,17 @@ let meioAmbienteLayer = null;
             </div>
           </button>
           <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
+
+          <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); resetarBuscaPet(${petId});">
+            <div class="menu-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Resetar Busca</div>
+              <div style="font-size:11px; color:#15803D;">Voltar busca e Patinha Atenta para o ponto inicial</div>
+            </div>
+          </button>
+          <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
           ` : ''}
 
           ${podeCompartilharOpcao ? `
@@ -25920,6 +25966,16 @@ let meioAmbienteLayer = null;
       if (bar) bar.classList.add('show');
       if (trailTitle) trailTitle.textContent = nomeLimpoRastro;
       if (trailSub) trailSub.textContent = 'Carregando trajeto do animal...';
+      const btnTrailReset = document.getElementById('btn-trail-resetar');
+      if (btnTrailReset) {
+        const ehDonoRastro = Boolean(
+          state.autorToken && (
+            (pet && pet.autor_token && pet.autor_token === state.autorToken) ||
+            (Array.isArray(window.__meusPetsCache) && window.__meusPetsCache.some(mp => Number(mp.alerta_ativo_id) === Number(petId)))
+          )
+        );
+        btnTrailReset.style.display = ehDonoRastro ? 'inline-flex' : 'none';
+      }
       if (typeof sincronizarAlturaHeader === 'function') {
         sincronizarAlturaHeader();
         setTimeout(sincronizarAlturaHeader, 80);
@@ -26127,6 +26183,8 @@ let meioAmbienteLayer = null;
       if (trailLayer) trailLayer.clearLayers();
       const bar = document.getElementById('trail-bar');
       if (bar) bar.classList.remove('show');
+      const btnTrailReset = document.getElementById('btn-trail-resetar');
+      if (btnTrailReset) btnTrailReset.style.display = 'none';
       const topPills = document.querySelector('.map-top-pills');
       if (topPills) topPills.style.removeProperty('display');
       const mapaSub = document.getElementById('mapa-submenu');
@@ -27711,7 +27769,16 @@ let meioAmbienteLayer = null;
           })
         });
         if (resp.ok) {
-          mostrarAlertaCentral('Avistamento registrado na trilha do mapa e enviado ao tutor.', 'sucesso', 'Avistamento Registrado');
+          const dOk = await resp.json().catch(() => ({}));
+          if (dOk && dOk.pendente_validacao_rastro) {
+            mostrarAlertaCentral(
+              'Pista enviada ao tutor! Como este local fica a mais de 4 km do desaparecimento, ele entra no Mapa do Rastro assim que o tutor confirmar em Minhas Notificações.',
+              'sucesso',
+              'Pista Enviada ao Tutor'
+            );
+          } else {
+            mostrarAlertaCentral('Avistamento registrado na trilha do mapa e enviado ao tutor.', 'sucesso', 'Avistamento Registrado');
+          }
           await carregarDados();
           return true;
         } else {
@@ -27722,6 +27789,65 @@ let meioAmbienteLayer = null;
       } catch (_) {
         mostrarAlertaCentral('Falha de conexão com o servidor ao enviar o avistamento. Verifique sua internet e tente novamente.', 'erro', 'Sem Conexão');
         return false;
+      }
+    }
+
+    async function confirmarAvistamentoRastro(avId) {
+      try {
+        const resp = await fetch(`/api/avistamentos/${avId}/confirmar-rastro`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken })
+        });
+        if (resp.ok) {
+          mostrarAlertaCentral(
+            'Avistamento confirmado no Mapa do Rastro! A busca e a Patinha Atenta passaram a acompanhar essa região.',
+            'sucesso',
+            'Rastro Atualizado'
+          );
+          await carregarMeusAvistamentosTutor();
+          await carregarDados();
+        } else {
+          const d = await resp.json().catch(() => ({}));
+          mostrarAlertaCentral(d.error || 'Não foi possível confirmar este avistamento no rastro.', 'erro', 'Atenção');
+        }
+      } catch (_) {
+        mostrarAlertaCentral('Erro de conexão ao confirmar ponto no Mapa do Rastro.', 'erro', 'Sem Conexão');
+      }
+    }
+
+    async function resetarBuscaPet(petId) {
+      if (!petId) return;
+      const ok = await pedirConfirmacaoApp({
+        tag: 'MAPA DO RASTRO • PONTO INICIAL',
+        titulo: 'Resetar Busca?',
+        mensagem: 'Os avistamentos atuais do rastro serão removidos e a busca (incluindo a Patinha Atenta) voltará imediatamente para o local inicial do desaparecimento.',
+        textoConfirmar: 'Resetar Busca'
+      });
+      if (!ok) return;
+      try {
+        const resp = await fetch(`/api/pets/${Number(petId)}/resetar-busca`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken })
+        });
+        const d = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          mostrarToast(d.mensagem || 'Busca reiniciada para o ponto inicial (Ponto 0).');
+          await carregarDados();
+          try { await carregarMeusAvistamentosTutor(); } catch (_) {}
+          const modalMp = document.getElementById('modal-subtela-meus-pets');
+          if (modalMp && modalMp.classList.contains('open') && typeof carregarMeusPetsCarteira === 'function') {
+            await carregarMeusPetsCarteira();
+          }
+          if (state.modoRastro && Number(state.petRastroId) === Number(petId) && typeof verTrilhaPetNoMapa === 'function') {
+            await verTrilhaPetNoMapa(Number(petId));
+          }
+        } else {
+          mostrarAlertaCentral(d.error || 'Não foi possível resetar a busca agora.', 'erro', 'Atenção');
+        }
+      } catch (_) {
+        mostrarAlertaCentral('Erro de conexão ao tentar resetar a busca.', 'erro', 'Sem Conexão');
       }
     }
 
@@ -28313,12 +28439,26 @@ let meioAmbienteLayer = null;
         const waBtn = permiteBotaoWa
           ? `<button type="button" onclick="abrirEscudoAntigolpeContato('${escapeAttr(av.contato_avistador)}', '${escapeAttr(av.pet_titulo || 'Pet')}', '${escapeAttr(msgEntrega)}')" style="flex:1; min-width:140px; padding:11px 12px; border-radius:11px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:12.5px; font-weight:900; cursor:pointer; box-shadow:0 2px 8px rgba(21,128,61,0.22);">${labelBotaoWa}</button>`
           : `<div style="width:100%; font-size:12px; color:#15803D; font-weight:700; margin-top:4px;">${ehResg ? 'Contato privado: apenas informações enviadas dentro do aplicativo.' : 'Registro de avistamento: ponto marcado na trilha do mapa (sem troca de WhatsApp).'}</div>`;
+        const pendenteValidacao = (!ehResg && !ehReivTutor && !ehInteresseAdocao && Number(av.pendente_validacao_rastro) === 1);
+        const distOrigemTxt = (av.dist_origem_km !== null && av.dist_origem_km !== undefined && av.dist_origem_km !== '')
+          ? `${Number(av.dist_origem_km).toFixed(1)} km`
+          : 'mais de 4 km';
+        const avisoDistanteHtml = pendenteValidacao
+          ? `<div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:#FFFBEB; border:1px solid #F59E0B; color:#92400E; font-size:12px; font-weight:800; line-height:1.4;">Ponto a ${escapeHtml(distOrigemTxt)} do local inicial. O Mapa do Rastro só move para essa região se você confirmar abaixo.</div>`
+          : '';
         const acoesResgate = (ehResg || ehReivTutor || ehInteresseAdocao)
           ? `<div style="display:flex; gap:8px; margin-top:12px;">
                <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#15803D; color:#FFFFFF; border:none; font-size:12.5px; font-weight:900; cursor:pointer;" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); encerrarMeuPet(${av.pet_pai_id})">${ehInteresseAdocao ? 'Confirmar Adoção' : (ehReivTutor ? 'Confirmar Entrega' : 'Sim, é meu Pet')}</button>
                <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:12.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); descartarAvistamento(${av.id})">${ehInteresseAdocao ? 'Descartar Interesse' : (ehReivTutor ? 'Não é o tutor' : 'Não é o meu')}</button>
              </div>`
-          : '';
+          : (pendenteValidacao
+              ? `<div style="display:flex; gap:8px; margin-top:12px;">
+                   <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#15803D; color:#FFFFFF; border:none; font-size:12.5px; font-weight:900; cursor:pointer;" onclick="fecharLeituraNotificacao(); confirmarAvistamentoRastro(${av.id})">Confirmar no Rastro</button>
+                   <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:12.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); descartarAvistamento(${av.id})">Não é o meu pet</button>
+                 </div>`
+              : `<div style="display:flex; gap:8px; margin-top:12px;">
+                   <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:12.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); descartarAvistamento(${av.id})">Não é o meu pet</button>
+                 </div>`);
         const botoesMapaHtml = (ehReivTutor || ehInteresseAdocao)
           ? ''
           : `
@@ -28329,6 +28469,7 @@ let meioAmbienteLayer = null;
           <div style="background:#DCFCE7; border:none; border-radius:18px; padding:18px 16px;">
             <div style="font-size:17px; font-weight:900; color:#15803D; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
             ${fotoHtml}
+            ${avisoDistanteHtml}
             <div style="font-size:13.5px; color:#15803D; line-height:1.55; margin-top:10px; font-weight:600;">${escapeHtml(av.descricao || '')}</div>
             ${av.bairro ? `<div style="font-size:12px; color:#15803D; font-weight:700; margin-top:6px;">Região: ${escapeHtml(av.bairro)}</div>` : ''}
             <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; align-items:center;">
@@ -32604,6 +32745,7 @@ let meioAmbienteLayer = null;
                 <button type="button" onclick="compartilharFichaVeterinariaMeuPet(${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Compartilhar p/ Vet</button>
                 <button type="button" onclick="abrirFormMeuPet(${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Editar / + Fotos</button>
                 <button type="button" onclick="excluirMeuPetCarteira(${p.id})" style="width:100%; height:40px; border:1px solid #E2E8F0; border-radius:10px; background:#FFFFFF; color:#B91C1C; font-size:11.5px; font-weight:800; cursor:pointer;">Excluir</button>
+                ${(s === 'perdido' && p.alerta_ativo_id) ? `<button type="button" onclick="resetarBuscaPet(${Number(p.alerta_ativo_id)})" style="width:100%; height:40px; border:1px solid #F59E0B; border-radius:10px; background:#FFFBEB; color:#92400E; font-size:11.5px; font-weight:900; cursor:pointer; grid-column:1 / -1;">Resetar Busca</button>` : ''}
               </div>
             `;
           } else if (s === 'memorial') {

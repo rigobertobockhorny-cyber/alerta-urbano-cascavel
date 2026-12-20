@@ -1383,6 +1383,7 @@ def init_db():
         ("status_moderacao", "TEXT DEFAULT 'ativo'"),
         ("ultima_atividade_at", "TEXT DEFAULT ''"),
         ("precisao_local", "TEXT DEFAULT 'aproximada_200m'"),
+        ("pendente_validacao_rastro", "INTEGER DEFAULT 0"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -2049,6 +2050,7 @@ def init_db():
               SELECT 1 FROM alertas f
               WHERE f.pet_pai_id = alertas.id AND f.ativo = 1
                 AND COALESCE(f.subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
+                AND COALESCE(f.pendente_validacao_rastro, 0) = 0
           )
     """)
 
@@ -7745,6 +7747,7 @@ def listar_alertas():
         FROM alertas
         WHERE ativo = 1 AND pet_pai_id IS NOT NULL
           AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
+          AND COALESCE(pendente_validacao_rastro, 0) = 0
         GROUP BY pet_pai_id
     """)
     avistamentos_map = {r["pet_pai_id"]: r["total"] for r in cur.fetchall()}
@@ -8260,6 +8263,8 @@ def listar_meus_avistamentos():
             av.descricao, av.bairro, av.lat, av.lng, av.foto_url,
             av.contato_avistador, av.avistador_nome,
             COALESCE(NULLIF(av.subtipo_evento, ''), 'avistamento') AS subtipo_evento,
+            COALESCE(av.pendente_validacao_rastro, 0) AS pendente_validacao_rastro,
+            pai.lat AS pet_pai_lat, pai.lng AS pet_pai_lng,
             av.created_at
         FROM alertas av
         JOIN alertas pai ON pai.id = av.pet_pai_id
@@ -8334,6 +8339,21 @@ def listar_meus_avistamentos():
         })
     for r in rows:
         item_av = dict(r)
+        pai_lat_i = item_av.pop("pet_pai_lat", None)
+        pai_lng_i = item_av.pop("pet_pai_lng", None)
+        dist_km_i = None
+        if (
+            pai_lat_i is not None and pai_lng_i is not None
+            and item_av.get("lat") is not None and item_av.get("lng") is not None
+            and (float(pai_lat_i) != 0 or float(pai_lng_i) != 0)
+            and (float(item_av["lat"]) != 0 or float(item_av["lng"]) != 0)
+        ):
+            dist_km_i = round(
+                haversine_m(float(item_av["lat"]), float(item_av["lng"]), float(pai_lat_i), float(pai_lng_i)) / 1000.0,
+                2,
+            )
+        item_av["pendente_validacao_rastro"] = int(item_av.get("pendente_validacao_rastro") or 0)
+        item_av["dist_origem_km"] = dist_km_i
         item_av["lida"] = 0
         resultado.append(item_av)
     return jsonify(resultado)
@@ -8408,6 +8428,7 @@ def trilha_cronologica_pet(pet_id):
         FROM alertas
         WHERE pet_pai_id = ? AND ativo = 1
           AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
+          AND COALESCE(pendente_validacao_rastro, 0) = 0
         ORDER BY created_at ASC
     """, (pet_id,)).fetchall()
     conn.close()
@@ -8459,7 +8480,7 @@ def trilha_cronologica_pet(pet_id):
         })
         if lat_ev_pub is not None and lng_ev_pub is not None:
             dist_fuga = haversine_m(lat_pai_pub, lng_pai_pub, float(lat_ev_pub), float(lng_ev_pub)) if lat_pai_pub is not None else 0
-            if dist_fuga <= 3500:
+            if dist_fuga <= 4000:
                 peso = 4.0 if eh_resg else 1.5
                 coords_validas.append((float(lat_ev_pub), float(lng_ev_pub), peso))
 
@@ -8497,6 +8518,7 @@ def _recalcular_ultimo_avistamento_pai_cur(cur, pet_pai_id):
         FROM alertas
         WHERE pet_pai_id = ? AND ativo = 1
           AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
+          AND COALESCE(pendente_validacao_rastro, 0) = 0
         ORDER BY created_at DESC, id DESC
         LIMIT 1
     """, (int(pet_pai_id),)).fetchone()
@@ -8518,6 +8540,110 @@ def _recalcular_ultimo_avistamento_pai_cur(cur, pet_pai_id):
                 ultimo_avistamento_bairro = ''
             WHERE id = ?
         """, (int(pet_pai_id),))
+
+
+def _autorizado_gestao_tutor_pet(cur, pai_row, token):
+    """Verifica se o token pertence ao tutor criador, Co-Tutor ativo ou equipe administrativa."""
+    tok = (token or "").strip()
+    if not tok or not pai_row:
+        return False
+    if pai_row["autor_token"] and pai_row["autor_token"] == tok:
+        return True
+    if tok in ("token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g", "tutor_rodrigo", "alerta_pet_brasil_oficial", ADMIN_TOKEN):
+        return True
+    try:
+        cot = cur.execute(
+            "SELECT 1 FROM familia_cotutores WHERE owner_token = ? AND cotutor_token = ? AND status = 'ativo' LIMIT 1",
+            (pai_row["autor_token"] or "", tok),
+        ).fetchone()
+        if cot:
+            return True
+    except Exception:
+        pass
+    return False
+
+
+@app.route("/api/avistamentos/<int:av_id>/confirmar-rastro", methods=["POST"])
+def confirmar_avistamento_rastro_tutor(av_id):
+    """
+    Permite ao tutor aprovar um avistamento distante (> 4 km) antes de ele entrar
+    no Mapa do Rastro e mover o epicentro da Patinha Atenta para outra região.
+    """
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute(
+        "SELECT id, pet_pai_id, ativo, pendente_validacao_rastro FROM alertas WHERE id = ? AND pet_pai_id IS NOT NULL",
+        (av_id,),
+    ).fetchone()
+    if not row or not int(row["ativo"] or 0):
+        conn.close()
+        return jsonify({"error": "Avistamento não encontrado ou já descartado."}), 404
+    pai = cur.execute("SELECT id, autor_token FROM alertas WHERE id = ?", (row["pet_pai_id"],)).fetchone()
+    if not _autorizado_gestao_tutor_pet(cur, pai, token):
+        conn.close()
+        return jsonify({"error": "Apenas o tutor pode confirmar este ponto no Mapa do Rastro."}), 403
+
+    estava_pendente = bool(int(row["pendente_validacao_rastro"] or 0))
+    cur.execute("UPDATE alertas SET pendente_validacao_rastro = 0 WHERE id = ?", (av_id,))
+    if estava_pendente:
+        cur.execute(
+            "UPDATE alertas SET confirmacoes = confirmacoes + 1, peso = peso + 1 WHERE id = ?",
+            (row["pet_pai_id"],),
+        )
+    _recalcular_ultimo_avistamento_pai_cur(cur, row["pet_pai_id"])
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"status": "ok", "avistamento_id": av_id, "pet_pai_id": row["pet_pai_id"]})
+
+
+@app.route("/api/pets/<int:pet_id>/resetar-busca", methods=["POST"])
+def resetar_busca_pet(pet_id):
+    """
+    Diretriz Rigo: permite ao tutor resetar a trilha de avistamentos e devolver
+    imediatamente o epicentro e a Patinha Atenta para o Ponto 0 do desaparecimento.
+    """
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()
+    conn = get_db()
+    cur = conn.cursor()
+    pai = cur.execute(
+        "SELECT id, autor_token, titulo FROM alertas WHERE id = ? AND pet_pai_id IS NULL",
+        (pet_id,),
+    ).fetchone()
+    if not pai:
+        conn.close()
+        return jsonify({"error": "Pet não encontrado."}), 404
+    if not _autorizado_gestao_tutor_pet(cur, pai, token):
+        conn.close()
+        return jsonify({"error": "Apenas o tutor responsável pode resetar a busca deste animal."}), 403
+
+    cur.execute("""
+        UPDATE alertas
+        SET ativo = 0, contato_avistador = ''
+        WHERE pet_pai_id = ? AND ativo = 1
+          AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
+    """, (pet_id,))
+    removidos = cur.rowcount
+    cur.execute("""
+        UPDATE alertas
+        SET ultimo_avistamento_at = '',
+            ultimo_avistamento_lat = 0,
+            ultimo_avistamento_lng = 0,
+            ultimo_avistamento_bairro = ''
+        WHERE id = ?
+    """, (pet_id,))
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({
+        "status": "ok",
+        "pet_id": pet_id,
+        "removidos": removidos,
+        "mensagem": "Busca reiniciada para o ponto inicial (Ponto 0).",
+    })
 
 
 @app.route("/api/avistamentos/<int:av_id>/descartar", methods=["POST"])
@@ -8778,9 +8904,10 @@ def registrar_avistamento_pet(pet_id):
                     "error": "Você já enviou um avistamento recentemente. Para atualizar a localização com tanta rapidez, é obrigatório anexar uma foto real para verificação."
                 }), 429
 
-    # 4. Checagem de Sanidade de Distância (Impede troll do outro lado da cidade sem foto)
+    # 4. Checagem de Sanidade de Distância (Regra Rigo 4 km: até 4 km move trilha na hora; > 4 km aguarda tutor; > 25 km exige foto)
     dist_do_pet_m = haversine_m(lat, lng, pet_pai["lat"], pet_pai["lng"]) if (pet_pai["lat"] is not None and pet_pai["lng"] is not None) else 0.0
     dist_do_pet_km = dist_do_pet_m / 1000.0
+    pendente_rastro = 1 if (not eh_demo_pai and dist_do_pet_km > 4.0) else 0
 
     if not eh_demo_pai and dist_do_pet_km > 25.0 and not foto_avistamento:
         conn.close()
@@ -8788,7 +8915,9 @@ def registrar_avistamento_pet(pet_id):
             "error": f"Este ponto fica a {dist_do_pet_km:.1f} km do local de desaparecimento. Para distâncias superiores a 25 km, é obrigatório anexar uma foto do animal para evitar alarmes falsos ao tutor."
         }), 400
 
-    if dist_do_pet_km >= 8.0:
+    if pendente_rastro:
+        obs = f"{obs} [Ponto a {dist_do_pet_km:.1f} km do local inicial — aguarda confirmação do tutor]"[:400]
+    elif dist_do_pet_km >= 8.0:
         obs = f"{obs} [Aviso: Ponto a {dist_do_pet_km:.1f} km do local original]"[:400]
 
     # Regra C: Apenas 'Pet Resgatado' (subtipo == 'resgatado') coleta e compartilha WhatsApp privado; 'Apenas Avistei' NUNCA.
@@ -8832,17 +8961,23 @@ def registrar_avistamento_pet(pet_id):
     ))
     avistamento_id = cur.lastrowid
     # REJUVENESCIMENTO POR AVISTAMENTO (DIRETRIZ CIENTÍFICA RIGO):
-    # O avistamento rejuvenesce o pet para a Janela de Ouro (cadência de 4h) e move o epicentro da busca
-    cur.execute("""
-        UPDATE alertas 
-        SET confirmacoes = confirmacoes + 1, 
-            peso = peso + 1,
-            ultimo_avistamento_at = ?,
-            ultimo_avistamento_lat = ?,
-            ultimo_avistamento_lng = ?,
-            ultimo_avistamento_bairro = ?
-        WHERE id = ?
-    """, (agora, float(lat), float(lng), bairro, pet_id))
+    # Até 4 km move o epicentro e entra direto no Rastro; acima de 4 km aguarda validação do tutor em Minhas Notificações.
+    if pendente_rastro:
+        cur.execute(
+            "UPDATE alertas SET pendente_validacao_rastro = 1 WHERE id = ?",
+            (avistamento_id,),
+        )
+    else:
+        cur.execute("""
+            UPDATE alertas 
+            SET confirmacoes = confirmacoes + 1, 
+                peso = peso + 1,
+                ultimo_avistamento_at = ?,
+                ultimo_avistamento_lat = ?,
+                ultimo_avistamento_lng = ?,
+                ultimo_avistamento_bairro = ?
+            WHERE id = ?
+        """, (agora, float(lat), float(lng), bairro, pet_id))
 
     # Busca token Firebase do tutor para disparar Push na tela bloqueada
     tutor_fcm = ""
@@ -8856,11 +8991,18 @@ def registrar_avistamento_pet(pet_id):
     invalidar_cache_alertas()
     push_enviado = False
     if tutor_fcm:
-        push_titulo = f"POSSÍVEL RESGATE: {pet_pai['titulo']}" if eh_resgate else f"Avistamento: {pet_pai['titulo']}"
-        push_corpo = (
-            f"Alguém segurou um animal parecido em {bairro} e enviou foto para você confirmar."
-            if eh_resgate else f"Alguém marcou Visto Aqui agora em {bairro}. Toque para ver a trilha no mapa."
-        )
+        if pendente_rastro and not eh_resgate:
+            push_titulo = f"Avistamento distante ({dist_do_pet_km:.1f} km): {pet_pai['titulo']}"
+            push_corpo = (
+                f"Alguém sinalizou um avistamento em {bairro} ({dist_do_pet_km:.1f} km do ponto inicial). "
+                "Confirme em Minhas Notificações se deseja mover o Mapa do Rastro."
+            )
+        else:
+            push_titulo = f"POSSÍVEL RESGATE: {pet_pai['titulo']}" if eh_resgate else f"Avistamento: {pet_pai['titulo']}"
+            push_corpo = (
+                f"Alguém segurou um animal parecido em {bairro} e enviou foto para você confirmar."
+                if eh_resgate else f"Alguém marcou Visto Aqui agora em {bairro}. Toque para ver a trilha no mapa."
+            )
         push_enviado = enviar_push_firebase(
             tutor_fcm,
             push_titulo,
@@ -8873,6 +9015,8 @@ def registrar_avistamento_pet(pet_id):
         "avistamento_id": avistamento_id,
         "pet_pai_id": pet_id,
         "subtipo_evento": subtipo,
+        "pendente_validacao_rastro": bool(pendente_rastro),
+        "dist_origem_km": round(dist_do_pet_km, 2),
         "push_enviado": push_enviado,
     }), 201
 
