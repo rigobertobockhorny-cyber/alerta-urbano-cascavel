@@ -28113,14 +28113,14 @@ let meioAmbienteLayer = null;
     async function denunciarTroteAvistamento(avId, tipoDenuncia) {
       const ehGolpe = tipoDenuncia === 'golpe_chantagem';
       const pergunta = ehGolpe
-        ? 'O aviso será removido imediatamente, o perfil suspeito será bloqueado na plataforma e o dossiê completo será enviado à Central de Segurança do Alerta Pet para apoio à Polícia Civil.'
-        : 'O ponto será removido imediatamente do mapa e este informante será bloqueado para você.';
+        ? 'O aviso será removido do seu mapa e o dossiê completo (relato, perfil e IP) será enviado à Central da Mesa Operacional para análise de golpe e eventual bloqueio pela nossa equipe.'
+        : 'O ponto sairá do mapa e registraremos que você não confirmou essa informação para nossa equipe na Mesa acompanhar se a mesma conta está passando vários avisos errados. Ninguém é banido pelo app automaticamente.';
       const ok = await pedirConfirmacaoApp({
-        tag: ehGolpe ? 'SEGURANÇA • ANTIGOLPE' : 'MODERAR AVISTAMENTO',
-        titulo: ehGolpe ? 'Denunciar golpe ou chantagem?' : 'Reportar falso / trote?',
+        tag: ehGolpe ? 'SEGURANÇA • ANTIGOLPE' : 'NÃO CONFIRMAR INFORMAÇÃO',
+        titulo: ehGolpe ? 'Sinalizar golpe ou chantagem?' : 'Sinalizar informação errada?',
         mensagem: pergunta,
-        textoConfirmar: ehGolpe ? 'Denunciar Golpe' : 'Reportar Trote',
-        perigoso: true
+        textoConfirmar: ehGolpe ? 'Enviar para a Mesa' : 'Confirmar Sinalização',
+        perigoso: ehGolpe
       });
       if (!ok) return;
       try {
@@ -28130,17 +28130,17 @@ let meioAmbienteLayer = null;
           body: JSON.stringify({
             autor_token: state.autorToken,
             tipo_denuncia: ehGolpe ? 'golpe_chantagem' : 'trote',
-            motivo: ehGolpe ? 'Tentativa de golpe / extorsão / pedido de dinheiro em resgate' : 'Informação falsa / Trote',
-            bloquear_informante: true
+            motivo: ehGolpe ? 'Tentativa de golpe / extorsão / pedido de dinheiro em resgate' : 'Informação errada / não confirmada pelo tutor',
+            bloquear_informante: false
           })
         });
         if (resp.ok) {
           mostrarAlertaCentral(
             ehGolpe
-              ? 'Denúncia de golpe registrada na Central de Segurança e perfil suspeito bloqueado imediatamente. Em caso de ameaça ou extorsão, acione também a Polícia (190) e registre Boletim de Ocorrência.'
-              : 'Avistamento falso removido e informante bloqueado com sucesso.',
+              ? 'Ponto removido do seu mapa e denúncia de golpe encaminhada à Central da Mesa Operacional para análise. Em caso de ameaça ou extorsão, acione também a Polícia (190).'
+              : 'Ponto removido do mapa e sinalização enviada à nossa equipe na Mesa para acompanhar possíveis repetições.',
             'sucesso',
-            ehGolpe ? 'Golpe Denunciado' : 'Registro Removido'
+            ehGolpe ? 'Relato Enviado à Mesa' : 'Informação Não Confirmada'
           );
           carregarMeusAvistamentosTutor();
           carregarDados();
@@ -28436,10 +28436,15 @@ let meioAmbienteLayer = null;
                   : ''));
         const labelBotaoWa = ehInteresseAdocao ? 'Combinar Adoção Segura' : 'Combinar Entrega Segura';
         const permiteBotaoWa = (ehResg || ehReivTutor || ehInteresseAdocao) && Boolean(av.contato_avistador);
+        const pendenteValidacao = (!ehResg && !ehReivTutor && !ehInteresseAdocao && Number(av.pendente_validacao_rastro) === 1);
+        const txtStatusWa = ehResg
+          ? 'Contato privado: apenas informações enviadas dentro do aplicativo.'
+          : (pendenteValidacao
+              ? 'Registro de avistamento distante (sem troca de WhatsApp). Só entra na trilha se você confirmar.'
+              : 'Registro de avistamento: ponto marcado na trilha do mapa (sem troca de WhatsApp).');
         const waBtn = permiteBotaoWa
           ? `<button type="button" onclick="abrirEscudoAntigolpeContato('${escapeAttr(av.contato_avistador)}', '${escapeAttr(av.pet_titulo || 'Pet')}', '${escapeAttr(msgEntrega)}')" style="flex:1; min-width:140px; padding:11px 12px; border-radius:11px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:12.5px; font-weight:900; cursor:pointer; box-shadow:0 2px 8px rgba(21,128,61,0.22);">${labelBotaoWa}</button>`
-          : `<div style="width:100%; font-size:12px; color:#15803D; font-weight:700; margin-top:4px;">${ehResg ? 'Contato privado: apenas informações enviadas dentro do aplicativo.' : 'Registro de avistamento: ponto marcado na trilha do mapa (sem troca de WhatsApp).'}</div>`;
-        const pendenteValidacao = (!ehResg && !ehReivTutor && !ehInteresseAdocao && Number(av.pendente_validacao_rastro) === 1);
+          : `<div style="width:100%; font-size:12px; color:#15803D; font-weight:700; margin-top:4px;">${txtStatusWa}</div>`;
         const distOrigemTxt = (av.dist_origem_km !== null && av.dist_origem_km !== undefined && av.dist_origem_km !== '')
           ? `${Number(av.dist_origem_km).toFixed(1)} km`
           : 'mais de 4 km';
@@ -28480,7 +28485,7 @@ let meioAmbienteLayer = null;
             ${acoesResgate}
             ${assinaturaEmailHtml}
             <div style="display:flex; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid #E2E8F0;">
-              <button type="button" style="flex:1; padding:9px 8px; border-radius:10px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:11.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); denunciarTroteAvistamento(${av.id}, 'trote')">Reportar Falso / Trote</button>
+              <button type="button" style="flex:1; padding:9px 8px; border-radius:10px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:11.5px; font-weight:800; cursor:pointer;" onclick="fecharLeituraNotificacao(); denunciarTroteAvistamento(${av.id}, 'trote')">Informação Errada / Trote</button>
               <button type="button" style="flex:1; padding:9px 8px; border-radius:10px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:11.5px; font-weight:900; cursor:pointer;" onclick="fecharLeituraNotificacao(); denunciarTroteAvistamento(${av.id}, 'golpe_chantagem')">Denunciar Golpe / Chantagem</button>
             </div>
           </div>

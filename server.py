@@ -1289,6 +1289,24 @@ def _eh_perfil_fundador(token="", email="", nome=""):
     return False
 
 
+def _eh_conta_protegida_admin(cur, token):
+    """Impede que contas oficiais, fundadores ou tokens administrativos sejam banidos/bloqueados."""
+    tok = (token or "").strip()
+    if not tok:
+        return False
+    if tok in (ADMIN_TOKEN, ROBO_API_TOKEN, "alerta_pet_brasil_oficial", "tutor_rodrigo", "token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g"):
+        return True
+    if _eh_perfil_fundador(token=tok):
+        return True
+    try:
+        u = cur.execute("SELECT email, nome, tipo_perfil FROM usuarios WHERE autor_token = ?", (tok,)).fetchone()
+        if u and (_eh_perfil_fundador(token=tok, email=u["email"] or "", nome=u["nome"] or "") or (u["tipo_perfil"] or "").lower() == "institucional"):
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def init_db():
     conn = get_db()
     cur = conn.cursor()
@@ -1553,10 +1571,19 @@ def init_db():
             tutor_token TEXT NOT NULL,
             avistador_token TEXT,
             motivo TEXT DEFAULT 'trote',
-            bloquear_informante INTEGER DEFAULT 1,
+            bloquear_informante INTEGER DEFAULT 0,
+            tipo_sinalizacao TEXT DEFAULT 'trote',
+            status_analise TEXT DEFAULT 'pendente',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     ''')
+    avd_cols = {r[1] for r in cur.execute("PRAGMA table_info(avistamentos_denuncias)").fetchall()}
+    for c_nm, c_df in [
+        ("tipo_sinalizacao", "TEXT DEFAULT 'trote'"),
+        ("status_analise", "TEXT DEFAULT 'pendente'"),
+    ]:
+        if c_nm not in avd_cols:
+            cur.execute(f"ALTER TABLE avistamentos_denuncias ADD COLUMN {c_nm} {c_df};")
     cur.execute('''
         CREATE TABLE IF NOT EXISTS informantes_bloqueados_tutor (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -7387,18 +7414,22 @@ def cockpit_excluir_por_pet():
 @app.route("/api/cockpit/banir-usuario", methods=["POST"])
 def cockpit_banir_usuario():
     """
-    Banimento Instantâneo de Usuário Infrator:
-    Recebe o autor_token, desativa todas as publicações dele e bloqueia novos envios.
+    Banimento Exclusivo da Mesa Operacional / Diretoria:
+    Recebe o autor_token, protege contas administrativas/fundadores, desativa todas as
+    publicações do infrator e bloqueia novos envios em usuarios_bloqueados.
     """
     data = request.json or {}
     token = (data.get("autor_token") or "").strip()
-    motivo = (data.get("motivo") or "Conteúdo indevido / Spam / Pornografia").strip()
+    motivo = (data.get("motivo") or "Conteúdo indevido / Violação das Diretrizes").strip()
 
     if not token:
         return jsonify({"error": "autor_token é obrigatório para banimento."}), 400
 
     conn = get_db()
     cur = conn.cursor()
+    if _eh_conta_protegida_admin(cur, token):
+        conn.close()
+        return jsonify({"error": "Conta oficial ou de administrador protegida — não pode ser banida."}), 403
     cur.execute("""
         CREATE TABLE IF NOT EXISTS usuarios_bloqueados (
             token TEXT PRIMARY KEY,
@@ -7409,9 +7440,174 @@ def cockpit_banir_usuario():
     cur.execute("INSERT OR REPLACE INTO usuarios_bloqueados (token, motivo) VALUES (?, ?)", (token, motivo))
     cur.execute("UPDATE alertas SET ativo = 0 WHERE autor_token = ?", (token,))
     cur.execute("UPDATE usuarios SET fcm_token = '' WHERE autor_token = ?", (token,))
+    try:
+        cur.execute(
+            "UPDATE avistamentos_denuncias SET status_analise = 'banido_mesa' WHERE avistador_token = ? AND COALESCE(status_analise, 'pendente') = 'pendente'",
+            (token,),
+        )
+    except Exception:
+        pass
     conn.commit()
     conn.close()
-    return jsonify({"ok": True, "token": token, "mensagem": "Usuário banido com sucesso e todas as publicações removidas do ar."})
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "token": token, "mensagem": "Usuário banido pela Mesa com sucesso e todas as publicações removidas do ar."})
+
+
+@app.route("/api/cockpit/desbanir-usuario", methods=["POST"])
+def cockpit_desbanir_usuario():
+    """Permite exclusivamente à Mesa Operacional reverter um banimento em usuarios_bloqueados."""
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()
+    if not token:
+        return jsonify({"error": "autor_token é obrigatório."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM usuarios_bloqueados WHERE token = ?", (token,))
+    removido = cur.rowcount
+    try:
+        cur.execute(
+            "UPDATE avistamentos_denuncias SET status_analise = 'dispensado_mesa' WHERE avistador_token = ? AND status_analise = 'banido_mesa'",
+            (token,),
+        )
+    except Exception:
+        pass
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "token": token, "removido": removido, "mensagem": "Bloqueio removido pela Mesa com sucesso."})
+
+
+@app.route("/api/mesa/sinalizacoes-avistamentos", methods=["GET"])
+def mesa_listar_sinalizacoes_avistamentos():
+    """
+    Painel de Inteligência Anti-Trote (Exclusivo Mesa):
+    Agrupa sinalizações de 'Não é o meu pet', 'Informação Errada' e 'Golpe/Chantagem' por
+    informante para a Mesa detectar quem erra/mente repetidamente entre vários tutores e decidir se bane.
+    """
+    conn = get_db()
+    cur = conn.cursor()
+    rows = cur.execute("""
+        SELECT d.id, d.avistamento_id, d.pet_pai_id, d.tutor_token, d.avistador_token,
+               d.motivo, COALESCE(d.tipo_sinalizacao, 'trote') AS tipo_sinalizacao,
+               COALESCE(d.status_analise, 'pendente') AS status_analise, d.created_at,
+               pai.titulo AS pet_titulo, pai.bairro AS pet_bairro,
+               u_inf.nome AS inf_nome, u_inf.email AS inf_email, u_inf.whatsapp AS inf_whatsapp,
+               u_inf.cidade AS inf_cidade, COALESCE(u_inf.verificado, 0) AS inf_verificado,
+               u_tut.nome AS tutor_nome,
+               ub.motivo AS ban_motivo, ub.created_at AS ban_em
+        FROM avistamentos_denuncias d
+        LEFT JOIN alertas pai ON pai.id = d.pet_pai_id
+        LEFT JOIN usuarios u_inf ON u_inf.autor_token = d.avistador_token
+        LEFT JOIN usuarios u_tut ON u_tut.autor_token = d.tutor_token
+        LEFT JOIN usuarios_bloqueados ub ON ub.token = d.avistador_token
+        WHERE COALESCE(TRIM(d.avistador_token), '') != ''
+        ORDER BY d.id DESC
+        LIMIT 500
+    """).fetchall()
+
+    grupos = {}
+    for r in rows:
+        tok = (r["avistador_token"] or "").strip()
+        if not tok:
+            continue
+        tsin = (r["tipo_sinalizacao"] or "trote").strip().lower()
+        st_an = (r["status_analise"] or "pendente").strip().lower()
+        g = grupos.setdefault(tok, {
+            "avistador_token": tok,
+            "nome": r["inf_nome"] or "Usuário sem nome",
+            "email": r["inf_email"] or "",
+            "whatsapp": r["inf_whatsapp"] or "",
+            "cidade": r["inf_cidade"] or "",
+            "verificado": int(r["inf_verificado"] or 0),
+            "eh_protegida": _eh_conta_protegida_admin(cur, tok),
+            "ja_banido": bool(r["ban_motivo"]),
+            "ban_motivo": r["ban_motivo"] or "",
+            "total_sinalizacoes": 0,
+            "pendentes": 0,
+            "tutores_set": set(),
+            "qtd_nao_confirmado": 0,
+            "qtd_erro": 0,
+            "qtd_golpe": 0,
+            "ultima_data": r["created_at"] or "",
+            "eventos": [],
+        })
+        g["total_sinalizacoes"] += 1
+        if st_an == "pendente":
+            g["pendentes"] += 1
+        if r["tutor_token"]:
+            g["tutores_set"].add(r["tutor_token"])
+        if tsin == "nao_confirmado_tutor":
+            g["qtd_nao_confirmado"] += 1
+        elif tsin == "golpe_chantagem":
+            g["qtd_golpe"] += 1
+        else:
+            g["qtd_erro"] += 1
+        if len(g["eventos"]) < 6:
+            g["eventos"].append({
+                "id": r["id"],
+                "pet_pai_id": r["pet_pai_id"],
+                "pet_titulo": r["pet_titulo"] or f"Pet #{r['pet_pai_id']}",
+                "bairro": r["pet_bairro"] or "",
+                "tutor_nome": r["tutor_nome"] or "Tutor",
+                "tipo_sinalizacao": tsin,
+                "motivo": r["motivo"] or "",
+                "status_analise": st_an,
+                "created_at": r["created_at"] or "",
+            })
+
+    reincidentes = []
+    for g in grupos.values():
+        qtd_tut = len(g.pop("tutores_set"))
+        g["qtd_tutores_distintos"] = qtd_tut
+        if g["qtd_golpe"] > 0 or g["qtd_erro"] >= 3 or qtd_tut >= 3:
+            g["nivel_alerta"] = "critico"
+        elif g["qtd_erro"] >= 1 or qtd_tut >= 2 or g["total_sinalizacoes"] >= 2:
+            g["nivel_alerta"] = "atencao"
+        else:
+            g["nivel_alerta"] = "baixo"
+        reincidentes.append(g)
+
+    reincidentes.sort(
+        key=lambda x: (
+            1 if x["pendentes"] > 0 else 0,
+            x["qtd_golpe"],
+            x["qtd_erro"],
+            x["qtd_tutores_distintos"],
+            x["total_sinalizacoes"],
+        ),
+        reverse=True,
+    )
+
+    banidos_rows = cur.execute("""
+        SELECT ub.token, ub.motivo, ub.created_at,
+               u.nome, u.email, u.whatsapp, u.cidade
+        FROM usuarios_bloqueados ub
+        LEFT JOIN usuarios u ON u.autor_token = ub.token
+        ORDER BY ub.created_at DESC
+        LIMIT 200
+    """).fetchall()
+    banidos = [dict(b) for b in banidos_rows]
+    conn.close()
+    return jsonify({"ok": True, "reincidentes": reincidentes, "banidos": banidos})
+
+
+@app.route("/api/mesa/sinalizacoes-avistamentos/dispensar", methods=["POST"])
+def mesa_dispensar_sinalizacoes_avistamento():
+    """Marca sinalizações pendentes de um informante como revisadas/dispensadas pela Mesa."""
+    data = request.get_json(silent=True) or {}
+    tok = (data.get("avistador_token") or "").strip()
+    if not tok:
+        return jsonify({"error": "avistador_token obrigatório."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "UPDATE avistamentos_denuncias SET status_analise = 'dispensado_mesa' WHERE avistador_token = ? AND COALESCE(status_analise, 'pendente') = 'pendente'",
+        (tok,),
+    )
+    atualizados = cur.rowcount
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "atualizados": atualizados})
 
 
 
@@ -7962,17 +8158,18 @@ def criar_alerta():
         if autor_token:
             _verificar_rate_limit_geral("post_tok_hr", autor_token, 3600, 5, registrar=True)
 
-    # Checagem de banimento e moderação ativa do Rigo
+    # Checagem de banimento e moderação ativa exclusiva da Mesa (contas admin protegidas)
     if autor_token:
         conn_b = get_db()
         cur_b = conn_b.cursor()
-        cur_b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='usuarios_bloqueados'")
-        if cur_b.fetchone():
-            cur_b.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,))
-            bloq = cur_b.fetchone()
-            if bloq:
-                conn_b.close()
-                return jsonify({"error": f"Perfil bloqueado pela moderação: {bloq[0]}"}), 403
+        if not _eh_conta_protegida_admin(cur_b, autor_token):
+            cur_b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='usuarios_bloqueados'")
+            if cur_b.fetchone():
+                cur_b.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,))
+                bloq = cur_b.fetchone()
+                if bloq:
+                    conn_b.close()
+                    return jsonify({"error": f"Perfil bloqueado pela moderação: {bloq[0]}"}), 403
         conn_b.close()
     raw_esp = (data.get("especie") or "").strip()
     eh_doacao_item = (tipo == "doacao_equipamento")
@@ -8219,17 +8416,18 @@ def registrar_fcm_token():
     data = request.json or {}
     autor_token = (data.get("autor_token") or "").strip()[:100]
 
-    # Checagem de banimento e moderação ativa do Rigo
+    # Checagem de banimento e moderação ativa exclusiva da Mesa (contas admin protegidas)
     if autor_token:
         conn_b = get_db()
         cur_b = conn_b.cursor()
-        cur_b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='usuarios_bloqueados'")
-        if cur_b.fetchone():
-            cur_b.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,))
-            bloq = cur_b.fetchone()
-            if bloq:
-                conn_b.close()
-                return jsonify({"error": f"Perfil bloqueado pela moderação: {bloq[0]}"}), 403
+        if not _eh_conta_protegida_admin(cur_b, autor_token):
+            cur_b.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='usuarios_bloqueados'")
+            if cur_b.fetchone():
+                cur_b.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,))
+                bloq = cur_b.fetchone()
+                if bloq:
+                    conn_b.close()
+                    return jsonify({"error": f"Perfil bloqueado pela moderação: {bloq[0]}"}), 403
         conn_b.close()
     fcm_token = (data.get("fcm_token") or "").strip()[:400]
     if not autor_token or not fcm_token:
@@ -8648,12 +8846,16 @@ def resetar_busca_pet(pet_id):
 
 @app.route("/api/avistamentos/<int:av_id>/descartar", methods=["POST"])
 def descartar_avistamento_tutor(av_id):
-    """Permite EXCLUSIVAMENTE ao tutor do pet pai descartar um possível resgate/avistamento ('Não é o meu pet')."""
+    """
+    Permite EXCLUSIVAMENTE ao tutor do pet pai não confirmar / descartar um possível resgate ou avistamento ('Não é o meu pet').
+    Registra a não confirmação para análise estatística de reincidência na Mesa, sem punir nem bloquear ninguém automaticamente.
+    """
     data = request.json or {}
     token = (data.get("autor_token") or "").strip()
     conn = get_db()
-    row = conn.execute("""
-        SELECT av.id, av.pet_pai_id, pai.autor_token AS tutor_token
+    cur = conn.cursor()
+    row = cur.execute("""
+        SELECT av.id, av.pet_pai_id, av.autor_token AS informante_token, pai.autor_token AS tutor_token
         FROM alertas av
         JOIN alertas pai ON pai.id = av.pet_pai_id
         WHERE av.id = ?
@@ -8661,11 +8863,28 @@ def descartar_avistamento_tutor(av_id):
     if not row:
         conn.close()
         return jsonify({"error": "Evento não encontrado"}), 404
-    if row["tutor_token"] and token != row["tutor_token"] and token != ADMIN_TOKEN:
+    pai_stub = {"autor_token": row["tutor_token"]}
+    if row["tutor_token"] and not _autorizado_gestao_tutor_pet(cur, pai_stub, token):
         conn.close()
         return jsonify({"error": "Apenas o tutor pode descartar este registro."}), 403
-    conn.execute("UPDATE alertas SET ativo = 0, contato_avistador = '' WHERE id = ?", (av_id,))
-    _recalcular_ultimo_avistamento_pai_cur(conn, row["pet_pai_id"])
+
+    cur.execute("UPDATE alertas SET ativo = 0, contato_avistador = '' WHERE id = ?", (av_id,))
+    _recalcular_ultimo_avistamento_pai_cur(cur, row["pet_pai_id"])
+
+    informante_tok = (row["informante_token"] or "").strip()
+    tutor_tok_row = (row["tutor_token"] or "").strip()
+    if informante_tok and informante_tok != tutor_tok_row and not _eh_conta_protegida_admin(cur, informante_tok):
+        ja_reg = cur.execute(
+            "SELECT 1 FROM avistamentos_denuncias WHERE avistamento_id = ? LIMIT 1",
+            (av_id,),
+        ).fetchone()
+        if not ja_reg:
+            cur.execute("""
+                INSERT INTO avistamentos_denuncias
+                    (avistamento_id, pet_pai_id, tutor_token, avistador_token, motivo, bloquear_informante, tipo_sinalizacao, status_analise)
+                VALUES (?, ?, ?, ?, 'Informação não confirmada pelo tutor (Não é o meu pet)', 0, 'nao_confirmado_tutor', 'pendente')
+            """, (av_id, row["pet_pai_id"], tutor_tok_row or token, informante_tok))
+
     conn.commit()
     conn.close()
     invalidar_cache_alertas()
@@ -8675,18 +8894,18 @@ def descartar_avistamento_tutor(av_id):
 @app.route("/api/avistamentos/<int:av_id>/denunciar-trote", methods=["POST"])
 def denunciar_trote_avistamento(av_id):
     """
-    Permite EXCLUSIVAMENTE ao tutor do pet reportar um avistamento como falso/trote OU tentativa de golpe/chantagem.
-    - Em caso de golpe/chantagem: remove imediatamente, bloqueia globalmente o suspeito e gera Dossiê Sigiloso
-      direto na Central de Denúncias da Mesa Operacional (com IP, token, contato e relato para apoio à Polícia Civil).
+    Permite ao tutor apenas invalidar o ponto e sinalizar informação errada/suspeita OU golpe/chantagem para a Mesa.
+    REGRA DE OURO RIGO: Tutores NÃO têm poder de banir ou bloquear ninguém (nem automaticamente com 3 marcas,
+    nem por conta própria, nem contra administradores). Toda decisão de banimento é exclusiva da Mesa Operacional.
     """
     data = request.json or {}
     tutor_token = (data.get("autor_token") or "").strip()
     tipo_denuncia = (data.get("tipo_denuncia") or "trote").strip().lower()
     eh_golpe = tipo_denuncia in ("golpe_chantagem", "golpe", "extorsao")
+    tipo_sin = "golpe_chantagem" if eh_golpe else "informacao_errada"
     motivo = (data.get("motivo") or (
-        "Tentativa de golpe / chantagem em resgate" if eh_golpe else "Informação falsa / Trote"
+        "Tentativa de golpe / chantagem em resgate" if eh_golpe else "Informação não confirmada / errada sinalizada pelo tutor"
     )).strip()[:200]
-    bloquear_informante = bool(data.get("bloquear_informante", True))
     ip_origem = request.headers.get("X-Forwarded-For", request.remote_addr or "")
 
     conn = get_db()
@@ -8704,11 +8923,12 @@ def denunciar_trote_avistamento(av_id):
         conn.close()
         return jsonify({"error": "Avistamento não encontrado."}), 404
 
-    if row["pet_tutor_token"] and tutor_token != row["pet_tutor_token"] and tutor_token != ADMIN_TOKEN:
+    pai_stub = {"autor_token": row["pet_tutor_token"]}
+    if row["pet_tutor_token"] and not _autorizado_gestao_tutor_pet(cur, pai_stub, tutor_token):
         conn.close()
-        return jsonify({"error": "Apenas o tutor deste animal pode reportar este avistamento."}), 403
+        return jsonify({"error": "Apenas o tutor deste animal pode sinalizar este avistamento."}), 403
 
-    informante_token = row["informante_token"] or ""
+    informante_token = (row["informante_token"] or "").strip()
     contato_suspeito = row["contato_avistador"] or ""
     nome_suspeito = row["avistador_nome"] or ""
 
@@ -8717,26 +8937,16 @@ def denunciar_trote_avistamento(av_id):
     _recalcular_ultimo_avistamento_pai_cur(cur, row["pet_pai_id"])
     invalidar_cache_alertas()
 
-    # Registra a denúncia formal
-    cur.execute("""
-        INSERT INTO avistamentos_denuncias (avistamento_id, pet_pai_id, tutor_token, avistador_token, motivo, bloquear_informante)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (av_id, row["pet_pai_id"], tutor_token, informante_token, motivo, 1 if bloquear_informante else 0))
-
-    # Bloqueia o informante especificamente para este tutor
-    if bloquear_informante and informante_token:
+    # Registra a sinalização para auditoria de reincidência na Mesa (SEM bloquear nem banir o usuário)
+    if not _eh_conta_protegida_admin(cur, informante_token):
         cur.execute("""
-            INSERT OR IGNORE INTO informantes_bloqueados_tutor (tutor_token, informante_token, motivo)
-            VALUES (?, ?, ?)
-        """, (tutor_token, informante_token, motivo))
+            INSERT INTO avistamentos_denuncias
+                (avistamento_id, pet_pai_id, tutor_token, avistador_token, motivo, bloquear_informante, tipo_sinalizacao, status_analise)
+            VALUES (?, ?, ?, ?, ?, 0, ?, 'pendente')
+        """, (av_id, row["pet_pai_id"], tutor_token, informante_token, motivo, tipo_sin))
 
-    # Se for GOLPE/CHANTAGEM: bloqueio global imediato + Dossiê Sigiloso na Central de Denúncias da Mesa Operacional
-    if eh_golpe:
-        if informante_token:
-            cur.execute("""
-                INSERT OR REPLACE INTO usuarios_bloqueados (token, motivo)
-                VALUES (?, 'Bloqueio imediato Escudo Antigolpe: denúncia de chantagem/extorsão em resgate')
-            """, (informante_token,))
+    # Se for GOLPE/CHANTAGEM: gera Dossiê Sigiloso na Central de Denúncias da Mesa Operacional para decisão da equipe
+    if eh_golpe and not _eh_conta_protegida_admin(cur, informante_token):
         tutor_nome = ""
         tutor_whats = ""
         if tutor_token:
@@ -8760,7 +8970,7 @@ def denunciar_trote_avistamento(av_id):
                 infrator_nome, status_denuncia, created_at
             )
             VALUES ('pet_denuncia_golpe', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 5, ?, ?, ?, 'escudo_antigolpe', 'Escudo Antigolpe',
-                    1, 'Polícia Civil / Escudo Antigolpe', ?, ?, ?, 'nova', ?)
+                    1, 'Polícia Civil / Escudo Antigolpe (Aguarda Mesa)', ?, ?, ?, 'nova', ?)
         """, (
             cid_trote,
             normalizar_cidade_busca(cid_trote),
@@ -8778,25 +8988,16 @@ def denunciar_trote_avistamento(av_id):
             suspeito_info[:250],
             agora,
         ))
-    elif informante_token:
-        # Se acumular 3 denúncias de trote de tutores distintos, suspende globalmente
-        cur.execute("""
-            SELECT COUNT(DISTINCT tutor_token) as total_denunciantes
-            FROM avistamentos_denuncias
-            WHERE avistador_token = ?
-        """, (informante_token,))
-        c_row = cur.fetchone()
-        if c_row and c_row["total_denunciantes"] >= 3:
-            cur.execute("""
-                INSERT OR IGNORE INTO usuarios_bloqueados (token, motivo)
-                VALUES (?, 'Suspensão automática por reincidência de trotes em avistamentos de pets')
-            """, (informante_token,))
 
     conn.commit()
     conn.close()
     return jsonify({
         "status": "ok",
-        "message": "Denúncia de golpe registrada e suspeito bloqueado imediatamente." if eh_golpe else "Avistamento removido e informante bloqueado com sucesso.",
+        "message": (
+            "Ponto removido do seu mapa e dossiê encaminhado à Mesa Operacional para análise de golpe."
+            if eh_golpe
+            else "Ponto removido e sinalização de informação não confirmada registrada para análise da Mesa."
+        ),
         "avistamento_id": av_id,
         "golpe_registrado": eh_golpe,
     })
@@ -8841,18 +9042,8 @@ def registrar_avistamento_pet(pet_id):
     autor_token = (data.get("autor_token") or "").strip()[:100]
     eh_demo_pai = (pet_pai["fonte_tipo"] or "").strip().lower() == "demo_testador"
 
-    # 1. Checagem de bloqueio específico deste informante pelo tutor deste pet
-    if autor_token and pet_pai["autor_token"] and not eh_demo_pai:
-        cur.execute("""
-            SELECT 1 FROM informantes_bloqueados_tutor
-            WHERE tutor_token = ? AND informante_token = ?
-        """, (pet_pai["autor_token"], autor_token))
-        if cur.fetchone():
-            conn.close()
-            return jsonify({"error": "Não foi possível enviar o aviso. O tutor deste pet optou por não receber atualizações do seu perfil."}), 403
-
-    # 2. Checagem de banimento global pela moderação
-    if autor_token:
+    # 1. Checagem de banimento global exclusiva da moderação da Mesa (contas admin protegidas)
+    if autor_token and not _eh_conta_protegida_admin(cur, autor_token):
         cur.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,))
         bloq = cur.fetchone()
         if bloq:
@@ -13573,9 +13764,9 @@ def api_mesa_diretoria_excluir_usuario(user_id):
         conn.close()
         return jsonify({"error": "Usuário não encontrado."}), 404
     tok = row["autor_token"] or ""
-    if tok == "alerta_pet_brasil_oficial":
+    if _eh_conta_protegida_admin(cur, tok):
         conn.close()
-        return jsonify({"error": "Perfil institucional protegido."}), 403
+        return jsonify({"error": "Perfil institucional ou de administrador protegido."}), 403
     if tok:
         pais_afetados = [
             int(r_p["pet_pai_id"]) for r_p in cur.execute(
@@ -13844,11 +14035,12 @@ def api_criar_comentario_pet(alerta_id):
     conn = get_db()
     cur = conn.cursor()
 
-    # Checa se o usuário já foi bloqueado pela moderação
-    bloq = cur.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,)).fetchone()
-    if bloq:
-        conn.close()
-        return jsonify({"ok": False, "error": "Sua conta está suspensa para comentários por violação das Diretrizes da Comunidade."}), 403
+    # Checa se o usuário foi bloqueado pela moderação da Mesa (contas admin protegidas)
+    if not _eh_conta_protegida_admin(cur, autor_token):
+        bloq = cur.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,)).fetchone()
+        if bloq:
+            conn.close()
+            return jsonify({"ok": False, "error": "Sua conta está suspensa para comentários por violação das Diretrizes da Comunidade."}), 403
 
     cur.execute("SELECT id, autor_token, titulo, cidade, bairro FROM alertas WHERE id = ?", (alerta_id,))
     alerta = cur.fetchone()
