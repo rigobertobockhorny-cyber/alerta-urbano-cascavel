@@ -2804,6 +2804,60 @@ def init_db():
             print(f"[limpeza_cascavel] aviso: {exc_limp}")
         cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('limpeza_cascavel_real_20261221_v1', 'ok')")
 
+    # ── Limpeza oficial Cascavel v2 (21/12/2026): remove todas as propagandas/patrocinadores, ONGs piloto e empresas demo de Cascavel ──
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'limpeza_cascavel_sem_demo_rede_20261221_v1'").fetchone():
+        try:
+            _ensure_patrocinadores_table(cur)
+            # 1) Patrocinadores / propagandas comerciais em Cascavel
+            pat_ids = [
+                r[0] for r in cur.execute("""
+                    SELECT id FROM patrocinadores_campanhas
+                    WHERE LOWER(TRIM(COALESCE(cidade, ''))) IN ('cascavel', '')
+                """).fetchall()
+            ]
+            if pat_ids:
+                ph = ",".join("?" * len(pat_ids))
+                try:
+                    cur.execute(f"DELETE FROM patrocinadores_eventos WHERE patrocinador_id IN ({ph})", pat_ids)
+                except Exception:
+                    pass
+                cur.execute(f"DELETE FROM patrocinadores_campanhas WHERE id IN ({ph})", pat_ids)
+
+            # 2) ONGs de Cascavel
+            ong_ids = [
+                r[0] for r in cur.execute("""
+                    SELECT id FROM ongs
+                    WHERE LOWER(TRIM(COALESCE(cidade, ''))) = 'cascavel'
+                """).fetchall()
+            ]
+            if ong_ids:
+                ph = ",".join("?" * len(ong_ids))
+                try:
+                    cur.execute(f"DELETE FROM apoios_rede WHERE tipo_alvo = 'ong' AND alvo_id IN ({ph})", ong_ids)
+                except Exception:
+                    pass
+                cur.execute(f"DELETE FROM ongs WHERE id IN ({ph})", ong_ids)
+
+            # 3) Empresas parceiras e produtos em Cascavel
+            parc_ids = [
+                r[0] for r in cur.execute("""
+                    SELECT id FROM parceiros
+                    WHERE LOWER(TRIM(COALESCE(cidade, ''))) = 'cascavel'
+                """).fetchall()
+            ]
+            if parc_ids:
+                ph = ",".join("?" * len(parc_ids))
+                try:
+                    cur.execute(f"DELETE FROM parceiro_produtos WHERE parceiro_id IN ({ph})", parc_ids)
+                except Exception:
+                    pass
+                cur.execute(f"DELETE FROM parceiros WHERE id IN ({ph})", parc_ids)
+
+            invalidar_cache_alertas()
+        except Exception as exc_rede:
+            print(f"[limpeza_cascavel_rede] aviso: {exc_rede}")
+        cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('limpeza_cascavel_sem_demo_rede_20261221_v1', 'ok')")
+
     # Tabela pública/privada de Meus Pets (carteira pública no perfil + chave de ciclo de status)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS meus_pets (

@@ -13760,6 +13760,7 @@
     const PLAY_STORE_PUBLICADA = false;
     const URL_PLAY_STORE_OFICIAL = 'https://play.google.com/store/apps/details?id=com.alertaurbano.app';
     const URL_WEB_OFICIAL = 'https://alerta-urbano-cascavel.onrender.com';
+    const EXIBIR_CAMPANHAS_OFICIAIS_FEED = false;
 
     // Dicionário Oficial de todas as 27 Unidades Federativas (UFs) do Brasil (Diretriz Diretor Rigo)
     const UFS_BRASIL = {
@@ -15798,7 +15799,7 @@ let meioAmbienteLayer = null;
           if (elAvisoParcMapa) elAvisoParcMapa.style.display = 'block';
           return;
         }
-        const ongsParaMarcar = (state.ongs && state.ongs.length)
+        const ongsParaMarcar = Array.isArray(state.ongs)
           ? state.ongs
           : JSON.parse(localStorage.getItem('apb_cached_ongs') || '[]');
         window.__marcadoresRedeMapa = [];
@@ -16674,7 +16675,10 @@ let meioAmbienteLayer = null;
         if (resOngs.status === 'fulfilled' && resOngs.value && resOngs.value.ok) {
           const oData = await resOngs.value.json();
           state.ongs = oData.ongs || [];
-          try { localStorage.setItem('apb_cached_ongs_' + cidadeRedeQuery.toLowerCase(), JSON.stringify(state.ongs)); } catch(_) {}
+          try {
+            localStorage.setItem('apb_cached_ongs_' + cidadeRedeQuery.toLowerCase(), JSON.stringify(state.ongs));
+            localStorage.removeItem('apb_cached_ongs');
+          } catch(_) {}
         }
       } catch (_) {}
 
@@ -17462,7 +17466,7 @@ let meioAmbienteLayer = null;
             </article>
           `;
         };
-        const campanhasOficiaisFeed = Array.isArray(state.esteiraOficial) ? state.esteiraOficial : [];
+        const campanhasOficiaisFeed = (EXIBIR_CAMPANHAS_OFICIAIS_FEED && Array.isArray(state.esteiraOficial)) ? state.esteiraOficial : [];
 
         if (!petsVisiveis.length && !rejuvVisiveis.length) {
           const bairroHomeAtivo = (typeof state !== 'undefined' && state.filtroBairroHome) ? state.filtroBairroHome : '';
@@ -17999,64 +18003,12 @@ let meioAmbienteLayer = null;
       if (!track) return;
 
       const protetores = state.protetores || [];
-      const lista = protetores.length > 0 ? protetores : [
-        {
-          nome: 'Mariana Silva (Resgate Independente)',
-          tipo_perfil: 'protetor',
-          foto_url: '/static/darkplanner_pessoas/mulher_01_mariana.jpg',
-          bairro: 'Cascavel Velho',
-          verificado: true,
-          bio: 'Resgatista voluntária e independente atuando há mais de 6 anos em Cascavel. Foco no acolhimento de mãezinhas com ninhadas, tratamento veterinário, castração e adoção responsável.',
-          animais: [
-            { titulo: 'Fred • Golden Retriever', foto_url: '/static/darkplanner_pets/cachorro_05_rottweiler_jovem.jpg', id: 5535 },
-            { titulo: 'Frida • Pinscher', foto_url: '/static/darkplanner_pets/cachorra_05_pinscher.jpg', id: 5525 },
-            { titulo: 'Fred • Calico', foto_url: '/static/darkplanner_pets/gato_05_tigrado_marrom.jpg', id: 5515 },
-            { titulo: 'Frida • Frajola', foto_url: '/static/darkplanner_pets/gata_05_frajola.jpg', id: 5505 }
-          ]
-        },
-        {
-          nome: 'Coletivo Patinhas do Oeste',
-          tipo_perfil: 'ong',
-          foto_url: '/static/darkplanner_pessoas/mulher_02_camila.jpg',
-          bairro: 'Alto Alegre',
-          verificado: true,
-          bio: 'Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais atropelados ou vítimas de abandono com castração solidária e encaminhamento consciente.',
-          animais: [
-            { titulo: 'Thor • Pastor Alemão', foto_url: '/static/darkplanner_pets/cachorro_01_labrador.jpg', id: 5501 },
-            { titulo: 'Mel • Caramelo', foto_url: '/static/darkplanner_pets/cachorra_02_caramelo.jpg', id: 5502 },
-            { titulo: 'Mimi • Siamês', foto_url: '/static/darkplanner_pets/gato_01_laranja.jpg', id: 5503 },
-            { titulo: 'Luna • Branca', foto_url: '/static/darkplanner_pets/gata_02_branca.jpg', id: 5504 }
-          ]
-        },
-        {
-          nome: 'Carlos Eduardo (Lar São Francisco)',
-          tipo_perfil: 'protetor',
-          foto_url: '/static/darkplanner_pessoas/homem_01_carlos.jpg',
-          bairro: 'Santa Cruz',
-          verificado: true,
-          bio: 'Dedicado ao resgate de cães idosos e animais especiais com tratamento ortopédico e fisioterapia veterinária em Cascavel.',
-          animais: [
-            { titulo: 'Bob • Vira-Lata', foto_url: '/static/darkplanner_pets/cachorro_03_husky.jpg', id: 5506 },
-            { titulo: 'Bidu • Schnauzer', foto_url: '/static/darkplanner_pets/cachorro_04_buldogue.jpg', id: 5507 },
-            { titulo: 'Nina • Frajolinha', foto_url: '/static/darkplanner_pets/gato_03_preto.jpg', id: 5508 },
-            { titulo: 'Amora • Tigradinha', foto_url: '/static/darkplanner_pets/gata_04_siames.jpg', id: 5509 }
-          ]
-        },
-        {
-          nome: 'Associação Amigos dos Bichos',
-          tipo_perfil: 'ong',
-          foto_url: '/static/darkplanner_pessoas/homem_06_marcos.jpg',
-          bairro: 'Centro',
-          verificado: true,
-          bio: 'Acolhimento e reabilitação de animais vítimas de maus-tratos em Cascavel, com feirinhas de adoção responsável.',
-          animais: [
-            { titulo: 'Paçoca • Beagle', foto_url: '/static/darkplanner_pets/cachorro_01_labrador.jpg', id: 5510 },
-            { titulo: 'Pretinha • SRD', foto_url: '/static/darkplanner_pets/cachorra_02_caramelo.jpg', id: 5511 },
-            { titulo: 'Garfield • Laranja', foto_url: '/static/darkplanner_pets/gato_01_laranja.jpg', id: 5512 },
-            { titulo: 'Princesa • Branca', foto_url: '/static/darkplanner_pets/gata_02_branca.jpg', id: 5513 }
-          ]
-        }
-      ];
+      const lista = protetores;
+      if (!lista.length) {
+        track.innerHTML = '';
+        if (dotsContainer) dotsContainer.innerHTML = '';
+        return;
+      }
 
       if (dotsContainer) {
         dotsContainer.innerHTML = lista.map((_, i) => `
@@ -33844,6 +33796,7 @@ let meioAmbienteLayer = null;
         try {
           localStorage.setItem('apb_cached_ongs_' + cidadeRedeAtiva.toLowerCase(), JSON.stringify(ongs));
           localStorage.setItem('apb_cached_protetores_' + cidadeRedeAtiva.toLowerCase(), JSON.stringify(protetores));
+          localStorage.removeItem('apb_cached_ongs');
         } catch (_) {}
 
         // 1. CARROSSEL DE DESTAQUES (PERFIS LADO A LADO)
@@ -34003,32 +33956,7 @@ let meioAmbienteLayer = null;
                     bio: bioLimpa
                   };
                 })
-              : (cidadeNormParc === 'cascavel' ? [
-                  {
-                    id: 1,
-                    nome: 'Hospital Veterinário 24h Santa Clara',
-                    bairro: 'Centro',
-                    cidade: 'Cascavel - PR',
-                    lat: -24.9555,
-                    lng: -53.4550,
-                    whatsapp: '',
-                    emoji: '★',
-                    categoria: 'Hospital Veterinário 24h',
-                    bio: 'Plantão de Emergência 24 Horas com UTI, Raio-X digital e cirurgias veterinárias. Apoia a rede e resgates da causa animal em Cascavel.'
-                  },
-                  {
-                    id: 2,
-                    nome: 'Pet Shop & Clínica Amigo Fiel',
-                    bairro: 'Coqueiral',
-                    cidade: 'Cascavel - PR',
-                    lat: -24.9450,
-                    lng: -53.4800,
-                    whatsapp: '',
-                    emoji: '★',
-                    categoria: 'Clínica & Pet Shop',
-                    bio: 'Rações super premium, medicamentos veterinários e banho & tosa com transporte leva e traz carinhoso.'
-                  }
-                ] : []);
+              : [];
 
             const segNorm = normRedeTxt(fRede.segmento || '');
             parceirosLista.filter(parc => {
@@ -34145,7 +34073,12 @@ let meioAmbienteLayer = null;
           }
 
           if (!cardsHtml.length) {
-            feedPostsEl.innerHTML = '<div style="background:#FFFFFF; border-radius:16px; padding:20px; text-align:center; color:#15803D; font-size:13px; font-weight:800;">Nenhum item encontrado com os filtros selecionados.</div>';
+            const msgVazioRede = filtro === 'ongs'
+              ? `Nenhuma ONG cadastrada em ${escapeHtml(cidadeRedeAtiva)} no momento.`
+              : (filtro === 'parceiros'
+                ? `Nenhuma empresa cadastrada em ${escapeHtml(cidadeRedeAtiva)} no momento.`
+                : 'Nenhum item encontrado com os filtros selecionados.');
+            feedPostsEl.innerHTML = `<div style="background:#FFFFFF; border-radius:16px; padding:20px; text-align:center; color:#15803D; font-size:13px; font-weight:800;">${msgVazioRede}</div>`;
           } else {
             feedPostsEl.innerHTML = cardsHtml.join('');
           }
