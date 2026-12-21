@@ -4378,6 +4378,17 @@ def api_perfil():
                     pass
             perfil_dict["eh_fundador"] = eh_fundador
             perfil_dict["max_bio"] = 1200 if eh_fundador else 300
+            try:
+                tok_ref = perfil_dict.get("autor_token") or token
+                perfil_dict["seguidores_count"] = int(
+                    conn.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguido_token = ?", (tok_ref,)).fetchone()[0] or 0
+                )
+                perfil_dict["seguindo_count"] = int(
+                    conn.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguidor_token = ?", (tok_ref,)).fetchone()[0] or 0
+                )
+            except Exception:
+                perfil_dict["seguidores_count"] = 0
+                perfil_dict["seguindo_count"] = 0
             if minha_ong:
                 perfil_dict["minha_ong"] = dict(minha_ong)
         conn.close()
@@ -6112,7 +6123,7 @@ def detalhe_protetor(identificador):
                 "capa_url": "",
                 "tipo_perfil": "tutor",
                 "badge_perfil": "Tutor",
-                "bio": f"Participante ativo da comunidade Alerta Pet Brasil em {al_dict.get('cidade') or 'Cascavel'}.",
+                "bio": "Participante da rede Voz dos Pets Brasil.",
                 "instagram": "",
                 "chave_pix": "",
                 "total_resgates": 1,
@@ -6271,10 +6282,148 @@ def api_toggle_seguir_perfil(target_token):
             (viewer_token, alvo),
         )
         seguindo = True
+        try:
+            u_row = cur.execute("SELECT nome FROM usuarios WHERE autor_token = ?", (viewer_token,)).fetchone()
+            nome_seg = (u_row["nome"] if u_row and u_row["nome"] else "Alguém da comunidade").strip()[:80]
+            cod_seg = f"seg:{viewer_token}"
+            ja_notif = cur.execute(
+                "SELECT id FROM notificacoes_usuario WHERE autor_token = ? AND tipo = 'novo_seguidor' AND codigo_extra = ? AND COALESCE(lida, 0) = 0 LIMIT 1",
+                (alvo, cod_seg),
+            ).fetchone()
+            if not ja_notif and alvo != "alerta_pet_brasil_oficial":
+                agora_seg = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                cur.execute(
+                    """
+                    INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                    VALUES (?, 'novo_seguidor', ?, ?, ?, ?, 0, ?)
+                    """,
+                    (
+                        alvo,
+                        f"{nome_seg} começou a seguir você",
+                        f"{nome_seg} agora acompanha seu perfil, seus pets e suas publicações no Voz dos Pets.",
+                        cod_seg,
+                        viewer_token,
+                        agora_seg,
+                    ),
+                )
+        except Exception:
+            pass
     total_seg = cur.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguido_token = ?", (alvo,)).fetchone()[0]
+    total_seguindo_viewer = cur.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguidor_token = ?", (viewer_token,)).fetchone()[0]
     conn.commit()
     conn.close()
-    return jsonify({"ok": True, "seguindo": seguindo, "seguidores_count": int(total_seg or 0)})
+    return jsonify({
+        "ok": True,
+        "seguindo": seguindo,
+        "seguidores_count": int(total_seg or 0),
+        "viewer_seguindo_count": int(total_seguindo_viewer or 0),
+    })
+
+
+@app.route("/api/perfil/<target_token>/conexoes", methods=["GET"])
+def api_listar_conexoes_perfil(target_token):
+    """Lista seguidores e perfis seguidos (estilo Instagram/Facebook) com status de vínculo do usuário logado."""
+    alvo = (target_token or "").strip()[:100]
+    if not alvo:
+        return jsonify({"error": "Perfil não informado."}), 400
+    tipo = (request.args.get("tipo") or "seguidores").strip().lower()
+    if tipo not in ("seguidores", "seguindo"):
+        tipo = "seguidores"
+    viewer_token = (request.args.get("viewer_token") or request.args.get("autor_token") or "").strip()[:100]
+    busca_q = (request.args.get("q") or "").strip().lower()[:60]
+
+    conn = get_db()
+    cur = conn.cursor()
+    seg_count = int(cur.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguido_token = ?", (alvo,)).fetchone()[0] or 0)
+    seguindo_count = int(cur.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguidor_token = ?", (alvo,)).fetchone()[0] or 0)
+
+    if tipo == "seguidores":
+        rows = cur.execute(
+            """
+            SELECT sp.seguidor_token AS token_rel, sp.created_at AS seg_at,
+                   u.nome, u.bairro, u.cidade, COALESCE(NULLIF(u.estado, ''), NULLIF(u.uf, ''), 'PR') AS estado,
+                   u.foto_url, u.tipo_perfil, COALESCE(u.categorias_perfil, '') AS categorias_perfil,
+                   COALESCE(u.verificado, 0) AS verificado, COALESCE(u.verificado_ong, 0) AS verificado_ong, u.ong_nome
+            FROM seguidores_perfil sp
+            LEFT JOIN usuarios u ON u.autor_token = sp.seguidor_token
+            WHERE sp.seguido_token = ?
+            ORDER BY sp.id DESC
+            LIMIT 200
+            """,
+            (alvo,),
+        ).fetchall()
+    else:
+        rows = cur.execute(
+            """
+            SELECT sp.seguido_token AS token_rel, sp.created_at AS seg_at,
+                   u.nome, u.bairro, u.cidade, COALESCE(NULLIF(u.estado, ''), NULLIF(u.uf, ''), 'PR') AS estado,
+                   u.foto_url, u.tipo_perfil, COALESCE(u.categorias_perfil, '') AS categorias_perfil,
+                   COALESCE(u.verificado, 0) AS verificado, COALESCE(u.verificado_ong, 0) AS verificado_ong, u.ong_nome
+            FROM seguidores_perfil sp
+            LEFT JOIN usuarios u ON u.autor_token = sp.seguido_token
+            WHERE sp.seguidor_token = ?
+            ORDER BY sp.id DESC
+            LIMIT 200
+            """,
+            (alvo,),
+        ).fetchall()
+
+    eu_sigo_set = set()
+    if viewer_token:
+        for sr in cur.execute("SELECT seguido_token FROM seguidores_perfil WHERE seguidor_token = ?", (viewer_token,)).fetchall():
+            eu_sigo_set.add(sr["seguido_token"])
+
+    lista = []
+    tokens_sem_usuario = [r["token_rel"] for r in rows if not r["nome"]]
+    fallback_nomes = {}
+    if tokens_sem_usuario:
+        ph = ",".join("?" * len(tokens_sem_usuario))
+        for ar in cur.execute(
+            f"SELECT autor_token, autor_nome, bairro, cidade, estado FROM alertas WHERE autor_token IN ({ph}) ORDER BY id DESC",
+            tokens_sem_usuario,
+        ).fetchall():
+            if ar["autor_token"] not in fallback_nomes:
+                fallback_nomes[ar["autor_token"]] = dict(ar)
+
+    for r in rows:
+        t_rel = r["token_rel"]
+        fb = fallback_nomes.get(t_rel, {})
+        nome_exib = (r["nome"] or fb.get("autor_nome") or "Participante").strip()
+        if t_rel == "alerta_pet_brasil_oficial":
+            nome_exib = "Voz dos Pets Brasil"
+        if re.search(r"(cgn|catve|tarob|rpc|globo|ricmais)", nome_exib, re.IGNORECASE):
+            nome_exib = "Imprensa Local"
+        bairro_exib = (r["bairro"] or fb.get("bairro") or "").strip()
+        cidade_exib = (r["cidade"] or fb.get("cidade") or "").strip()
+        estado_exib = (r["estado"] or fb.get("estado") or "").strip()
+        if busca_q:
+            blob_b = f"{nome_exib} {bairro_exib} {cidade_exib}".lower()
+            if busca_q not in blob_b:
+                continue
+        lista.append({
+            "autor_token": t_rel,
+            "nome": nome_exib,
+            "bairro": bairro_exib,
+            "cidade": cidade_exib,
+            "estado": estado_exib,
+            "foto_url": r["foto_url"] or "",
+            "tipo_perfil": (r["tipo_perfil"] or "tutor").lower(),
+            "categorias_perfil": r["categorias_perfil"] or "",
+            "verificado": bool(int(r["verificado"] or 0) == 1 or int(r["verificado_ong"] or 0) == 1 or t_rel == "alerta_pet_brasil_oficial"),
+            "ong_nome": r["ong_nome"] or "",
+            "eu_sigo": t_rel in eu_sigo_set,
+            "eh_proprio": bool(viewer_token and viewer_token == t_rel),
+            "seguido_em": r["seg_at"] or "",
+        })
+
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "tipo": tipo,
+        "seguidores_count": seg_count,
+        "seguindo_count": seguindo_count,
+        "itens": lista,
+    })
 
 
 _MEUS_PETS_CICLOS_VALIDOS = {"seguro", "perdido", "adocao", "resgatado", "memorial"}

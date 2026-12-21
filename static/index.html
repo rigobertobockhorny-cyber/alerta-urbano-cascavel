@@ -10886,6 +10886,38 @@
     </div>
   </div>
 
+  <!-- ==================== TELA COMPLETA: SEGUIDORES & SEGUINDO (ESTILO INSTAGRAM/FACEBOOK) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-subtela-conexoes" style="display:none; z-index:2800; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0; font-family:'Plus Jakarta Sans', sans-serif;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharConexoesPerfil()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div class="subtela-titulo-areia" id="conexoes-titulo-header">Seguidores e Seguindo</div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div style="background:#FFFFFF; border-bottom:1px solid #E2E8F0; padding:10px 14px 12px; flex-shrink:0;">
+      <div style="max-width:540px; margin:0 auto; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" id="btn-tab-conexoes-seguidores" onclick="alternarAbaConexoesPerfil('seguidores')" style="height:40px; border-radius:11px; border:none; background:#15803D; color:#FFFFFF; font-size:13px; font-weight:900; cursor:pointer; font-family:inherit;">
+            Seguidores (<span id="conexoes-aba-qtd-seguidores">0</span>)
+          </button>
+          <button type="button" id="btn-tab-conexoes-seguindo" onclick="alternarAbaConexoesPerfil('seguindo')" style="height:40px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:13px; font-weight:800; cursor:pointer; font-family:inherit;">
+            Seguindo (<span id="conexoes-aba-qtd-seguindo">0</span>)
+          </button>
+        </div>
+        <div style="position:relative;">
+          <input type="text" id="conexoes-busca-input" placeholder="Buscar por nome, bairro ou cidade..." oninput="filtrarConexoesPerfilLocal()" style="width:100%; box-sizing:border-box; height:39px; border-radius:10px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#0F172A; padding:0 12px; font-size:13px; font-weight:600; font-family:inherit;">
+        </div>
+      </div>
+    </div>
+
+    <div class="fs-content" id="conexoes-lista-scroll" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:14px 14px calc(env(safe-area-inset-bottom, 0px) + 32px); max-width:540px; width:100%; margin:0 auto; box-sizing:border-box;">
+      <div id="conexoes-lista-conteudo" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
   <!-- ==================== TELA CHEIA: PROTOCOLO OFICIAL (ADOÇÃO RESPONSÁVEL) ==================== -->
   <div class="full-screen-view" id="modal-protocolo-adocao" style="display:none; z-index:3400; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0; font-family:'Plus Jakarta Sans', sans-serif;">
     <div class="subtela-header-areia">
@@ -11608,6 +11640,14 @@
               <span id="perfil-badge-tipo-cadastro" style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; background:#F8FAFC; color:#15803D; border:1px solid #E2E8F0; font-size:11px; font-weight:900;">Tutor</span>
               <span id="perfil-badge-protetor" style="display:none;" class="badge-status-protetor">Protetor Validado</span>
             </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:7px;">
+              <button type="button" onclick="abrirConexoesPerfil(state.autorToken, 'seguidores', state.perfil?.nome || 'Meu Perfil')" style="background:#F0FDF4; border:1px solid #BBF7D0; color:#15803D; border-radius:999px; padding:3.5px 10px; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit;">
+                <strong id="perfil-logado-qtd-seguidores">0</strong> Seguidores
+              </button>
+              <button type="button" onclick="abrirConexoesPerfil(state.autorToken, 'seguindo', state.perfil?.nome || 'Meu Perfil')" style="background:#F0FDF4; border:1px solid #BBF7D0; color:#15803D; border-radius:999px; padding:3.5px 10px; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit;">
+                <strong id="perfil-logado-qtd-seguindo">0</strong> Seguindo
+              </button>
+            </div>
           </div>
         </div>
 
@@ -11629,6 +11669,20 @@
           </div>
 
           <div class="perfil-nav-card-fb">
+            <!-- Linha 0: Seguidores & Seguindo -->
+            <div class="perfil-nav-item-fb" id="row-perfil-conexoes" onclick="abrirConexoesPerfil(state.autorToken, 'seguindo', state.perfil?.nome || 'Meu Perfil')">
+              <div class="nav-icon-fb">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+              </div>
+              <div class="nav-text-fb">
+                <div class="nav-title-fb">Seguidores &amp; Seguindo</div>
+                <div class="nav-sub-fb" id="perfil-resumo-conexoes">Quem segue você e perfis que você está seguindo</div>
+              </div>
+              <div class="nav-arrow-fb">›</div>
+            </div>
+
+            <div class="nav-divider-fb"></div>
+
             <!-- Linha 1: Minhas Páginas (ONG & Estética) -->
             <div class="perfil-nav-item-fb" id="row-minhas-paginas-ong" onclick="abrirSubtelaPerfil('ongs')">
               <div class="nav-icon-fb">
@@ -15560,6 +15614,10 @@ let meioAmbienteLayer = null;
         const lastFs = openFsList[openFsList.length - 1];
         if (lastFs && lastFs.id === 'modal-perfil' && typeof precisaConcluirPrimeiroAcesso === 'function' && precisaConcluirPrimeiroAcesso()) {
           mostrarToast('Conclua seu cadastro ou escolha sua cidade abaixo para entrar no aplicativo.');
+          return;
+        }
+        if (lastFs && lastFs.id === 'modal-subtela-conexoes' && typeof fecharConexoesPerfil === 'function') {
+          fecharConexoesPerfil();
           return;
         }
         if (lastFs && lastFs.id === 'modal-perfil-protetor' && typeof fecharPerfilPublicoProtetor === 'function') {
@@ -20507,13 +20565,18 @@ let meioAmbienteLayer = null;
         const badgePublicoPillTxt = ehOficial ? 'Perfil Oficial do Alerta Pet Brasil' : perfilBaseCat;
 
         const segCount = Number(p.seguidores_count || 0);
+        const seguindoCount = Number(p.seguindo_count || 0);
         const euSigoAt = Boolean(p.eu_sigo);
-        const btnSeguirHtml = (!ehOficial && !ehProprioPerfil && p.autor_token)
-          ? `<div style="display:flex; align-items:center; justify-content:flex-start; gap:8px; margin-bottom:10px;">
-               <span id="perfil-pub-seg-count" style="font-size:11.5px; font-weight:800; color:#475569;">${segCount} ${segCount === 1 ? 'seguidor' : 'seguidores'}</span>
-               <button type="button" id="btn-perfil-pub-seguir" onclick="toggleSeguirPerfilPublico('${escapeAttr(p.autor_token)}', this)" style="height:32px; padding:0 14px; border-radius:999px; border:none; background:${euSigoAt ? '#DCFCE7' : '#15803D'}; color:${euSigoAt ? '#15803D' : '#FFFFFF'}; font-size:12px; font-weight:900; cursor:pointer;">${euSigoAt ? '✓ Seguindo' : '+ Seguir'}</button>
+        const nomeConexaoTit = escapeAttr(p.nome || 'Perfil');
+        const btnSeguirHtml = (!ehOficial && p.autor_token)
+          ? `<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                 <button type="button" id="perfil-pub-seg-count" onclick="abrirConexoesPerfil('${escapeAttr(p.autor_token)}', 'seguidores', '${nomeConexaoTit}')" style="background:#F8FAFC; border:1px solid #E2E8F0; color:#0F172A; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit;">${segCount} ${segCount === 1 ? 'seguidor' : 'seguidores'}</button>
+                 <button type="button" id="perfil-pub-seguindo-count" onclick="abrirConexoesPerfil('${escapeAttr(p.autor_token)}', 'seguindo', '${nomeConexaoTit}')" style="background:#F8FAFC; border:1px solid #E2E8F0; color:#0F172A; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit;">${seguindoCount} seguindo</button>
+               </div>
+               ${!ehProprioPerfil ? `<button type="button" id="btn-perfil-pub-seguir" onclick="toggleSeguirPerfilPublico('${escapeAttr(p.autor_token)}', this)" style="height:32px; padding:0 14px; border-radius:999px; border:none; background:${euSigoAt ? '#DCFCE7' : '#15803D'}; color:${euSigoAt ? '#15803D' : '#FFFFFF'}; font-size:12px; font-weight:900; cursor:pointer;">${euSigoAt ? '✓ Seguindo' : '+ Seguir'}</button>` : ''}
              </div>`
-          : (!ehOficial && segCount > 0 ? `<div style="font-size:11.5px; font-weight:800; color:#475569; margin-bottom:10px;">${segCount} ${segCount === 1 ? 'seguidor' : 'seguidores'}</div>` : '');
+          : '';
 
         const estadoPub = (p.estado || p.uf || (ehProprioPerfil && state.perfil && (state.perfil.estado || state.perfil.uf)) || '').trim();
         const locPubArr = [];
@@ -20523,7 +20586,7 @@ let meioAmbienteLayer = null;
         });
         const localSubUnifiedTxt = ehOficial ? 'Brasil • Canal Oficial' : (locPubArr.length > 0 ? locPubArr.join(' • ') : 'Brasil');
 
-        const bioTexto = String(p.bio || 'Participante da rede colaborativa Alerta Pet Brasil.');
+        const bioTexto = String(p.bio || 'Participante da rede Voz dos Pets Brasil.');
         const bioEhLonga = bioTexto.length > 165 || bioTexto.split('\n').length > 3;
         const bioHtml = bioEhLonga
           ? `<div id="protetor-bio-txt" style="font-size:13px; color:#334155; line-height:1.58; text-align:left; white-space:pre-line; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(bioTexto)}</div>
@@ -20656,6 +20719,10 @@ let meioAmbienteLayer = null;
         const cnt = Number(d.seguidores_count || 0);
         const cntEl = document.getElementById('perfil-pub-seg-count');
         if (cntEl) cntEl.textContent = `${cnt} ${cnt === 1 ? 'seguidor' : 'seguidores'}`;
+        if (typeof d.viewer_seguindo_count === 'number' && state.perfil) {
+          state.perfil.seguindo_count = d.viewer_seguindo_count;
+          if (typeof atualizarVisualLogado === 'function') atualizarVisualLogado({ preservarFormularioEdicao: true });
+        }
         if (btnEl) {
           btnEl.textContent = s ? '✓ Seguindo' : '+ Seguir';
           btnEl.style.background = s ? '#DCFCE7' : '#15803D';
@@ -20665,6 +20732,167 @@ let meioAmbienteLayer = null;
         mostrarToast(s ? '✓ Você agora está seguindo este perfil.' : 'Você deixou de seguir este perfil.');
       } catch (_) {
         mostrarToast('Erro de conexão ao seguir perfil.');
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    };
+
+    window.__conexoesState = { targetToken: '', tipo: 'seguidores', tituloNome: '', itens: [] };
+
+    window.abrirConexoesPerfil = async function(targetToken, tipoInicial = 'seguidores', tituloNome = '') {
+      const tokenAlvo = (targetToken || state.autorToken || '').trim();
+      if (!tokenAlvo) {
+        mostrarToast('Entre ou crie seu cadastro para visualizar conexões.');
+        return;
+      }
+      const m = document.getElementById('modal-subtela-conexoes');
+      if (!m) return;
+      const ehMeu = Boolean(state.autorToken && tokenAlvo === state.autorToken);
+      const tipo = (tipoInicial === 'seguindo') ? 'seguindo' : 'seguidores';
+      window.__conexoesState = {
+        targetToken: tokenAlvo,
+        tipo,
+        tituloNome: ehMeu ? 'Minhas Conexões' : (tituloNome || 'Conexões do Perfil'),
+        itens: []
+      };
+      const hdr = document.getElementById('conexoes-titulo-header');
+      if (hdr) hdr.textContent = ehMeu ? 'Seguidores e Seguindo' : `Conexões • ${tituloNome || 'Perfil'}`;
+      const buscaEl = document.getElementById('conexoes-busca-input');
+      if (buscaEl) buscaEl.value = '';
+      m.style.display = 'flex';
+      m.classList.add('open');
+      try { history.pushState({ modal: 'subtela_conexoes', alvo: tokenAlvo }, ''); } catch (_) {}
+      await window.alternarAbaConexoesPerfil(tipo);
+    };
+
+    window.fecharConexoesPerfil = function() {
+      const m = document.getElementById('modal-subtela-conexoes');
+      if (m) {
+        m.classList.remove('open');
+        m.style.display = 'none';
+      }
+    };
+
+    window.alternarAbaConexoesPerfil = async function(tipo) {
+      const aba = (tipo === 'seguindo') ? 'seguindo' : 'seguidores';
+      window.__conexoesState.tipo = aba;
+      const bSeg = document.getElementById('btn-tab-conexoes-seguidores');
+      const bSgd = document.getElementById('btn-tab-conexoes-seguindo');
+      if (bSeg && bSgd) {
+        const atv = (el, ativo) => {
+          el.style.background = ativo ? '#15803D' : '#FFFFFF';
+          el.style.color = ativo ? '#FFFFFF' : '#15803D';
+          el.style.border = ativo ? 'none' : '1px solid #CBD5E1';
+          el.style.fontWeight = ativo ? '900' : '800';
+        };
+        atv(bSeg, aba === 'seguidores');
+        atv(bSgd, aba === 'seguindo');
+      }
+      const box = document.getElementById('conexoes-lista-conteudo');
+      if (box) {
+        box.innerHTML = '<div style="text-align:center; padding:28px; color:#64748B; font-size:13px; font-weight:700;">Carregando lista...</div>';
+      }
+      try {
+        const url = `/api/perfil/${encodeURIComponent(window.__conexoesState.targetToken)}/conexoes?tipo=${aba}&viewer_token=${encodeURIComponent(state.autorToken || '')}`;
+        const r = await fetch(url, { cache: 'no-cache' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) {
+          if (box) box.innerHTML = '<div style="text-align:center; padding:24px; color:#DC2626; font-size:13px; font-weight:700;">Não foi possível carregar as conexões.</div>';
+          return;
+        }
+        const qSeg = Number(d.seguidores_count || 0);
+        const qSgd = Number(d.seguindo_count || 0);
+        const elQ1 = document.getElementById('conexoes-aba-qtd-seguidores');
+        const elQ2 = document.getElementById('conexoes-aba-qtd-seguindo');
+        if (elQ1) elQ1.textContent = String(qSeg);
+        if (elQ2) elQ2.textContent = String(qSgd);
+        if (state.autorToken && window.__conexoesState.targetToken === state.autorToken && state.perfil) {
+          state.perfil.seguidores_count = qSeg;
+          state.perfil.seguindo_count = qSgd;
+          if (typeof atualizarVisualLogado === 'function') atualizarVisualLogado({ preservarFormularioEdicao: true });
+        }
+        window.__conexoesState.itens = Array.isArray(d.itens) ? d.itens : [];
+        window.filtrarConexoesPerfilLocal();
+      } catch (_) {
+        if (box) box.innerHTML = '<div style="text-align:center; padding:24px; color:#DC2626; font-size:13px; font-weight:700;">Sem conexão no momento.</div>';
+      }
+    };
+
+    window.filtrarConexoesPerfilLocal = function() {
+      const box = document.getElementById('conexoes-lista-conteudo');
+      if (!box) return;
+      const q = (document.getElementById('conexoes-busca-input')?.value || '').trim().toLowerCase();
+      const itens = (window.__conexoesState.itens || []).filter(it => {
+        if (!q) return true;
+        return `${it.nome || ''} ${it.bairro || ''} ${it.cidade || ''}`.toLowerCase().includes(q);
+      });
+      if (!itens.length) {
+        const ehSeguindo = window.__conexoesState.tipo === 'seguindo';
+        box.innerHTML = `<div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:26px 18px; text-align:center;">
+          <div style="font-size:14.5px; font-weight:900; color:#15803D; margin-bottom:6px;">${q ? 'Nenhuma pessoa encontrada na busca' : (ehSeguindo ? 'Ainda não está seguindo ninguém' : 'Nenhum seguidor ainda')}</div>
+          <div style="font-size:12px; color:#64748B; font-weight:600; line-height:1.45;">${ehSeguindo ? 'Quando você tocar em "+ Seguir" no perfil de algum tutor, protetor ou ONG, ele aparecerá aqui para você acompanhar ou deixar de seguir.' : 'Quando outras pessoas tocarem em "+ Seguir" no seu perfil público, elas aparecerão listadas aqui.'}</div>
+        </div>`;
+        return;
+      }
+      box.innerHTML = itens.map((it, idx) => {
+        const loc = [it.bairro, it.cidade, it.estado].filter(Boolean).join(' • ') || 'Voz dos Pets Brasil';
+        const ini = (it.nome || 'P').charAt(0).toUpperCase();
+        const fotoHtml = it.foto_url
+          ? `<img src="${escapeAttr(it.foto_url)}" alt="${escapeAttr(it.nome)}" style="width:46px; height:46px; border-radius:50%; object-fit:cover; border:1.5px solid #E2E8F0; flex-shrink:0;" onerror="this.style.display='none';">`
+          : `<div style="width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,#16A34A,#15803D); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:17px; flex-shrink:0;">${escapeHtml(ini)}</div>`;
+        const selo = it.verificado && typeof gerarSeloPatinhaValidadaHtml === 'function'
+          ? gerarSeloPatinhaValidadaHtml('Perfil Verificado', true)
+          : '';
+        let btnAcaoHtml = '';
+        if (!it.eh_proprio && state.autorToken) {
+          const s = Boolean(it.eu_sigo);
+          const lbl = s ? 'Seguindo' : (window.__conexoesState.tipo === 'seguidores' ? '+ Seguir de volta' : '+ Seguir');
+          btnAcaoHtml = `<button type="button" onclick="event.stopPropagation(); alternarSeguirDentroListaConexoes(${idx}, this)" style="flex-shrink:0; height:32px; padding:0 12px; border-radius:999px; border:${s ? '1px solid #CBD5E1' : 'none'}; background:${s ? '#F8FAFC' : '#15803D'}; color:${s ? '#0F172A' : '#FFFFFF'}; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit;">${lbl}</button>`;
+        }
+        return `
+          <div onclick="fecharConexoesPerfil(); abrirPerfilPublicoProtetor('${escapeAttr(it.autor_token)}')" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:11px 12px; display:flex; align-items:center; gap:11px; cursor:pointer;">
+            ${fotoHtml}
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+                ${selo}
+                <span style="font-size:14px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(it.nome)}</span>
+              </div>
+              <div style="font-size:11.5px; color:#64748B; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">${escapeHtml(loc)}</div>
+            </div>
+            ${btnAcaoHtml}
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.alternarSeguirDentroListaConexoes = async function(idx, btnEl) {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('seguir ou deixar de seguir perfis')) return;
+      const item = (window.__conexoesState.itens || [])[idx];
+      if (!item || !item.autor_token || !state.autorToken) return;
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const r = await fetch(`/api/perfil/${encodeURIComponent(item.autor_token)}/seguir`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { mostrarToast(d.error || 'Erro ao atualizar vínculo.'); return; }
+        const s = Boolean(d.seguindo);
+        item.eu_sigo = s;
+        if (typeof d.viewer_seguindo_count === 'number' && state.perfil) {
+          state.perfil.seguindo_count = d.viewer_seguindo_count;
+          if (typeof atualizarVisualLogado === 'function') atualizarVisualLogado({ preservarFormularioEdicao: true });
+        }
+        if (window.__conexoesState.targetToken === state.autorToken && window.__conexoesState.tipo === 'seguindo') {
+          if (!s) window.__conexoesState.itens.splice(idx, 1);
+          const q2 = document.getElementById('conexoes-aba-qtd-seguindo');
+          if (q2 && typeof d.viewer_seguindo_count === 'number') q2.textContent = String(d.viewer_seguindo_count);
+        }
+        window.filtrarConexoesPerfilLocal();
+        mostrarToast(s ? `✓ Seguindo ${item.nome}.` : `Você deixou de seguir ${item.nome}.`);
+      } catch (_) {
+        mostrarToast('Erro de conexão ao atualizar.');
       } finally {
         if (btnEl) btnEl.disabled = false;
       }
@@ -25237,32 +25465,27 @@ let meioAmbienteLayer = null;
     let folderRenderSeq = 0;
 
     // QR Code nativo embutido no Template Padrao Oficial Voz dos Pets:
-    // - Enquanto PLAY_STORE_PUBLICADA === false -> aponta para o link web de instalacao/teste (Render /baixar)
-    // - Quando PLAY_STORE_PUBLICADA === true -> muda automaticamente para a pagina oficial na Google Play
+    // Aponta diretamente para o aplicativo na Google Play (https://play.google.com/store/apps/details?id=com.alertaurbano.app)
     function _desenharQrPlayStoreCanvas(ctx, x, y, size) {
-      const usarPlayStore = (typeof PLAY_STORE_PUBLICADA !== 'undefined' && PLAY_STORE_PUBLICADA);
-      const N = usarPlayStore ? 37 : 33;
-      const rowsHex = usarPlayStore ? [
+      const N = 37;
+      const rowsHex = [
         '1fd94be47f','1056deb041','175cb2ad5d','17498ca95d','1757e6c55d','1040a06841','1fd555557f',
         '00026f6f00','13f322f497','00049c163e','0b7d33fbf9','058d5b74c7','0955603341','0081b4bf18',
         '1dc8f60a9f','0f0301c26f','19778ccb46','1bb0c8caa8','1fe39a3a25','0500f75c49','08ec1b17f8',
         '1586ae2e14','1b54b0aa69','028954027c','07ef0bc160','1209c66fb0','19f8204f43','1209d250ec',
         '10c2e37fff','00106bc914','1fdaae2153','105880b912','175d7593f1','175ac16fc9','174488fb15',
         '1046ec02df','1fd15351a9'
-      ] : [
-        '1fd945c7f','10541a941','175d2dc5d','174d0295d','175fe585d','104849641','1fd55557f',
-        '0007c3600','13fb3a697','0c1d6661e','07fa6db5f','023d6b165','1a5cfd3c0','06a592ba4',
-        '07705c850','1e83620bd','064cd34f8','1c0227855','0c5122e2d','16a48f49c','107962129',
-        '15311523c','15413de67','13ad1a0b5','1947331fb','0018f0d16','1fd166f54','1053f371c',
-        '17556c7f2','1755cb7a3','1740d64bb','104db30ff','1fd61a370'
       ];
-      const pad = Math.max(6, Math.round(size * 0.065));
-      drawRoundRectFolder(ctx, x, y, size, size, 14);
+      // Garante tamanho inteiro exato de modulo (>= 3px) para leitura instantanea em qualquer camera/OpenCV!
+      const modPx = Math.max(2, Math.floor((size - 10) / N));
+      const gridPx = modPx * N;
+      const pad = Math.round((size - gridPx) / 2);
+
+      drawRoundRectFolder(ctx, x, y, size, size, 12);
       ctx.fillStyle = '#FFFFFF';
       ctx.fill();
 
-      const cell = (size - pad * 2) / N;
-      ctx.fillStyle = '#0F172A';
+      ctx.fillStyle = '#000000';
       for (let r = 0; r < N; r++) {
         const hx = rowsHex[r] || '';
         let bits = '';
@@ -25273,10 +25496,10 @@ let meioAmbienteLayer = null;
         for (let c = 0; c < N; c++) {
           if (bits[c] === '1') {
             ctx.fillRect(
-              Math.floor(x + pad + c * cell),
-              Math.floor(y + pad + r * cell),
-              Math.ceil(cell),
-              Math.ceil(cell)
+              Math.round(x + pad + c * modPx),
+              Math.round(y + pad + r * modPx),
+              modPx,
+              modPx
             );
           }
         }
@@ -25293,49 +25516,155 @@ let meioAmbienteLayer = null;
       return s.slice(0, 16);
     }
 
-    function _desenharPincelLargoCanvas(ctx, x, y, w, h, cTop, cBot, radiusOpt) {
-      // Faixa arredondada limpa e moderna em degrade suave (zero pontas serrilhadas!)
+    function _desenharPincelLargoCanvas(ctx, x, y, w, h, cTop, cBot, opacidadeOpt) {
+      // Pincelada artistica realista de estudio (filetes macios com pontas arredondadas, zero dentes triangulares!)
       ctx.save();
+      if (typeof opacidadeOpt === 'number') ctx.globalAlpha = opacidadeOpt;
       const grad = ctx.createLinearGradient(x, y, x + w, y + h);
       grad.addColorStop(0, cTop);
       grad.addColorStop(1, cBot || cTop);
       ctx.fillStyle = grad;
-      const rad = radiusOpt || Math.min(34, h * 0.32);
-      drawRoundRectFolder(ctx, x, y, w, h, rad);
+      ctx.strokeStyle = grad;
+
+      const padSide = Math.min(34, w * 0.065);
+      const xInL = x + padSide;
+      const xInR = x + w - padSide;
+
+      // Corpo da pincelada com bordas suaves levemente organicas
+      ctx.beginPath();
+      ctx.moveTo(xInL, y + h * 0.14);
+      ctx.bezierCurveTo(x + w * 0.28, y + h * 0.04, x + w * 0.68, y + h * 0.14, xInR, y + h * 0.10);
+      ctx.quadraticCurveTo(xInR + 18, y + h * 0.50, xInR, y + h * 0.90);
+      ctx.bezierCurveTo(x + w * 0.66, y + h * 0.96, x + w * 0.30, y + h * 0.87, xInL, y + h * 0.89);
+      ctx.quadraticCurveTo(xInL - 18, y + h * 0.50, xInL, y + h * 0.14);
+      ctx.closePath();
       ctx.fill();
+
+      // Pontas horizontais macias e arredondadas em camadas naturais de cerdas (efeito pincel real!)
+      ctx.lineCap = 'round';
+      const faixas = [
+        [0.14, 0.72, 0.55, 0.13],
+        [0.31, 1.00, 0.82, 0.16],
+        [0.49, 0.65, 1.00, 0.18],
+        [0.67, 0.92, 0.70, 0.16],
+        [0.84, 0.60, 0.88, 0.13],
+      ];
+      faixas.forEach(([fy, rL, rR, thickRatio]) => {
+        const py = y + h * fy;
+        ctx.lineWidth = Math.max(5.5, h * thickRatio);
+        ctx.beginPath();
+        ctx.moveTo(xInL - padSide * rL, py);
+        ctx.lineTo(xInR + padSide * rR, py);
+        ctx.stroke();
+      });
+
+      // Micro gotinhas arredondadas sutis de tinta
+      [
+        [x + 4, y + h * 0.20, 3.2],
+        [x + 12, y + h * 0.78, 2.5],
+        [x + w - 5, y + h * 0.19, 3.2],
+        [x + w - 13, y + h * 0.76, 2.6]
+      ].forEach(([gx, gy, gr]) => {
+        ctx.beginPath();
+        ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+        ctx.fill();
+      });
       ctx.restore();
     }
 
-    function _desenharSorrisinhoCanvas(ctx, x, y, w, h, color) {
-      // Arco pincelado suave em cupula ("sorrisinho para baixo") afinando nas pontas
+    function _desenharSorrisinhoCanvas(ctx, x, y, w, h, cStart, cEnd) {
+      // Arco pincelado vibrante com ponta afinada e brilho em degrade
       ctx.save();
-      ctx.fillStyle = color;
+      const g = ctx.createLinearGradient(x, y, x + w, y);
+      g.addColorStop(0, cStart);
+      g.addColorStop(1, cEnd || cStart);
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(x, y + h * 0.80);
-      ctx.quadraticCurveTo(x + w * 0.5, y - h * 0.30, x + w, y + h * 0.80);
-      ctx.quadraticCurveTo(x + w * 0.5, y + h * 0.32, x, y + h * 0.80);
+      ctx.moveTo(x, y + h * 0.84);
+      ctx.quadraticCurveTo(x + w * 0.5, y - h * 0.36, x + w, y + h * 0.84);
+      ctx.quadraticCurveTo(x + w * 0.5, y + h * 0.26, x, y + h * 0.84);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
 
-    function _desenharCoracaoCanvas(ctx, cx, cy, size, color, lw) {
+    function _desenharCoracaoCanvas(ctx, cx, cy, size, color, lw, preenchido = false, rotDeg = 0) {
       ctx.save();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = lw || 4;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
+      ctx.translate(cx, cy);
+      if (rotDeg) ctx.rotate((rotDeg * Math.PI) / 180);
       ctx.beginPath();
-      for (let deg = 0; deg <= 360; deg += 10) {
+      for (let deg = 0; deg <= 360; deg += 8) {
         const t = (deg * Math.PI) / 180;
         const hx = 16 * Math.pow(Math.sin(t), 3);
         const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-        const px = cx + (hx * size) / 34;
-        const py = cy + (hy * size) / 34;
+        const px = (hx * size) / 34;
+        const py = (hy * size) / 34;
         if (deg === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
-      ctx.stroke();
+      ctx.closePath();
+      if (preenchido) {
+        ctx.fillStyle = color;
+        ctx.fill();
+        if (lw && lw > 0) {
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = lw;
+          ctx.stroke();
+        }
+      } else {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw || 4;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function _desenharBrilhoEstrelaCanvas(ctx, cx, cy, r, color) {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.quadraticCurveTo(cx + r * 0.14, cy - r * 0.14, cx + r, cy);
+      ctx.quadraticCurveTo(cx + r * 0.14, cy + r * 0.14, cx, cy + r);
+      ctx.quadraticCurveTo(cx - r * 0.14, cy + r * 0.14, cx - r, cy);
+      ctx.quadraticCurveTo(cx - r * 0.14, cy - r * 0.14, cx, cy - r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function _desenharNomePetEstilizadoCanvas(ctx, nomePet, x, y, maxW, fontSizeIni, align, strokeColor, cGrad1, cGrad2, glowColor, fontFamily) {
+      ctx.save();
+      let nmSz = fontSizeIni;
+      ctx.font = `400 ${nmSz}px ${fontFamily}`;
+      while (ctx.measureText(nomePet).width > maxW && nmSz > 42) {
+        nmSz -= 4;
+        ctx.font = `400 ${nmSz}px ${fontFamily}`;
+      }
+      ctx.textAlign = align || 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // Sombra colorida de profundidade para destacar na foto
+      ctx.shadowColor = glowColor || 'rgba(59, 7, 100, 0.72)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 5;
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = strokeColor || '#3B0764';
+      ctx.strokeText(nomePet, x, y);
+
+      // Preenchimento em degrade radiante vivo (zero branco morto!)
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      const gNome = ctx.createLinearGradient(0, y - nmSz * 0.55, 0, y + nmSz * 0.55);
+      gNome.addColorStop(0, '#FFFFFF');
+      gNome.addColorStop(0.45, cGrad1 || '#FEF08A');
+      gNome.addColorStop(1, cGrad2 || '#FFD600');
+      ctx.fillStyle = gNome;
+      ctx.fillText(nomePet, x, y);
       ctx.restore();
     }
 
@@ -25457,27 +25786,37 @@ let meioAmbienteLayer = null;
       const ehAvistado = (pet.status_pet === 'avistado') || (pet.tipo === 'pet_avistado');
 
       let statusLabel = 'PERDIDO';
-      let headerTop = 'PROCURA-SE';
+      let headerTop = 'PROCURA-SE!';
       let subDireita = 'CÃOZINHO DESAPARECIDO';
       let tituloB1 = 'Quando sumiu:';
       let tituloB2 = 'Onde sumiu:';
+      let tituloB3 = 'Viu este animal?';
+      let subB3 = 'Ajude no app Voz dos Pets';
 
-      // Paleta oficial harmonizada: Vermelho Alerta (urgencia) -> Ardósia Escuro (ponte neutra) -> Verde Floresta Voz dos Pets (QR + Marca)
-      let bgFundo = '#FAF9F6';
-      let corTopo1 = '#DC2626';
-      let corTopo2 = '#B91C1C';
-      let corTextoDestaque = '#1E293B';
-      let corSubDestaque = '#334155';
-      let b1Grad = ['#B91C1C', '#991B1B'];
-      let b2Grad = ['#334155', '#1E293B'];
-      let b3Grad = ['#14532D', '#064E3B'];
-      let corTintBase = 'rgba(15, 23, 42, 0.78)';
-      let corSorriso = '#DC2626';
-      let corPincelClr1 = '#FFF1F2';
-      let corPincelClr2 = '#FFE4E6';
-      let corTxtPincel2 = '#B91C1C';
-      let frasePincel1 = 'Reconheceu este cãozinho?';
-      let frasePincel2 = 'Marque no mapa pelo app!';
+      // Paleta Degradê Contínua Oficial Alerta Urbano -> Roxo Profundo (ZERO mistura de vermelho+azul+verde!)
+      let bgFundoTop = '#FDF4FF';
+      let bgFundoBot = '#FAE8FF';
+      let corTopo1 = '#E026C3';
+      let corTopo2 = '#9333EA';
+      let corTituloDestaque = '#86198F';
+      let corTextoDestaque = '#701A75';
+      let corSubDestaque = '#4C1D95';
+      let b1Grad = ['#D946EF', '#A21CAF'];
+      let b2Grad = ['#9333EA', '#701A75'];
+      let b3Grad = ['#6B21A8', '#3B0764'];
+      let corLabelBloco = '#F5D0FE';
+      let corSubBloco = '#FAE8FF';
+      let corTintBase = 'rgba(59, 7, 100, 0.84)';
+      let corSorriso1 = '#E879F9';
+      let corSorriso2 = '#A21CAF';
+      let corCoracaoCheio = '#EC4899';
+      let corNomeGrad1 = '#F9A8D4';
+      let corNomeGrad2 = '#D946EF';
+      let corStrokeProfundo = '#3B0764';
+      let corPincelClr1 = '#FDF2F8';
+      let corPincelClr2 = '#F5D0FE';
+      let corTxtPincel = '#701A75';
+      let frasePincel = 'Reconheceu? Marque no mapa!';
 
       const espCheck = String(pet.especie || '').toLowerCase();
       const nomeEspSub = espCheck.includes('gat')
@@ -25486,8 +25825,8 @@ let meioAmbienteLayer = null;
           ? 'AVE / PÁSSARO'
           : ((!espCheck || espCheck.includes('cao') || espCheck.includes('cão') || espCheck.includes('cachorr')) ? 'CÃOZINHO' : 'ANIMALZINHO'));
       subDireita = `${nomeEspSub} DESAPARECIDO`;
-      if (espCheck.includes('gat')) frasePincel1 = 'Reconheceu este gatinho?';
-      else if (nomeEspSub !== 'CÃOZINHO') frasePincel1 = 'Reconheceu este animal?';
+      if (espCheck.includes('gat')) frasePincel = 'Reconheceu este gatinho?';
+      else if (nomeEspSub !== 'CÃOZINHO') frasePincel = 'Reconheceu este pet?';
 
       if (ehDoado) {
         statusLabel = 'JÁ FOI DOADO';
@@ -25495,135 +25834,178 @@ let meioAmbienteLayer = null;
         subDireita = 'ITEM JÁ DOADO';
         tituloB1 = 'Data do registro:';
         tituloB2 = 'Local do aviso:';
-        bgFundo = '#F8FAFC';
-        corTopo1 = '#475569'; corTopo2 = '#334155';
-        corTextoDestaque = '#1E293B'; corSubDestaque = '#334155';
-        b1Grad = ['#475569', '#334155'];
-        b2Grad = ['#334155', '#1E293B'];
-        b3Grad = ['#14532D', '#064E3B'];
-        corSorriso = '#475569';
-        corPincelClr1 = '#F1F5F9'; corPincelClr2 = '#E2E8F0';
-        corTxtPincel2 = '#1E293B';
-        frasePincel1 = 'Corrente do bem ativa!';
-        frasePincel2 = 'Este item já foi entregue.';
+        tituloB3 = 'Acompanhe pelo app';
+        subB3 = 'Doações no Voz dos Pets';
+        bgFundoTop = '#F8FAFC'; bgFundoBot = '#E2E8F0';
+        corTopo1 = '#64748B'; corTopo2 = '#334155';
+        corTituloDestaque = '#334155'; corTextoDestaque = '#1E293B'; corSubDestaque = '#475569';
+        b1Grad = ['#64748B', '#475569'];
+        b2Grad = ['#475569', '#334155'];
+        b3Grad = ['#334155', '#0F172A'];
+        corLabelBloco = '#CBD5E1'; corSubBloco = '#E2E8F0';
+        corTintBase = 'rgba(15, 23, 42, 0.84)';
+        corSorriso1 = '#94A3B8'; corSorriso2 = '#475569';
+        corCoracaoCheio = '#94A3B8';
+        corNomeGrad1 = '#E2E8F0'; corNomeGrad2 = '#64748B';
+        corStrokeProfundo = '#0F172A';
+        corPincelClr1 = '#F1F5F9'; corPincelClr2 = '#E2E8F0'; corTxtPincel = '#1E293B';
+        frasePincel = 'Corrente do bem ativa!';
       } else if (ehDoacaoEquip) {
         statusLabel = 'DOAÇÃO';
-        headerTop = 'DOAÇÃO SOLIDÁRIA';
+        headerTop = 'DOAÇÃO SOLIDÁRIA!';
         subDireita = 'DISPONÍVEL SEM CUSTOS';
         tituloB1 = 'Publicado em:';
         tituloB2 = 'Bairro de retirada:';
-        bgFundo = '#F0FDFA';
-        corTopo1 = '#0D9488'; corTopo2 = '#0F766E';
-        corTextoDestaque = '#115E59'; corSubDestaque = '#134E4A';
-        b1Grad = ['#0D9488', '#0F766E'];
-        b2Grad = ['#334155', '#1E293B'];
-        b3Grad = ['#14532D', '#064E3B'];
-        corSorriso = '#0D9488';
-        corPincelClr1 = '#CCFBF1'; corPincelClr2 = '#99F6E4';
-        corTxtPincel2 = '#0F766E';
-        frasePincel1 = 'Precisa deste item?';
-        frasePincel2 = 'Combine direto pelo app!';
+        tituloB3 = 'Precisa deste item?';
+        subB3 = 'Solicite no app Voz dos Pets';
+        bgFundoTop = '#F0FDFA'; bgFundoBot = '#CCFBF1';
+        corTopo1 = '#14B8A6'; corTopo2 = '#0F766E';
+        corTituloDestaque = '#0F766E'; corTextoDestaque = '#115E59'; corSubDestaque = '#134E4A';
+        b1Grad = ['#14B8A6', '#0D9488'];
+        b2Grad = ['#0D9488', '#0F766E'];
+        b3Grad = ['#0F766E', '#134E4A'];
+        corLabelBloco = '#99F6E4'; corSubBloco = '#CCFBF1';
+        corTintBase = 'rgba(19, 78, 74, 0.84)';
+        corSorriso1 = '#2DD4BF'; corSorriso2 = '#0D9488';
+        corCoracaoCheio = '#14B8A6';
+        corNomeGrad1 = '#99F6E4'; corNomeGrad2 = '#0D9488';
+        corStrokeProfundo = '#134E4A';
+        corPincelClr1 = '#CCFBF1'; corPincelClr2 = '#99F6E4'; corTxtPincel = '#115E59';
+        frasePincel = 'Retire sem custo no app!';
       } else if (ehComunitario) {
         statusLabel = 'COMUNITÁRIO';
-        headerTop = 'PET COMUNITÁRIO';
+        headerTop = 'PET COMUNITÁRIO!';
         subDireita = 'CUIDADO COLETIVO';
         tituloB1 = 'Registrado em:';
         tituloB2 = 'Região onde vive:';
-        bgFundo = '#F0FDFA';
-        corTopo1 = '#0D9488'; corTopo2 = '#0F766E';
-        corTextoDestaque = '#115E59'; corSubDestaque = '#134E4A';
-        b1Grad = ['#0D9488', '#0F766E'];
-        b2Grad = ['#334155', '#1E293B'];
-        b3Grad = ['#14532D', '#064E3B'];
-        corSorriso = '#0D9488';
-        corPincelClr1 = '#CCFBF1'; corPincelClr2 = '#99F6E4';
-        corTxtPincel2 = '#0F766E';
-        frasePincel1 = 'Animal cuidado na rua';
-        frasePincel2 = 'Acompanhe pelo aplicativo!';
+        tituloB3 = 'Quer ajudar no cuidado?';
+        subB3 = 'Acompanhe no app Voz dos Pets';
+        bgFundoTop = '#F0FDFA'; bgFundoBot = '#CCFBF1';
+        corTopo1 = '#14B8A6'; corTopo2 = '#0F766E';
+        corTituloDestaque = '#0F766E'; corTextoDestaque = '#115E59'; corSubDestaque = '#134E4A';
+        b1Grad = ['#14B8A6', '#0D9488'];
+        b2Grad = ['#0D9488', '#0F766E'];
+        b3Grad = ['#0F766E', '#134E4A'];
+        corLabelBloco = '#99F6E4'; corSubBloco = '#CCFBF1';
+        corTintBase = 'rgba(19, 78, 74, 0.84)';
+        corSorriso1 = '#2DD4BF'; corSorriso2 = '#0D9488';
+        corCoracaoCheio = '#14B8A6';
+        corNomeGrad1 = '#99F6E4'; corNomeGrad2 = '#0D9488';
+        corStrokeProfundo = '#134E4A';
+        corPincelClr1 = '#CCFBF1'; corPincelClr2 = '#99F6E4'; corTxtPincel = '#115E59';
+        frasePincel = 'Animal cuidado pelo bairro!';
       } else if (ehEncontrado) {
         statusLabel = 'ENCONTRADO';
         headerTop = 'FINAL FELIZ!';
         subDireita = `${nomeEspSub} REENCONTRADO`;
         tituloB1 = 'Data do desfecho:';
         tituloB2 = 'Região do encontro:';
-        bgFundo = '#ECFDF5';
+        tituloB3 = 'Reencontro no app!';
+        subB3 = 'Conheça o Voz dos Pets';
+        bgFundoTop = '#ECFDF5'; bgFundoBot = '#D1FAE5';
         corTopo1 = '#10B981'; corTopo2 = '#059669';
-        corTextoDestaque = '#047857'; corSubDestaque = '#065F46';
+        corTituloDestaque = '#047857'; corTextoDestaque = '#065F46'; corSubDestaque = '#064E3B';
         b1Grad = ['#10B981', '#059669'];
-        b2Grad = ['#047857', '#065F46'];
-        b3Grad = ['#14532D', '#064E3B'];
-        corSorriso = '#10B981';
-        corPincelClr1 = '#D1FAE5'; corPincelClr2 = '#A7F3D0';
-        corTxtPincel2 = '#065F46';
-        frasePincel1 = 'Voltou para a família!';
-        frasePincel2 = 'Obrigado a quem ajudou no app!';
+        b2Grad = ['#059669', '#047857'];
+        b3Grad = ['#047857', '#064E3B'];
+        corLabelBloco = '#A7F3D0'; corSubBloco = '#ECFDF5';
+        corTintBase = 'rgba(6, 78, 59, 0.84)';
+        corSorriso1 = '#34D399'; corSorriso2 = '#059669';
+        corCoracaoCheio = '#10B981';
+        corNomeGrad1 = '#A7F3D0'; corNomeGrad2 = '#10B981';
+        corStrokeProfundo = '#064E3B';
+        corPincelClr1 = '#D1FAE5'; corPincelClr2 = '#A7F3D0'; corTxtPincel = '#065F46';
+        frasePincel = 'Voltou para a família!';
       } else if (ehAdotado) {
         statusLabel = 'ADOTADO';
         headerTop = 'GANHOU UM LAR!';
         subDireita = `${nomeEspSub} ADOTADO`;
         tituloB1 = 'Data da adoção:';
         tituloB2 = 'Bairro de origem:';
-        bgFundo = '#ECFDF5';
+        tituloB3 = 'Adoção pelo app!';
+        subB3 = 'Conheça o Voz dos Pets';
+        bgFundoTop = '#ECFDF5'; bgFundoBot = '#D1FAE5';
         corTopo1 = '#10B981'; corTopo2 = '#059669';
-        corTextoDestaque = '#047857'; corSubDestaque = '#065F46';
+        corTituloDestaque = '#047857'; corTextoDestaque = '#065F46'; corSubDestaque = '#064E3B';
         b1Grad = ['#10B981', '#059669'];
-        b2Grad = ['#047857', '#065F46'];
-        b3Grad = ['#14532D', '#064E3B'];
-        corSorriso = '#10B981';
-        corPincelClr1 = '#D1FAE5'; corPincelClr2 = '#A7F3D0';
-        corTxtPincel2 = '#065F46';
-        frasePincel1 = 'Nova família formada!';
-        frasePincel2 = 'Adoção responsável pelo app!';
+        b2Grad = ['#059669', '#047857'];
+        b3Grad = ['#047857', '#064E3B'];
+        corLabelBloco = '#A7F3D0'; corSubBloco = '#ECFDF5';
+        corTintBase = 'rgba(6, 78, 59, 0.84)';
+        corSorriso1 = '#34D399'; corSorriso2 = '#059669';
+        corCoracaoCheio = '#10B981';
+        corNomeGrad1 = '#A7F3D0'; corNomeGrad2 = '#10B981';
+        corStrokeProfundo = '#064E3B';
+        corPincelClr1 = '#D1FAE5'; corPincelClr2 = '#A7F3D0'; corTxtPincel = '#065F46';
+        frasePincel = 'Nova família formada!';
       } else if (ehAdocao) {
         statusLabel = 'ADOÇÃO';
-        headerTop = 'PARA ADOÇÃO';
+        headerTop = 'PARA ADOÇÃO!';
         subDireita = `${nomeEspSub} PROCURA LAR`;
         tituloB1 = 'Publicado em:';
         tituloB2 = 'Onde está:';
-        bgFundo = '#FFF7F5';
-        corTopo1 = '#EA580C'; corTopo2 = '#C2410C';
-        corTextoDestaque = '#9A3412'; corSubDestaque = '#334155';
-        b1Grad = ['#C2410C', '#9A3412'];
-        b2Grad = ['#334155', '#1E293B'];
-        b3Grad = ['#14532D', '#064E3B'];
-        corSorriso = '#EA580C';
-        corPincelClr1 = '#FFEDD5'; corPincelClr2 = '#FED7AA';
-        corTxtPincel2 = '#9A3412';
-        frasePincel1 = 'Quer mudar essa vida?';
-        frasePincel2 = 'Adote direto pelo app!';
+        tituloB3 = 'Quer adotar este pet?';
+        subB3 = 'Adote pelo app Voz dos Pets';
+        bgFundoTop = '#FFF5F7'; bgFundoBot = '#FFE4E8';
+        corTopo1 = '#FB7185'; corTopo2 = '#E11D48';
+        corTituloDestaque = '#BE123C'; corTextoDestaque = '#9F1239'; corSubDestaque = '#881337';
+        b1Grad = ['#F43F5E', '#E11D48'];
+        b2Grad = ['#E11D48', '#BE123C'];
+        b3Grad = ['#9F1239', '#4C0519'];
+        corLabelBloco = '#FECDD3'; corSubBloco = '#FFE4E6';
+        corTintBase = 'rgba(76, 5, 25, 0.84)';
+        corSorriso1 = '#FB7185'; corSorriso2 = '#E11D48';
+        corCoracaoCheio = '#F43F5E';
+        corNomeGrad1 = '#FECDD3'; corNomeGrad2 = '#FB7185';
+        corStrokeProfundo = '#4C0519';
+        corPincelClr1 = '#FFE4E6'; corPincelClr2 = '#FECDD3'; corTxtPincel = '#9F1239';
+        frasePincel = 'Adote com amor pelo app!';
       } else if (ehResgate || ehAvistado) {
         statusLabel = 'RESGATADO';
-        headerTop = 'PET RESGATADO';
+        headerTop = 'PET RESGATADO!';
         subDireita = 'PROCURANDO O TUTOR';
         tituloB1 = 'Quando viu:';
         tituloB2 = 'Onde viu:';
-        bgFundo = '#FFFBEB';
-        corTopo1 = '#D97706'; corTopo2 = '#B45309';
-        corTextoDestaque = '#92400E'; corSubDestaque = '#334155';
-        b1Grad = ['#D97706', '#B45309'];
-        b2Grad = ['#334155', '#1E293B'];
-        b3Grad = ['#14532D', '#064E3B'];
-        corSorriso = '#D97706';
-        corPincelClr1 = '#FEF3C7'; corPincelClr2 = '#FDE68A';
-        corTxtPincel2 = '#92400E';
-        frasePincel1 = 'Conhece este animalzinho?';
-        frasePincel2 = 'Indique no mapa pelo app!';
+        tituloB3 = 'Conhece o tutor?';
+        subB3 = 'Avise no app Voz dos Pets';
+        bgFundoTop = '#FFFBEB'; bgFundoBot = '#FEF3C7';
+        corTopo1 = '#F59E0B'; corTopo2 = '#EA580C';
+        corTituloDestaque = '#B45309'; corTextoDestaque = '#92400E'; corSubDestaque = '#78350F';
+        b1Grad = ['#F59E0B', '#D97706'];
+        b2Grad = ['#EA580C', '#B45309'];
+        b3Grad = ['#92400E', '#451A03'];
+        corLabelBloco = '#FDE68A'; corSubBloco = '#FEF3C7';
+        corTintBase = 'rgba(69, 26, 3, 0.84)';
+        corSorriso1 = '#FBBF24'; corSorriso2 = '#EA580C';
+        corCoracaoCheio = '#F59E0B';
+        corNomeGrad1 = '#FDE68A'; corNomeGrad2 = '#F59E0B';
+        corStrokeProfundo = '#451A03';
+        corPincelClr1 = '#FEF3C7'; corPincelClr2 = '#FDE68A'; corTxtPincel = '#92400E';
+        frasePincel = 'Ajude a encontrar o tutor!';
       }
 
-      let ctaB2 = 'Marque avistamentos pelo mapa no app!';
-      if (ehDoado || ehDoacaoEquip) ctaB2 = 'Combine a retirada segura pelo app!';
-      else if (ehAdocao) ctaB2 = 'Conheça os detalhes e adote pelo app!';
-      else if (ehEncontrado || ehAdotado) ctaB2 = 'Final feliz registrado no aplicativo!';
-      else if (ehComunitario) ctaB2 = 'Acompanhe e ajude pelo aplicativo!';
-      else if (ehResgate || ehAvistado) ctaB2 = 'Conhece o tutor? Avise direto no app!';
+      let ctaB2 = 'Marque avistamentos no mapa do app';
+      if (ehDoado || ehDoacaoEquip) ctaB2 = 'Combine a retirada pelo aplicativo';
+      else if (ehAdocao) ctaB2 = 'Veja mais fotos e solicite no app';
+      else if (ehEncontrado || ehAdotado) ctaB2 = 'Final feliz registrado no app';
+      else if (ehComunitario) ctaB2 = 'Acompanhe o cuidado pelo app';
+      else if (ehResgate || ehAvistado) ctaB2 = 'Avise ou solicite a adoção no app';
 
       const COR_OURO = '#FFD600';
 
       const desenharLayout = (imgObj) => {
         if (mySeq !== folderRenderSeq) return;
 
-        ctx.fillStyle = bgFundo;
+        // Fundo em degrade luminoso sutil da propria paleta
+        const gFundo = ctx.createLinearGradient(0, 0, 0, H);
+        gFundo.addColorStop(0, bgFundoTop);
+        gFundo.addColorStop(1, bgFundoBot);
+        ctx.fillStyle = gFundo;
         ctx.fillRect(0, 0, W, H);
+
+        // Marca d'agua sutilissima de patinhas no fundo claro (acabamento editorial!)
+        desenharPataOficialCanvas(ctx, W - 95, 250, 96, 18, corTopo1, 0.055);
+        desenharPataOficialCanvas(ctx, 640, H - 190, 88, -14, corTopo2, 0.055);
 
         const padX = 44;
         const FONTE_MARCA = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -25684,9 +26066,8 @@ let meioAmbienteLayer = null;
         }
 
         const descPadraoFld = ehDoacaoEquip
-          ? 'Item disponível para doação solidária pelo aplicativo Voz dos Pets.'
-          : 'Indique avistamentos pelo mapa no app e ajude no reencontro!';
-        // Sanitiza dados sensíveis e textos genéricos da descrição antes de imprimir no folder
+          ? 'Item disponível para doação solidária pelo app Voz dos Pets.'
+          : 'Qualquer pista ajuda muito no reencontro. Avise pelo mapa!';
         const descLimpa = (pet.descricao || descPadraoFld)
           .replace(/\s*O post.*?apareceu primeiro em.*$/gi, '')
           .replace(/\s*apareceu primeiro em.*$/gi, '')
@@ -25699,16 +26080,12 @@ let meioAmbienteLayer = null;
         const localBairro = pet.bairro ? pet.bairro : 'Cascavel';
         const cidLoc = pet.cidade || state.perfil?.cidade || 'Cascavel';
         const ufLoc = (pet.estado || pet.uf || state.perfil?.estado || state.perfil?.uf || 'PR').toUpperCase();
-        const rodapeY = H - 152;
+        const rodapeY = H - 156;
         const fotoPaisagem = !!(imgObj && imgObj.width > imgObj.height * 1.12);
 
-        const qrCtaLinha = (typeof PLAY_STORE_PUBLICADA !== 'undefined' && PLAY_STORE_PUBLICADA)
-          ? 'Disponível no Google Play'
-          : 'Baixe o app Voz dos Pets';
-
         if (!fotoPaisagem) {
-          // ==================== MODO A: FOTO VERTICAL/QUADRADA (ZERO CABEÇA/ORELHA CORTADA!) ====================
-          const photoTopY = 176;
+          // ==================== MODO A: FOTO VERTICAL/QUADRADA (PATAS E ORELHAS 100% LIVRES!) ====================
+          const photoTopY = 172;
           const photoW = 595;
           const photoH = rodapeY - photoTopY;
 
@@ -25729,110 +26106,100 @@ let meioAmbienteLayer = null;
             const ny = photoTopY + Math.min(0, (photoH - nh) * 0.08);
             ctx.drawImage(imgObj, nx, ny, nw, nh);
           } else {
-            ctx.fillStyle = '#F1F5F9';
+            ctx.fillStyle = corPincelClr1;
             ctx.fillRect(0, photoTopY, photoW, photoH);
             desenharPataOficialCanvas(ctx, photoW * 0.48, photoTopY + photoH * 0.38, 175, 0, corTopo1, 0.28);
           }
 
-          // Vinheta suave na base da foto (ardósia escuro neutro)
-          const gDark = ctx.createLinearGradient(0, photoTopY + photoH * 0.56, 0, rodapeY);
-          gDark.addColorStop(0, 'rgba(15, 23, 42, 0)');
+          // Vinheta na base da foto com a cor profunda da propria paleta
+          const gDark = ctx.createLinearGradient(0, photoTopY + photoH * 0.58, 0, rodapeY);
+          gDark.addColorStop(0, 'rgba(59, 7, 100, 0)');
           gDark.addColorStop(1, corTintBase);
           ctx.fillStyle = gDark;
-          ctx.fillRect(0, photoTopY + photoH * 0.56, photoW, photoH * 0.44);
+          ctx.fillRect(0, photoTopY + photoH * 0.58, photoW, photoH * 0.42);
 
-          const gSide = ctx.createLinearGradient(photoW * 0.84, 0, photoW * 0.98, 0);
-          gSide.addColorStop(0, 'rgba(250, 249, 246, 0)');
-          gSide.addColorStop(1, bgFundo);
+          const gSide = ctx.createLinearGradient(photoW * 0.85, 0, photoW * 0.98, 0);
+          gSide.addColorStop(0, 'rgba(253, 244, 255, 0)');
+          gSide.addColorStop(1, bgFundoTop);
           ctx.fillStyle = gSide;
-          ctx.fillRect(photoW * 0.84, photoTopY, photoW * 0.16, photoH);
+          ctx.fillRect(photoW * 0.85, photoTopY, photoW * 0.15, photoH);
           ctx.restore();
 
-          desenharPataOficialCanvas(ctx, 64, 650, 52, -16, '#FFFFFF', 0.85);
-          desenharPataOficialCanvas(ctx, 76, 750, 50, 14, '#FFFFFF', 0.85);
-          _desenharCoracaoCanvas(ctx, 92, 550, 44, COR_OURO, 4.5);
+          // Estilização na foto (corações duplos vivos, brilhos e patinhas — NUNCA cobrindo rosto ou patas!)
+          _desenharCoracaoCanvas(ctx, 82, 520, 42, corCoracaoCheio, 2.5, true, -10);
+          _desenharCoracaoCanvas(ctx, 118, 492, 24, COR_OURO, 3.2, false, 14);
+          desenharPataOficialCanvas(ctx, 64, 622, 52, -16, '#FFFFFF', 0.86);
+          desenharPataOficialCanvas(ctx, 78, 718, 48, 14, COR_OURO, 0.92);
+          _desenharBrilhoEstrelaCanvas(ctx, 110, 565, 11, COR_OURO);
 
-          // Sobreposições na base da foto (ZERO menção a 'rede', só aplicativo!)
-          const cxL = 285;
-          _desenharPincelLargoCanvas(ctx, 52, 816, 466, 98, corPincelClr1, corPincelClr2, 24);
+          // Chamada em pincelada fina orgânica na base (100% abaixo das patas!) + Nome colorido com contorno branco
+          const cxL = 286;
+          _desenharPincelLargoCanvas(ctx, 56, 948, 434, 48, corPincelClr1, corPincelClr2, 0.94);
           ctx.textAlign = 'center';
-          ctx.fillStyle = '#0F172A';
-          ctx.font = '800 22px ' + FONTE_MARCA;
-          ctx.fillText(frasePincel1, cxL, 856);
-          ctx.fillStyle = corTxtPincel2;
-          ctx.fillText(frasePincel2, cxL, 888);
+          ctx.fillStyle = corTxtPincel;
+          ctx.font = '800 20px ' + FONTE_MARCA;
+          ctx.fillText(frasePincel, cxL - 12, 979);
 
-          _desenharSorrisinhoCanvas(ctx, 126, 922, 316, 18, corSorriso);
-          _desenharCoracaoCanvas(ctx, 492, 944, 42, COR_OURO, 4);
+          _desenharCoracaoCanvas(ctx, 504, 970, 32, corCoracaoCheio, 2.2, true, 10);
+          _desenharSorrisinhoCanvas(ctx, 132, 1002, 290, 12, corSorriso1, corSorriso2);
 
-          ctx.save();
-          let nmSz = 98;
-          ctx.font = `400 ${nmSz}px ${FONTE_SCRIPT}`;
-          while (ctx.measureText(nomePet).width > 360 && nmSz > 46) {
-            nmSz -= 4;
-            ctx.font = `400 ${nmSz}px ${FONTE_SCRIPT}`;
-          }
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.lineJoin = 'round';
-          ctx.lineWidth = 6;
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.90)';
-          ctx.strokeText(nomePet, cxL - 26, 1022);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(nomePet, cxL - 26, 1022);
-          ctx.restore();
+          _desenharNomePetEstilizadoCanvas(
+            ctx, nomePet, cxL - 26, 1078, 360, 100, 'center',
+            '#FFFFFF', corNomeGrad1, corNomeGrad2, corTintBase, FONTE_SCRIPT
+          );
 
-          desenharPataOficialCanvas(ctx, 502, 1022, 56, 16, COR_OURO, 1);
-          _desenharSorrisinhoCanvas(ctx, 102, 1096, 352, 18, corSorriso);
+          desenharPataOficialCanvas(ctx, 504, 1078, 66, 16, COR_OURO, 1);
+          _desenharCoracaoCanvas(ctx, 68, 1104, 30, COR_OURO, 3.5, false, -14);
+          _desenharSorrisinhoCanvas(ctx, 98, 1140, 362, 16, corSorriso1, corSorriso2);
 
-          // Coluna direita: DESTAQUE + 3 BLOCOS UNIFORMES (Quando sumiu, Onde sumiu/viu, Baixe o App + QR Code — ZERO TELEFONES!)
+          // Coluna direita: DESTAQUE FORTE COLORIDO + 3 BLOCOS EM DEGRADÊ CONTÍNUO COM BIQUINHO PARA BAIXO!
           const rx = 582;
           const colRW = W - padX - rx;
 
           ctx.textAlign = 'left';
-          ctx.fillStyle = '#0F172A';
-          let subSzA = 33;
+          ctx.fillStyle = corTituloDestaque;
+          let subSzA = 41;
           ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
-          while (ctx.measureText(subDireita).width > colRW - 8 && subSzA > 23) {
+          while (ctx.measureText(subDireita).width > colRW - 6 && subSzA > 24) {
             subSzA -= 1;
             ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
           }
           ctx.fillText(subDireita, rx + 4, 232);
-          _desenharSorrisinhoCanvas(ctx, rx + 4, 244, colRW - 30, 22, corSorriso);
+          _desenharSorrisinhoCanvas(ctx, rx + 4, 246, colRW - 24, 20, corSorriso1, corSorriso2);
 
           const resumoCarac = chips.slice(0, 5).join(' • ');
           ctx.fillStyle = corTextoDestaque;
-          let carSz = 23;
+          let carSz = 23.5;
           ctx.font = `800 ${carSz}px ${FONTE_MARCA}`;
           while (quebrarLinhasCanvas(ctx, resumoCarac, colRW - 4, 2).some(x => x.endsWith('...')) && carSz > 18.5) {
             carSz -= 1;
             ctx.font = `800 ${carSz}px ${FONTE_MARCA}`;
           }
           const linC = quebrarLinhasCanvas(ctx, resumoCarac, colRW - 4, 2);
-          let cyD = 294;
+          let cyD = 296;
           for (const lc of linC) {
             ctx.fillText(lc, rx + 4, cyD);
-            cyD += carSz + 6;
+            cyD += carSz + 7;
           }
 
-          const topBlocos = cyD + 12;
+          const topBlocos = cyD + 14;
           const availBlocos = rodapeY - topBlocos - 20;
           const gapB = 18;
-          const h1 = Math.round((availBlocos - gapB * 2) * 0.31);
-          const h2 = Math.round((availBlocos - gapB * 2) * 0.32);
+          const h1 = Math.round((availBlocos - gapB * 2) * 0.32);
+          const h2 = Math.round((availBlocos - gapB * 2) * 0.34);
           const h3 = availBlocos - gapB * 2 - h1 - h2;
 
-          // Bloco 1: Quando sumiu / Quando viu
+          // Bloco 1: Quando sumiu
           const b1Y = topBlocos;
           _desenharBlocoBiquinhoCanvas(ctx, rx, b1Y, colRW, h1, 32, 'bl', -14, 10, b1Grad[0], b1Grad[1]);
           _desenharIconeCalendarioCanvas(ctx, rx + 24, b1Y + 20, 36, COR_OURO);
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 24px ' + FONTE_MARCA;
+          ctx.fillStyle = corLabelBloco;
+          ctx.font = '800 23px ' + FONTE_MARCA;
           ctx.fillText(tituloB1, rx + 72, b1Y + 46);
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 26px ' + FONTE_MARCA;
           ctx.fillText(`${dataFormatadaFld}  •  ${statusLabel}`, rx + 24, b1Y + 90);
-          ctx.fillStyle = '#F8FAFC';
+          ctx.fillStyle = corSubBloco;
           let dSz = 18.5;
           ctx.font = `600 ${dSz}px ${FONTE_MARCA}`;
           while (quebrarLinhasCanvas(ctx, descLimpa, colRW - 48, 2).some(x => x.endsWith('...')) && dSz > 14.5) {
@@ -25840,68 +26207,47 @@ let meioAmbienteLayer = null;
             ctx.font = `600 ${dSz}px ${FONTE_MARCA}`;
           }
           const lD = quebrarLinhasCanvas(ctx, descLimpa, colRW - 48, 2);
-          if (lD[0]) ctx.fillText(lD[0], rx + 24, b1Y + 125);
-          if (lD[1]) ctx.fillText(lD[1], rx + 24, b1Y + 125 + Math.round(dSz * 1.4));
+          if (lD[0]) ctx.fillText(lD[0], rx + 24, b1Y + 126);
+          if (lD[1]) ctx.fillText(lD[1], rx + 24, b1Y + 126 + Math.round(dSz * 1.4));
 
-          // Bloco 2: Onde sumiu / Onde viu
+          // Bloco 2: Onde sumiu
           const b2Y = b1Y + h1 + gapB;
           _desenharBlocoBiquinhoCanvas(ctx, rx, b2Y, colRW, h2, 32, 'bl', -14, 10, b2Grad[0], b2Grad[1]);
           _desenharIconePinoCanvas(ctx, rx + 24, b2Y + 20, 38, COR_OURO, b2Grad[0]);
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 24px ' + FONTE_MARCA;
+          ctx.fillStyle = corLabelBloco;
+          ctx.font = '800 23px ' + FONTE_MARCA;
           ctx.fillText(tituloB2, rx + 72, b2Y + 46);
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 26px ' + FONTE_MARCA;
           const linBairro = quebrarLinhasCanvas(ctx, `Bairro ${localBairro}`, colRW - 48, 1)[0] || localBairro;
           ctx.fillText(linBairro, rx + 24, b2Y + 94);
-          ctx.fillStyle = '#E2E8F0';
+          ctx.fillStyle = corSubBloco;
           ctx.font = '700 21px ' + FONTE_MARCA;
           ctx.fillText(`${cidLoc} • ${ufLoc}`, rx + 24, b2Y + 130);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 18px ' + FONTE_MARCA;
+          ctx.font = '800 18.5px ' + FONTE_MARCA;
           ctx.fillText(ctaB2, rx + 24, b2Y + 168);
 
-          // Bloco 3: QR Code + Ajude pelo Aplicativo Voz dos Pets (ZERO números de telefone!)
+          // Bloco 3: Ação pelo Aplicativo (SEM "Converse seguro dentro do app" e SEM QR gigante bloqueando celular!)
           const b3Y = b2Y + h2 + gapB;
           _desenharBlocoBiquinhoCanvas(ctx, rx, b3Y, colRW, h3, 32, 'bl', -14, 10, b3Grad[0], b3Grad[1]);
-          const qrSz = Math.min(144, h3 - 46);
-          const qrX = rx + 20;
-          const qrY = b3Y + Math.round((h3 - qrSz - 18) / 2);
-          _desenharQrPlayStoreCanvas(ctx, qrX, qrY, qrSz);
-          ctx.textAlign = 'center';
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 12px ' + FONTE_MARCA;
-          ctx.fillText('APONTE A CÂMERA', qrX + qrSz / 2, qrY + qrSz + 16);
-
-          const txQ = qrX + qrSz + 16;
-          const maxTitQW = (rx + colRW - 18) - (txQ + 34);
-          ctx.textAlign = 'left';
-          _desenharIconeAppCanvas(ctx, txQ, b3Y + 21, 28, COR_OURO);
-          ctx.fillStyle = COR_OURO;
-          let qTitSzA = 20;
-          ctx.font = `800 ${qTitSzA}px ${FONTE_MARCA}`;
-          while (ctx.measureText(qrCtaLinha).width > maxTitQW && qTitSzA > 13.5) {
-            qTitSzA -= 0.5;
-            ctx.font = `800 ${qTitSzA}px ${FONTE_MARCA}`;
-          }
-          ctx.fillText(qrCtaLinha, txQ + 34, b3Y + 42);
-
+          _desenharIconeAppCanvas(ctx, rx + 22, b3Y + 20, 38, COR_OURO);
+          ctx.fillStyle = corLabelBloco;
+          ctx.font = '800 23px ' + FONTE_MARCA;
+          ctx.fillText(tituloB3, rx + 72, b3Y + 46);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 16.5px ' + FONTE_MARCA;
-          ctx.fillText('1. Escaneie e baixe o app', txQ, b3Y + 84);
-          ctx.fillStyle = '#DCFCE7';
-          ctx.font = '700 16.5px ' + FONTE_MARCA;
-          ctx.fillText('2. Ative a Patinha Atenta', txQ, b3Y + 113);
+          ctx.font = '800 27px ' + FONTE_MARCA;
+          ctx.fillText(subB3, rx + 24, b3Y + 96);
+          ctx.fillStyle = corSubBloco;
+          ctx.font = '700 19px ' + FONTE_MARCA;
+          ctx.fillText('1. Toque no link junto desta imagem', rx + 24, b3Y + 134);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 16.5px ' + FONTE_MARCA;
-          ctx.fillText('3. Marque pistas no mapa!', txQ, b3Y + 142);
-          ctx.fillStyle = '#A7F3D0';
-          ctx.font = '700 14px ' + FONTE_MARCA;
-          ctx.fillText('Converse seguro dentro do app', txQ, b3Y + 174);
+          ctx.font = '800 18px ' + FONTE_MARCA;
+          ctx.fillText('2. Baixe (Google Play / Safari) e ajude!', rx + 24, b3Y + 168);
         } else {
-          // ==================== MODO B: FOTO HORIZONTAL LOGO ABAIXO DO TOPO (ZERO CABEÇA CORTADA!) ====================
-          const photoTopY = 176;
-          const photoH = 446;
+          // ==================== MODO B: FOTO HORIZONTAL SUPER ESTILIZADA (CORES VIVAS + CORAÇÕES + PINCELADAS!) ====================
+          const photoTopY = 172;
+          const photoH = 442;
           const photoBotY = photoTopY + photoH;
           ctx.save();
           ctx.beginPath();
@@ -25914,32 +26260,45 @@ let meioAmbienteLayer = null;
           const ny = photoTopY + (photoH - nh) * 0.14;
           ctx.drawImage(imgObj, nx, ny, nw, nh);
 
-          const gDarkH = ctx.createLinearGradient(0, photoBotY - photoH * 0.45, 0, photoBotY);
-          gDarkH.addColorStop(0, 'rgba(15, 23, 42, 0)');
+          const gDarkH = ctx.createLinearGradient(0, photoBotY - photoH * 0.46, 0, photoBotY);
+          gDarkH.addColorStop(0, 'rgba(59, 7, 100, 0)');
           gDarkH.addColorStop(1, corTintBase);
           ctx.fillStyle = gDarkH;
-          ctx.fillRect(0, photoBotY - photoH * 0.45, W, photoH * 0.45);
+          ctx.fillRect(0, photoBotY - photoH * 0.46, W, photoH * 0.46);
           ctx.restore();
 
-          ctx.save();
-          ctx.font = '400 84px ' + FONTE_SCRIPT;
-          ctx.textAlign = 'left';
-          ctx.lineJoin = 'round';
-          ctx.lineWidth = 6;
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.90)';
-          ctx.strokeText(nomePet, padX, photoBotY - 34);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(nomePet, padX, photoBotY - 34);
-          ctx.restore();
+          // Estilização nos cantos da foto (corações duplos, patinhas e brilhos sem nunca cobrir o rosto do animal!)
+          _desenharCoracaoCanvas(ctx, 72, photoTopY + 150, 42, corCoracaoCheio, 2.5, true, -14);
+          _desenharCoracaoCanvas(ctx, 114, photoTopY + 114, 24, COR_OURO, 3.2, false, 16);
+          desenharPataOficialCanvas(ctx, 68, photoTopY + 244, 48, -14, '#FFFFFF', 0.88);
+          _desenharCoracaoCanvas(ctx, W - 78, photoTopY + 148, 38, COR_OURO, 3.5, false, 14);
+          _desenharCoracaoCanvas(ctx, W - 114, photoTopY + 190, 26, corCoracaoCheio, 2.0, true, -12);
+          _desenharBrilhoEstrelaCanvas(ctx, W - 64, photoTopY + 225, 11, COR_OURO);
 
-          desenharPataOficialCanvas(ctx, W - 92, photoBotY - 58, 56, 12, COR_OURO, 1);
+          // Chamada em pincelada orgânica leve à direita sobre a base da foto
+          _desenharPincelLargoCanvas(ctx, W - 470, photoBotY - 112, 344, 52, corPincelClr1, corPincelClr2, 0.94);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = corTxtPincel;
+          ctx.font = '800 19.5px ' + FONTE_MARCA;
+          ctx.fillText(frasePincel, W - 298, photoBotY - 79);
 
-          let yB = photoBotY + 46;
+          // Patinha amarela MAIOR na base direita
+          desenharPataOficialCanvas(ctx, W - 78, photoBotY - 78, 72, 12, COR_OURO, 1);
+
+          // Nome colorido vibrante (gradiente vivo + contorno branco largo!) + sorrisinho colorido embaixo
+          _desenharNomePetEstilizadoCanvas(
+            ctx, nomePet, padX + 4, photoBotY - 56, 560, 86, 'left',
+            '#FFFFFF', corNomeGrad1, corNomeGrad2, corTintBase, FONTE_SCRIPT
+          );
+          _desenharSorrisinhoCanvas(ctx, padX + 4, photoBotY - 16, 380, 14, COR_OURO, corSorriso1);
+
+          let yB = photoBotY + 48;
           ctx.textAlign = 'left';
-          ctx.fillStyle = '#0F172A';
-          ctx.font = '800 34px ' + FONTE_MARCA;
+          ctx.fillStyle = corTituloDestaque;
+          ctx.font = '800 40px ' + FONTE_MARCA;
           ctx.fillText(subDireita, padX, yB);
-          _desenharSorrisinhoCanvas(ctx, padX, yB + 12, 410, 20, corSorriso);
+          _desenharCoracaoCanvas(ctx, padX + Math.min(ctx.measureText(subDireita).width + 32, W - 140), yB - 12, 32, corCoracaoCheio, 2.2, true, 12);
+          _desenharSorrisinhoCanvas(ctx, padX, yB + 13, 470, 20, corSorriso1, corSorriso2);
 
           yB += 62;
           ctx.fillStyle = corTextoDestaque;
@@ -25951,26 +26310,28 @@ let meioAmbienteLayer = null;
           const linDH = quebrarLinhasCanvas(ctx, descLimpa, W - padX * 2, 1);
           ctx.fillText(linDH[0] || '', padX, yB + 32);
 
-          const yCols = yB + 58;
-          const colLW = 445;
+          const yCols = yB + 60;
+          const colLW = 475;
           const colRW2 = W - padX * 2 - colLW - 24;
           const colBotAvail = rodapeY - yCols - 22;
           const hLeft1 = Math.round((colBotAvail - 16) * 0.46);
           const hLeft2 = colBotAvail - 16 - hLeft1;
 
+          // Bloco 1 (Degrade vivo)
           _desenharBlocoBiquinhoCanvas(ctx, padX, yCols, colLW, hLeft1, 28, 'bl', -12, 8, b1Grad[0], b1Grad[1]);
           _desenharIconeCalendarioCanvas(ctx, padX + 20, yCols + 20, 34, COR_OURO);
-          ctx.fillStyle = COR_OURO;
+          ctx.fillStyle = corLabelBloco;
           ctx.font = '800 22px ' + FONTE_MARCA;
           ctx.fillText(tituloB1, padX + 64, yCols + 44);
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 25px ' + FONTE_MARCA;
           ctx.fillText(`${dataFormatadaFld} • ${statusLabel}`, padX + 24, yCols + 92);
 
+          // Bloco 2 (Degrade medio)
           const yL2 = yCols + hLeft1 + 16;
           _desenharBlocoBiquinhoCanvas(ctx, padX, yL2, colLW, hLeft2, 28, 'bl', -12, 8, b2Grad[0], b2Grad[1]);
           _desenharIconePinoCanvas(ctx, padX + 20, yL2 + 20, 36, COR_OURO, b2Grad[0]);
-          ctx.fillStyle = COR_OURO;
+          ctx.fillStyle = corLabelBloco;
           ctx.font = '800 22px ' + FONTE_MARCA;
           ctx.fillText(tituloB2, padX + 64, yL2 + 44);
           ctx.fillStyle = '#FFFFFF';
@@ -25980,86 +26341,77 @@ let meioAmbienteLayer = null;
           ctx.font = '700 17px ' + FONTE_MARCA;
           ctx.fillText(ctaB2, padX + 24, yL2 + 124);
 
+          // Bloco 3 (Degrade profundo — app Voz dos Pets + Link no WhatsApp + suporte Android/iPhone!)
           const cxApp = padX + colLW + 24;
           _desenharBlocoBiquinhoCanvas(ctx, cxApp, yCols, colRW2, colBotAvail, 32, 'bl', -12, 8, b3Grad[0], b3Grad[1]);
-          const qrSzH = Math.min(180, colBotAvail - 68);
-          const qrXH = cxApp + 24;
-          const qrYH = yCols + Math.round((colBotAvail - qrSzH - 22) / 2);
-          _desenharQrPlayStoreCanvas(ctx, qrXH, qrYH, qrSzH);
-          ctx.textAlign = 'center';
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 13.5px ' + FONTE_MARCA;
-          ctx.fillText('APONTE A CÂMERA', qrXH + qrSzH / 2, qrYH + qrSzH + 20);
-
-          const txH = qrXH + qrSzH + 18;
-          const maxTitHW = (cxApp + colRW2 - 20) - (txH + 38);
-          ctx.textAlign = 'left';
-          _desenharIconeAppCanvas(ctx, txH, yCols + 28, 32, COR_OURO);
-          ctx.fillStyle = COR_OURO;
-          let qTitSzB = 22.5;
-          ctx.font = `800 ${qTitSzB}px ${FONTE_MARCA}`;
-          while (ctx.measureText(qrCtaLinha).width > maxTitHW && qTitSzB > 15) {
-            qTitSzB -= 0.5;
-            ctx.font = `800 ${qTitSzB}px ${FONTE_MARCA}`;
-          }
-          ctx.fillText(qrCtaLinha, txH + 38, yCols + 51);
+          _desenharIconeAppCanvas(ctx, cxApp + 24, yCols + 26, 40, COR_OURO);
+          ctx.fillStyle = corLabelBloco;
+          ctx.font = '800 24px ' + FONTE_MARCA;
+          ctx.fillText(tituloB3, cxApp + 74, yCols + 55);
 
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 18.5px ' + FONTE_MARCA;
-          ctx.fillText('1. Escaneie e baixe o app', txH, yCols + 106);
-          ctx.fillStyle = '#DCFCE7';
-          ctx.font = '700 18.5px ' + FONTE_MARCA;
-          ctx.fillText('2. Ative a Patinha Atenta', txH, yCols + 144);
+          ctx.font = '800 30px ' + FONTE_MARCA;
+          ctx.fillText(subB3, cxApp + 26, yCols + 118);
+
+          ctx.fillStyle = corSubBloco;
+          ctx.font = '700 20px ' + FONTE_MARCA;
+          ctx.fillText('1. Toque no link junto desta mensagem', cxApp + 26, yCols + 170);
+          ctx.fillText('2. Ative a Patinha Atenta na rua', cxApp + 26, yCols + 210);
+
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 18.5px ' + FONTE_MARCA;
-          ctx.fillText('3. Marque pistas no mapa!', txH, yCols + 182);
-          ctx.fillStyle = '#A7F3D0';
-          ctx.font = '700 16px ' + FONTE_MARCA;
-          ctx.fillText('Converse seguro dentro do app!', txH, yCols + 226);
+          ctx.font = '800 19px ' + FONTE_MARCA;
+          ctx.fillText('Android (Google Play) • iPhone (Safari)', cxApp + 26, yCols + 262);
         }
 
-        // ==================== CABEÇALHO LIMPO E MODERNO NO TOPO ====================
-        const brushH = 148;
-        _desenharPincelLargoCanvas(ctx, 28, 16, W - 56, brushH, corTopo1, corTopo2, 34);
+        // ==================== CABEÇALHO EM PINCELADA ARTÍSTICA REAL NO TOPO ====================
+        _desenharPincelLargoCanvas(ctx, 20, 12, W - 40, 158, corTopo1, corTopo2);
 
         ctx.save();
-        ctx.shadowColor = 'rgba(15, 23, 42, 0.30)';
+        ctx.shadowColor = 'rgba(59, 7, 100, 0.35)';
         ctx.shadowBlur = 8;
-        ctx.shadowOffsetY = 3;
-        desenharPataOficialCanvas(ctx, W - 122, 90, 96, -10, COR_OURO, 1);
+        ctx.shadowOffsetY = 4;
+        desenharPataOficialCanvas(ctx, W - 126, 91, 118, -10, COR_OURO, 1);
         ctx.restore();
 
+        _desenharBrilhoEstrelaCanvas(ctx, 84, 52, 12, COR_OURO);
+
         ctx.save();
-        let topSz = 84;
+        let topSz = 88;
         ctx.font = `400 ${topSz}px ${FONTE_DISPLAY}`;
-        while (ctx.measureText(headerTop).width > W - 260 && topSz > 48) {
+        while (ctx.measureText(headerTop).width > W - 275 && topSz > 48) {
           topSz -= 4;
           ctx.font = `400 ${topSz}px ${FONTE_DISPLAY}`;
         }
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const txCenter = (64 + (W - 210)) / 2;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
-        ctx.fillText(headerTop, txCenter + 3, 94);
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 7;
+        const txCenter = (74 + (W - 225)) / 2;
+        ctx.strokeStyle = corStrokeProfundo;
+        ctx.strokeText(headerTop, txCenter, 92);
         ctx.fillStyle = '#FFFFFF';
         ctx.fillText(headerTop, txCenter, 89);
         ctx.restore();
 
-        // ==================== RODAPÉ OFICIAL VERDE — VOZ DOS PETS BRASIL (PADRÃO ÚNICO SEM REPETIR CIDADE NEM ALERTA PET) ====================
+        // ==================== RODAPÉ OFICIAL VERDE — 100% PADRÃO DO APP (TEXTO BRANCO + PATINHA OURO + MINI QR PLAY STORE) ====================
+        // Filete branco de respiro (3px) separando com elegância o degradê roxo/coral do verde oficial da marca
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, rodapeY - 4, W, 4);
+
         const footGrad = ctx.createLinearGradient(0, rodapeY, 0, H);
         footGrad.addColorStop(0, '#009B3A');
         footGrad.addColorStop(1, '#007A2E');
         ctx.fillStyle = footGrad;
         ctx.fillRect(0, rodapeY, W, H - rodapeY);
 
-        // Anéis oficiais da Logo C2 (Verde Esmeralda claro + Patinha Ouro #FFD600) centralizados com a assinatura
-        const cxLogo = padX + 120;
-        const cyLogo = rodapeY + 76;
+        // Anéis oficiais da Logo C2 + Patinha Amarela #FFD600 (maior e bem visível!)
+        const cxLogo = padX + 54;
+        const cyLogo = rodapeY + Math.round((H - rodapeY) / 2);
         ctx.save();
         [
-          { r: 39, sw: 3.2, c: 'rgba(87, 217, 141, 0.96)' },
-          { r: 46, sw: 2.4, c: 'rgba(150, 235, 183, 0.94)' },
-          { r: 53, sw: 1.8, c: 'rgba(214, 250, 228, 0.88)' }
+          { r: 38, sw: 3.2, c: 'rgba(87, 217, 141, 0.96)' },
+          { r: 45, sw: 2.4, c: 'rgba(150, 235, 183, 0.94)' },
+          { r: 52, sw: 1.8, c: 'rgba(214, 250, 228, 0.88)' }
         ].forEach((an) => {
           ctx.strokeStyle = an.c;
           ctx.lineWidth = an.sw;
@@ -26067,17 +26419,28 @@ let meioAmbienteLayer = null;
           ctx.arc(cxLogo, cyLogo, an.r, 0, Math.PI * 2);
           ctx.stroke();
         });
-        desenharPataOficialCanvas(ctx, cxLogo, cyLogo, 58, 0, COR_OURO, 1);
+        desenharPataOficialCanvas(ctx, cxLogo, cyLogo, 62, 0, COR_OURO, 1);
         ctx.restore();
 
+        // Tudo BRANCO (#FFFFFF) seguindo rigorosamente a Cartela Oficial do App!
         ctx.textAlign = 'left';
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '800 46px ' + FONTE_MARCA;
-        ctx.fillText('Voz dos Pets Brasil', cxLogo + 84, rodapeY + 69);
+        ctx.font = '800 44px ' + FONTE_MARCA;
+        ctx.fillText('Voz dos Pets Brasil', cxLogo + 76, cyLogo - 4);
 
-        ctx.fillStyle = COR_OURO;
-        ctx.font = '700 24px ' + FONTE_MARCA;
-        ctx.fillText('Rede de proteção e reencontro animal', cxLogo + 86, rodapeY + 109);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 22px ' + FONTE_MARCA;
+        ctx.fillText('Rede de proteção e reencontro animal', cxLogo + 78, cyLogo + 30);
+
+        // Mini QR Code discreto pixel-perfect (3px/modulo -> 121x121) no canto direito para PC/impressao
+        const qrFootSz = 121;
+        const qrFootX = W - padX - qrFootSz;
+        const qrFootY = rodapeY + 10;
+        _desenharQrPlayStoreCanvas(ctx, qrFootX, qrFootY, qrFootSz);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 12px ' + FONTE_MARCA;
+        ctx.fillText('GOOGLE PLAY', qrFootX + qrFootSz / 2, qrFootY + qrFootSz + 17);
       };
 
       return new Promise(async (resolve) => {
@@ -26147,8 +26510,8 @@ let meioAmbienteLayer = null;
       const uf = (pet.estado || pet.uf || (state.perfil && (state.perfil.estado || state.perfil.uf)) || 'PR').toUpperCase();
       const linkPlayStore = PLAY_STORE_PUBLICADA ? URL_PLAY_STORE_OFICIAL : `${URL_WEB_OFICIAL}/cartaz/${pet.id}`;
       const chamadaLink = PLAY_STORE_PUBLICADA
-        ? `Baixe o Alerta Pet na Google Play:\n${linkPlayStore}`
-        : `Veja foto, detalhes e ajude pelo navegador:\n${linkPlayStore}`;
+        ? `Baixe o Voz dos Pets (Alerta Pet) na Google Play:\n${linkPlayStore}`
+        : `Veja foto, detalhes e ajude direto pelo celular:\n${linkPlayStore}`;
       const jaTemBairro = bairro && nome.toLowerCase().includes(bairro.toLowerCase());
       const localSufixo = jaTemBairro ? `${cidade} - ${uf}` : `${bairro}, ${cidade} - ${uf}`;
 
@@ -28828,6 +29191,9 @@ let meioAmbienteLayer = null;
       if (av.subtipo_evento === 'boas_vindas') {
         return { etiqueta: 'BOAS-VINDAS • ALERTA PET BRASIL', curto: 'Boas-vindas' };
       }
+      if (av.subtipo_evento === 'novo_seguidor') {
+        return { etiqueta: 'NOVO SEGUIDOR • CONEXÕES', curto: 'Novo Seguidor' };
+      }
       if (av.subtipo_evento === 'marcacao_estetica') {
         return { etiqueta: 'BANHO & TOSA • FOTO MARCADA', curto: 'Foto de Banho & Tosa' };
       }
@@ -28980,6 +29346,21 @@ let meioAmbienteLayer = null;
             ${assinaturaEmailHtml}
             <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
               <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:42px; border-radius:12px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:12.5px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
+            </div>
+          </div>
+        `;
+      } else if (av.subtipo_evento === 'novo_seguidor') {
+        const tokSeguidor = (av.link_extra || '').trim();
+        htmlMsg = `
+          <div style="background:#DCFCE7; border:none; border-radius:18px; padding:18px 16px;">
+            <div style="font-size:18px; font-weight:900; color:#15803D; line-height:1.3;">${escapeHtml(av.pet_titulo || 'Novo seguidor')}</div>
+            <div style="font-size:13.5px; color:#15803D; line-height:1.6; margin-top:10px; font-weight:600;">
+              ${escapeHtml(av.descricao || 'Uma pessoa da comunidade começou a seguir seu perfil.')}
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:16px;">
+              ${tokSeguidor ? `<button type="button" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); abrirPerfilPublicoProtetor('${escapeAttr(tokSeguidor)}')" style="width:100%; height:44px; border-radius:12px; background:#15803D; color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer;">Ver Perfil e Seguir de Volta</button>` : ''}
+              <button type="button" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); abrirConexoesPerfil(state.autorToken, 'seguidores', state.perfil?.nome || 'Meu Perfil')" style="width:100%; height:42px; border-radius:12px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:13px; font-weight:800; cursor:pointer;">Ver Todos os Meus Seguidores</button>
+              <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:40px; border-radius:12px; background:#FFFFFF; color:#64748B; border:1px solid #CBD5E1; font-size:12px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
             </div>
           </div>
         `;
@@ -31173,6 +31554,18 @@ let meioAmbienteLayer = null;
         }
       }
       if (rowProt) rowProt.style.display = 'flex';
+      const elQtdSeg = document.getElementById('perfil-logado-qtd-seguidores');
+      const elQtdSgd = document.getElementById('perfil-logado-qtd-seguindo');
+      const elResCon = document.getElementById('perfil-resumo-conexoes');
+      const nSeg = Number(p.seguidores_count || 0);
+      const nSgd = Number(p.seguindo_count || 0);
+      if (elQtdSeg) elQtdSeg.textContent = String(nSeg);
+      if (elQtdSgd) elQtdSgd.textContent = String(nSgd);
+      if (elResCon) {
+        elResCon.textContent = (nSeg > 0 || nSgd > 0)
+          ? `${nSeg} ${nSeg === 1 ? 'seguidor' : 'seguidores'} • seguindo ${nSgd} ${nSgd === 1 ? 'perfil' : 'perfis'}`
+          : 'Quem segue você e perfis que você está seguindo';
+      }
       if (divProt) divProt.style.display = 'block';
       if (typeof atualizarResumoMeusPetsPerfil === 'function') atualizarResumoMeusPetsPerfil();
       if (resumoOng) {
@@ -32253,6 +32646,7 @@ let meioAmbienteLayer = null;
             'modal-subtela-rede-ongs',
             'modal-subtela-minha-busca',
             'modal-subtela-notificacoes',
+            'modal-subtela-conexoes',
             'modal-leitura-notificacao',
             'modal-escolher-capa-perfil',
             'modal-guia-testador',
@@ -36035,6 +36429,12 @@ let meioAmbienteLayer = null;
       if (modalParcPop && (modalParcPop.classList.contains('open') || modalParcPop.style.display === 'flex')) {
         if (typeof fecharModalParceiro === 'function') fecharModalParceiro();
         else { modalParcPop.classList.remove('open'); modalParcPop.style.display = 'none'; }
+        return;
+      }
+      const modalConexoesPop = document.getElementById('modal-subtela-conexoes');
+      if (modalConexoesPop && (modalConexoesPop.classList.contains('open') || modalConexoesPop.style.display === 'flex')) {
+        if (typeof fecharConexoesPerfil === 'function') fecharConexoesPerfil();
+        else { modalConexoesPop.classList.remove('open'); modalConexoesPop.style.display = 'none'; }
         return;
       }
       const modalProt = document.getElementById('modal-perfil-protetor');
