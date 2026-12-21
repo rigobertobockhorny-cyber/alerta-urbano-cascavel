@@ -25517,7 +25517,7 @@ let meioAmbienteLayer = null;
     }
 
     function _desenharPincelLargoCanvas(ctx, x, y, w, h, cTop, cBot, opacidadeOpt) {
-      // Pincelada artistica realista de estudio (filetes macios com pontas arredondadas, zero dentes triangulares!)
+      // Pincelada seca organica real (estilo pincel chato — irregularidade natural nas pontas, SEM dentes de serra e SEM pontas de pilula!)
       ctx.save();
       if (typeof opacidadeOpt === 'number') ctx.globalAlpha = opacidadeOpt;
       const grad = ctx.createLinearGradient(x, y, x + w, y + h);
@@ -25526,49 +25526,75 @@ let meioAmbienteLayer = null;
       ctx.fillStyle = grad;
       ctx.strokeStyle = grad;
 
-      const padSide = Math.min(34, w * 0.065);
-      const xInL = x + padSide;
-      const xInR = x + w - padSide;
+      const padSide = Math.min(38, Math.max(16, w * 0.068));
+      const xCoreL = x + padSide * 0.55;
+      const xCoreR = x + w - padSide * 0.55;
 
-      // Corpo da pincelada com bordas suaves levemente organicas
+      // Nucleo denso de tinta com bordas superiores e inferiores levemente onduladas a mao
       ctx.beginPath();
-      ctx.moveTo(xInL, y + h * 0.14);
-      ctx.bezierCurveTo(x + w * 0.28, y + h * 0.04, x + w * 0.68, y + h * 0.14, xInR, y + h * 0.10);
-      ctx.quadraticCurveTo(xInR + 18, y + h * 0.50, xInR, y + h * 0.90);
-      ctx.bezierCurveTo(x + w * 0.66, y + h * 0.96, x + w * 0.30, y + h * 0.87, xInL, y + h * 0.89);
-      ctx.quadraticCurveTo(xInL - 18, y + h * 0.50, xInL, y + h * 0.14);
+      const stepsX = 24;
+      for (let i = 0; i <= stepsX; i++) {
+        const t = i / stepsX;
+        const px = xCoreL + (xCoreR - xCoreL) * t;
+        const nTop = Math.sin(i * 1.45) * (h * 0.020) + Math.cos(i * 3.1) * (h * 0.010);
+        const py = y + h * 0.055 + nTop;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.lineTo(xCoreR + 4, y + h * 0.50);
+      for (let i = stepsX; i >= 0; i--) {
+        const t = i / stepsX;
+        const px = xCoreL + (xCoreR - xCoreL) * t;
+        const nBot = Math.cos(i * 1.35) * (h * 0.020) + Math.sin(i * 2.9) * (h * 0.010);
+        ctx.lineTo(px, y + h * 0.945 + nBot);
+      }
+      ctx.lineTo(xCoreL - 4, y + h * 0.50);
       ctx.closePath();
       ctx.fill();
 
-      // Pontas horizontais macias e arredondadas em camadas naturais de cerdas (efeito pincel real!)
-      ctx.lineCap = 'round';
-      const faixas = [
-        [0.14, 0.72, 0.55, 0.13],
-        [0.31, 1.00, 0.82, 0.16],
-        [0.49, 0.65, 1.00, 0.18],
-        [0.67, 0.92, 0.70, 0.16],
-        [0.84, 0.60, 0.88, 0.13],
-      ];
-      faixas.forEach(([fy, rL, rR, thickRatio]) => {
+      // Cerdas finas densas em camadas horizontais irregulares (pincel seco real sem zig-zag simetrico!)
+      const totalCerdas = 28;
+      for (let i = 0; i < totalCerdas; i++) {
+        const fy = 0.05 + (i / (totalCerdas - 1)) * 0.90;
         const py = y + h * fy;
-        ctx.lineWidth = Math.max(5.5, h * thickRatio);
-        ctx.beginPath();
-        ctx.moveTo(xInL - padSide * rL, py);
-        ctx.lineTo(xInR + padSide * rR, py);
-        ctx.stroke();
-      });
+        const hSeedL = Math.abs(Math.sin((i + 1) * 12.9898) * 43758.5453) % 1;
+        const hSeedR = Math.abs(Math.sin((i + 7) * 78.233) * 19341.123) % 1;
+        const lenL = padSide * (0.18 + hSeedL * 0.92);
+        const lenR = padSide * (0.18 + hSeedR * 0.92);
+        const barH = Math.max(2.0, h * (0.026 + (i % 3) * 0.012));
 
-      // Micro gotinhas arredondadas sutis de tinta
-      [
-        [x + 4, y + h * 0.20, 3.2],
-        [x + 12, y + h * 0.78, 2.5],
-        [x + w - 5, y + h * 0.19, 3.2],
-        [x + w - 13, y + h * 0.76, 2.6]
-      ].forEach(([gx, gy, gr]) => {
+        // Cerda esquerda afilando suavemente na ponta extrema (pontas chatas/organicas, zero circulo)
         ctx.beginPath();
-        ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+        ctx.moveTo(xCoreL + 10, py - barH * 0.72);
+        ctx.lineTo(xCoreL - lenL * 0.70, py - barH * 0.56);
+        ctx.lineTo(xCoreL - lenL, py);
+        ctx.lineTo(xCoreL - lenL * 0.70, py + barH * 0.56);
+        ctx.lineTo(xCoreL + 10, py + barH * 0.72);
+        ctx.closePath();
         ctx.fill();
+
+        // Cerda direita
+        ctx.beginPath();
+        ctx.moveTo(xCoreR - 10, py - barH * 0.72);
+        ctx.lineTo(xCoreR + lenR * 0.70, py - barH * 0.56);
+        ctx.lineTo(xCoreR + lenR, py);
+        ctx.lineTo(xCoreR + lenR * 0.70, py + barH * 0.56);
+        ctx.lineTo(xCoreR - 10, py + barH * 0.72);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Micro ranhuras sutis de tinta escovada para textura natural
+      ctx.save();
+      ctx.globalAlpha = (typeof opacidadeOpt === 'number' ? opacidadeOpt : 1) * 0.14;
+      ctx.fillStyle = '#FFFFFF';
+      [0.21, 0.53, 0.81].forEach((fy, idx) => {
+        const py = y + h * fy;
+        const sx = xCoreL + (idx === 1 ? w * 0.10 : w * 0.03);
+        const sw = w * (idx === 1 ? 0.55 : 0.42);
+        ctx.fillRect(sx, py, sw, Math.max(1.2, h * 0.015));
       });
+      ctx.restore();
       ctx.restore();
     }
 
@@ -25621,20 +25647,6 @@ let meioAmbienteLayer = null;
       ctx.restore();
     }
 
-    function _desenharBrilhoEstrelaCanvas(ctx, cx, cy, r, color) {
-      ctx.save();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - r);
-      ctx.quadraticCurveTo(cx + r * 0.14, cy - r * 0.14, cx + r, cy);
-      ctx.quadraticCurveTo(cx + r * 0.14, cy + r * 0.14, cx, cy + r);
-      ctx.quadraticCurveTo(cx - r * 0.14, cy + r * 0.14, cx - r, cy);
-      ctx.quadraticCurveTo(cx - r * 0.14, cy - r * 0.14, cx, cy - r);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
     function _desenharNomePetEstilizadoCanvas(ctx, nomePet, x, y, maxW, fontSizeIni, align, strokeColor, cGrad1, cGrad2, glowColor, fontFamily) {
       ctx.save();
       let nmSz = fontSizeIni;
@@ -25649,20 +25661,20 @@ let meioAmbienteLayer = null;
       ctx.lineCap = 'round';
 
       // Sombra colorida de profundidade para destacar na foto
-      ctx.shadowColor = glowColor || 'rgba(59, 7, 100, 0.72)';
-      ctx.shadowBlur = 14;
+      ctx.shadowColor = glowColor || 'rgba(30, 27, 75, 0.85)';
+      ctx.shadowBlur = 16;
       ctx.shadowOffsetY = 5;
-      ctx.lineWidth = 9;
-      ctx.strokeStyle = strokeColor || '#3B0764';
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = strokeColor || '#FFFFFF';
       ctx.strokeText(nomePet, x, y);
 
-      // Preenchimento em degrade radiante vivo (zero branco morto!)
+      // Preenchimento em degrade vibrante de cor pura (sem lavar de branco!)
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
-      const gNome = ctx.createLinearGradient(0, y - nmSz * 0.55, 0, y + nmSz * 0.55);
-      gNome.addColorStop(0, '#FFFFFF');
-      gNome.addColorStop(0.45, cGrad1 || '#FEF08A');
-      gNome.addColorStop(1, cGrad2 || '#FFD600');
+      const gNome = ctx.createLinearGradient(0, y - nmSz * 0.45, 0, y + nmSz * 0.45);
+      gNome.addColorStop(0, cGrad1 || '#A855F7');
+      gNome.addColorStop(0.55, cGrad2 || '#6D28D9');
+      gNome.addColorStop(1, cGrad2 || '#4338CA');
       ctx.fillStyle = gNome;
       ctx.fillText(nomePet, x, y);
       ctx.restore();
@@ -25765,7 +25777,7 @@ let meioAmbienteLayer = null;
       ctx.restore();
     }
 
-    function renderizarFolderCompartilhamento(pet) {
+    function renderizarFolderCompartilhamento(pet, opts) {
       const canvas = document.getElementById('canvas-folder-compartilhar');
       if (!canvas || !pet) return Promise.resolve();
       const ctx = canvas.getContext('2d');
@@ -25793,29 +25805,29 @@ let meioAmbienteLayer = null;
       let tituloB3 = 'Viu este animal?';
       let subB3 = 'Ajude no app Voz dos Pets';
 
-      // Paleta Degradê Contínua Oficial Alerta Urbano -> Roxo Profundo (ZERO mistura de vermelho+azul+verde!)
-      let bgFundoTop = '#FDF4FF';
-      let bgFundoBot = '#FAE8FF';
-      let corTopo1 = '#E026C3';
-      let corTopo2 = '#9333EA';
-      let corTituloDestaque = '#86198F';
-      let corTextoDestaque = '#701A75';
-      let corSubDestaque = '#4C1D95';
-      let b1Grad = ['#D946EF', '#A21CAF'];
-      let b2Grad = ['#9333EA', '#701A75'];
-      let b3Grad = ['#6B21A8', '#3B0764'];
-      let corLabelBloco = '#F5D0FE';
-      let corSubBloco = '#FAE8FF';
-      let corTintBase = 'rgba(59, 7, 100, 0.84)';
-      let corSorriso1 = '#E879F9';
-      let corSorriso2 = '#A21CAF';
-      let corCoracaoCheio = '#EC4899';
-      let corNomeGrad1 = '#F9A8D4';
-      let corNomeGrad2 = '#D946EF';
-      let corStrokeProfundo = '#3B0764';
-      let corPincelClr1 = '#FDF2F8';
-      let corPincelClr2 = '#F5D0FE';
-      let corTxtPincel = '#701A75';
+      // Paleta Oficial ROXO -> ROXO AZULADO / ÍNDIGO (zero rosa/pink, seguindo Urbano #7C3AED -> #4F46E5 -> #312E81!)
+      let bgFundoTop = '#F5F3FF';
+      let bgFundoBot = '#EDE9FE';
+      let corTopo1 = '#9333EA';
+      let corTopo2 = '#4F46E5';
+      let corTituloDestaque = '#5B21B6';
+      let corTextoDestaque = '#4C1D95';
+      let corSubDestaque = '#3730A3';
+      let b1Grad = ['#8B5CF6', '#7C3AED'];
+      let b2Grad = ['#6D28D9', '#5B21B6'];
+      let b3Grad = ['#4F46E5', '#1E1B4B'];
+      let corLabelBloco = '#EDE9FE';
+      let corSubBloco = '#F5F3FF';
+      let corTintBase = 'rgba(30, 27, 75, 0.88)';
+      let corSorriso1 = '#8B5CF6';
+      let corSorriso2 = '#4F46E5';
+      let corCoracaoCheio = '#7C3AED';
+      let corNomeGrad1 = '#C084FC';
+      let corNomeGrad2 = '#5B21B6';
+      let corStrokeProfundo = '#1E1B4B';
+      let corPincelClr1 = '#EDE9FE';
+      let corPincelClr2 = '#DDD6FE';
+      let corTxtPincel = '#3B0764';
       let frasePincel = 'Reconheceu? Marque no mapa!';
 
       const espCheck = String(pet.especie || '').toLowerCase();
@@ -25956,7 +25968,7 @@ let meioAmbienteLayer = null;
         corTintBase = 'rgba(76, 5, 25, 0.84)';
         corSorriso1 = '#FB7185'; corSorriso2 = '#E11D48';
         corCoracaoCheio = '#F43F5E';
-        corNomeGrad1 = '#FECDD3'; corNomeGrad2 = '#FB7185';
+        corNomeGrad1 = '#FB7185'; corNomeGrad2 = '#9F1239';
         corStrokeProfundo = '#4C0519';
         corPincelClr1 = '#FFE4E6'; corPincelClr2 = '#FECDD3'; corTxtPincel = '#9F1239';
         frasePincel = 'Adote com amor pelo app!';
@@ -25984,12 +25996,24 @@ let meioAmbienteLayer = null;
         frasePincel = 'Ajude a encontrar o tutor!';
       }
 
+      let ctaB1 = 'Qualquer pista ajuda no reencontro!';
       let ctaB2 = 'Marque avistamentos no mapa do app';
-      if (ehDoado || ehDoacaoEquip) ctaB2 = 'Combine a retirada pelo aplicativo';
-      else if (ehAdocao) ctaB2 = 'Veja mais fotos e solicite no app';
-      else if (ehEncontrado || ehAdotado) ctaB2 = 'Final feliz registrado no app';
-      else if (ehComunitario) ctaB2 = 'Acompanhe o cuidado pelo app';
-      else if (ehResgate || ehAvistado) ctaB2 = 'Avise ou solicite a adoção no app';
+      if (ehDoado || ehDoacaoEquip) {
+        ctaB1 = 'Item gratuito para ajudar quem cuida!';
+        ctaB2 = 'Combine a retirada pelo aplicativo';
+      } else if (ehAdocao) {
+        ctaB1 = 'Adoção responsável com acompanhamento!';
+        ctaB2 = 'Veja mais fotos e solicite no app';
+      } else if (ehEncontrado || ehAdotado) {
+        ctaB1 = 'Mais um final feliz na nossa rede!';
+        ctaB2 = 'Final feliz registrado no app';
+      } else if (ehComunitario) {
+        ctaB1 = 'Cuidado e proteção coletiva no bairro!';
+        ctaB2 = 'Acompanhe o cuidado pelo app';
+      } else if (ehResgate || ehAvistado) {
+        ctaB1 = 'Ajude este animalzinho a voltar para casa!';
+        ctaB2 = 'Avise ou solicite a adoção no app';
+      }
 
       const COR_OURO = '#FFD600';
 
@@ -26081,12 +26105,13 @@ let meioAmbienteLayer = null;
         const cidLoc = pet.cidade || state.perfil?.cidade || 'Cascavel';
         const ufLoc = (pet.estado || pet.uf || state.perfil?.estado || state.perfil?.uf || 'PR').toUpperCase();
         const rodapeY = H - 156;
+        const forcarHoriz = Boolean(opts && opts.forcarModo === 'horizontal');
         const fotoPaisagem = !!(imgObj && imgObj.width > imgObj.height * 1.12);
 
-        if (!fotoPaisagem) {
+        if (!fotoPaisagem && !forcarHoriz) {
           // ==================== MODO A: FOTO VERTICAL/QUADRADA (PATAS E ORELHAS 100% LIVRES!) ====================
-          const photoTopY = 172;
-          const photoW = 595;
+          const photoTopY = 170;
+          const photoW = 580;
           const photoH = rodapeY - photoTopY;
 
           ctx.save();
@@ -26099,7 +26124,7 @@ let meioAmbienteLayer = null;
           ctx.clip();
 
           if (imgObj && imgObj.width > 0) {
-            const scale = Math.max((photoW * 1.06) / imgObj.width, photoH / imgObj.height);
+            const scale = Math.max((photoW * 1.04) / imgObj.width, photoH / imgObj.height);
             const nw = imgObj.width * scale;
             const nh = imgObj.height * scale;
             const nx = (photoW - nw) * 0.28;
@@ -26112,48 +26137,46 @@ let meioAmbienteLayer = null;
           }
 
           // Vinheta na base da foto com a cor profunda da propria paleta
-          const gDark = ctx.createLinearGradient(0, photoTopY + photoH * 0.58, 0, rodapeY);
-          gDark.addColorStop(0, 'rgba(59, 7, 100, 0)');
+          const gDark = ctx.createLinearGradient(0, photoTopY + photoH * 0.60, 0, rodapeY);
+          gDark.addColorStop(0, 'rgba(30, 27, 75, 0)');
           gDark.addColorStop(1, corTintBase);
           ctx.fillStyle = gDark;
-          ctx.fillRect(0, photoTopY + photoH * 0.58, photoW, photoH * 0.42);
+          ctx.fillRect(0, photoTopY + photoH * 0.60, photoW, photoH * 0.40);
 
           const gSide = ctx.createLinearGradient(photoW * 0.85, 0, photoW * 0.98, 0);
-          gSide.addColorStop(0, 'rgba(253, 244, 255, 0)');
+          gSide.addColorStop(0, 'rgba(245, 243, 255, 0)');
           gSide.addColorStop(1, bgFundoTop);
           ctx.fillStyle = gSide;
           ctx.fillRect(photoW * 0.85, photoTopY, photoW * 0.15, photoH);
           ctx.restore();
 
-          // Estilização na foto (corações duplos vivos, brilhos e patinhas — NUNCA cobrindo rosto ou patas!)
-          _desenharCoracaoCanvas(ctx, 82, 520, 42, corCoracaoCheio, 2.5, true, -10);
-          _desenharCoracaoCanvas(ctx, 118, 492, 24, COR_OURO, 3.2, false, 14);
-          desenharPataOficialCanvas(ctx, 64, 622, 52, -16, '#FFFFFF', 0.86);
-          desenharPataOficialCanvas(ctx, 78, 718, 48, 14, COR_OURO, 0.92);
-          _desenharBrilhoEstrelaCanvas(ctx, 110, 565, 11, COR_OURO);
+          // Estilização nos cantos extremos (corações e patinhas — NUNCA estrela 4 pontas, centro 100% limpo!)
+          _desenharCoracaoCanvas(ctx, 58, 498, 38, corCoracaoCheio, 2.5, true, -12);
+          _desenharCoracaoCanvas(ctx, 90, 472, 22, COR_OURO, 3.0, false, 14);
+          desenharPataOficialCanvas(ctx, 54, 608, 48, -14, '#FFFFFF', 0.86);
+          desenharPataOficialCanvas(ctx, 64, 704, 44, 14, COR_OURO, 0.92);
 
-          // Chamada em pincelada fina orgânica na base (100% abaixo das patas!) + Nome colorido com contorno branco
-          const cxL = 286;
-          _desenharPincelLargoCanvas(ctx, 56, 948, 434, 48, corPincelClr1, corPincelClr2, 0.94);
+          // Chamada em pincelada seca bem ABAIXADA (mantendo rosto/corpo/patas do pet livres!)
+          const cxL = 278;
+          _desenharPincelLargoCanvas(ctx, 38, 968, 446, 46, corPincelClr1, corPincelClr2, 0.94);
           ctx.textAlign = 'center';
           ctx.fillStyle = corTxtPincel;
           ctx.font = '800 20px ' + FONTE_MARCA;
-          ctx.fillText(frasePincel, cxL - 12, 979);
+          ctx.fillText(frasePincel, cxL - 12, 998);
 
-          _desenharCoracaoCanvas(ctx, 504, 970, 32, corCoracaoCheio, 2.2, true, 10);
-          _desenharSorrisinhoCanvas(ctx, 132, 1002, 290, 12, corSorriso1, corSorriso2);
+          _desenharCoracaoCanvas(ctx, 496, 988, 30, corCoracaoCheio, 2.2, true, 10);
 
           _desenharNomePetEstilizadoCanvas(
-            ctx, nomePet, cxL - 26, 1078, 360, 100, 'center',
+            ctx, nomePet, cxL - 26, 1094, 360, 102, 'center',
             '#FFFFFF', corNomeGrad1, corNomeGrad2, corTintBase, FONTE_SCRIPT
           );
 
-          desenharPataOficialCanvas(ctx, 504, 1078, 66, 16, COR_OURO, 1);
-          _desenharCoracaoCanvas(ctx, 68, 1104, 30, COR_OURO, 3.5, false, -14);
-          _desenharSorrisinhoCanvas(ctx, 98, 1140, 362, 16, corSorriso1, corSorriso2);
+          desenharPataOficialCanvas(ctx, 496, 1094, 66, 16, COR_OURO, 1);
+          _desenharCoracaoCanvas(ctx, 60, 1112, 28, COR_OURO, 3.5, false, -14);
+          _desenharSorrisinhoCanvas(ctx, 88, 1152, 366, 15, corSorriso1, corSorriso2);
 
-          // Coluna direita: DESTAQUE FORTE COLORIDO + 3 BLOCOS EM DEGRADÊ CONTÍNUO COM BIQUINHO PARA BAIXO!
-          const rx = 582;
+          // Coluna direita: DESTAQUE FORTE + BLOCOS COM TÍTULOS MAIORES ("Quando sumiu", "Onde sumiu", "Viu este animal")
+          const rx = 568;
           const colRW = W - padX - rx;
 
           ctx.textAlign = 'left';
@@ -26164,8 +26187,8 @@ let meioAmbienteLayer = null;
             subSzA -= 1;
             ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
           }
-          ctx.fillText(subDireita, rx + 4, 232);
-          _desenharSorrisinhoCanvas(ctx, rx + 4, 246, colRW - 24, 20, corSorriso1, corSorriso2);
+          ctx.fillText(subDireita, rx + 4, 226);
+          _desenharSorrisinhoCanvas(ctx, rx + 4, 240, colRW - 20, 20, corSorriso1, corSorriso2);
 
           const resumoCarac = chips.slice(0, 5).join(' • ');
           ctx.fillStyle = corTextoDestaque;
@@ -26176,29 +26199,29 @@ let meioAmbienteLayer = null;
             ctx.font = `800 ${carSz}px ${FONTE_MARCA}`;
           }
           const linC = quebrarLinhasCanvas(ctx, resumoCarac, colRW - 4, 2);
-          let cyD = 296;
+          let cyD = 290;
           for (const lc of linC) {
             ctx.fillText(lc, rx + 4, cyD);
             cyD += carSz + 7;
           }
 
-          const topBlocos = cyD + 14;
-          const availBlocos = rodapeY - topBlocos - 20;
+          const topBlocos = cyD + 12;
+          const availBlocos = rodapeY - topBlocos - 18;
           const gapB = 18;
           const h1 = Math.round((availBlocos - gapB * 2) * 0.32);
           const h2 = Math.round((availBlocos - gapB * 2) * 0.34);
           const h3 = availBlocos - gapB * 2 - h1 - h2;
 
-          // Bloco 1: Quando sumiu
+          // Bloco 1: Quando sumiu (MAIOR!)
           const b1Y = topBlocos;
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b1Y, colRW, h1, 32, 'bl', -14, 10, b1Grad[0], b1Grad[1]);
-          _desenharIconeCalendarioCanvas(ctx, rx + 24, b1Y + 20, 36, COR_OURO);
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b1Y, colRW, h1, 30, 'bl', -14, 10, b1Grad[0], b1Grad[1]);
+          _desenharIconeCalendarioCanvas(ctx, rx + 22, b1Y + 18, 40, COR_OURO);
           ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 23px ' + FONTE_MARCA;
-          ctx.fillText(tituloB1, rx + 72, b1Y + 46);
+          ctx.font = '800 28px ' + FONTE_MARCA;
+          ctx.fillText(tituloB1, rx + 74, b1Y + 47);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 26px ' + FONTE_MARCA;
-          ctx.fillText(`${dataFormatadaFld}  •  ${statusLabel}`, rx + 24, b1Y + 90);
+          ctx.font = '800 27px ' + FONTE_MARCA;
+          ctx.fillText(`${dataFormatadaFld}  •  ${statusLabel}`, rx + 24, b1Y + 95);
           ctx.fillStyle = corSubBloco;
           let dSz = 18.5;
           ctx.font = `600 ${dSz}px ${FONTE_MARCA}`;
@@ -26207,178 +26230,241 @@ let meioAmbienteLayer = null;
             ctx.font = `600 ${dSz}px ${FONTE_MARCA}`;
           }
           const lD = quebrarLinhasCanvas(ctx, descLimpa, colRW - 48, 2);
-          if (lD[0]) ctx.fillText(lD[0], rx + 24, b1Y + 126);
-          if (lD[1]) ctx.fillText(lD[1], rx + 24, b1Y + 126 + Math.round(dSz * 1.4));
+          if (lD[0]) ctx.fillText(lD[0], rx + 24, b1Y + 132);
+          if (lD[1]) ctx.fillText(lD[1], rx + 24, b1Y + 132 + Math.round(dSz * 1.38));
 
-          // Bloco 2: Onde sumiu
+          // Bloco 2: Onde sumiu (MAIOR!)
           const b2Y = b1Y + h1 + gapB;
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b2Y, colRW, h2, 32, 'bl', -14, 10, b2Grad[0], b2Grad[1]);
-          _desenharIconePinoCanvas(ctx, rx + 24, b2Y + 20, 38, COR_OURO, b2Grad[0]);
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b2Y, colRW, h2, 30, 'bl', -14, 10, b2Grad[0], b2Grad[1]);
+          _desenharIconePinoCanvas(ctx, rx + 22, b2Y + 18, 42, COR_OURO, b2Grad[0]);
           ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 23px ' + FONTE_MARCA;
-          ctx.fillText(tituloB2, rx + 72, b2Y + 46);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 26px ' + FONTE_MARCA;
-          const linBairro = quebrarLinhasCanvas(ctx, `Bairro ${localBairro}`, colRW - 48, 1)[0] || localBairro;
-          ctx.fillText(linBairro, rx + 24, b2Y + 94);
-          ctx.fillStyle = corSubBloco;
-          ctx.font = '700 21px ' + FONTE_MARCA;
-          ctx.fillText(`${cidLoc} • ${ufLoc}`, rx + 24, b2Y + 130);
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 18.5px ' + FONTE_MARCA;
-          ctx.fillText(ctaB2, rx + 24, b2Y + 168);
-
-          // Bloco 3: Ação pelo Aplicativo (SEM "Converse seguro dentro do app" e SEM QR gigante bloqueando celular!)
-          const b3Y = b2Y + h2 + gapB;
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b3Y, colRW, h3, 32, 'bl', -14, 10, b3Grad[0], b3Grad[1]);
-          _desenharIconeAppCanvas(ctx, rx + 22, b3Y + 20, 38, COR_OURO);
-          ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 23px ' + FONTE_MARCA;
-          ctx.fillText(tituloB3, rx + 72, b3Y + 46);
+          ctx.font = '800 28px ' + FONTE_MARCA;
+          ctx.fillText(tituloB2, rx + 74, b2Y + 47);
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 27px ' + FONTE_MARCA;
-          ctx.fillText(subB3, rx + 24, b3Y + 96);
+          const linBairro = quebrarLinhasCanvas(ctx, `Bairro ${localBairro}`, colRW - 48, 1)[0] || localBairro;
+          ctx.fillText(linBairro, rx + 24, b2Y + 97);
           ctx.fillStyle = corSubBloco;
-          ctx.font = '700 19px ' + FONTE_MARCA;
-          ctx.fillText('1. Toque no link junto desta imagem', rx + 24, b3Y + 134);
+          ctx.font = '700 21.5px ' + FONTE_MARCA;
+          ctx.fillText(`${cidLoc} • ${ufLoc}`, rx + 24, b2Y + 134);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 18px ' + FONTE_MARCA;
-          ctx.fillText('2. Baixe (Google Play / Safari) e ajude!', rx + 24, b3Y + 168);
+          ctx.font = '800 19px ' + FONTE_MARCA;
+          ctx.fillText(ctaB2, rx + 24, b2Y + 174);
+
+          // Bloco 3: Viu este animal? (MAIOR!)
+          const b3Y = b2Y + h2 + gapB;
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b3Y, colRW, h3, 30, 'bl', -14, 10, b3Grad[0], b3Grad[1]);
+          _desenharIconeAppCanvas(ctx, rx + 20, b3Y + 18, 42, COR_OURO);
+          ctx.fillStyle = corLabelBloco;
+          ctx.font = '800 28px ' + FONTE_MARCA;
+          ctx.fillText(tituloB3, rx + 74, b3Y + 47);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 27px ' + FONTE_MARCA;
+          ctx.fillText(subB3, rx + 24, b3Y + 99);
+          ctx.fillStyle = corSubBloco;
+          ctx.font = '700 19.5px ' + FONTE_MARCA;
+          ctx.fillText('1. Toque no link junto desta imagem', rx + 24, b3Y + 139);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 18.5px ' + FONTE_MARCA;
+          ctx.fillText('2. Baixe (Google Play / Safari) e ajude!', rx + 24, b3Y + 174);
         } else {
-          // ==================== MODO B: FOTO HORIZONTAL SUPER ESTILIZADA (CORES VIVAS + CORAÇÕES + PINCELADAS!) ====================
-          const photoTopY = 172;
-          const photoH = 442;
+          // ==================== MODO B: LAYOUT ROXO-AZULADO HORIZONTAL (ADAPTÁVEL A FOTO PAISAGEM OU VERTICAL SEM CORTES!) ====================
+          const photoTopY = 170;
+          const photoH = 424;
           const photoBotY = photoTopY + photoH;
           ctx.save();
           ctx.beginPath();
           ctx.rect(0, photoTopY, W, photoH);
           ctx.clip();
-          const scale = Math.max(W / imgObj.width, photoH / imgObj.height);
-          const nw = imgObj.width * scale;
-          const nh = imgObj.height * scale;
-          const nx = (W - nw) / 2;
-          const ny = photoTopY + (photoH - nh) * 0.14;
-          ctx.drawImage(imgObj, nx, ny, nw, nh);
 
-          const gDarkH = ctx.createLinearGradient(0, photoBotY - photoH * 0.46, 0, photoBotY);
-          gDarkH.addColorStop(0, 'rgba(59, 7, 100, 0)');
+          if (imgObj && imgObj.width > 0 && imgObj.width >= imgObj.height * 1.05) {
+            // Foto horizontal padrão: cobre toda a faixa preservando o topo da cabeça/orelhas
+            const scale = Math.max(W / imgObj.width, photoH / imgObj.height);
+            const nw = imgObj.width * scale;
+            const nh = imgObj.height * scale;
+            const nx = (W - nw) / 2;
+            const ny = photoTopY + (photoH - nh) * 0.14;
+            ctx.drawImage(imgObj, nx, ny, nw, nh);
+          } else if (imgObj && imgObj.width > 0) {
+            // Foto VERTICAL ou quadrada dentro do layout horizontal: fundo desfocado nas abas + pet 100% inteiro no centro (zero cortes!)
+            const scaleBg = Math.max(W / imgObj.width, photoH / imgObj.height) * 1.12;
+            const bw = imgObj.width * scaleBg;
+            const bh = imgObj.height * scaleBg;
+            const bx = (W - bw) / 2;
+            const by = photoTopY + (photoH - bh) * 0.25;
+            ctx.save();
+            ctx.filter = 'blur(26px) brightness(0.76) saturate(1.12)';
+            ctx.drawImage(imgObj, bx, by, bw, bh);
+            ctx.restore();
+            ctx.fillStyle = 'rgba(30, 27, 75, 0.26)';
+            ctx.fillRect(0, photoTopY, W, photoH);
+
+            const scaleFg = Math.min((W * 0.62) / imgObj.width, photoH / imgObj.height);
+            const nw = imgObj.width * scaleFg;
+            const nh = imgObj.height * scaleFg;
+            const nx = (W - nw) / 2;
+            const ny = photoTopY + (photoH - nh) * 0.5;
+            ctx.save();
+            ctx.shadowColor = 'rgba(15, 10, 40, 0.58)';
+            ctx.shadowBlur = 28;
+            ctx.drawImage(imgObj, nx, ny, nw, nh);
+            ctx.restore();
+
+            // Fusao suave nas duas laterais da foto vertical (zero recorte seco!)
+            const feather = 22;
+            const gFL = ctx.createLinearGradient(nx, 0, nx + feather, 0);
+            gFL.addColorStop(0, 'rgba(30, 27, 75, 0.45)');
+            gFL.addColorStop(1, 'rgba(30, 27, 75, 0)');
+            ctx.fillStyle = gFL;
+            ctx.fillRect(nx, photoTopY, feather, photoH);
+
+            const gFR = ctx.createLinearGradient(nx + nw - feather, 0, nx + nw, 0);
+            gFR.addColorStop(0, 'rgba(30, 27, 75, 0)');
+            gFR.addColorStop(1, 'rgba(30, 27, 75, 0.45)');
+            ctx.fillStyle = gFR;
+            ctx.fillRect(nx + nw - feather, photoTopY, feather, photoH);
+          } else {
+            ctx.fillStyle = corPincelClr1;
+            ctx.fillRect(0, photoTopY, W, photoH);
+            desenharPataOficialCanvas(ctx, W / 2, photoTopY + photoH * 0.45, 165, 0, corTopo1, 0.28);
+          }
+
+          const gDarkH = ctx.createLinearGradient(0, photoBotY - photoH * 0.34, 0, photoBotY);
+          gDarkH.addColorStop(0, 'rgba(30, 27, 75, 0)');
           gDarkH.addColorStop(1, corTintBase);
           ctx.fillStyle = gDarkH;
-          ctx.fillRect(0, photoBotY - photoH * 0.46, W, photoH * 0.46);
+          ctx.fillRect(0, photoBotY - photoH * 0.34, W, photoH * 0.34);
           ctx.restore();
 
-          // Estilização nos cantos da foto (corações duplos, patinhas e brilhos sem nunca cobrir o rosto do animal!)
-          _desenharCoracaoCanvas(ctx, 72, photoTopY + 150, 42, corCoracaoCheio, 2.5, true, -14);
-          _desenharCoracaoCanvas(ctx, 114, photoTopY + 114, 24, COR_OURO, 3.2, false, 16);
-          desenharPataOficialCanvas(ctx, 68, photoTopY + 244, 48, -14, '#FFFFFF', 0.88);
-          _desenharCoracaoCanvas(ctx, W - 78, photoTopY + 148, 38, COR_OURO, 3.5, false, 14);
-          _desenharCoracaoCanvas(ctx, W - 114, photoTopY + 190, 26, corCoracaoCheio, 2.0, true, -12);
-          _desenharBrilhoEstrelaCanvas(ctx, W - 64, photoTopY + 225, 11, COR_OURO);
+          // Estilização SOMENTE nas extremidades superiores laterais — centro da foto 100% LIVRE, zero estrela 4 pontas!
+          _desenharCoracaoCanvas(ctx, 56, photoTopY + 94, 38, corCoracaoCheio, 2.5, true, -14);
+          _desenharCoracaoCanvas(ctx, 96, photoTopY + 66, 22, COR_OURO, 3.0, false, 16);
+          desenharPataOficialCanvas(ctx, 54, photoTopY + 186, 44, -14, '#FFFFFF', 0.86);
+          _desenharCoracaoCanvas(ctx, W - 56, photoTopY + 92, 36, COR_OURO, 3.4, false, 14);
+          _desenharCoracaoCanvas(ctx, W - 94, photoTopY + 132, 24, corCoracaoCheio, 2.0, true, -12);
+          desenharPataOficialCanvas(ctx, W - 58, photoTopY + 188, 42, 16, '#FFFFFF', 0.84);
 
-          // Chamada em pincelada orgânica leve à direita sobre a base da foto
-          _desenharPincelLargoCanvas(ctx, W - 470, photoBotY - 112, 344, 52, corPincelClr1, corPincelClr2, 0.94);
+          // Chamada em pincelada seca bem ABAIXADA no canto inferior direito com folga lateral ampla para o texto
+          _desenharPincelLargoCanvas(ctx, W - 498, photoBotY - 62, 378, 46, corPincelClr1, corPincelClr2, 0.95);
           ctx.textAlign = 'center';
           ctx.fillStyle = corTxtPincel;
           ctx.font = '800 19.5px ' + FONTE_MARCA;
-          ctx.fillText(frasePincel, W - 298, photoBotY - 79);
+          ctx.fillText(frasePincel, W - 309, photoBotY - 31);
 
-          // Patinha amarela MAIOR na base direita
-          desenharPataOficialCanvas(ctx, W - 78, photoBotY - 78, 72, 12, COR_OURO, 1);
+          // Patinha amarela MAIOR na ponta inferior direita
+          desenharPataOficialCanvas(ctx, W - 72, photoBotY - 42, 66, 12, COR_OURO, 1);
 
-          // Nome colorido vibrante (gradiente vivo + contorno branco largo!) + sorrisinho colorido embaixo
+          // Nome colorido vibrante bem abaixado à esquerda + traço fino abaixo
           _desenharNomePetEstilizadoCanvas(
-            ctx, nomePet, padX + 4, photoBotY - 56, 560, 86, 'left',
+            ctx, nomePet, padX + 2, photoBotY - 48, 500, 82, 'left',
             '#FFFFFF', corNomeGrad1, corNomeGrad2, corTintBase, FONTE_SCRIPT
           );
-          _desenharSorrisinhoCanvas(ctx, padX + 4, photoBotY - 16, 380, 14, COR_OURO, corSorriso1);
+          _desenharSorrisinhoCanvas(ctx, padX + 2, photoBotY - 11, 340, 12, COR_OURO, corSorriso1);
 
-          let yB = photoBotY + 48;
+          let yB = photoBotY + 42;
           ctx.textAlign = 'left';
           ctx.fillStyle = corTituloDestaque;
           ctx.font = '800 40px ' + FONTE_MARCA;
           ctx.fillText(subDireita, padX, yB);
           _desenharCoracaoCanvas(ctx, padX + Math.min(ctx.measureText(subDireita).width + 32, W - 140), yB - 12, 32, corCoracaoCheio, 2.2, true, 12);
-          _desenharSorrisinhoCanvas(ctx, padX, yB + 13, 470, 20, corSorriso1, corSorriso2);
+          _desenharSorrisinhoCanvas(ctx, padX, yB + 12, 470, 18, corSorriso1, corSorriso2);
 
-          yB += 62;
+          yB += 56;
+          const chipsLinhaTxt = chips.join(' • ');
+          let chipsSz = 24.5;
           ctx.fillStyle = corTextoDestaque;
-          ctx.font = '800 25px ' + FONTE_MARCA;
-          ctx.fillText(quebrarLinhasCanvas(ctx, chips.join(' • '), W - padX * 2, 1)[0] || '', padX, yB);
+          ctx.font = `800 ${chipsSz}px ${FONTE_MARCA}`;
+          while (ctx.measureText(chipsLinhaTxt).width > W - padX * 2 && chipsSz > 18.5) {
+            chipsSz -= 0.5;
+            ctx.font = `800 ${chipsSz}px ${FONTE_MARCA}`;
+          }
+          ctx.fillText(quebrarLinhasCanvas(ctx, chipsLinhaTxt, W - padX * 2, 1)[0] || '', padX, yB);
 
+          let descSzH = 20;
           ctx.fillStyle = corSubDestaque;
-          ctx.font = '700 20px ' + FONTE_MARCA;
+          ctx.font = `700 ${descSzH}px ${FONTE_MARCA}`;
+          while (ctx.measureText(descLimpa).width > W - padX * 2 && descSzH > 16) {
+            descSzH -= 0.5;
+            ctx.font = `700 ${descSzH}px ${FONTE_MARCA}`;
+          }
           const linDH = quebrarLinhasCanvas(ctx, descLimpa, W - padX * 2, 1);
-          ctx.fillText(linDH[0] || '', padX, yB + 32);
+          ctx.fillText(linDH[0] || '', padX, yB + 31);
 
-          const yCols = yB + 60;
-          const colLW = 475;
-          const colRW2 = W - padX * 2 - colLW - 24;
-          const colBotAvail = rodapeY - yCols - 22;
+          const yCols = yB + 54;
+          const colLW = 492;
+          const colRW2 = W - padX * 2 - colLW - 22;
+          const colBotAvail = rodapeY - yCols - 18;
           const hLeft1 = Math.round((colBotAvail - 16) * 0.46);
           const hLeft2 = colBotAvail - 16 - hLeft1;
 
-          // Bloco 1 (Degrade vivo)
+          // Bloco 1: Quando sumiu (MAIOR e super legível!)
           _desenharBlocoBiquinhoCanvas(ctx, padX, yCols, colLW, hLeft1, 28, 'bl', -12, 8, b1Grad[0], b1Grad[1]);
-          _desenharIconeCalendarioCanvas(ctx, padX + 20, yCols + 20, 34, COR_OURO);
+          _desenharIconeCalendarioCanvas(ctx, padX + 22, yCols + 20, 42, COR_OURO);
           ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 22px ' + FONTE_MARCA;
-          ctx.fillText(tituloB1, padX + 64, yCols + 44);
+          ctx.font = '800 29px ' + FONTE_MARCA;
+          ctx.fillText(tituloB1, padX + 76, yCols + 50);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 25px ' + FONTE_MARCA;
-          ctx.fillText(`${dataFormatadaFld} • ${statusLabel}`, padX + 24, yCols + 92);
+          ctx.font = '800 29px ' + FONTE_MARCA;
+          ctx.fillText(`${dataFormatadaFld} • ${statusLabel}`, padX + 24, yCols + 104);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 18.5px ' + FONTE_MARCA;
+          ctx.fillText(ctaB1, padX + 24, yCols + 146);
 
-          // Bloco 2 (Degrade medio)
+          // Bloco 2: Onde sumiu (MAIOR e super legível!)
           const yL2 = yCols + hLeft1 + 16;
           _desenharBlocoBiquinhoCanvas(ctx, padX, yL2, colLW, hLeft2, 28, 'bl', -12, 8, b2Grad[0], b2Grad[1]);
-          _desenharIconePinoCanvas(ctx, padX + 20, yL2 + 20, 36, COR_OURO, b2Grad[0]);
+          _desenharIconePinoCanvas(ctx, padX + 22, yL2 + 20, 44, COR_OURO, b2Grad[0]);
           ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 22px ' + FONTE_MARCA;
-          ctx.fillText(tituloB2, padX + 64, yL2 + 44);
+          ctx.font = '800 29px ' + FONTE_MARCA;
+          ctx.fillText(tituloB2, padX + 76, yL2 + 50);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 23px ' + FONTE_MARCA;
-          ctx.fillText(quebrarLinhasCanvas(ctx, `${localBairro} • ${cidLoc} - ${ufLoc}`, colLW - 44, 1)[0] || '', padX + 24, yL2 + 90);
+          ctx.font = '800 28px ' + FONTE_MARCA;
+          const linOndeH = quebrarLinhasCanvas(ctx, `${localBairro} • ${cidLoc} - ${ufLoc}`, colLW - 44, 1)[0] || '';
+          ctx.fillText(linOndeH, padX + 24, yL2 + 104);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '700 17px ' + FONTE_MARCA;
-          ctx.fillText(ctaB2, padX + 24, yL2 + 124);
+          ctx.font = '800 19.5px ' + FONTE_MARCA;
+          ctx.fillText(ctaB2, padX + 24, yL2 + 148);
 
-          // Bloco 3 (Degrade profundo — app Voz dos Pets + Link no WhatsApp + suporte Android/iPhone!)
-          const cxApp = padX + colLW + 24;
+          // Bloco 3: Viu este animal? (MAIOR e super legível!)
+          const cxApp = padX + colLW + 22;
           _desenharBlocoBiquinhoCanvas(ctx, cxApp, yCols, colRW2, colBotAvail, 32, 'bl', -12, 8, b3Grad[0], b3Grad[1]);
-          _desenharIconeAppCanvas(ctx, cxApp + 24, yCols + 26, 40, COR_OURO);
+          _desenharIconeAppCanvas(ctx, cxApp + 24, yCols + 22, 44, COR_OURO);
           ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 24px ' + FONTE_MARCA;
-          ctx.fillText(tituloB3, cxApp + 74, yCols + 55);
+          ctx.font = '800 30px ' + FONTE_MARCA;
+          ctx.fillText(tituloB3, cxApp + 78, yCols + 54);
 
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 30px ' + FONTE_MARCA;
-          ctx.fillText(subB3, cxApp + 26, yCols + 118);
+          ctx.font = '800 32px ' + FONTE_MARCA;
+          ctx.fillText(subB3, cxApp + 26, yCols + 124);
 
           ctx.fillStyle = corSubBloco;
-          ctx.font = '700 20px ' + FONTE_MARCA;
-          ctx.fillText('1. Toque no link junto desta mensagem', cxApp + 26, yCols + 170);
-          ctx.fillText('2. Ative a Patinha Atenta na rua', cxApp + 26, yCols + 210);
+          ctx.font = '700 21.5px ' + FONTE_MARCA;
+          ctx.fillText('1. Toque no link junto desta mensagem', cxApp + 26, yCols + 186);
+          ctx.fillText('2. Ative a Patinha Atenta na rua', cxApp + 26, yCols + 228);
 
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 19px ' + FONTE_MARCA;
-          ctx.fillText('Android (Google Play) • iPhone (Safari)', cxApp + 26, yCols + 262);
+          ctx.font = '800 20.5px ' + FONTE_MARCA;
+          ctx.fillText('Android (Google Play) • iPhone (Safari)', cxApp + 26, yCols + 296);
+
+          ctx.fillStyle = corLabelBloco;
+          ctx.font = '700 18.5px ' + FONTE_MARCA;
+          ctx.fillText('100% gratuito e colaborativo', cxApp + 26, yCols + 344);
         }
 
-        // ==================== CABEÇALHO EM PINCELADA ARTÍSTICA REAL NO TOPO ====================
-        _desenharPincelLargoCanvas(ctx, 20, 12, W - 40, 158, corTopo1, corTopo2);
+        // ==================== CABEÇALHO EM PINCELADA SECA ARTÍSTICA NO TOPO ====================
+        _desenharPincelLargoCanvas(ctx, 16, 10, W - 32, 158, corTopo1, corTopo2);
 
         ctx.save();
-        ctx.shadowColor = 'rgba(59, 7, 100, 0.35)';
-        ctx.shadowBlur = 8;
+        ctx.shadowColor = 'rgba(30, 27, 75, 0.42)';
+        ctx.shadowBlur = 10;
         ctx.shadowOffsetY = 4;
-        desenharPataOficialCanvas(ctx, W - 126, 91, 118, -10, COR_OURO, 1);
+        desenharPataOficialCanvas(ctx, W - 126, 89, 120, -10, COR_OURO, 1);
         ctx.restore();
-
-        _desenharBrilhoEstrelaCanvas(ctx, 84, 52, 12, COR_OURO);
 
         ctx.save();
         let topSz = 88;
         ctx.font = `400 ${topSz}px ${FONTE_DISPLAY}`;
-        while (ctx.measureText(headerTop).width > W - 275 && topSz > 48) {
+        while (ctx.measureText(headerTop).width > W - 265 && topSz > 48) {
           topSz -= 4;
           ctx.font = `400 ${topSz}px ${FONTE_DISPLAY}`;
         }
@@ -26386,11 +26472,11 @@ let meioAmbienteLayer = null;
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 7;
-        const txCenter = (74 + (W - 225)) / 2;
+        const txCenter = (64 + (W - 220)) / 2;
         ctx.strokeStyle = corStrokeProfundo;
-        ctx.strokeText(headerTop, txCenter, 92);
+        ctx.strokeText(headerTop, txCenter, 91);
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(headerTop, txCenter, 89);
+        ctx.fillText(headerTop, txCenter, 88);
         ctx.restore();
 
         // ==================== RODAPÉ OFICIAL VERDE — 100% PADRÃO DO APP (TEXTO BRANCO + PATINHA OURO + MINI QR PLAY STORE) ====================
