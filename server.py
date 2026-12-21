@@ -1792,7 +1792,7 @@ def init_db():
         ongs_seed = [
             (
                 "Coletivo Patinhas do Oeste", "12.345.678/0001-90", "Mariana Cavalcanti",
-                "", "45998143263", "Alto Alegre", "Cascavel", "PR",
+                "", "554598143263", "Alto Alegre", "Cascavel", "PR",
                 "Rede colaborativa de protetores e lares temporários de Cascavel. Socorremos animais em situação de risco, promovemos castrações solidárias e conectamos adotantes responsáveis.",
                 "", "",
                 "/static/darkplanner_pets/cachorra_02_caramelo.jpg",
@@ -1810,7 +1810,7 @@ def init_db():
             ),
             (
                 "Associação Trono da Promessa", "12.345.678/0001-99", "Rigoberto Bockhorny",
-                "tronodapromessa@gmail.com", "5545998143263", "Centro", "Cascavel", "PR",
+                "tronodapromessa@gmail.com", "554598143263", "Centro", "Cascavel", "PR",
                 "Entidade fundadora dedicada ao resgate, acolhimento comunitário, recuperação de animais abandonados e mobilização cidadã pela causa animal em Cascavel e região.",
                 "", "",
                 "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg",
@@ -2728,6 +2728,82 @@ def init_db():
             cur.execute(f"DELETE FROM alertas WHERE id IN ({placeholders})", dup_ids)
         cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('dedup_imprensa_51_v1', 'ok')")
 
+    # ── Limpeza oficial Cascavel (21/12/2026): remove 14 fictícios piloto, todas as doações de Cascavel e fotos CGN com pessoas/braços/telefones/recompensa/redes ──
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'limpeza_cascavel_real_20261221_v1'").fetchone():
+        try:
+            fotos_banidas_cgn = (
+                "imp_02.jpg", "imp_04.jpg", "imp_05.jpg", "imp_06.jpg", "imp_08.jpg",
+                "imp_10.jpg", "imp_12.jpg", "imp_14.jpg", "imp_15.jpg", "imp_17.jpg",
+                "imp_18.jpg", "imp_20.jpg", "imp_22.jpg", "imp_26.jpg", "imp_28.jpg",
+                "imp_29.jpg", "imp_31.jpg", "imp_35.jpg", "imp_37.jpg", "imp_40.jpg",
+                "imp_41.jpg", "imp_42.jpg", "imp_43.jpg", "imp_44.jpg", "imp_45.jpg",
+                "imp_46.jpg", "imp_47.jpg", "imp_48.jpg", "imp_53.jpg", "imp_55.jpg",
+            )
+            cond_fotos = " OR ".join("LOWER(COALESCE(foto_url, '')) LIKE ?" for _ in fotos_banidas_cgn)
+            params_fotos = [f"%/{fn}" for fn in fotos_banidas_cgn]
+
+            ids_remover = set()
+            # 1) Todos os fictícios de Cascavel + todas as doações em Cascavel
+            for row_id in cur.execute("""
+                SELECT id FROM alertas
+                WHERE (
+                    LOWER(TRIM(COALESCE(cidade, ''))) = 'cascavel'
+                    OR LOWER(TRIM(COALESCE(cidade_norm, ''))) = 'cascavel'
+                )
+                AND (
+                    (LOWER(COALESCE(autor_token, '')) LIKE 'seed_%' AND LOWER(COALESCE(autor_token, '')) != 'seed_tutor_imprensa_cvel')
+                    OR LOWER(COALESCE(tipo, '')) = 'doacao_equipamento'
+                    OR LOWER(COALESCE(status_pet, '')) IN ('doacao', 'doado')
+                    OR LOWER(COALESCE(pilar, '')) = 'doacao'
+                )
+            """).fetchall():
+                ids_remover.add(row_id[0])
+
+            # 2) Posts da CGN/Imprensa com pessoas, braços, pés, redes sociais, perfis, telefones ou recompensa
+            for row_id in cur.execute(f"""
+                SELECT id FROM alertas
+                WHERE LOWER(COALESCE(autor_token, '')) = 'seed_tutor_imprensa_cvel'
+                  AND (
+                      {cond_fotos}
+                      OR LOWER(COALESCE(titulo, '')) LIKE '%recompensa%'
+                      OR LOWER(COALESCE(descricao, '')) LIKE '%recompensa%'
+                      OR LOWER(COALESCE(recompensa, '')) != ''
+                  )
+            """, params_fotos).fetchall():
+                ids_remover.add(row_id[0])
+
+            # 3) Registros filhos ligados aos IDs removidos
+            if ids_remover:
+                ids_list = sorted(ids_remover)
+                ph = ",".join("?" * len(ids_list))
+                for child_row in cur.execute(f"SELECT id FROM alertas WHERE pet_pai_id IN ({ph})", ids_list).fetchall():
+                    ids_remover.add(child_row[0])
+
+                ids_list = sorted(ids_remover)
+                ph = ",".join("?" * len(ids_list))
+                for tbl_col in [
+                    ("apoios_pets", "pet_id"),
+                    ("avistamentos_denuncias", "pet_id"),
+                    ("adocao_aceites", "pet_id"),
+                    ("comentarios_alertas", "alerta_id"),
+                ]:
+                    try:
+                        cur.execute(f"DELETE FROM {tbl_col[0]} WHERE {tbl_col[1]} IN ({ph})", ids_list)
+                    except Exception:
+                        pass
+                cur.execute(f"DELETE FROM alertas WHERE id IN ({ph})", ids_list)
+
+            # Garantir zero telefone residual ou recompensa nos posts CGN mantidos
+            cur.execute("""
+                UPDATE alertas
+                SET contato = '', recompensa = ''
+                WHERE LOWER(COALESCE(autor_token, '')) = 'seed_tutor_imprensa_cvel'
+            """)
+            invalidar_cache_alertas()
+        except Exception as exc_limp:
+            print(f"[limpeza_cascavel] aviso: {exc_limp}")
+        cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('limpeza_cascavel_real_20261221_v1', 'ok')")
+
     # Tabela pública/privada de Meus Pets (carteira pública no perfil + chave de ciclo de status)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS meus_pets (
@@ -2978,11 +3054,14 @@ def api_ping():
     return jsonify({
         "status": "ok",
         "ok": True,
-        "app": "Alerta Urbano Cascavel",
+        "app": "Alerta Pet Brasil",
         "timestamp": int(time.time()),
         "cidade": "Cascavel",
         "versao": "3.14.74",
         "html_ver": _obter_versao_html_atual(),
+        "play_store_ativa": False,
+        "min_build_play_store": 157,
+        "play_store_url": "https://play.google.com/store/apps/details?id=com.alertaurbano.app",
     })
 
 
@@ -3174,17 +3253,6 @@ def service_worker():
     resp.headers["Expires"] = "0"
     resp.headers["Service-Worker-Allowed"] = "/"
     return resp
-
-
-@app.route("/api/ping")
-def ping():
-    return jsonify({
-        "ok": True,
-        "app": "Alerta Urbano",
-        "version": "3.0.0",
-        "cidade_padrao": "Cascavel",
-        "ts": int(time.time()),
-    })
 
 
 @app.route("/baixar-apk")
@@ -12017,12 +12085,12 @@ def gerar_dossie_denuncia(alerta_id):
 @app.route("/cartaz/<int:alerta_id>")
 def ver_cartaz(alerta_id):
     """
-    Cartaz Oficial de Utilidade Pública — Alerta Urbano Cascavel.
+    Cartaz Oficial de Utilidade Pública — Alerta Pet Brasil.
     Visualmente otimizado para abertura imediata no WhatsApp e redes sociais.
     """
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("SELECT * FROM alertas WHERE id = ?", (alerta_id,))
+    cur.execute("SELECT * FROM alertas WHERE id = ? AND COALESCE(ativo, 1) = 1", (alerta_id,))
     row = cur.fetchone()
     conn.close()
 
@@ -12031,93 +12099,101 @@ def ver_cartaz(alerta_id):
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Alerta Urbano Cascavel</title>
+  <title>Alerta Pet Brasil</title>
   <style>
     body { font-family: -apple-system, sans-serif; background: #09090b; color: #fff; text-align: center; padding: 40px 20px; }
     .card { background: #18181b; max-width: 420px; margin: 0 auto; padding: 30px; border-radius: 20px; border: 2px solid #27272a; }
-    .btn { display: inline-block; background: #FED700; color: #000; font-weight: 800; padding: 12px 24px; border-radius: 999px; text-decoration: none; margin-top: 20px; }
+    .btn { display: inline-block; background: #FED700; color: #000; font-weight: 800; padding: 12px 24px; border-radius: 999px; text-decoration: none; margin-top: 16px; }
+    .btn-sec { display: inline-block; background: transparent; color: #E2E8F0; border: 1.5px solid #475569; font-weight: 700; padding: 10px 20px; border-radius: 999px; text-decoration: none; margin-top: 10px; font-size: 13px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h2>Alerta Concluído</h2>
-    <p style="margin-top:10px; color:#a1a1aa;">Este registro foi marcado como localizado ou encerrado pelo autor.</p>
-    <a href="/download" class="btn">Baixar Alerta Urbano</a>
+    <p style="margin-top:10px; color:#a1a1aa;">Este registro foi marcado como localizado ou encerrado.</p>
+    <a href="/" class="btn">Abrir Radar no Navegador</a><br>
+    <a href="/baixar" class="btn-sec">Baixar Aplicativo Android</a>
   </div>
 </body>
 </html>""", 404
 
     a = dict(row)
-    titulo = html.escape(a.get("titulo") or "Alerta Pet")
-    bairro = html.escape(a.get("bairro") or "Cascavel")
-    descricao = html.escape(a.get("descricao") or "Sem detalhes adicionais informados.")
+    titulo_raw = a.get("titulo") or "Alerta Pet"
+    bairro_raw = a.get("bairro") or "Cascavel"
+    descricao_raw = a.get("descricao") or "Sem detalhes adicionais informados."
+    titulo = html.escape(titulo_raw)
+    bairro = html.escape(bairro_raw)
+    descricao = html.escape(descricao_raw)
     status_pet = (a.get("status_pet") or "").lower()
     tipo = (a.get("tipo") or "").lower()
-    foto_url = a.get("foto_url") or "https://alerta-urbano-cascavel.onrender.com/static/logo_bolha_pura.png?v=60"
+    foto_bruta = (a.get("foto_url") or "/static/logo_bolha_pura.png?v=60").strip()
+    foto_url = foto_bruta if foto_bruta.startswith("http") else f"https://alerta-urbano-cascavel.onrender.com/{foto_bruta.lstrip('/')}"
     especie = html.escape(a.get("especie") or "")
     porte = html.escape(a.get("porte") or "")
-    recompensa = html.escape(a.get("recompensa") or "")
     contato = a.get("contato") or ""
+    eh_imprensa = (a.get("fonte_tipo") == "imprensa") or str(a.get("autor_token") or "").startswith("seed_tutor_imprensa")
 
-    if status_pet == "desaparecido":
+    if status_pet == "desaparecido" or "perdido" in tipo:
         badge_bg = "#DC2626"
         badge_txt = "#FFFFFF"
-        badge_label = "🚨 PET DESAPARECIDO"
+        badge_label = "PET DESAPARECIDO"
         og_status = "Desaparecido"
-    elif status_pet == "avistado" or "avistad" in tipo:
+    elif status_pet == "avistado" or "avistad" in tipo or "resgatado" in status_pet or "resgatado" in tipo:
         badge_bg = "#FED700"
         badge_txt = "#000000"
-        badge_label = "👁️ ANIMAL AVISTADO NA RUA"
-        og_status = "Avistado na rua"
+        badge_label = "ANIMAL AVISTADO / RESGATADO"
+        og_status = "Resgatado / Avistado"
     elif "adocao" in tipo:
         badge_bg = "#009B3A"
         badge_txt = "#FFFFFF"
-        badge_label = "💚 ADOÇÃO RESPONSÁVEL"
+        badge_label = "ADOÇÃO RESPONSÁVEL"
         og_status = "Para Adoção"
     else:
         badge_bg = "#FED700"
         badge_txt = "#000000"
-        badge_label = "📢 COMUNICADO CÍVICO"
+        badge_label = "COMUNICADO CÍVICO"
         og_status = "Alerta"
 
     og_title = f"{titulo} ({og_status} em Cascavel/PR)"
-    og_desc = f"Bairro: {bairro}. Toque para ver foto e detalhes completos no Alerta Urbano."
-    download_url = "https://alerta-urbano-cascavel.onrender.com/download"
+    og_desc = f"Bairro: {bairro}. Toque para ver a foto e avisar se você viu este animal no Alerta Pet Brasil."
+    web_pet_url = f"https://alerta-urbano-cascavel.onrender.com/?ref_pet={alerta_id}"
+    baixar_app_url = "https://alerta-urbano-cascavel.onrender.com/baixar"
     cartaz_url = f"https://alerta-urbano-cascavel.onrender.com/cartaz/{alerta_id}"
 
-    # Mensagem WhatsApp limpa, profissional e sem poluicao de emojis (Diretriz Diretor Rigo)
-    badge_label_limpa = badge_label.replace("🚨 ", "").replace("👁️ ", "").replace("💚 ", "").replace("📢 ", "").replace("🐾 ", "")
+    porte_raw = (a.get("porte") or "").strip()
+    especie_raw = (a.get("especie") or "").strip()
+    linha_porte_especie = f"• Porte/Espécie: {porte_raw} • {especie_raw}\n" if (porte_raw or especie_raw) else ""
+
+    # Mensagem WhatsApp limpa, profissional e funcionando em qualquer celular via web
+    badge_label_limpa = badge_label
     msg_whatsapp = (
         f"*ALERTA PET BRASIL — CASCAVEL*\n"
         f"*{badge_label_limpa}*\n\n"
-        f"• Pet: *{titulo}*\n"
-        f"• Bairro: {bairro} (Cascavel/PR)\n"
-        f"{f'• Porte/Espécie: {porte} • {especie}' + chr(10) if porte or especie else ''}"
-        f"{f'• Recompensa Oficial: {recompensa}' + chr(10) if recompensa else ''}"
-        f"• Informações: {descricao}\n\n"
-        f"Acompanhe o radar em tempo real e o cartaz com foto:\n"
-        f"{cartaz_url}\n\n"
-        f"Baixe o aplicativo gratuito Alerta Pet Brasil:\n"
-        f"{download_url} 🐾"
+        f"• Pet: *{titulo_raw}*\n"
+        f"• Bairro: {bairro_raw} (Cascavel/PR)\n"
+        f"{linha_porte_especie}"
+        f"• Informações: {descricao_raw}\n\n"
+        f"Veja foto completa e avise no mapa pelo navegador:\n"
+        f"{cartaz_url}"
     )
     msg_wa_encoded = urllib.parse.quote(msg_whatsapp)
 
     btn_contato_html = ""
     num_limpo = "554598143263"
-    if contato and any(c.isdigit() for c in contato):
+    if not eh_imprensa and contato and any(c.isdigit() for c in contato):
         parsed = "".join(filter(str.isdigit, contato))
         if len(parsed) >= 8:
             num_limpo = parsed if parsed.startswith("55") else "55" + parsed
-    wa_tutor_msg = urllib.parse.quote(f"Olá! Vi o cartaz oficial do pet '{titulo}' no Alerta Pet Brasil e gostaria de conversar a respeito.")
+    wa_tutor_msg = urllib.parse.quote(f"Olá Central! Vi o cartaz oficial do pet '{titulo_raw}' (ID #{alerta_id}) no Alerta Pet Brasil e tenho informações.")
     btn_contato_html = f"""
     <a href="https://wa.me/{num_limpo}?text={wa_tutor_msg}" target="_blank" class="btn-action btn-tutor">
-      Falar no WhatsApp Oficial da Central
+      Falar com a Central no WhatsApp
     </a>
     """
 
     tag_porte_html = f'<span class="tag-pill">{porte}</span>' if porte else ''
     tag_especie_html = f'<span class="tag-pill">{especie}</span>' if especie else ''
-    tag_recompensa_html = f'<span class="tag-pill" style="background:#dc2626;color:#fff;">Recompensa: {recompensa}</span>' if recompensa else ''
+    tag_recompensa_html = ''
 
     html_content = f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -12132,7 +12208,7 @@ def ver_cartaz(alerta_id):
   <meta property="og:description" content="{og_desc}">
   <meta property="og:image" content="{foto_url}">
   <meta property="og:url" content="{cartaz_url}">
-  <meta property="og:site_name" content="Alerta Urbano Cascavel">
+  <meta property="og:site_name" content="Alerta Pet Brasil">
   
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{og_title}">
@@ -12319,13 +12395,26 @@ def ver_cartaz(alerta_id):
       margin-bottom: 12px;
     }}
     .btn-promo {{
-      display: inline-block;
+      display: block;
+      width: 100%;
       background: #FED700;
       color: #000000;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 900;
-      padding: 10px 20px;
-      border-radius: 999px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      text-decoration: none;
+      margin-bottom: 8px;
+    }}
+    .btn-promo-app {{
+      display: block;
+      width: 100%;
+      background: #009B3A;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 11px 18px;
+      border-radius: 12px;
       text-decoration: none;
     }}
   </style>
@@ -12333,9 +12422,9 @@ def ver_cartaz(alerta_id):
 <body>
 
   <header class="topbar">
-    <img src="/static/logo_bolha_pura.png?v=60" alt="Alerta Urbano">
+    <img src="/static/logo_bolha_pura.png?v=60" alt="Alerta Pet Brasil">
     <div class="topbar-text">
-      <span class="topbar-title">ALERTA URBANO</span>
+      <span class="topbar-title">ALERTA PET BRASIL</span>
       <span class="topbar-sub">CASCAVEL • PARANÁ</span>
     </div>
   </header>
@@ -12371,8 +12460,9 @@ def ver_cartaz(alerta_id):
 
     <section class="app-promo-card">
       <h4>ALERTA PET BRASIL</h4>
-      <p>Rede comunitária gratuita para busca de pets desaparecidos, resgates, adoção responsável e utilidade pública comunitária em todo o Brasil.</p>
-      <a href="{download_url}" class="btn-promo">Baixar Aplicativo Oficial</a>
+      <p>Abra este caso direto no navegador (funciona em iPhone e Android sem instalar nada) ou baixe o aplicativo Android para receber alertas da Patinha Atenta na rua.</p>
+      <a href="{web_pet_url}" class="btn-promo">Abrir Caso no Navegador (Sem Instalar)</a>
+      <a href="{baixar_app_url}" class="btn-promo-app">Baixar Aplicativo Android (com a Patinha)</a>
     </section>
   </main>
 

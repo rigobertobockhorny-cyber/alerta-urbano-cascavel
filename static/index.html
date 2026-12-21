@@ -13757,6 +13757,9 @@
     // Central Oficial Alerta Pet Brasil - Número fornecido pelo Diretor Rigo
     const WHATSAPP_OFICIAL = '554598143263';
     const WHATSAPP_OFICIAL_FORMATADO = '(45) 9814-3263';
+    const PLAY_STORE_PUBLICADA = false;
+    const URL_PLAY_STORE_OFICIAL = 'https://play.google.com/store/apps/details?id=com.alertaurbano.app';
+    const URL_WEB_OFICIAL = 'https://alerta-urbano-cascavel.onrender.com';
 
     // Dicionário Oficial de todas as 27 Unidades Federativas (UFs) do Brasil (Diretriz Diretor Rigo)
     const UFS_BRASIL = {
@@ -13850,6 +13853,38 @@
           }
           const sep = window.location.pathname || '/';
           window.location.replace(sep + '?_v=' + encodeURIComponent(novaVer || Date.now()));
+          return;
+        }
+        // Aviso automático pós-publicação na Play Store para quem ainda estiver no aplicativo de teste antigo
+        if (data.play_store_ativa === true && window.AndroidAlerta && typeof window.AndroidAlerta.obterVersaoApkNativo === 'function' && !window.__avisoMigracaoPlayStoreExibido) {
+          try {
+            const verStr = String(window.AndroidAlerta.obterVersaoApkNativo() || '');
+            const mBuild = verStr.match(/Build\s+(\d+)/i);
+            const buildAtual = mBuild ? Number(mBuild[1]) : 0;
+            const minBuildLoja = Number(data.min_build_play_store || 157);
+            if (buildAtual > 0 && buildAtual < minBuildLoja && typeof mostrarAlertaCentral === 'function') {
+              window.__avisoMigracaoPlayStoreExibido = true;
+              const urlLoja = String(data.play_store_url || URL_PLAY_STORE_OFICIAL);
+              mostrarAlertaCentral(
+                'O aplicativo oficial Voz dos Pets Brasil já está disponível na Google Play Store! Desinstale esta versão de teste e baixe gratuitamente pela loja oficial.',
+                'aviso',
+                'Nova Versão Oficial na Play Store',
+                {
+                  eyebrow: 'ATUALIZAÇÃO OFICIAL',
+                  manterBotao: true,
+                  onClose: () => {
+                    try {
+                      if (window.AndroidAlerta && typeof window.AndroidAlerta.abrirUrlExterna === 'function') {
+                        window.AndroidAlerta.abrirUrlExterna(urlLoja);
+                      } else {
+                        window.open(urlLoja, '_blank');
+                      }
+                    } catch (_) {}
+                  }
+                }
+              );
+            }
+          } catch (_) {}
         }
       } catch (_) {
         // Offline ou erro transitório: nunca recarrega para tela de erro no WebView
@@ -16658,6 +16693,9 @@ let meioAmbienteLayer = null;
         renderizarEsteiraApoioHome();
       } catch(eRend) {
         console.warn('Erro ao atualizar Início:', eRend);
+      }
+      if (typeof processarDeepLinkPetPendente === 'function') {
+        try { processarDeepLinkPetPendente(); } catch (_) {}
       }
       setTimeout(() => {
         try {
@@ -20612,9 +20650,13 @@ let meioAmbienteLayer = null;
       const p = (state.alertas || []).find(a => a.id === petId);
       const petNome = p ? (p.titulo || 'Pet') : 'Pet';
       const fone = WHATSAPP_OFICIAL;
-      const msg = encodeURIComponent(`Olá! Vi o aviso do pet *${petNome}* no *Alerta Pet Brasil* e gostaria de conversar a respeito.`);
+      const msg = encodeURIComponent(`Olá Central! Vi o aviso do pet *${petNome}* (ID #${petId}) no *Alerta Pet Brasil* e gostaria de passar informações.`);
       const url = `https://wa.me/${fone}?text=${msg}`;
       try {
+        if (window.AndroidAlerta && typeof window.AndroidAlerta.abrirUrlExterna === 'function') {
+          window.AndroidAlerta.abrirUrlExterna(url);
+          return;
+        }
         window.open(url, '_blank');
       } catch (_) {
         location.href = url;
@@ -23066,15 +23108,18 @@ let meioAmbienteLayer = null;
         `;
       }
 
-      // Falar com o Tutor no WhatsApp DENTRO DO CARD (se disponível)
-      const temWhatsApp = p.contato || p.whatsapp || p.telefone;
+      // Falar com o Tutor / Central no WhatsApp DENTRO DO CARD (se disponível ou caso CGN/Perdido público)
+      const _contatoDireto = p.contato || p.whatsapp || p.telefone;
+      const _ehImprensaCard = (p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia) || String(p.autor_token || '').startsWith('seed_tutor_imprensa'));
+      const temWhatsApp = Boolean(_contatoDireto || _ehImprensaCard || (ehPerdido && !ehEncontrado && !ehDono));
+      const _rotuloWhatsAppBtn = _contatoDireto ? 'Falar com o Tutor no WhatsApp' : 'Falar com a Central no WhatsApp';
       let btnWhatsAppHtml = '';
       if (temWhatsApp && isModal) {
         btnWhatsAppHtml = `
           <div style="margin:0 14px 10px; position:relative; z-index:2;">
             <button type="button" class="btn-full" style="background:#25D366; color:#ffffff; font-weight:900; border:none; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(37,211,102,0.3); cursor:pointer; width:100%; font-size:13px;" onclick="falarComTutorWhatsApp(${p.id})">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z"/></svg>
-              <span>Falar com o Tutor no WhatsApp</span>
+              <span>${_rotuloWhatsAppBtn}</span>
             </button>
           </div>
         `;
@@ -25507,23 +25552,26 @@ let meioAmbienteLayer = null;
       const bairro = (pet.bairro || 'Centro').trim();
       const cidade = pet.cidade || (state.perfil && state.perfil.cidade) || 'Cascavel';
       const uf = (pet.estado || pet.uf || (state.perfil && (state.perfil.estado || state.perfil.uf)) || 'PR').toUpperCase();
-      const linkPlayStore = 'https://play.google.com/store/apps/details?id=com.alertaurbano.app';
+      const linkPlayStore = PLAY_STORE_PUBLICADA ? URL_PLAY_STORE_OFICIAL : `${URL_WEB_OFICIAL}/cartaz/${pet.id}`;
+      const chamadaLink = PLAY_STORE_PUBLICADA
+        ? `Baixe o Alerta Pet na Google Play:\n${linkPlayStore}`
+        : `Veja foto, detalhes e ajude pelo navegador:\n${linkPlayStore}`;
       const jaTemBairro = bairro && nome.toLowerCase().includes(bairro.toLowerCase());
       const localSufixo = jaTemBairro ? `${cidade} - ${uf}` : `${bairro}, ${cidade} - ${uf}`;
 
       if (ehDoacao) {
-        return `DOAÇÃO: ${nome} (${localSufixo}).\nItem disponível para retirada solidária sem cobrança.\n\nBaixe o Alerta Pet na Google Play:\n${linkPlayStore}`;
+        return `DOAÇÃO: ${nome} (${localSufixo}).\nItem disponível para retirada solidária sem cobrança.\n\n${chamadaLink}`;
       }
       if (ehCom) {
-        return `ANIMAL COMUNITÁRIO: ${nome} (${localSufixo}).\nCuidado coletivo protegido por lei.\n\nBaixe o Alerta Pet na Google Play:\n${linkPlayStore}`;
+        return `ANIMAL COMUNITÁRIO: ${nome} (${localSufixo}).\nCuidado coletivo protegido por lei.\n\n${chamadaLink}`;
       }
       if (ehAdocao) {
-        return `PARA ADOÇÃO: ${nome} (${localSufixo}).\nAjude este animal a encontrar um lar responsável.\n\nBaixe o Alerta Pet na Google Play:\n${linkPlayStore}`;
+        return `PARA ADOÇÃO: ${nome} (${localSufixo}).\nAjude este animal a encontrar um lar responsável.\n\n${chamadaLink}`;
       }
       if (ehResgate) {
-        return `RESGATADO: ${nome} (${localSufixo}).\nProcurando o tutor ou lar seguro.\n\nBaixe o Alerta Pet na Google Play:\n${linkPlayStore}`;
+        return `RESGATADO: ${nome} (${localSufixo}).\nProcurando o tutor ou lar seguro.\n\n${chamadaLink}`;
       }
-      return `PERDIDO: ${nome} (${localSufixo}).\nAjude a encontrar compartilhando este alerta.\n\nBaixe o Alerta Pet na Google Play:\n${linkPlayStore}`;
+      return `PERDIDO: ${nome} (${localSufixo}).\nAjude a encontrar compartilhando este alerta.\n\n${chamadaLink}`;
     }
 
     function obterNomeArquivoFolder(pet) {
@@ -25752,7 +25800,9 @@ let meioAmbienteLayer = null;
           .replace(/\[…\]$/g, '')
           .trim();
 
-        const temWhatsApp = a.contato || a.whatsapp || a.telefone;
+        const _contatoDet = a.contato || a.whatsapp || a.telefone;
+        const temWhatsApp = Boolean(_contatoDet || ehImprensaPet || (!ehAvistado && !ehAdocao && !ehReencontro && a.tipo !== 'pet_denuncia_maustratos' && !ehDono));
+        const _rotuloWaDet = _contatoDet ? 'Falar com o Tutor no WhatsApp' : 'Falar com a Central no WhatsApp';
 
         // Ficha Técnica e Anamnese Detalhada na Cor Única Oficial dos Animais (Amber/Ouro • Zero variação por sexo)
         const corFundoAnamnese = '#F0FDF4';
@@ -25791,7 +25841,7 @@ let meioAmbienteLayer = null;
             ${temWhatsApp ? `
               <button type="button" class="btn-full" style="background:#25D366; color:#ffffff; font-weight:900; border:none; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(37,211,102,0.3); cursor:pointer; width:100%; font-size:13px;" onclick="falarComTutorWhatsApp(${a.id})">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z"/></svg>
-                <span>Falar com o Tutor no WhatsApp</span>
+                <span>${_rotuloWaDet}</span>
               </button>
             ` : ''}
           </div>
@@ -29451,20 +29501,38 @@ let meioAmbienteLayer = null;
     }
 
     // Captura Deep Link de Busca Solidária de Amigos via URL (?ref_pet=ID)
+    window.__deepLinkPetPendenteId = window.__deepLinkPetPendenteId || null;
+    function processarDeepLinkPetPendente() {
+      try {
+        const petId = Number(window.__deepLinkPetPendenteId || 0);
+        if (!petId || !state || !Array.isArray(state.alertas) || state.alertas.length === 0) return;
+        const pet = state.alertas.find(a => Number(a && a.id) === petId);
+        if (!pet) return;
+        window.__deepLinkPetPendenteId = null;
+        if (typeof definirModoBuscaPet === 'function' && (pet.tipo === 'pet_perdido' || pet.status_pet === 'desaparecido')) {
+          try { definirModoBuscaPet(petId, 'intensiva', false); } catch (_) {}
+        }
+        setTimeout(() => {
+          try {
+            if (typeof abrirDetalhe === 'function') abrirDetalhe(pet);
+          } catch (_) {}
+        }, 120);
+      } catch (_) {}
+    }
+
     function capturarDeepLinkPetSolidario() {
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const refPet = urlParams.get('ref_pet') || urlParams.get('pet') || urlParams.get('compartilhado');
         if (refPet && !isNaN(Number(refPet))) {
           const petId = Number(refPet);
+          window.__deepLinkPetPendenteId = petId;
           if (typeof definirModoBuscaPet === 'function') {
             definirModoBuscaPet(petId, 'intensiva', false);
           }
-          setTimeout(() => {
-            const pet = (state && state.alertas ? state.alertas : []).find(a => a.id === petId);
-            const nome = pet ? pet.titulo : 'o animalzinho';
-            mostrarToast(`Você entrou na Rede Solidária de Busca de ${nome}! Modo Busca Intensiva (6h • 2 km) ativado na Patinha.`);
-          }, 1800);
+          if (state && Array.isArray(state.alertas) && state.alertas.length > 0) {
+            processarDeepLinkPetPendente();
+          }
         }
       } catch (_) {}
     }
@@ -34818,13 +34886,18 @@ let meioAmbienteLayer = null;
       const local = (bairro || '').trim();
       const infoCid = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : null);
       const cidade = (typeof infoCid === 'string' ? infoCid : (infoCid && infoCid.cidade ? infoCid.cidade : '')) || 'sua cidade';
-      const urlApp = 'https://play.google.com/store/apps/details?id=com.alertaurbano.app';
+      const urlApp = PLAY_STORE_PUBLICADA ? URL_PLAY_STORE_OFICIAL : `${URL_WEB_OFICIAL}/`;
       const titulo = empresa ? `${empresa} • Alerta Pet Brasil` : 'Alerta Pet Brasil';
+      const ctaApp = PLAY_STORE_PUBLICADA
+        ? `Baixe o Alerta Pet Brasil na Google Play:\n${urlApp}`
+        : `Acesse direto pelo navegador (sem instalar nada):\n${urlApp}`;
       const texto = empresa
         ? (local
             ? `Confira ${empresa}${cat ? ' — ' + cat : ''} (${local}) no Alerta Pet Brasil:\n${urlApp}`
-            : `${empresa}${cat ? '\n' + cat : ''}\n\nBaixe o Alerta Pet Brasil na Google Play:\n${urlApp}`)
-        : `Conheça o Alerta Pet Brasil em ${cidade} — Baixe na Google Play:\n${urlApp}`;
+            : `${empresa}${cat ? '\n' + cat : ''}\n\n${ctaApp}`)
+        : (PLAY_STORE_PUBLICADA
+            ? `Conheça o Alerta Pet Brasil em ${cidade} — Baixe na Google Play:\n${urlApp}`
+            : `Conheça o Alerta Pet Brasil em ${cidade} — Acesse pelo navegador:\n${urlApp}`);
       try {
         if (navigator.share) {
           await navigator.share({ title: titulo, text: texto, url: urlApp });
@@ -35756,14 +35829,15 @@ let meioAmbienteLayer = null;
           try { pBoot = JSON.parse(localStorage.getItem('au_perfil') || '{}'); } catch (_) {}
         }
         const jaTemCadastroOuCidade = Boolean((pBoot && pBoot.cadastrado === true) || localStorage.getItem('au_onboarding_cidade_ok') === '1');
-        if (!jaTemCadastroOuCidade && !urlParams.get('ong_codigo') && !urlParams.get('no_onboarding')) {
+        const temDeepLinkPet = Boolean(urlParams.get('ref_pet') || urlParams.get('pet') || urlParams.get('compartilhado'));
+        if (!jaTemCadastroOuCidade && !urlParams.get('ong_codigo') && !urlParams.get('no_onboarding') && !temDeepLinkPet) {
           window.__onboardingPrimeiroAcesso = true;
           abrirPerfil(true);
           try { history.pushState({ modal: 'perfil_onboarding' }, ''); } catch (_) {}
         } else {
           fecharModalPerfil(true);
           if (!urlParams.get('tab') && typeof trocarAba === 'function') trocarAba('inicio');
-          if (window.EXIBIR_GUIA_TESTADOR_AUTO && !localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab')) {
+          if (window.EXIBIR_GUIA_TESTADOR_AUTO && !localStorage.getItem('alerta_guia_testador_visto') && !urlParams.get('no_guia') && !urlParams.get('tab') && !temDeepLinkPet) {
             setTimeout(() => abrirGuiaTestador(), 1400);
           }
         }
