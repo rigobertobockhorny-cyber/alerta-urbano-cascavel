@@ -825,6 +825,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 20%;
       display: block;
     }
     /* Mini Cards: Rosto dos animais 100% LIMPO sem pílulas cobrindo (Diretriz Estrita Rigo) */
@@ -1967,9 +1968,8 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center;
+      object-position: center 20%;
       display: block;
-      transform: scale(1.05);
     }
     .unified-belt-pill,
     .pet-belt-badge {
@@ -4715,17 +4715,35 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      height: 220px; /* Proporção fotográfica imersiva estilo feed social */
-      background: var(--cor-botao-areia, #FFFFFF);
+      height: 260px; /* Base flexível ajustada automaticamente por ajustarEnquadramentoMidiaPet */
+      background: #0F172A;
       overflow: hidden;
       cursor: pointer;
     }
     .pet-card-media img {
+      position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 20%;
       display: block;
       transition: transform 0.3s ease;
+    }
+    .pet-media-blur-bg {
+      position: absolute;
+      inset: -18px;
+      z-index: 1;
+      background-size: cover;
+      background-position: center;
+      filter: blur(26px) saturate(1.15) brightness(0.88);
+      transform: scale(1.16);
+      pointer-events: none;
+    }
+    .pet-card-media.is-contain-mode img,
+    .carrossel-passeio-slide.is-contain-mode img {
+      object-fit: contain !important;
+      object-position: center center !important;
     }
     .pet-card-media:active img {
       transform: scale(1.02);
@@ -8986,13 +9004,17 @@
       height: 100%;
       scroll-snap-align: center;
       position: relative;
+      overflow: hidden;
       cursor: pointer;
       background: #0F172A;
     }
     .carrossel-passeio-slide img {
+      position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 20%;
       display: block;
     }
     .carrossel-passeio-counter {
@@ -14405,6 +14427,102 @@
       `).join('');
     };
 
+    window.ajustarEnquadramentoMidiaPet = function(img, isSlideCarrossel = false) {
+      try {
+        if (!img || !img.naturalWidth || !img.naturalHeight) return;
+        const container = isSlideCarrossel
+          ? (img.closest ? img.closest('.carrossel-passeio-slide') : img.parentElement)
+          : (img.closest ? img.closest('.pet-card-media') : img.parentElement);
+        if (!container) return;
+
+        const natW = img.naturalWidth;
+        const natH = img.naturalHeight;
+        const natRatio = natW / natH;
+        const boxW = Math.max(container.clientWidth || (container.parentElement && container.parentElement.clientWidth) || 340, 220);
+
+        if (isSlideCarrossel) {
+          const wrap = container.closest ? container.closest('.carrossel-passeio-wrap') : null;
+          if (wrap && !wrap.dataset.baseHeight) {
+            wrap.dataset.baseHeight = String(parseFloat(wrap.style.height) || wrap.clientHeight || 270);
+          }
+          const track = container.parentElement;
+          const isPrimarySlide = !track || track.children[0] === container;
+          if (wrap && isPrimarySlide) {
+            const baseH = parseFloat(wrap.dataset.baseHeight || '270') || 270;
+            let newH = baseH;
+            if (natRatio < 0.88) {
+              newH = Math.min(390, Math.max(baseH, Math.round(boxW / Math.max(natRatio, 0.78))));
+            } else if (natRatio <= 1.25) {
+              newH = Math.min(340, Math.max(baseH, Math.round(boxW / Math.max(natRatio, 0.96))));
+            }
+            wrap.style.height = newH + 'px';
+            wrap.style.minHeight = newH + 'px';
+          }
+        } else {
+          if (!container.dataset.baseHeight) {
+            container.dataset.baseHeight = String(parseFloat(container.style.height) || container.clientHeight || 260);
+          }
+          const baseH = parseFloat(container.dataset.baseHeight || '260') || 260;
+          let targetH = baseH;
+          if (natRatio < 0.88) {
+            // Foto vertical (ex: 9:16 ou 3:4 do celular): expande suavemente o quadro sem tomar a tela inteira
+            targetH = Math.min(390, Math.max(baseH, Math.round(boxW / Math.max(natRatio, 0.78))));
+          } else if (natRatio <= 1.25) {
+            // Foto quadrada (1:1): acomoda quase inteira sem cortar rosto ou patas
+            targetH = Math.min(340, Math.max(baseH, Math.round(boxW / Math.max(natRatio, 0.96))));
+          } else if (natRatio <= 1.45) {
+            // Foto 4:3 clássica
+            targetH = Math.min(300, Math.max(baseH, Math.round(boxW / natRatio)));
+          }
+          container.style.height = targetH + 'px';
+          container.style.minHeight = targetH + 'px';
+        }
+
+        const boxH = Math.max(container.clientHeight || parseFloat(container.style.height) || 260, 160);
+        const boxRatio = boxW / boxH;
+        // Calcula se object-fit:cover esconderia >11% da vertical (orelhas/patas em retrato) ou >35% horizontal (panorama)
+        const perdaVertical = boxRatio / natRatio;
+        const perdaHorizontal = natRatio / boxRatio;
+        const srcUrl = img.currentSrc || img.getAttribute('src') || '';
+        const precisaContain = (natRatio < 0.92 && perdaVertical > 1.12) || (natRatio > 2.02 && perdaHorizontal > 1.32);
+
+        if (precisaContain && srcUrl && !srcUrl.includes('patinha_amarela_vazada')) {
+          container.classList.add('is-contain-mode');
+          img.style.objectFit = 'contain';
+          img.style.objectPosition = 'center center';
+          let blurEl = container.querySelector('.pet-media-blur-bg');
+          if (!blurEl) {
+            blurEl = document.createElement('div');
+            blurEl.className = 'pet-media-blur-bg';
+            container.insertBefore(blurEl, container.firstChild);
+          }
+          blurEl.style.backgroundImage = 'url("' + srcUrl.replace(/"/g, '\\"') + '")';
+        } else {
+          container.classList.remove('is-contain-mode');
+          img.style.objectFit = 'cover';
+          // Ancora no terço superior (20%) para nunca decapar pontas de orelhas em fotos abertas
+          img.style.objectPosition = 'center 20%';
+          const oldBlur = container.querySelector('.pet-media-blur-bg');
+          if (oldBlur) oldBlur.remove();
+        }
+      } catch (_) {}
+    };
+
+    window.recalibrarEnquadramentosVisiveis = function() {
+      try {
+        document.querySelectorAll('.pet-card-media img').forEach(img => {
+          if (img.complete && img.naturalWidth > 0) window.ajustarEnquadramentoMidiaPet(img, false);
+        });
+        document.querySelectorAll('.carrossel-passeio-slide img').forEach(img => {
+          if (img.complete && img.naturalWidth > 0) window.ajustarEnquadramentoMidiaPet(img, true);
+        });
+      } catch (_) {}
+    };
+    window.addEventListener('resize', () => {
+      clearTimeout(window.__resizeEnquadramentoTimer);
+      window.__resizeEnquadramentoTimer = setTimeout(() => window.recalibrarEnquadramentosVisiveis(), 120);
+    });
+
     window.gerarMediaCarrosselHtml = function(p, isModal = false) {
       const fotosBrutas = Array.isArray(p.carrossel_fotos) && p.carrossel_fotos.length > 0
         ? p.carrossel_fotos
@@ -14420,7 +14538,7 @@
         const urlF = typeof ft === 'string' ? ft : (ft && ft.url ? ft.url : '');
         return `
           <div class="carrossel-passeio-slide" onclick="abrirFotoZoom('${escapeAttr(urlF)}', '${escapeAttr(tituloZoom + ' • Foto ' + (idxF + 1) + '/' + total)}')">
-            <img src="${escapeAttr(urlF)}" alt="Foto ${idxF + 1} de ${total}" loading="lazy">
+            <img src="${escapeAttr(urlF)}" alt="Foto ${idxF + 1} de ${total}" onload="ajustarEnquadramentoMidiaPet(this, true)" loading="lazy">
           </div>`;
       }).join('');
       const dotsHtml = total > 1 ? `<div class="carrossel-passeio-dots" id="${idPref}carrossel-dots-${p.id}">${fotos.map((_, idxF) => `<span class="carrossel-passeio-dot ${idxF === 0 ? 'active' : ''}"></span>`).join('')}</div>` : '';
@@ -17575,6 +17693,9 @@ let meioAmbienteLayer = null;
             feedContainer.innerHTML = stream.slice(0, limiteInicialFeed).join('') + btnMais;
           } else {
             feedContainer.innerHTML = stream.join('');
+          }
+          if (typeof window.recalibrarEnquadramentosVisiveis === 'function') {
+            requestAnimationFrame(() => window.recalibrarEnquadramentosVisiveis());
           }
           if (_prevScrollInicioRender > 0 && _scrollInicioElPrev) {
             _scrollInicioElPrev.scrollTop = _prevScrollInicioRender;
@@ -20983,6 +21104,9 @@ let meioAmbienteLayer = null;
       } else {
         el.innerHTML = bannerDemoPets + bannerFinalFeliz + pets.map((p, idx) => gerarHtmlCardPet(p, idx, false)).join('');
       }
+      if (typeof window.recalibrarEnquadramentosVisiveis === 'function') {
+        requestAnimationFrame(() => window.recalibrarEnquadramentosVisiveis());
+      }
     }
 
     /* =========================================================================
@@ -21195,8 +21319,8 @@ let meioAmbienteLayer = null;
       const mediaHtml = _usarSwipeFeed
         ? gerarMediaCarrosselHtml(Object.assign({}, p, { carrossel_fotos: _listaFotosFeed }), false)
         : (p.foto_url
-          ? `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; background:var(--cor-botao-areia, #FFFFFF); cursor:pointer;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')">
-               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(p.titulo)}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
+          ? `<div class="pet-card-media" data-base-height="260" style="height:260px; min-height:260px; position:relative; z-index:2; background:#0F172A; cursor:pointer;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')">
+               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(p.titulo)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
              </div>`
           : `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; display:flex;align-items:center;justify-content:center;background:#18181b;color:#71717a;">
                <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
@@ -23000,8 +23124,8 @@ let meioAmbienteLayer = null;
       const mediaHtml = _usarSwipeSuper
         ? gerarMediaCarrosselHtml(Object.assign({}, p, { carrossel_fotos: _listaFotosSuper }), true)
         : (p.foto_url
-          ? `<div class="pet-card-media" style="height:270px; min-height:270px; position:relative; z-index:2; background:var(--cor-botao-areia, #FFFFFF);" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(petNomeExibicao)}')">
-               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(petNomeExibicao)}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
+          ? `<div class="pet-card-media" data-base-height="270" style="height:270px; min-height:270px; position:relative; z-index:2; background:#0F172A;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(petNomeExibicao)}')">
+               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(petNomeExibicao)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
              </div>`
           : `<div class="pet-card-media" style="height:270px; min-height:270px; position:relative; z-index:2; display:flex; align-items:center; justify-content:center; background:#18181b; color:#71717a;" onclick="${isModal ? '' : `abrirDetalheById(${p.id})`}">
                <svg width="56" height="56" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
@@ -23383,8 +23507,8 @@ let meioAmbienteLayer = null;
         : `<div style="width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px; border:none; flex-shrink:0;">${inicial}</div>`;
 
       const mediaHtml = p.banner_url || p.foto_url
-        ? `<div class="pet-card-media" style="height:210px; min-height:210px; position:relative; z-index:2; background:#EDE3D5;">
-             <img src="${escapeAttr(p.banner_url || p.foto_url)}" alt="${escapeAttr(nome)}" style="width:100%; height:100%; object-fit:cover;" loading="lazy">
+        ? `<div class="pet-card-media" data-base-height="210" style="height:210px; min-height:210px; position:relative; z-index:2; background:#0F172A;">
+             <img src="${escapeAttr(p.banner_url || p.foto_url)}" alt="${escapeAttr(nome)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
              <div style="position:absolute; bottom:10px; left:12px; background:rgba(30,20,10,0.72); backdrop-filter:blur(4px); color:#DCFCE7; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
                Atuando em Cascavel
              </div>
@@ -23517,9 +23641,9 @@ let meioAmbienteLayer = null;
         : `<div style="width:52px; height:52px; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; border:none; flex-shrink:0;">${inicial}</div>`;
 
       const bannerHtml = `
-        <div class="pet-card-media" style="height:210px; min-height:210px; position:relative; z-index:2; background:linear-gradient(135deg, #EDE3D5 0%, #FFFFFF 100%); display:flex; align-items:center; justify-content:center; border-radius:16px; margin:4px 14px 12px; overflow:hidden;">
+        <div class="pet-card-media" data-base-height="210" style="height:210px; min-height:210px; position:relative; z-index:2; background:#0F172A; display:flex; align-items:center; justify-content:center; border-radius:16px; margin:4px 14px 12px; overflow:hidden;">
           ${capaSrc
-            ? `<img src="${escapeAttr(capaSrc)}" alt="${escapeAttr(nome)}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none'">`
+            ? `<img src="${escapeAttr(capaSrc)}" alt="${escapeAttr(nome)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block;" onerror="this.style.display='none'">`
             : `<div style="text-align:center;"><div style="font-size:15px; font-weight:900; color:#15803D;">${escapeHtml(nome)}</div></div>`
           }
           <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.02) 45%, rgba(0,0,0,0.62) 100%); pointer-events:none;"></div>
@@ -25112,28 +25236,33 @@ let meioAmbienteLayer = null;
 
     let folderRenderSeq = 0;
 
-    // QR Code nativo embutido para a URL oficial da Play Store (com.alertaurbano.app)
-    // Desenhado automaticamente no Template Padrao v2 quando PLAY_STORE_PUBLICADA === true.
+    // QR Code nativo embutido no Template Padrao Oficial Voz dos Pets:
+    // - Enquanto PLAY_STORE_PUBLICADA === false -> aponta para o link web de instalacao/teste (Render /baixar)
+    // - Quando PLAY_STORE_PUBLICADA === true -> muda automaticamente para a pagina oficial na Google Play
     function _desenharQrPlayStoreCanvas(ctx, x, y, size) {
-      const N = 37;
-      const rowsHex = [
+      const usarPlayStore = (typeof PLAY_STORE_PUBLICADA !== 'undefined' && PLAY_STORE_PUBLICADA);
+      const N = usarPlayStore ? 37 : 33;
+      const rowsHex = usarPlayStore ? [
         '1fd94be47f','1056deb041','175cb2ad5d','17498ca95d','1757e6c55d','1040a06841','1fd555557f',
         '00026f6f00','13f322f497','00049c163e','0b7d33fbf9','058d5b74c7','0955603341','0081b4bf18',
         '1dc8f60a9f','0f0301c26f','19778ccb46','1bb0c8caa8','1fe39a3a25','0500f75c49','08ec1b17f8',
         '1586ae2e14','1b54b0aa69','028954027c','07ef0bc160','1209c66fb0','19f8204f43','1209d250ec',
         '10c2e37fff','00106bc914','1fdaae2153','105880b912','175d7593f1','175ac16fc9','174488fb15',
         '1046ec02df','1fd15351a9'
+      ] : [
+        '1fd945c7f','10541a941','175d2dc5d','174d0295d','175fe585d','104849641','1fd55557f',
+        '0007c3600','13fb3a697','0c1d6661e','07fa6db5f','023d6b165','1a5cfd3c0','06a592ba4',
+        '07705c850','1e83620bd','064cd34f8','1c0227855','0c5122e2d','16a48f49c','107962129',
+        '15311523c','15413de67','13ad1a0b5','1947331fb','0018f0d16','1fd166f54','1053f371c',
+        '17556c7f2','1755cb7a3','1740d64bb','104db30ff','1fd61a370'
       ];
-      const pad = Math.max(4, Math.round(size * 0.06));
-      drawRoundRectFolder(ctx, x, y, size, size, 12);
+      const pad = Math.max(6, Math.round(size * 0.065));
+      drawRoundRectFolder(ctx, x, y, size, size, 14);
       ctx.fillStyle = '#FFFFFF';
       ctx.fill();
-      ctx.strokeStyle = '#15803D';
-      ctx.lineWidth = 2;
-      ctx.stroke();
 
       const cell = (size - pad * 2) / N;
-      ctx.fillStyle = '#063D1C';
+      ctx.fillStyle = '#0F172A';
       for (let r = 0; r < N; r++) {
         const hx = rowsHex[r] || '';
         let bits = '';
@@ -25164,40 +25293,16 @@ let meioAmbienteLayer = null;
       return s.slice(0, 16);
     }
 
-    function _desenharPincelLargoCanvas(ctx, x, y, w, h, cTop, cBot) {
+    function _desenharPincelLargoCanvas(ctx, x, y, w, h, cTop, cBot, radiusOpt) {
+      // Faixa arredondada limpa e moderna em degrade suave (zero pontas serrilhadas!)
       ctx.save();
-      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
       grad.addColorStop(0, cTop);
-      grad.addColorStop(1, cBot);
+      grad.addColorStop(1, cBot || cTop);
       ctx.fillStyle = grad;
-
-      // Pincelada bem larga e encorpada (letras e patinha 100% folgadas dentro, pontas organicas sutis nas bordas)
-      ctx.beginPath();
-      ctx.moveTo(x + 22, y + 10);
-      ctx.bezierCurveTo(x + w * 0.30, y + 2, x + w * 0.70, y + 12, x + w - 20, y + 9);
-      ctx.quadraticCurveTo(x + w + 8, y + h * 0.18, x + w - 8, y + h * 0.34);
-      ctx.quadraticCurveTo(x + w + 10, y + h * 0.52, x + w - 6, y + h * 0.70);
-      ctx.quadraticCurveTo(x + w + 6, y + h * 0.86, x + w - 22, y + h - 8);
-      ctx.bezierCurveTo(x + w * 0.68, y + h - 2, x + w * 0.28, y + h - 12, x + 18, y + h - 9);
-      ctx.quadraticCurveTo(x - 10, y + h * 0.82, x + 8, y + h * 0.66);
-      ctx.quadraticCurveTo(x - 8, y + h * 0.48, x + 10, y + h * 0.32);
-      ctx.quadraticCurveTo(x - 6, y + h * 0.16, x + 22, y + 10);
-      ctx.closePath();
+      const rad = radiusOpt || Math.min(34, h * 0.32);
+      drawRoundRectFolder(ctx, x, y, w, h, rad);
       ctx.fill();
-
-      ctx.globalAlpha = 0.65;
-      for (let i = 0; i < 5; i++) {
-        const yL = y + h * (0.18 + i * 0.16);
-        const yR = y + h * (0.20 + i * 0.155);
-        const lenL = 14 + (i % 2) * 8;
-        const lenR = 16 + ((i + 1) % 2) * 7;
-        ctx.beginPath();
-        ctx.ellipse(x + 2, yL, lenL, 2.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(x + w - 2, yR, lenR, 2.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
       ctx.restore();
     }
 
@@ -25318,20 +25423,15 @@ let meioAmbienteLayer = null;
       ctx.restore();
     }
 
-    function _desenharIconeTelefoneCanvas(ctx, x, y, s, color) {
+    function _desenharIconeAppCanvas(ctx, x, y, s, color) {
       ctx.save();
+      ctx.strokeStyle = color;
       ctx.fillStyle = color;
+      ctx.lineWidth = Math.max(3, s * 0.10);
+      drawRoundRectFolder(ctx, x + s * 0.18, y + s * 0.04, s * 0.64, s * 0.92, s * 0.16);
+      ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(x + s * 0.22, y + s * 0.10);
-      ctx.lineTo(x + s * 0.38, y + s * 0.28);
-      ctx.lineTo(x + s * 0.30, y + s * 0.40);
-      ctx.quadraticCurveTo(x + s * 0.44, y + s * 0.58, x + s * 0.60, y + s * 0.70);
-      ctx.lineTo(x + s * 0.72, y + s * 0.62);
-      ctx.lineTo(x + s * 0.90, y + s * 0.78);
-      ctx.quadraticCurveTo(x + s * 0.84, y + s * 0.92, x + s * 0.58, y + s * 0.88);
-      ctx.quadraticCurveTo(x + s * 0.22, y + s * 0.70, x + s * 0.10, y + s * 0.40);
-      ctx.quadraticCurveTo(x + s * 0.08, y + s * 0.16, x + s * 0.22, y + s * 0.10);
-      ctx.closePath();
+      ctx.arc(x + s * 0.50, y + s * 0.78, s * 0.07, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -25359,20 +25459,25 @@ let meioAmbienteLayer = null;
       let statusLabel = 'PERDIDO';
       let headerTop = 'PROCURA-SE';
       let subDireita = 'CÃOZINHO DESAPARECIDO';
+      let tituloB1 = 'Quando sumiu:';
+      let tituloB2 = 'Onde sumiu:';
 
-      // Paleta Degradê Urbano para Desaparecidos: Acumulo de Lixo (#C026D3->#9333EA) -> Problemas na Via (#A21CAF->#701A75) -> Sem Iluminacao (#6B21A8->#4C1D95)
-      let bgFundo = '#FDF7FF';
-      let corTopo1 = '#C026D3';
-      let corTopo2 = '#9333EA';
-      let corTextoDestaque = '#701A75';
-      let corSubDestaque = '#4C1D95';
-      let b1Grad = ['#C026D3', '#A21CAF'];
-      let b2Grad = ['#A21CAF', '#701A75'];
-      let b3Grad = ['#6B21A8', '#4C1D95'];
-      let corTintBase = 'rgba(59, 7, 100, 0.72)';
-      let corSorriso = '#C026D3';
+      // Paleta oficial harmonizada: Vermelho Alerta (urgencia) -> Ardósia Escuro (ponte neutra) -> Verde Floresta Voz dos Pets (QR + Marca)
+      let bgFundo = '#FAF9F6';
+      let corTopo1 = '#DC2626';
+      let corTopo2 = '#B91C1C';
+      let corTextoDestaque = '#1E293B';
+      let corSubDestaque = '#334155';
+      let b1Grad = ['#B91C1C', '#991B1B'];
+      let b2Grad = ['#334155', '#1E293B'];
+      let b3Grad = ['#14532D', '#064E3B'];
+      let corTintBase = 'rgba(15, 23, 42, 0.78)';
+      let corSorriso = '#DC2626';
+      let corPincelClr1 = '#FFF1F2';
+      let corPincelClr2 = '#FFE4E6';
+      let corTxtPincel2 = '#B91C1C';
       let frasePincel1 = 'Reconheceu este cãozinho?';
-      let frasePincel2 = 'Avise nossa rede agora!';
+      let frasePincel2 = 'Marque no mapa pelo app!';
 
       const espCheck = String(pet.especie || '').toLowerCase();
       const nomeEspSub = espCheck.includes('gat')
@@ -25382,107 +25487,135 @@ let meioAmbienteLayer = null;
           : ((!espCheck || espCheck.includes('cao') || espCheck.includes('cão') || espCheck.includes('cachorr')) ? 'CÃOZINHO' : 'ANIMALZINHO'));
       subDireita = `${nomeEspSub} DESAPARECIDO`;
       if (espCheck.includes('gat')) frasePincel1 = 'Reconheceu este gatinho?';
-      else if (nomeEspSub !== 'CÃOZINHO') frasePincel1 = 'Reconheceu este pet?';
+      else if (nomeEspSub !== 'CÃOZINHO') frasePincel1 = 'Reconheceu este animal?';
 
       if (ehDoado) {
         statusLabel = 'JÁ FOI DOADO';
         headerTop = 'DOAÇÃO ENTREGUE';
         subDireita = 'ITEM JÁ DOADO';
+        tituloB1 = 'Data do registro:';
+        tituloB2 = 'Local do aviso:';
         bgFundo = '#F8FAFC';
         corTopo1 = '#475569'; corTopo2 = '#334155';
         corTextoDestaque = '#1E293B'; corSubDestaque = '#334155';
-        b1Grad = ['#64748B', '#475569'];
-        b2Grad = ['#475569', '#334155'];
-        b3Grad = ['#334155', '#1E293B'];
-        corTintBase = 'rgba(30, 41, 59, 0.72)';
+        b1Grad = ['#475569', '#334155'];
+        b2Grad = ['#334155', '#1E293B'];
+        b3Grad = ['#14532D', '#064E3B'];
         corSorriso = '#475569';
+        corPincelClr1 = '#F1F5F9'; corPincelClr2 = '#E2E8F0';
+        corTxtPincel2 = '#1E293B';
         frasePincel1 = 'Corrente do bem ativa!';
         frasePincel2 = 'Este item já foi entregue.';
       } else if (ehDoacaoEquip) {
         statusLabel = 'DOAÇÃO';
         headerTop = 'DOAÇÃO SOLIDÁRIA';
         subDireita = 'DISPONÍVEL SEM CUSTOS';
+        tituloB1 = 'Publicado em:';
+        tituloB2 = 'Bairro de retirada:';
         bgFundo = '#F0FDFA';
         corTopo1 = '#0D9488'; corTopo2 = '#0F766E';
         corTextoDestaque = '#115E59'; corSubDestaque = '#134E4A';
-        b1Grad = ['#14B8A6', '#0D9488'];
-        b2Grad = ['#0D9488', '#0F766E'];
-        b3Grad = ['#0F766E', '#134E4A'];
-        corTintBase = 'rgba(19, 78, 74, 0.72)';
+        b1Grad = ['#0D9488', '#0F766E'];
+        b2Grad = ['#334155', '#1E293B'];
+        b3Grad = ['#14532D', '#064E3B'];
         corSorriso = '#0D9488';
+        corPincelClr1 = '#CCFBF1'; corPincelClr2 = '#99F6E4';
+        corTxtPincel2 = '#0F766E';
         frasePincel1 = 'Precisa deste item?';
-        frasePincel2 = 'Retire solidariamente no app!';
+        frasePincel2 = 'Combine direto pelo app!';
       } else if (ehComunitario) {
         statusLabel = 'COMUNITÁRIO';
         headerTop = 'PET COMUNITÁRIO';
-        subDireita = 'PROTEGIDO PELA REDE';
+        subDireita = 'CUIDADO COLETIVO';
+        tituloB1 = 'Registrado em:';
+        tituloB2 = 'Região onde vive:';
         bgFundo = '#F0FDFA';
         corTopo1 = '#0D9488'; corTopo2 = '#0F766E';
         corTextoDestaque = '#115E59'; corSubDestaque = '#134E4A';
-        b1Grad = ['#14B8A6', '#0D9488'];
-        b2Grad = ['#0D9488', '#0F766E'];
-        b3Grad = ['#0F766E', '#134E4A'];
-        corTintBase = 'rgba(19, 78, 74, 0.72)';
+        b1Grad = ['#0D9488', '#0F766E'];
+        b2Grad = ['#334155', '#1E293B'];
+        b3Grad = ['#14532D', '#064E3B'];
         corSorriso = '#0D9488';
+        corPincelClr1 = '#CCFBF1'; corPincelClr2 = '#99F6E4';
+        corTxtPincel2 = '#0F766E';
         frasePincel1 = 'Animal cuidado na rua';
-        frasePincel2 = 'com proteção coletiva!';
+        frasePincel2 = 'Acompanhe pelo aplicativo!';
       } else if (ehEncontrado) {
         statusLabel = 'ENCONTRADO';
         headerTop = 'FINAL FELIZ!';
         subDireita = `${nomeEspSub} REENCONTRADO`;
+        tituloB1 = 'Data do desfecho:';
+        tituloB2 = 'Região do encontro:';
         bgFundo = '#ECFDF5';
         corTopo1 = '#10B981'; corTopo2 = '#059669';
         corTextoDestaque = '#047857'; corSubDestaque = '#065F46';
         b1Grad = ['#10B981', '#059669'];
-        b2Grad = ['#059669', '#047857'];
-        b3Grad = ['#047857', '#064E3B'];
-        corTintBase = 'rgba(6, 78, 59, 0.72)';
+        b2Grad = ['#047857', '#065F46'];
+        b3Grad = ['#14532D', '#064E3B'];
         corSorriso = '#10B981';
+        corPincelClr1 = '#D1FAE5'; corPincelClr2 = '#A7F3D0';
+        corTxtPincel2 = '#065F46';
         frasePincel1 = 'Voltou para a família!';
-        frasePincel2 = 'Obrigado a quem ajudou!';
+        frasePincel2 = 'Obrigado a quem ajudou no app!';
       } else if (ehAdotado) {
         statusLabel = 'ADOTADO';
         headerTop = 'GANHOU UM LAR!';
         subDireita = `${nomeEspSub} ADOTADO`;
+        tituloB1 = 'Data da adoção:';
+        tituloB2 = 'Bairro de origem:';
         bgFundo = '#ECFDF5';
         corTopo1 = '#10B981'; corTopo2 = '#059669';
         corTextoDestaque = '#047857'; corSubDestaque = '#065F46';
         b1Grad = ['#10B981', '#059669'];
-        b2Grad = ['#059669', '#047857'];
-        b3Grad = ['#047857', '#064E3B'];
-        corTintBase = 'rgba(6, 78, 59, 0.72)';
+        b2Grad = ['#047857', '#065F46'];
+        b3Grad = ['#14532D', '#064E3B'];
         corSorriso = '#10B981';
+        corPincelClr1 = '#D1FAE5'; corPincelClr2 = '#A7F3D0';
+        corTxtPincel2 = '#065F46';
         frasePincel1 = 'Nova família formada!';
-        frasePincel2 = 'Adoção responsável funciona!';
+        frasePincel2 = 'Adoção responsável pelo app!';
       } else if (ehAdocao) {
         statusLabel = 'ADOÇÃO';
         headerTop = 'PARA ADOÇÃO';
         subDireita = `${nomeEspSub} PROCURA LAR`;
-        bgFundo = '#FDF2F8';
-        corTopo1 = '#EC4899'; corTopo2 = '#DB2777';
-        corTextoDestaque = '#BE185D'; corSubDestaque = '#831843';
-        b1Grad = ['#EC4899', '#DB2777'];
-        b2Grad = ['#DB2777', '#BE185D'];
-        b3Grad = ['#9D174D', '#831843'];
-        corTintBase = 'rgba(131, 24, 67, 0.72)';
-        corSorriso = '#DB2777';
+        tituloB1 = 'Publicado em:';
+        tituloB2 = 'Onde está:';
+        bgFundo = '#FFF7F5';
+        corTopo1 = '#EA580C'; corTopo2 = '#C2410C';
+        corTextoDestaque = '#9A3412'; corSubDestaque = '#334155';
+        b1Grad = ['#C2410C', '#9A3412'];
+        b2Grad = ['#334155', '#1E293B'];
+        b3Grad = ['#14532D', '#064E3B'];
+        corSorriso = '#EA580C';
+        corPincelClr1 = '#FFEDD5'; corPincelClr2 = '#FED7AA';
+        corTxtPincel2 = '#9A3412';
         frasePincel1 = 'Quer mudar essa vida?';
-        frasePincel2 = 'Adote com responsabilidade!';
+        frasePincel2 = 'Adote direto pelo app!';
       } else if (ehResgate || ehAvistado) {
         statusLabel = 'RESGATADO';
         headerTop = 'PET RESGATADO';
         subDireita = 'PROCURANDO O TUTOR';
+        tituloB1 = 'Quando viu:';
+        tituloB2 = 'Onde viu:';
         bgFundo = '#FFFBEB';
-        corTopo1 = '#F59E0B'; corTopo2 = '#D97706';
-        corTextoDestaque = '#B45309'; corSubDestaque = '#78350F';
-        b1Grad = ['#F59E0B', '#D97706'];
-        b2Grad = ['#D97706', '#B45309'];
-        b3Grad = ['#92400E', '#78350F'];
-        corTintBase = 'rgba(120, 53, 15, 0.72)';
+        corTopo1 = '#D97706'; corTopo2 = '#B45309';
+        corTextoDestaque = '#92400E'; corSubDestaque = '#334155';
+        b1Grad = ['#D97706', '#B45309'];
+        b2Grad = ['#334155', '#1E293B'];
+        b3Grad = ['#14532D', '#064E3B'];
         corSorriso = '#D97706';
+        corPincelClr1 = '#FEF3C7'; corPincelClr2 = '#FDE68A';
+        corTxtPincel2 = '#92400E';
         frasePincel1 = 'Conhece este animalzinho?';
-        frasePincel2 = 'Ajude a achar o tutor dele!';
+        frasePincel2 = 'Indique no mapa pelo app!';
       }
+
+      let ctaB2 = 'Marque avistamentos pelo mapa no app!';
+      if (ehDoado || ehDoacaoEquip) ctaB2 = 'Combine a retirada segura pelo app!';
+      else if (ehAdocao) ctaB2 = 'Conheça os detalhes e adote pelo app!';
+      else if (ehEncontrado || ehAdotado) ctaB2 = 'Final feliz registrado no aplicativo!';
+      else if (ehComunitario) ctaB2 = 'Acompanhe e ajude pelo aplicativo!';
+      else if (ehResgate || ehAvistado) ctaB2 = 'Conhece o tutor? Avise direto no app!';
 
       const COR_OURO = '#FFD600';
 
@@ -25499,9 +25632,8 @@ let meioAmbienteLayer = null;
 
         const sanitizarImprensaFolder = (s) => {
           const str = String(s || '').trim();
-          if (!str) return 'Comunidade Alerta Pet';
-          if (/(cgn|catve|tarob|rpc|globo|ricmais)/i.test(str)) return 'Imprensa Local';
-          return str;
+          if (!str) return '';
+          return str.replace(/\b(CGN|Catve|Tarobá|RPC)\b/gi, 'Imprensa Local');
         };
 
         let nomePet = (pet.titulo || 'Animal').split('•')[0].trim();
@@ -25552,28 +25684,32 @@ let meioAmbienteLayer = null;
         }
 
         const descPadraoFld = ehDoacaoEquip
-          ? 'Item disponível para doação solidária pelo aplicativo Alerta Pet Brasil.'
-          : 'Qualquer pista na região pode ajudar no reencontro.';
+          ? 'Item disponível para doação solidária pelo aplicativo Voz dos Pets.'
+          : 'Indique avistamentos pelo mapa no app e ajude no reencontro!';
+        // Sanitiza dados sensíveis e textos genéricos da descrição antes de imprimir no folder
         const descLimpa = (pet.descricao || descPadraoFld)
           .replace(/\s*O post.*?apareceu primeiro em.*$/gi, '')
           .replace(/\s*apareceu primeiro em.*$/gi, '')
           .replace(/\[…\]$/g, '')
           .replace(/\b(CGN|Catve|Tarobá|RPC)\b/gi, 'Imprensa Local')
-          .trim();
+          .replace(/(\+?\d{2}\s*)?\(?\d{2}\)?\s*9?\d{4}[-.\s]?\d{4}/g, '')
+          .trim() || descPadraoFld;
 
         const dataFormatadaFld = _formatarDataCurtaFolder(pet.created_at || pet.data_criacao);
         const localBairro = pet.bairro ? pet.bairro : 'Cascavel';
         const cidLoc = pet.cidade || state.perfil?.cidade || 'Cascavel';
         const ufLoc = (pet.estado || pet.uf || state.perfil?.estado || state.perfil?.uf || 'PR').toUpperCase();
-        const tutorNome = sanitizarImprensaFolder(pet.autor_nome || pet.fonte_nome || 'Comunidade Alerta Pet');
-        const tutorTel = (pet.whatsapp || pet.autor_whatsapp || '').trim();
-        const rodapeY = H - 172;
+        const rodapeY = H - 152;
         const fotoPaisagem = !!(imgObj && imgObj.width > imgObj.height * 1.12);
 
+        const qrCtaLinha = (typeof PLAY_STORE_PUBLICADA !== 'undefined' && PLAY_STORE_PUBLICADA)
+          ? 'Disponível no Google Play'
+          : 'Baixe o app Voz dos Pets';
+
         if (!fotoPaisagem) {
-          // ==================== MODO A: FOTO COMECA ABAIXO DO PINCEL (ZERO ORELHA CORTADA) ATE ENCOSTAR NO RODAPE (ZERO SUSPIRO BRANCO!) ====================
-          const photoTopY = 178;
-          const photoW = 605;
+          // ==================== MODO A: FOTO VERTICAL/QUADRADA (ZERO CABEÇA/ORELHA CORTADA!) ====================
+          const photoTopY = 176;
+          const photoW = 595;
           const photoH = rodapeY - photoTopY;
 
           ctx.save();
@@ -25586,54 +25722,53 @@ let meioAmbienteLayer = null;
           ctx.clip();
 
           if (imgObj && imgObj.width > 0) {
-            const scale = Math.max((photoW * 1.14) / imgObj.width, photoH / imgObj.height);
+            const scale = Math.max((photoW * 1.06) / imgObj.width, photoH / imgObj.height);
             const nw = imgObj.width * scale;
             const nh = imgObj.height * scale;
-            const nx = (photoW - nw) * 0.22;
-            const ny = photoTopY + (photoH - nh) * 0.08;
+            const nx = (photoW - nw) * 0.28;
+            const ny = photoTopY + Math.min(0, (photoH - nh) * 0.08);
             ctx.drawImage(imgObj, nx, ny, nw, nh);
           } else {
-            ctx.fillStyle = '#F3E8FF';
+            ctx.fillStyle = '#F1F5F9';
             ctx.fillRect(0, photoTopY, photoW, photoH);
-            desenharPataOficialCanvas(ctx, photoW * 0.48, photoTopY + photoH * 0.38, 175, 0, corTopo1, 0.32);
+            desenharPataOficialCanvas(ctx, photoW * 0.48, photoTopY + photoH * 0.38, 175, 0, corTopo1, 0.28);
           }
 
-          // Degrade suave na base da foto ate encostar perfeitamente no rodape verde
+          // Vinheta suave na base da foto (ardósia escuro neutro)
           const gDark = ctx.createLinearGradient(0, photoTopY + photoH * 0.56, 0, rodapeY);
-          gDark.addColorStop(0, 'rgba(59, 7, 100, 0)');
+          gDark.addColorStop(0, 'rgba(15, 23, 42, 0)');
           gDark.addColorStop(1, corTintBase);
           ctx.fillStyle = gDark;
           ctx.fillRect(0, photoTopY + photoH * 0.56, photoW, photoH * 0.44);
 
           const gSide = ctx.createLinearGradient(photoW * 0.84, 0, photoW * 0.98, 0);
-          gSide.addColorStop(0, 'rgba(253, 247, 255, 0)');
+          gSide.addColorStop(0, 'rgba(250, 249, 246, 0)');
           gSide.addColorStop(1, bgFundo);
           ctx.fillStyle = gSide;
           ctx.fillRect(photoW * 0.84, photoTopY, photoW * 0.16, photoH);
           ctx.restore();
 
-          // Patinhas e coracao delicados na lateral da foto
-          desenharPataOficialCanvas(ctx, 64, 640, 56, -16, '#FFFFFF', 0.85);
-          desenharPataOficialCanvas(ctx, 76, 742, 54, 14, '#FFFFFF', 0.85);
-          _desenharCoracaoCanvas(ctx, 94, 540, 46, COR_OURO, 4.5);
+          desenharPataOficialCanvas(ctx, 64, 650, 52, -16, '#FFFFFF', 0.85);
+          desenharPataOficialCanvas(ctx, 76, 750, 50, 14, '#FFFFFF', 0.85);
+          _desenharCoracaoCanvas(ctx, 92, 550, 44, COR_OURO, 4.5);
 
-          // Sobreposicoes organicas na base da foto (Pincel claro + Script Lobster, sem espaco branco embaixo!)
-          const cxL = 290;
-          _desenharPincelLargoCanvas(ctx, 56, 804, 466, 104, '#FAE8FF', '#F3D7FC');
+          // Sobreposições na base da foto (ZERO menção a 'rede', só aplicativo!)
+          const cxL = 285;
+          _desenharPincelLargoCanvas(ctx, 52, 816, 466, 98, corPincelClr1, corPincelClr2, 24);
           ctx.textAlign = 'center';
-          ctx.fillStyle = corSubDestaque;
-          ctx.font = '800 23px ' + FONTE_MARCA;
-          ctx.fillText(frasePincel1, cxL, 848);
-          ctx.fillStyle = corTextoDestaque;
-          ctx.fillText(frasePincel2, cxL, 880);
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '800 22px ' + FONTE_MARCA;
+          ctx.fillText(frasePincel1, cxL, 856);
+          ctx.fillStyle = corTxtPincel2;
+          ctx.fillText(frasePincel2, cxL, 888);
 
-          _desenharSorrisinhoCanvas(ctx, 130, 914, 320, 20, corSorriso);
-          _desenharCoracaoCanvas(ctx, 495, 932, 42, COR_OURO, 4);
+          _desenharSorrisinhoCanvas(ctx, 126, 922, 316, 18, corSorriso);
+          _desenharCoracaoCanvas(ctx, 492, 944, 42, COR_OURO, 4);
 
           ctx.save();
           let nmSz = 98;
           ctx.font = `400 ${nmSz}px ${FONTE_SCRIPT}`;
-          while (ctx.measureText(nomePet).width > 365 && nmSz > 46) {
+          while (ctx.measureText(nomePet).width > 360 && nmSz > 46) {
             nmSz -= 4;
             ctx.font = `400 ${nmSz}px ${FONTE_SCRIPT}`;
           }
@@ -25641,138 +25776,132 @@ let meioAmbienteLayer = null;
           ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round';
           ctx.lineWidth = 6;
-          ctx.strokeStyle = 'rgba(46, 16, 101, 0.90)';
-          ctx.strokeText(nomePet, cxL - 26, 1012);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.90)';
+          ctx.strokeText(nomePet, cxL - 26, 1022);
           ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(nomePet, cxL - 26, 1012);
+          ctx.fillText(nomePet, cxL - 26, 1022);
           ctx.restore();
 
-          desenharPataOficialCanvas(ctx, 505, 1012, 58, 16, COR_OURO, 1);
-          _desenharSorrisinhoCanvas(ctx, 106, 1084, 356, 20, corSorriso);
+          desenharPataOficialCanvas(ctx, 502, 1022, 56, 16, COR_OURO, 1);
+          _desenharSorrisinhoCanvas(ctx, 102, 1096, 352, 18, corSorriso);
 
-          // Coluna direita: DESTAQUE + 3 BLOCOS UNIFORMES EM DEGRADE CONTINUO COM BIQUINHO PARA BAIXO!
-          const rx = 590;
+          // Coluna direita: DESTAQUE + 3 BLOCOS UNIFORMES (Quando sumiu, Onde sumiu/viu, Baixe o App + QR Code — ZERO TELEFONES!)
+          const rx = 582;
           const colRW = W - padX - rx;
 
           ctx.textAlign = 'left';
-          ctx.fillStyle = '#241038';
-          let subSzA = 34;
+          ctx.fillStyle = '#0F172A';
+          let subSzA = 33;
           ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
-          while (ctx.measureText(subDireita).width > colRW - 8 && subSzA > 24) {
+          while (ctx.measureText(subDireita).width > colRW - 8 && subSzA > 23) {
             subSzA -= 1;
             ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
           }
           ctx.fillText(subDireita, rx + 4, 232);
-
-          _desenharSorrisinhoCanvas(ctx, rx + 4, 244, colRW - 30, 24, corSorriso);
+          _desenharSorrisinhoCanvas(ctx, rx + 4, 244, colRW - 30, 22, corSorriso);
 
           const resumoCarac = chips.slice(0, 5).join(' • ');
           ctx.fillStyle = corTextoDestaque;
-          ctx.font = '800 26px ' + FONTE_MARCA;
-          const linC = quebrarLinhasCanvas(ctx, resumoCarac, colRW, 2);
-          let cyD = 300;
+          let carSz = 23;
+          ctx.font = `800 ${carSz}px ${FONTE_MARCA}`;
+          while (quebrarLinhasCanvas(ctx, resumoCarac, colRW - 4, 2).some(x => x.endsWith('...')) && carSz > 18.5) {
+            carSz -= 1;
+            ctx.font = `800 ${carSz}px ${FONTE_MARCA}`;
+          }
+          const linC = quebrarLinhasCanvas(ctx, resumoCarac, colRW - 4, 2);
+          let cyD = 294;
           for (const lc of linC) {
             ctx.fillText(lc, rx + 4, cyD);
-            cyD += 32;
+            cyD += carSz + 6;
           }
 
-          // REGRA RIGIDA DE UNIFORMIDADE NOS 3 BLOCOS: Mesmo tamanho titulo (25px), icone (38px), info (27px) e biquinho PRA BAIXO!
-          const topBlocos = cyD + 14;
+          const topBlocos = cyD + 12;
           const availBlocos = rodapeY - topBlocos - 20;
           const gapB = 18;
           const h1 = Math.round((availBlocos - gapB * 2) * 0.31);
-          const h2 = Math.round((availBlocos - gapB * 2) * 0.33);
+          const h2 = Math.round((availBlocos - gapB * 2) * 0.32);
           const h3 = availBlocos - gapB * 2 - h1 - h2;
 
-          // Bloco 1: Quando sumiu
+          // Bloco 1: Quando sumiu / Quando viu
           const b1Y = topBlocos;
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b1Y, colRW, h1, 34, 'bl', -14, 10, b1Grad[0], b1Grad[1]);
-          _desenharIconeCalendarioCanvas(ctx, rx + 24, b1Y + 20, 38, COR_OURO);
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b1Y, colRW, h1, 32, 'bl', -14, 10, b1Grad[0], b1Grad[1]);
+          _desenharIconeCalendarioCanvas(ctx, rx + 24, b1Y + 20, 36, COR_OURO);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 25px ' + FONTE_MARCA;
-          ctx.fillText('Quando sumiu:', rx + 74, b1Y + 48);
+          ctx.font = '800 24px ' + FONTE_MARCA;
+          ctx.fillText(tituloB1, rx + 72, b1Y + 46);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 27px ' + FONTE_MARCA;
-          ctx.fillText(`${dataFormatadaFld}  •  ${statusLabel}`, rx + 26, b1Y + 94);
-          ctx.fillStyle = '#FDF2FA';
-          ctx.font = '600 19px ' + FONTE_MARCA;
-          const lD = quebrarLinhasCanvas(ctx, descLimpa, colRW - 52, 2);
-          if (lD[0]) ctx.fillText(lD[0], rx + 26, b1Y + 130);
-          if (lD[1]) ctx.fillText(lD[1], rx + 26, b1Y + 156);
-
-          // Bloco 2: Onde sumiu (mesma regra de titulo, icone e biquinho para baixo!)
-          const b2Y = b1Y + h1 + gapB;
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b2Y, colRW, h2, 34, 'bl', -14, 10, b2Grad[0], b2Grad[1]);
-          _desenharIconePinoCanvas(ctx, rx + 24, b2Y + 20, 40, COR_OURO, b2Grad[0]);
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 25px ' + FONTE_MARCA;
-          ctx.fillText('Onde sumiu:', rx + 74, b2Y + 48);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 27px ' + FONTE_MARCA;
-          ctx.fillText(quebrarLinhasCanvas(ctx, `Bairro ${localBairro}`, colRW - 52, 1)[0] || localBairro, rx + 26, b2Y + 98);
-          ctx.fillStyle = '#FDF2FA';
-          ctx.font = '700 22px ' + FONTE_MARCA;
-          ctx.fillText(`${cidLoc} • ${ufLoc}`, rx + 26, b2Y + 134);
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 19px ' + FONTE_MARCA;
-          ctx.fillText('Ponto exato disponível no mapa do app', rx + 26, b2Y + 170);
-
-          // Bloco 3: Contato (mesma regra de titulo, icone e biquinho para baixo!)
-          const b3Y = b2Y + h2 + gapB;
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b3Y, colRW, h3, 34, 'bl', -14, 10, b3Grad[0], b3Grad[1]);
-          _desenharIconeTelefoneCanvas(ctx, rx + 24, b3Y + 20, 38, COR_OURO);
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 25px ' + FONTE_MARCA;
-          ctx.fillText('Central Voz dos Pets:', rx + 74, b3Y + 48);
-
-          if (tutorTel) {
-            ctx.fillStyle = '#FFFFFF';
-            let tSz = 50;
-            ctx.font = `400 ${tSz}px ${FONTE_DISPLAY}`;
-            while (ctx.measureText(tutorTel).width > colRW - 52 && tSz > 28) {
-              tSz -= 2;
-              ctx.font = `400 ${tSz}px ${FONTE_DISPLAY}`;
-            }
-            ctx.fillText(tutorTel, rx + 26, b3Y + 114);
-            ctx.fillStyle = '#FDF2FA';
-            ctx.font = '700 20px ' + FONTE_MARCA;
-            ctx.fillText(quebrarLinhasCanvas(ctx, tutorNome, colRW - 52, 1)[0] || tutorNome, rx + 26, b3Y + 154);
-            ctx.fillStyle = COR_OURO;
-            ctx.font = '700 19px ' + FONTE_MARCA;
-            ctx.fillText('Avise pelo WhatsApp na hora!', rx + 26, b3Y + 184);
-          } else if (ehDoacaoEquip) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 25px ' + FONTE_MARCA;
-            const linDoa = quebrarLinhasCanvas(ctx, 'Interessado neste item? Combine no app Alerta Pet', colRW - 52, 2);
-            ctx.fillText(linDoa[0] || '', rx + 26, b3Y + 106);
-            if (linDoa[1]) ctx.fillText(linDoa[1], rx + 26, b3Y + 142);
-          } else if (ehAdocao) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 25px ' + FONTE_MARCA;
-            const linAd = quebrarLinhasCanvas(ctx, 'Quer adotar este pet? Fale no app Alerta Pet', colRW - 52, 2);
-            ctx.fillText(linAd[0] || '', rx + 26, b3Y + 106);
-            if (linAd[1]) ctx.fillText(linAd[1], rx + 26, b3Y + 142);
-          } else if (ehResgate || ehAvistado) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 25px ' + FONTE_MARCA;
-            const linRg = quebrarLinhasCanvas(ctx, 'Conhece o tutor ou quer adotar? Use o Alerta Pet', colRW - 52, 2);
-            ctx.fillText(linRg[0] || '', rx + 26, b3Y + 106);
-            if (linRg[1]) ctx.fillText(linRg[1], rx + 26, b3Y + 142);
-          } else {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '400 50px ' + FONTE_DISPLAY;
-            ctx.fillText(WHATSAPP_OFICIAL_FORMATADO, rx + 26, b3Y + 114);
-            ctx.fillStyle = '#FDF2FA';
-            ctx.font = '700 20px ' + FONTE_MARCA;
-            ctx.fillText('Atendimento direto pelo WhatsApp', rx + 26, b3Y + 154);
-            ctx.fillStyle = COR_OURO;
-            ctx.font = '700 19px ' + FONTE_MARCA;
-            ctx.fillText('Qualquer pista ajuda no reencontro!', rx + 26, b3Y + 184);
+          ctx.font = '800 26px ' + FONTE_MARCA;
+          ctx.fillText(`${dataFormatadaFld}  •  ${statusLabel}`, rx + 24, b1Y + 90);
+          ctx.fillStyle = '#F8FAFC';
+          let dSz = 18.5;
+          ctx.font = `600 ${dSz}px ${FONTE_MARCA}`;
+          while (quebrarLinhasCanvas(ctx, descLimpa, colRW - 48, 2).some(x => x.endsWith('...')) && dSz > 14.5) {
+            dSz -= 1;
+            ctx.font = `600 ${dSz}px ${FONTE_MARCA}`;
           }
+          const lD = quebrarLinhasCanvas(ctx, descLimpa, colRW - 48, 2);
+          if (lD[0]) ctx.fillText(lD[0], rx + 24, b1Y + 125);
+          if (lD[1]) ctx.fillText(lD[1], rx + 24, b1Y + 125 + Math.round(dSz * 1.4));
+
+          // Bloco 2: Onde sumiu / Onde viu
+          const b2Y = b1Y + h1 + gapB;
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b2Y, colRW, h2, 32, 'bl', -14, 10, b2Grad[0], b2Grad[1]);
+          _desenharIconePinoCanvas(ctx, rx + 24, b2Y + 20, 38, COR_OURO, b2Grad[0]);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 24px ' + FONTE_MARCA;
+          ctx.fillText(tituloB2, rx + 72, b2Y + 46);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 26px ' + FONTE_MARCA;
+          const linBairro = quebrarLinhasCanvas(ctx, `Bairro ${localBairro}`, colRW - 48, 1)[0] || localBairro;
+          ctx.fillText(linBairro, rx + 24, b2Y + 94);
+          ctx.fillStyle = '#E2E8F0';
+          ctx.font = '700 21px ' + FONTE_MARCA;
+          ctx.fillText(`${cidLoc} • ${ufLoc}`, rx + 24, b2Y + 130);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 18px ' + FONTE_MARCA;
+          ctx.fillText(ctaB2, rx + 24, b2Y + 168);
+
+          // Bloco 3: QR Code + Ajude pelo Aplicativo Voz dos Pets (ZERO números de telefone!)
+          const b3Y = b2Y + h2 + gapB;
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b3Y, colRW, h3, 32, 'bl', -14, 10, b3Grad[0], b3Grad[1]);
+          const qrSz = Math.min(144, h3 - 46);
+          const qrX = rx + 20;
+          const qrY = b3Y + Math.round((h3 - qrSz - 18) / 2);
+          _desenharQrPlayStoreCanvas(ctx, qrX, qrY, qrSz);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 12px ' + FONTE_MARCA;
+          ctx.fillText('APONTE A CÂMERA', qrX + qrSz / 2, qrY + qrSz + 16);
+
+          const txQ = qrX + qrSz + 16;
+          const maxTitQW = (rx + colRW - 18) - (txQ + 34);
+          ctx.textAlign = 'left';
+          _desenharIconeAppCanvas(ctx, txQ, b3Y + 21, 28, COR_OURO);
+          ctx.fillStyle = COR_OURO;
+          let qTitSzA = 20;
+          ctx.font = `800 ${qTitSzA}px ${FONTE_MARCA}`;
+          while (ctx.measureText(qrCtaLinha).width > maxTitQW && qTitSzA > 13.5) {
+            qTitSzA -= 0.5;
+            ctx.font = `800 ${qTitSzA}px ${FONTE_MARCA}`;
+          }
+          ctx.fillText(qrCtaLinha, txQ + 34, b3Y + 42);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 16.5px ' + FONTE_MARCA;
+          ctx.fillText('1. Escaneie e baixe o app', txQ, b3Y + 84);
+          ctx.fillStyle = '#DCFCE7';
+          ctx.font = '700 16.5px ' + FONTE_MARCA;
+          ctx.fillText('2. Ative a Patinha Atenta', txQ, b3Y + 113);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 16.5px ' + FONTE_MARCA;
+          ctx.fillText('3. Marque pistas no mapa!', txQ, b3Y + 142);
+          ctx.fillStyle = '#A7F3D0';
+          ctx.font = '700 14px ' + FONTE_MARCA;
+          ctx.fillText('Converse seguro dentro do app', txQ, b3Y + 174);
         } else {
-          // ==================== MODO B: FOTO HORIZONTAL LOGO ABAIXO DO PINCEL (ZERO CABECA CORTADA!) ====================
-          const photoTopY = 178;
-          const photoH = 442;
+          // ==================== MODO B: FOTO HORIZONTAL LOGO ABAIXO DO TOPO (ZERO CABEÇA CORTADA!) ====================
+          const photoTopY = 176;
+          const photoH = 446;
           const photoBotY = photoTopY + photoH;
           ctx.save();
           ctx.beginPath();
@@ -25786,7 +25915,7 @@ let meioAmbienteLayer = null;
           ctx.drawImage(imgObj, nx, ny, nw, nh);
 
           const gDarkH = ctx.createLinearGradient(0, photoBotY - photoH * 0.45, 0, photoBotY);
-          gDarkH.addColorStop(0, 'rgba(59, 7, 100, 0)');
+          gDarkH.addColorStop(0, 'rgba(15, 23, 42, 0)');
           gDarkH.addColorStop(1, corTintBase);
           ctx.fillStyle = gDarkH;
           ctx.fillRect(0, photoBotY - photoH * 0.45, W, photoH * 0.45);
@@ -25797,178 +25926,158 @@ let meioAmbienteLayer = null;
           ctx.textAlign = 'left';
           ctx.lineJoin = 'round';
           ctx.lineWidth = 6;
-          ctx.strokeStyle = 'rgba(46, 16, 101, 0.90)';
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.90)';
           ctx.strokeText(nomePet, padX, photoBotY - 34);
           ctx.fillStyle = '#FFFFFF';
           ctx.fillText(nomePet, padX, photoBotY - 34);
           ctx.restore();
 
-          desenharPataOficialCanvas(ctx, W - 92, photoBotY - 58, 58, 12, COR_OURO, 1);
+          desenharPataOficialCanvas(ctx, W - 92, photoBotY - 58, 56, 12, COR_OURO, 1);
 
           let yB = photoBotY + 46;
           ctx.textAlign = 'left';
-          ctx.fillStyle = '#241038';
+          ctx.fillStyle = '#0F172A';
           ctx.font = '800 34px ' + FONTE_MARCA;
           ctx.fillText(subDireita, padX, yB);
-          _desenharSorrisinhoCanvas(ctx, padX, yB + 12, 410, 22, corSorriso);
+          _desenharSorrisinhoCanvas(ctx, padX, yB + 12, 410, 20, corSorriso);
 
-          yB += 64;
+          yB += 62;
           ctx.fillStyle = corTextoDestaque;
-          ctx.font = '800 26px ' + FONTE_MARCA;
+          ctx.font = '800 25px ' + FONTE_MARCA;
           ctx.fillText(quebrarLinhasCanvas(ctx, chips.join(' • '), W - padX * 2, 1)[0] || '', padX, yB);
 
           ctx.fillStyle = corSubDestaque;
-          ctx.font = '700 21px ' + FONTE_MARCA;
+          ctx.font = '700 20px ' + FONTE_MARCA;
           const linDH = quebrarLinhasCanvas(ctx, descLimpa, W - padX * 2, 1);
-          ctx.fillText(linDH[0] || '', padX, yB + 34);
+          ctx.fillText(linDH[0] || '', padX, yB + 32);
 
-          const yCols = yB + 62;
-          const colLW = 470;
-          const colRW2 = W - padX * 2 - colLW - 26;
+          const yCols = yB + 58;
+          const colLW = 445;
+          const colRW2 = W - padX * 2 - colLW - 24;
+          const colBotAvail = rodapeY - yCols - 22;
+          const hLeft1 = Math.round((colBotAvail - 16) * 0.46);
+          const hLeft2 = colBotAvail - 16 - hLeft1;
 
-          _desenharBlocoBiquinhoCanvas(ctx, padX, yCols, colLW, 126, 28, 'bl', -12, 8, b1Grad[0], b1Grad[1]);
+          _desenharBlocoBiquinhoCanvas(ctx, padX, yCols, colLW, hLeft1, 28, 'bl', -12, 8, b1Grad[0], b1Grad[1]);
           _desenharIconeCalendarioCanvas(ctx, padX + 20, yCols + 20, 34, COR_OURO);
           ctx.fillStyle = COR_OURO;
           ctx.font = '800 22px ' + FONTE_MARCA;
-          ctx.fillText('Quando sumiu:', padX + 64, yCols + 44);
+          ctx.fillText(tituloB1, padX + 64, yCols + 44);
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 25px ' + FONTE_MARCA;
           ctx.fillText(`${dataFormatadaFld} • ${statusLabel}`, padX + 24, yCols + 92);
 
-          const yL2 = yCols + 144;
-          _desenharBlocoBiquinhoCanvas(ctx, padX, yL2, colLW, 134, 28, 'bl', -12, 8, b2Grad[0], b2Grad[1]);
+          const yL2 = yCols + hLeft1 + 16;
+          _desenharBlocoBiquinhoCanvas(ctx, padX, yL2, colLW, hLeft2, 28, 'bl', -12, 8, b2Grad[0], b2Grad[1]);
           _desenharIconePinoCanvas(ctx, padX + 20, yL2 + 20, 36, COR_OURO, b2Grad[0]);
           ctx.fillStyle = COR_OURO;
           ctx.font = '800 22px ' + FONTE_MARCA;
-          ctx.fillText('Onde sumiu:', padX + 64, yL2 + 44);
+          ctx.fillText(tituloB2, padX + 64, yL2 + 44);
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 24px ' + FONTE_MARCA;
-          ctx.fillText(quebrarLinhasCanvas(ctx, `${localBairro} • ${cidLoc} - ${ufLoc}`, colLW - 44, 1)[0] || '', padX + 24, yL2 + 94);
-
-          const cxTel = padX + colLW + 26;
-          _desenharBlocoBiquinhoCanvas(ctx, cxTel, yCols, colRW2, 278, 34, 'bl', -12, 8, b3Grad[0], b3Grad[1]);
-          _desenharIconeTelefoneCanvas(ctx, cxTel + 24, yCols + 24, 38, COR_OURO);
+          ctx.font = '800 23px ' + FONTE_MARCA;
+          ctx.fillText(quebrarLinhasCanvas(ctx, `${localBairro} • ${cidLoc} - ${ufLoc}`, colLW - 44, 1)[0] || '', padX + 24, yL2 + 90);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 25px ' + FONTE_MARCA;
-          ctx.fillText('Central Voz dos Pets:', cxTel + 72, yCols + 52);
+          ctx.font = '700 17px ' + FONTE_MARCA;
+          ctx.fillText(ctaB2, padX + 24, yL2 + 124);
 
-          if (tutorTel) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '400 50px ' + FONTE_DISPLAY;
-            ctx.fillText(tutorTel, cxTel + 28, yCols + 132);
-            ctx.fillStyle = '#FDF2FA';
-            ctx.font = '700 21px ' + FONTE_MARCA;
-            ctx.fillText(quebrarLinhasCanvas(ctx, tutorNome, colRW2 - 52, 1)[0] || tutorNome, cxTel + 28, yCols + 184);
-            ctx.fillStyle = COR_OURO;
-            ctx.font = '700 19px ' + FONTE_MARCA;
-            ctx.fillText('Avise pelo WhatsApp na hora!', cxTel + 28, yCols + 226);
-          } else if (ehDoacaoEquip) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 25px ' + FONTE_MARCA;
-            const linDoa = quebrarLinhasCanvas(ctx, 'Interessado neste item? Combine no app Alerta Pet', colRW2 - 52, 2);
-            ctx.fillText(linDoa[0] || '', cxTel + 28, yCols + 132);
-            if (linDoa[1]) ctx.fillText(linDoa[1], cxTel + 28, yCols + 170);
-          } else if (ehAdocao) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 25px ' + FONTE_MARCA;
-            const linAd = quebrarLinhasCanvas(ctx, 'Quer adotar este pet? Fale no app Alerta Pet', colRW2 - 52, 2);
-            ctx.fillText(linAd[0] || '', cxTel + 28, yCols + 132);
-            if (linAd[1]) ctx.fillText(linAd[1], cxTel + 28, yCols + 170);
-          } else if (ehResgate || ehAvistado) {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '800 25px ' + FONTE_MARCA;
-            const linRg = quebrarLinhasCanvas(ctx, 'Conhece o tutor ou quer adotar? Use o Alerta Pet', colRW2 - 52, 2);
-            ctx.fillText(linRg[0] || '', cxTel + 28, yCols + 132);
-            if (linRg[1]) ctx.fillText(linRg[1], cxTel + 28, yCols + 170);
-          } else {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '400 50px ' + FONTE_DISPLAY;
-            ctx.fillText(WHATSAPP_OFICIAL_FORMATADO, cxTel + 28, yCols + 132);
-            ctx.fillStyle = '#FDF2FA';
-            ctx.font = '700 21px ' + FONTE_MARCA;
-            ctx.fillText('Atendimento direto pelo WhatsApp', cxTel + 28, yCols + 184);
-            ctx.fillStyle = COR_OURO;
-            ctx.font = '700 19px ' + FONTE_MARCA;
-            ctx.fillText('Qualquer pista ajuda no reencontro!', cxTel + 28, yCols + 226);
+          const cxApp = padX + colLW + 24;
+          _desenharBlocoBiquinhoCanvas(ctx, cxApp, yCols, colRW2, colBotAvail, 32, 'bl', -12, 8, b3Grad[0], b3Grad[1]);
+          const qrSzH = Math.min(180, colBotAvail - 68);
+          const qrXH = cxApp + 24;
+          const qrYH = yCols + Math.round((colBotAvail - qrSzH - 22) / 2);
+          _desenharQrPlayStoreCanvas(ctx, qrXH, qrYH, qrSzH);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 13.5px ' + FONTE_MARCA;
+          ctx.fillText('APONTE A CÂMERA', qrXH + qrSzH / 2, qrYH + qrSzH + 20);
+
+          const txH = qrXH + qrSzH + 18;
+          const maxTitHW = (cxApp + colRW2 - 20) - (txH + 38);
+          ctx.textAlign = 'left';
+          _desenharIconeAppCanvas(ctx, txH, yCols + 28, 32, COR_OURO);
+          ctx.fillStyle = COR_OURO;
+          let qTitSzB = 22.5;
+          ctx.font = `800 ${qTitSzB}px ${FONTE_MARCA}`;
+          while (ctx.measureText(qrCtaLinha).width > maxTitHW && qTitSzB > 15) {
+            qTitSzB -= 0.5;
+            ctx.font = `800 ${qTitSzB}px ${FONTE_MARCA}`;
           }
+          ctx.fillText(qrCtaLinha, txH + 38, yCols + 51);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 18.5px ' + FONTE_MARCA;
+          ctx.fillText('1. Escaneie e baixe o app', txH, yCols + 106);
+          ctx.fillStyle = '#DCFCE7';
+          ctx.font = '700 18.5px ' + FONTE_MARCA;
+          ctx.fillText('2. Ative a Patinha Atenta', txH, yCols + 144);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 18.5px ' + FONTE_MARCA;
+          ctx.fillText('3. Marque pistas no mapa!', txH, yCols + 182);
+          ctx.fillStyle = '#A7F3D0';
+          ctx.font = '700 16px ' + FONTE_MARCA;
+          ctx.fillText('Converse seguro dentro do app!', txH, yCols + 226);
         }
 
-        // ==================== CABECALHO PINCELADO LARGO NO TOPO ====================
-        const brushH = 192;
-        _desenharPincelLargoCanvas(ctx, 18, 12, W - 36, brushH, corTopo1, corTopo2);
+        // ==================== CABEÇALHO LIMPO E MODERNO NO TOPO ====================
+        const brushH = 148;
+        _desenharPincelLargoCanvas(ctx, 28, 16, W - 56, brushH, corTopo1, corTopo2, 34);
 
         ctx.save();
-        ctx.shadowColor = 'rgba(59, 7, 100, 0.35)';
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.30)';
         ctx.shadowBlur = 8;
-        ctx.shadowOffsetY = 4;
-        desenharPataOficialCanvas(ctx, W - 118, 108, 114, -10, COR_OURO, 1);
+        ctx.shadowOffsetY = 3;
+        desenharPataOficialCanvas(ctx, W - 122, 90, 96, -10, COR_OURO, 1);
         ctx.restore();
 
         ctx.save();
-        let topSz = 88;
+        let topSz = 84;
         ctx.font = `400 ${topSz}px ${FONTE_DISPLAY}`;
-        while (ctx.measureText(headerTop).width > W - 265 && topSz > 50) {
+        while (ctx.measureText(headerTop).width > W - 260 && topSz > 48) {
           topSz -= 4;
           ctx.font = `400 ${topSz}px ${FONTE_DISPLAY}`;
         }
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const txCenter = (64 + (W - 220)) / 2;
-        ctx.fillStyle = 'rgba(59, 7, 100, 0.45)';
-        ctx.fillText(headerTop, txCenter + 4, 110);
+        const txCenter = (64 + (W - 210)) / 2;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+        ctx.fillText(headerTop, txCenter + 3, 94);
         ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(headerTop, txCenter, 104);
+        ctx.fillText(headerTop, txCenter, 89);
         ctx.restore();
 
-        // ==================== RODAPE VERDE OFICIAL VOZ DOS PETS BRASIL (+ FONTE OFICIAL) ====================
+        // ==================== RODAPÉ OFICIAL VERDE — VOZ DOS PETS BRASIL (PADRÃO ÚNICO SEM REPETIR CIDADE NEM ALERTA PET) ====================
         const footGrad = ctx.createLinearGradient(0, rodapeY, 0, H);
-        footGrad.addColorStop(0, '#00A03B');
-        footGrad.addColorStop(1, '#008030');
+        footGrad.addColorStop(0, '#009B3A');
+        footGrad.addColorStop(1, '#007A2E');
         ctx.fillStyle = footGrad;
         ctx.fillRect(0, rodapeY, W, H - rodapeY);
 
+        // Anéis oficiais da Logo C2 (Verde Esmeralda claro + Patinha Ouro #FFD600) centralizados com a assinatura
+        const cxLogo = padX + 120;
+        const cyLogo = rodapeY + 76;
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-        ctx.lineWidth = 2.6;
-        [36, 44, 52].forEach((rr) => {
+        [
+          { r: 39, sw: 3.2, c: 'rgba(87, 217, 141, 0.96)' },
+          { r: 46, sw: 2.4, c: 'rgba(150, 235, 183, 0.94)' },
+          { r: 53, sw: 1.8, c: 'rgba(214, 250, 228, 0.88)' }
+        ].forEach((an) => {
+          ctx.strokeStyle = an.c;
+          ctx.lineWidth = an.sw;
           ctx.beginPath();
-          ctx.arc(padX + 38, rodapeY + 86, rr, 0, Math.PI * 2);
+          ctx.arc(cxLogo, cyLogo, an.r, 0, Math.PI * 2);
           ctx.stroke();
         });
-        desenharPataOficialCanvas(ctx, padX + 38, rodapeY + 86, 56, 0, COR_OURO, 1);
+        desenharPataOficialCanvas(ctx, cxLogo, cyLogo, 58, 0, COR_OURO, 1);
         ctx.restore();
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = '800 38px ' + FONTE_MARCA;
-        ctx.fillText('Alerta Pet', padX + 100, rodapeY + 76);
-
-        ctx.fillStyle = '#E6FCEE';
-        ctx.font = '800 19px ' + FONTE_MARCA;
-        ctx.fillText('VOZ DOS PETS BRASIL • REDE DE PROTEÇÃO E REENCONTRO ANIMAL', padX + 100, rodapeY + 108);
+        ctx.font = '800 46px ' + FONTE_MARCA;
+        ctx.fillText('Voz dos Pets Brasil', cxLogo + 84, rodapeY + 69);
 
         ctx.fillStyle = COR_OURO;
-        ctx.font = '700 20px ' + FONTE_MARCA;
-        ctx.fillText('Compartilhe para ajudar na região!', padX + 100, rodapeY + 142);
-
-        if (typeof PLAY_STORE_PUBLICADA !== 'undefined' && PLAY_STORE_PUBLICADA) {
-          const qrFSize = 128;
-          const qrFx = W - padX - qrFSize - 4;
-          const qrFy = rodapeY + 14;
-          _desenharQrPlayStoreCanvas(ctx, qrFx, qrFy, qrFSize);
-          ctx.textAlign = 'center';
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 14px ' + FONTE_MARCA;
-          ctx.fillText('GOOGLE PLAY', qrFx + qrFSize / 2, qrFy + qrFSize + 19);
-        } else {
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 22px ' + FONTE_MARCA;
-          ctx.fillText(`${cidLoc} - ${ufLoc}`, W - padX, rodapeY + 82);
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '700 18px ' + FONTE_MARCA;
-          ctx.fillText('Voz dos Pets Brasil', W - padX, rodapeY + 114);
-        }
+        ctx.font = '700 24px ' + FONTE_MARCA;
+        ctx.fillText('Rede de proteção e reencontro animal', cxLogo + 86, rodapeY + 109);
       };
 
       return new Promise(async (resolve) => {

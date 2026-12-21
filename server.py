@@ -12331,17 +12331,40 @@ def ver_cartaz(alerta_id):
     }}
     .photo-wrap {{
       width: 100%;
-      max-height: 280px;
-      background: #000000;
+      height: 280px;
+      background: #0F172A;
       overflow: hidden;
       position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }}
+    .photo-wrap .blur-bg {{
+      position: absolute;
+      inset: -18px;
+      background-image: url("{foto_url}");
+      background-size: cover;
+      background-position: center;
+      filter: blur(26px) saturate(1.15) brightness(0.88);
+      transform: scale(1.16);
+      z-index: 1;
+      display: none;
+    }}
+    .photo-wrap.is-contain .blur-bg {{
+      display: block;
     }}
     .photo-wrap img {{
+      position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
-      max-height: 280px;
       object-fit: cover;
+      object-position: center 20%;
       display: block;
+    }}
+    .photo-wrap.is-contain img {{
+      object-fit: contain;
+      object-position: center center;
     }}
     .cartaz-body {{
       padding: 16px 16px 18px;
@@ -12486,9 +12509,31 @@ def ver_cartaz(alerta_id):
   <main class="container">
     <article class="cartaz-box">
       <div class="badge-status">{badge_label}</div>
-      <div class="photo-wrap">
-        <img src="{foto_url}" alt="{titulo}">
+      <div class="photo-wrap" id="cartaz-photo-wrap">
+        <div class="blur-bg"></div>
+        <img src="{foto_url}" alt="{titulo}" onload="ajustarFotoCartaz(this)">
       </div>
+      <script>
+        function ajustarFotoCartaz(img) {{
+          try {{
+            if (!img || !img.naturalWidth || !img.naturalHeight) return;
+            var wrap = document.getElementById('cartaz-photo-wrap');
+            if (!wrap) return;
+            var w = wrap.clientWidth || 380;
+            var r = img.naturalWidth / img.naturalHeight;
+            var h = 280;
+            if (r < 0.88) h = Math.min(400, Math.max(280, Math.round(w / Math.max(r, 0.78))));
+            else if (r <= 1.25) h = Math.min(350, Math.max(280, Math.round(w / Math.max(r, 0.96))));
+            wrap.style.height = h + 'px';
+            var boxR = w / h;
+            if ((r < 0.92 && (boxR / r) > 1.12) || (r > 2.02 && (r / boxR) > 1.32)) {{
+              wrap.classList.add('is-contain');
+            }} else {{
+              wrap.classList.remove('is-contain');
+            }}
+          }} catch (e) {{}}
+        }}
+      </script>
       <div class="cartaz-body">
         <h1 class="pet-name">{titulo}</h1>
         <div class="pet-bairro">BAIRRO {bairro.upper()} • CASCAVEL</div>
