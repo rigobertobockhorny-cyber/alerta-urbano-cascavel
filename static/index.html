@@ -25234,46 +25234,27 @@ let meioAmbienteLayer = null;
       ctx.restore();
     }
 
-    function _desenharBlocoBiquinhoCanvas(ctx, x, y, w, h, r, beakCorner, dx, dy, fillCol) {
-      // Bloco organico assimetrico com biquinho suave estilo folha/gota (zero caixa seca!)
+    function _desenharBlocoBiquinhoCanvas(ctx, x, y, w, h, r, beakCorner, dx, dy, gradTop, gradBot) {
+      // Bloco organico em degrade 135 graus com biquinho SEMPRE PARA BAIXO (uniforme!)
       ctx.save();
-      ctx.fillStyle = fillCol;
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, gradTop);
+      grad.addColorStop(1, gradBot || gradTop);
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      // Sup esquerdo
-      if (beakCorner === 'tl') {
-        ctx.moveTo(x + dx, y + dy);
-        ctx.lineTo(x + r * 0.75, y);
-      } else {
-        ctx.moveTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-      }
-      // Sup direito
-      if (beakCorner === 'tr') {
-        ctx.lineTo(x + w - r * 0.75, y);
-        ctx.lineTo(x + w + dx, y + dy);
-        ctx.lineTo(x + w, y + r * 0.75);
-      } else {
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-      }
-      // Inf direito
-      if (beakCorner === 'br') {
-        ctx.lineTo(x + w, y + h - r * 0.75);
-        ctx.lineTo(x + w + dx, y + h + dy);
-        ctx.lineTo(x + w - r * 0.75, y + h);
-      } else {
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      }
-      // Inf esquerdo
-      if (beakCorner === 'bl') {
-        ctx.lineTo(x + r * 0.75, y + h);
-        ctx.lineTo(x + dx, y + h + dy);
-        ctx.lineTo(x, y + h - r * 0.75);
-      } else {
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-      }
+      // Sup esquerdo redondo
+      ctx.moveTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      // Sup direito redondo
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      // Inf direito redondo
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      // Inf esquerdo COM BIQUINHO PARA BAIXO!
+      ctx.lineTo(x + r * 0.75, y + h);
+      ctx.lineTo(x + dx, y + h + dy);
+      ctx.lineTo(x, y + h - r * 0.75);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -25330,7 +25311,7 @@ let meioAmbienteLayer = null;
       ctx.lineTo(cx, y + s);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = holeColor || '#5B21B6';
+      ctx.fillStyle = holeColor || '#701A75';
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.40, 0, Math.PI * 2);
       ctx.fill();
@@ -25377,127 +25358,144 @@ let meioAmbienteLayer = null;
 
       let statusLabel = 'PERDIDO';
       let headerTop = 'PROCURA-SE';
-      let subDireita = 'CÃO DESAPARECIDO';
-      let corTopo1 = '#7C3AED';     // Roxo Oficial Desaparecido
-      let corTopo2 = '#5B21B6';
-      let corBlocoSuave = '#F1E8FF';
-      let corBlocoLocal = '#5B21B6';
-      let corTextoDestaque = '#2E1065';
-      let frasePincel1 = 'Reconheceu este pet?';
+      let subDireita = 'CÃOZINHO DESAPARECIDO';
+
+      // Paleta Degradê Urbano para Desaparecidos: Acumulo de Lixo (#C026D3->#9333EA) -> Problemas na Via (#A21CAF->#701A75) -> Sem Iluminacao (#6B21A8->#4C1D95)
+      let bgFundo = '#FDF7FF';
+      let corTopo1 = '#C026D3';
+      let corTopo2 = '#9333EA';
+      let corTextoDestaque = '#701A75';
+      let corSubDestaque = '#4C1D95';
+      let b1Grad = ['#C026D3', '#A21CAF'];
+      let b2Grad = ['#A21CAF', '#701A75'];
+      let b3Grad = ['#6B21A8', '#4C1D95'];
+      let corTintBase = 'rgba(59, 7, 100, 0.72)';
+      let corSorriso = '#C026D3';
+      let frasePincel1 = 'Reconheceu este cãozinho?';
       let frasePincel2 = 'Avise nossa rede agora!';
-      let fraseAfeto = 'Compartilhe até o reencontro!';
 
       const espCheck = String(pet.especie || '').toLowerCase();
       const nomeEspSub = espCheck.includes('gat')
-        ? 'GATO'
+        ? 'GATINHO'
         : ((espCheck.includes('ave') || espCheck.includes('passar') || espCheck.includes('calops'))
-          ? 'AVE'
-          : ((!espCheck || espCheck.includes('cao') || espCheck.includes('cão') || espCheck.includes('cachorr')) ? 'CÃO' : 'PET'));
+          ? 'AVE / PÁSSARO'
+          : ((!espCheck || espCheck.includes('cao') || espCheck.includes('cão') || espCheck.includes('cachorr')) ? 'CÃOZINHO' : 'ANIMALZINHO'));
       subDireita = `${nomeEspSub} DESAPARECIDO`;
+      if (espCheck.includes('gat')) frasePincel1 = 'Reconheceu este gatinho?';
+      else if (nomeEspSub !== 'CÃOZINHO') frasePincel1 = 'Reconheceu este pet?';
 
       if (ehDoado) {
         statusLabel = 'JÁ FOI DOADO';
         headerTop = 'DOAÇÃO ENTREGUE';
         subDireita = 'ITEM JÁ DOADO';
-        corTopo1 = '#475569';
-        corTopo2 = '#334155';
-        corBlocoSuave = '#F1F5F9';
-        corBlocoLocal = '#334155';
-        corTextoDestaque = '#1E293B';
+        bgFundo = '#F8FAFC';
+        corTopo1 = '#475569'; corTopo2 = '#334155';
+        corTextoDestaque = '#1E293B'; corSubDestaque = '#334155';
+        b1Grad = ['#64748B', '#475569'];
+        b2Grad = ['#475569', '#334155'];
+        b3Grad = ['#334155', '#1E293B'];
+        corTintBase = 'rgba(30, 41, 59, 0.72)';
+        corSorriso = '#475569';
         frasePincel1 = 'Corrente do bem ativa!';
         frasePincel2 = 'Este item já foi entregue.';
-        fraseAfeto = 'Rede solidária de proteção animal';
       } else if (ehDoacaoEquip) {
         statusLabel = 'DOAÇÃO';
         headerTop = 'DOAÇÃO SOLIDÁRIA';
         subDireita = 'DISPONÍVEL SEM CUSTOS';
-        corTopo1 = '#0D9488';
-        corTopo2 = '#0F766E';
-        corBlocoSuave = '#CCFBF1';
-        corBlocoLocal = '#115E59';
-        corTextoDestaque = '#134E4A';
+        bgFundo = '#F0FDFA';
+        corTopo1 = '#0D9488'; corTopo2 = '#0F766E';
+        corTextoDestaque = '#115E59'; corSubDestaque = '#134E4A';
+        b1Grad = ['#14B8A6', '#0D9488'];
+        b2Grad = ['#0D9488', '#0F766E'];
+        b3Grad = ['#0F766E', '#134E4A'];
+        corTintBase = 'rgba(19, 78, 74, 0.72)';
+        corSorriso = '#0D9488';
         frasePincel1 = 'Precisa deste item?';
         frasePincel2 = 'Retire solidariamente no app!';
-        fraseAfeto = 'Compartilhe com quem precisa!';
       } else if (ehComunitario) {
         statusLabel = 'COMUNITÁRIO';
         headerTop = 'PET COMUNITÁRIO';
         subDireita = 'PROTEGIDO PELA REDE';
-        corTopo1 = '#0D9488';
-        corTopo2 = '#0F766E';
-        corBlocoSuave = '#CCFBF1';
-        corBlocoLocal = '#115E59';
-        corTextoDestaque = '#134E4A';
+        bgFundo = '#F0FDFA';
+        corTopo1 = '#0D9488'; corTopo2 = '#0F766E';
+        corTextoDestaque = '#115E59'; corSubDestaque = '#134E4A';
+        b1Grad = ['#14B8A6', '#0D9488'];
+        b2Grad = ['#0D9488', '#0F766E'];
+        b3Grad = ['#0F766E', '#134E4A'];
+        corTintBase = 'rgba(19, 78, 74, 0.72)';
+        corSorriso = '#0D9488';
         frasePincel1 = 'Animal cuidado na rua';
         frasePincel2 = 'com proteção coletiva!';
-        fraseAfeto = 'Respeito e cuidado na vizinhança!';
       } else if (ehEncontrado) {
         statusLabel = 'ENCONTRADO';
         headerTop = 'FINAL FELIZ!';
         subDireita = `${nomeEspSub} REENCONTRADO`;
-        corTopo1 = '#059669';
-        corTopo2 = '#047857';
-        corBlocoSuave = '#D1FAE5';
-        corBlocoLocal = '#065F46';
-        corTextoDestaque = '#064E3B';
+        bgFundo = '#ECFDF5';
+        corTopo1 = '#10B981'; corTopo2 = '#059669';
+        corTextoDestaque = '#047857'; corSubDestaque = '#065F46';
+        b1Grad = ['#10B981', '#059669'];
+        b2Grad = ['#059669', '#047857'];
+        b3Grad = ['#047857', '#064E3B'];
+        corTintBase = 'rgba(6, 78, 59, 0.72)';
+        corSorriso = '#10B981';
         frasePincel1 = 'Voltou para a família!';
         frasePincel2 = 'Obrigado a quem ajudou!';
-        fraseAfeto = 'Mais um reencontro celebrado!';
       } else if (ehAdotado) {
         statusLabel = 'ADOTADO';
         headerTop = 'GANHOU UM LAR!';
         subDireita = `${nomeEspSub} ADOTADO`;
-        corTopo1 = '#059669';
-        corTopo2 = '#047857';
-        corBlocoSuave = '#D1FAE5';
-        corBlocoLocal = '#065F46';
-        corTextoDestaque = '#064E3B';
+        bgFundo = '#ECFDF5';
+        corTopo1 = '#10B981'; corTopo2 = '#059669';
+        corTextoDestaque = '#047857'; corSubDestaque = '#065F46';
+        b1Grad = ['#10B981', '#059669'];
+        b2Grad = ['#059669', '#047857'];
+        b3Grad = ['#047857', '#064E3B'];
+        corTintBase = 'rgba(6, 78, 59, 0.72)';
+        corSorriso = '#10B981';
         frasePincel1 = 'Nova família formada!';
         frasePincel2 = 'Adoção responsável funciona!';
-        fraseAfeto = 'Uma vida transformada com amor!';
       } else if (ehAdocao) {
         statusLabel = 'ADOÇÃO';
         headerTop = 'PARA ADOÇÃO';
         subDireita = `${nomeEspSub} PROCURA LAR`;
-        corTopo1 = '#DB2777';
-        corTopo2 = '#9D174D';
-        corBlocoSuave = '#FCE7F3';
-        corBlocoLocal = '#9D174D';
-        corTextoDestaque = '#831843';
+        bgFundo = '#FDF2F8';
+        corTopo1 = '#EC4899'; corTopo2 = '#DB2777';
+        corTextoDestaque = '#BE185D'; corSubDestaque = '#831843';
+        b1Grad = ['#EC4899', '#DB2777'];
+        b2Grad = ['#DB2777', '#BE185D'];
+        b3Grad = ['#9D174D', '#831843'];
+        corTintBase = 'rgba(131, 24, 67, 0.72)';
+        corSorriso = '#DB2777';
         frasePincel1 = 'Quer mudar essa vida?';
         frasePincel2 = 'Adote com responsabilidade!';
-        fraseAfeto = 'Compartilhe para achar um lar!';
       } else if (ehResgate || ehAvistado) {
         statusLabel = 'RESGATADO';
         headerTop = 'PET RESGATADO';
         subDireita = 'PROCURANDO O TUTOR';
-        corTopo1 = '#D97706';
-        corTopo2 = '#B45309';
-        corBlocoSuave = '#FEF3C7';
-        corBlocoLocal = '#92400E';
-        corTextoDestaque = '#78350F';
+        bgFundo = '#FFFBEB';
+        corTopo1 = '#F59E0B'; corTopo2 = '#D97706';
+        corTextoDestaque = '#B45309'; corSubDestaque = '#78350F';
+        b1Grad = ['#F59E0B', '#D97706'];
+        b2Grad = ['#D97706', '#B45309'];
+        b3Grad = ['#92400E', '#78350F'];
+        corTintBase = 'rgba(120, 53, 15, 0.72)';
+        corSorriso = '#D97706';
         frasePincel1 = 'Conhece este animalzinho?';
         frasePincel2 = 'Ajude a achar o tutor dele!';
-        fraseAfeto = 'Compartilhe até achar a família!';
       }
 
-      const COR_BG_CREME = '#FCF8FF';
       const COR_OURO = '#FFD600';
-      const COR_INK = '#111827';
-      const COR_SLATE = '#374151';
 
       const desenharLayout = (imgObj) => {
         if (mySeq !== folderRenderSeq) return;
 
-        // Fundo suave claro (ZERO branco+verde agro!)
-        ctx.fillStyle = COR_BG_CREME;
+        ctx.fillStyle = bgFundo;
         ctx.fillRect(0, 0, W, H);
 
         const padX = 44;
         const FONTE_MARCA = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
         const FONTE_DISPLAY = '"Lilita One", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-        const FONTE_SCRIPT = '"Lobster", "Pacifico", "Plus Jakarta Sans", cursive, sans-serif';
-        const FONTE_AFETO = '"Pacifico", "Lobster", "Plus Jakarta Sans", cursive, sans-serif';
+        const FONTE_SCRIPT = '"Lobster", "Plus Jakarta Sans", cursive, sans-serif';
 
         const sanitizarImprensaFolder = (s) => {
           const str = String(s || '').trim();
@@ -25506,7 +25504,6 @@ let meioAmbienteLayer = null;
           return str;
         };
 
-        // Montagem dos dados
         let nomePet = (pet.titulo || 'Animal').split('•')[0].trim();
         const fichaFld = _parseFichaObj(pet.ficha_pet || pet.ficha_pet_json);
         const chips = [];
@@ -25556,7 +25553,7 @@ let meioAmbienteLayer = null;
 
         const descPadraoFld = ehDoacaoEquip
           ? 'Item disponível para doação solidária pelo aplicativo Alerta Pet Brasil.'
-          : 'Qualquer pista na região pode ajudar muito.';
+          : 'Qualquer pista na região pode ajudar no reencontro.';
         const descLimpa = (pet.descricao || descPadraoFld)
           .replace(/\s*O post.*?apareceu primeiro em.*$/gi, '')
           .replace(/\s*apareceu primeiro em.*$/gi, '')
@@ -25574,17 +25571,17 @@ let meioAmbienteLayer = null;
         const fotoPaisagem = !!(imgObj && imgObj.width > imgObj.height * 1.12);
 
         if (!fotoPaisagem) {
-          // ==================== MODO A: FOTO TOTAL NA ESQUERDA COM DEGRADE + SOBREPOSICOES ORGANICAS ====================
-          const photoW = 610;
-          const photoH = 1090;
+          // ==================== MODO A: FOTO COMECA ABAIXO DO PINCEL (ZERO ORELHA CORTADA) ATE ENCOSTAR NO RODAPE (ZERO SUSPIRO BRANCO!) ====================
+          const photoTopY = 178;
+          const photoW = 605;
+          const photoH = rodapeY - photoTopY;
 
           ctx.save();
-          // Recorte organico lateral direito suave sangrando até x=0 e topo
           ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(photoW * 0.94, 0);
-          ctx.bezierCurveTo(photoW * 0.99, photoH * 0.28, photoW * 0.90, photoH * 0.65, photoW * 0.96, photoH);
-          ctx.lineTo(0, photoH);
+          ctx.moveTo(0, photoTopY);
+          ctx.lineTo(photoW * 0.94, photoTopY);
+          ctx.bezierCurveTo(photoW * 0.99, photoTopY + photoH * 0.28, photoW * 0.90, photoTopY + photoH * 0.65, photoW * 0.96, rodapeY);
+          ctx.lineTo(0, rodapeY);
           ctx.closePath();
           ctx.clip();
 
@@ -25592,58 +25589,49 @@ let meioAmbienteLayer = null;
             const scale = Math.max((photoW * 1.14) / imgObj.width, photoH / imgObj.height);
             const nw = imgObj.width * scale;
             const nh = imgObj.height * scale;
-            const nx = (photoW - nw) * 0.24;
-            const ny = (photoH - nh) * 0.22;
+            const nx = (photoW - nw) * 0.22;
+            const ny = photoTopY + (photoH - nh) * 0.08;
             ctx.drawImage(imgObj, nx, ny, nw, nh);
           } else {
-            ctx.fillStyle = corBlocoSuave;
-            ctx.fillRect(0, 0, photoW, photoH);
-            desenharPataOficialCanvas(ctx, photoW * 0.48, photoH * 0.42, 180, 0, corTopo1, 0.32);
+            ctx.fillStyle = '#F3E8FF';
+            ctx.fillRect(0, photoTopY, photoW, photoH);
+            desenharPataOficialCanvas(ctx, photoW * 0.48, photoTopY + photoH * 0.38, 175, 0, corTopo1, 0.32);
           }
 
-          // Degrade suave na base da foto para destacar pincel + nome em Script
-          const gDark = ctx.createLinearGradient(0, photoH * 0.56, 0, photoH);
-          gDark.addColorStop(0, 'rgba(30, 12, 65, 0)');
-          gDark.addColorStop(1, 'rgba(30, 12, 65, 0.68)');
+          // Degrade suave na base da foto ate encostar perfeitamente no rodape verde
+          const gDark = ctx.createLinearGradient(0, photoTopY + photoH * 0.56, 0, rodapeY);
+          gDark.addColorStop(0, 'rgba(59, 7, 100, 0)');
+          gDark.addColorStop(1, corTintBase);
           ctx.fillStyle = gDark;
-          ctx.fillRect(0, photoH * 0.56, photoW, photoH * 0.44);
+          ctx.fillRect(0, photoTopY + photoH * 0.56, photoW, photoH * 0.44);
 
-          // Fusao suave lateral direita na borda da curva
           const gSide = ctx.createLinearGradient(photoW * 0.84, 0, photoW * 0.98, 0);
-          gSide.addColorStop(0, 'rgba(252, 248, 255, 0)');
-          gSide.addColorStop(1, COR_BG_CREME);
+          gSide.addColorStop(0, 'rgba(253, 247, 255, 0)');
+          gSide.addColorStop(1, bgFundo);
           ctx.fillStyle = gSide;
-          ctx.fillRect(photoW * 0.84, 0, photoW * 0.16, photoH);
-
-          // Fusao suave inferior na borda do degrade
-          const gBotP = ctx.createLinearGradient(0, photoH - 28, 0, photoH);
-          gBotP.addColorStop(0, 'rgba(252, 248, 255, 0)');
-          gBotP.addColorStop(1, COR_BG_CREME);
-          ctx.fillStyle = gBotP;
-          ctx.fillRect(0, photoH - 28, photoW, 30);
+          ctx.fillRect(photoW * 0.84, photoTopY, photoW * 0.16, photoH);
           ctx.restore();
 
-          // Patinhas delicadas e coracao ouro na esquerda sobre a foto
-          desenharPataOficialCanvas(ctx, 64, 595, 58, -16, '#FFFFFF', 0.85);
-          desenharPataOficialCanvas(ctx, 78, 700, 56, 14, '#FFFFFF', 0.85);
-          _desenharCoracaoCanvas(ctx, 98, 495, 48, COR_OURO, 4.5);
+          // Patinhas e coracao delicados na lateral da foto
+          desenharPataOficialCanvas(ctx, 64, 640, 56, -16, '#FFFFFF', 0.85);
+          desenharPataOficialCanvas(ctx, 76, 742, 54, 14, '#FFFFFF', 0.85);
+          _desenharCoracaoCanvas(ctx, 94, 540, 46, COR_OURO, 4.5);
 
-          // Sobreposicoes na base da foto (Pincel + Frase Autoral + Nome em Script!)
+          // Sobreposicoes organicas na base da foto (Pincel claro + Script Lobster, sem espaco branco embaixo!)
           const cxL = 290;
-          _desenharPincelLargoCanvas(ctx, 56, 756, 466, 108, '#F6ECFF', '#E9D5FF');
+          _desenharPincelLargoCanvas(ctx, 56, 804, 466, 104, '#FAE8FF', '#F3D7FC');
           ctx.textAlign = 'center';
+          ctx.fillStyle = corSubDestaque;
+          ctx.font = '800 23px ' + FONTE_MARCA;
+          ctx.fillText(frasePincel1, cxL, 848);
           ctx.fillStyle = corTextoDestaque;
-          ctx.font = '800 24px ' + FONTE_MARCA;
-          ctx.fillText(frasePincel1, cxL, 804);
-          ctx.fillStyle = corTopo2;
-          ctx.fillText(frasePincel2, cxL, 836);
+          ctx.fillText(frasePincel2, cxL, 880);
 
-          _desenharSorrisinhoCanvas(ctx, 128, 868, 324, 18, corTopo1);
-          _desenharCoracaoCanvas(ctx, 495, 886, 44, COR_OURO, 4);
+          _desenharSorrisinhoCanvas(ctx, 130, 914, 320, 20, corSorriso);
+          _desenharCoracaoCanvas(ctx, 495, 932, 42, COR_OURO, 4);
 
-          // Nome em fonte Script elegante (Lobster!) sem borda dura estranha
           ctx.save();
-          let nmSz = 96;
+          let nmSz = 98;
           ctx.font = `400 ${nmSz}px ${FONTE_SCRIPT}`;
           while (ctx.measureText(nomePet).width > 365 && nmSz > 46) {
             nmSz -= 4;
@@ -25653,146 +25641,136 @@ let meioAmbienteLayer = null;
           ctx.textBaseline = 'middle';
           ctx.lineJoin = 'round';
           ctx.lineWidth = 6;
-          ctx.strokeStyle = 'rgba(24, 10, 50, 0.85)';
-          const nmCx = cxL - 26;
-          const nmCy = 962;
-          ctx.strokeText(nomePet, nmCx, nmCy);
+          ctx.strokeStyle = 'rgba(46, 16, 101, 0.90)';
+          ctx.strokeText(nomePet, cxL - 26, 1012);
           ctx.fillStyle = '#FFFFFF';
-          ctx.fillText(nomePet, nmCx, nmCy);
+          ctx.fillText(nomePet, cxL - 26, 1012);
           ctx.restore();
 
-          desenharPataOficialCanvas(ctx, 505, 962, 58, 16, COR_OURO, 1);
-          _desenharSorrisinhoCanvas(ctx, 104, 1020, 360, 18, corTopo1);
+          desenharPataOficialCanvas(ctx, 505, 1012, 58, 16, COR_OURO, 1);
+          _desenharSorrisinhoCanvas(ctx, 106, 1084, 356, 20, corSorriso);
 
-          // Frase afetiva abaixo da foto
-          ctx.textAlign = 'center';
-          ctx.fillStyle = corTopo2;
-          ctx.font = '400 26px ' + FONTE_AFETO;
-          ctx.fillText(fraseAfeto, cxL, 1134);
-
-          // Coluna direita: Subtitulo + "sorrisinho para baixo" + Destaque Caracteristicas + 3 Blocos com Biquinho!
-          const rx = 592;
+          // Coluna direita: DESTAQUE + 3 BLOCOS UNIFORMES EM DEGRADE CONTINUO COM BIQUINHO PARA BAIXO!
+          const rx = 590;
           const colRW = W - padX - rx;
 
           ctx.textAlign = 'left';
-          ctx.fillStyle = COR_INK;
-          ctx.font = '800 36px ' + FONTE_MARCA;
+          ctx.fillStyle = '#241038';
+          let subSzA = 34;
+          ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
+          while (ctx.measureText(subDireita).width > colRW - 8 && subSzA > 24) {
+            subSzA -= 1;
+            ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
+          }
           ctx.fillText(subDireita, rx + 4, 232);
 
-          _desenharSorrisinhoCanvas(ctx, rx + 4, 244, colRW - 40, 22, corTopo1);
+          _desenharSorrisinhoCanvas(ctx, rx + 4, 244, colRW - 30, 24, corSorriso);
 
-          // Destaque REAL para caracteristicas fisicas do pet (bem visivel!)
           const resumoCarac = chips.slice(0, 5).join(' • ');
           ctx.fillStyle = corTextoDestaque;
-          ctx.font = '800 24px ' + FONTE_MARCA;
+          ctx.font = '800 26px ' + FONTE_MARCA;
           const linC = quebrarLinhasCanvas(ctx, resumoCarac, colRW, 2);
-          let cyD = 296;
+          let cyD = 300;
           for (const lc of linC) {
             ctx.fillText(lc, rx + 4, cyD);
-            cyD += 30;
+            cyD += 32;
           }
 
-          // BLOCO 1 (Data): Organico lavanda com biquinho inferior-esquerdo
-          const b1Y = cyD + 16;
-          const b1H = 198;
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b1Y, colRW, b1H, 34, 'bl', -14, 10, corBlocoSuave);
+          // REGRA RIGIDA DE UNIFORMIDADE NOS 3 BLOCOS: Mesmo tamanho titulo (25px), icone (38px), info (27px) e biquinho PRA BAIXO!
+          const topBlocos = cyD + 14;
+          const availBlocos = rodapeY - topBlocos - 20;
+          const gapB = 18;
+          const h1 = Math.round((availBlocos - gapB * 2) * 0.31);
+          const h2 = Math.round((availBlocos - gapB * 2) * 0.33);
+          const h3 = availBlocos - gapB * 2 - h1 - h2;
 
-          _desenharIconeCalendarioCanvas(ctx, rx + 24, b1Y + 22, 44, corTopo1);
-          ctx.fillStyle = corTopo2;
-          ctx.font = '700 18px ' + FONTE_MARCA;
-          ctx.fillText('Visto por último em', rx + 82, b1Y + 38);
-          ctx.fillStyle = corTextoDestaque;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText(`${dataFormatadaFld}`, rx + 82, b1Y + 70);
-
-          _desenharIconeRelogioCanvas(ctx, rx + 46, b1Y + 124, 21, corTopo1);
-          ctx.fillStyle = COR_INK;
-          ctx.font = '800 22px ' + FONTE_MARCA;
-          ctx.fillText(`Status: ${statusLabel}`, rx + 82, b1Y + 122);
-          ctx.fillStyle = COR_SLATE;
-          ctx.font = '600 18px ' + FONTE_MARCA;
-          const linDescM = quebrarLinhasCanvas(ctx, descLimpa, colRW - 102, 2);
-          if (linDescM[0]) ctx.fillText(linDescM[0], rx + 82, b1Y + 150);
-          if (linDescM[1]) ctx.fillText(linDescM[1], rx + 82, b1Y + 174);
-
-          // BLOCO 2 (Local): Organico roxo profundo com biquinho superior-esquerdo + destaque Ouro!
-          const b2Y = b1Y + b1H + 22;
-          const b2H = 224;
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b2Y, colRW, b2H, 36, 'tl', -14, -8, corBlocoLocal);
-
-          _desenharIconePinoCanvas(ctx, rx + 22, b2Y + 24, 48, COR_OURO, corBlocoLocal);
+          // Bloco 1: Quando sumiu
+          const b1Y = topBlocos;
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b1Y, colRW, h1, 34, 'bl', -14, 10, b1Grad[0], b1Grad[1]);
+          _desenharIconeCalendarioCanvas(ctx, rx + 24, b1Y + 20, 38, COR_OURO);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 32px ' + FONTE_MARCA;
-          ctx.fillText('Onde:', rx + 80, b2Y + 60);
-
+          ctx.font = '800 25px ' + FONTE_MARCA;
+          ctx.fillText('Quando sumiu:', rx + 74, b1Y + 48);
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 27px ' + FONTE_MARCA;
-          const linLoc = quebrarLinhasCanvas(ctx, `Bairro ${localBairro}`, colRW - 52, 1);
-          ctx.fillText(linLoc[0] || localBairro, rx + 28, b2Y + 114);
-          ctx.fillStyle = '#EDE9FE';
-          ctx.font = '700 23px ' + FONTE_MARCA;
-          ctx.fillText(`${cidLoc} • ${ufLoc}`, rx + 28, b2Y + 152);
-          ctx.fillStyle = COR_OURO;
-          ctx.font = '800 20px ' + FONTE_MARCA;
-          ctx.fillText('Veja o ponto aproximado no mapa do app', rx + 28, b2Y + 194);
+          ctx.fillText(`${dataFormatadaFld}  •  ${statusLabel}`, rx + 26, b1Y + 94);
+          ctx.fillStyle = '#FDF2FA';
+          ctx.font = '600 19px ' + FONTE_MARCA;
+          const lD = quebrarLinhasCanvas(ctx, descLimpa, colRW - 52, 2);
+          if (lD[0]) ctx.fillText(lD[0], rx + 26, b1Y + 130);
+          if (lD[1]) ctx.fillText(lD[1], rx + 26, b1Y + 156);
 
-          // BLOCO 3 (Contato): Organico grafite escuro com biquinho inferior-esquerdo + Numero gigante!
-          const b3Y = b2Y + b2H + 22;
-          const b3H = Math.max(226, rodapeY - b3Y - 24);
-          _desenharBlocoBiquinhoCanvas(ctx, rx, b3Y, colRW, b3H, 36, 'bl', -14, 10, COR_INK);
-
-          _desenharIconeTelefoneCanvas(ctx, rx + 24, b3Y + 24, 42, COR_OURO);
+          // Bloco 2: Onde sumiu (mesma regra de titulo, icone e biquinho para baixo!)
+          const b2Y = b1Y + h1 + gapB;
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b2Y, colRW, h2, 34, 'bl', -14, 10, b2Grad[0], b2Grad[1]);
+          _desenharIconePinoCanvas(ctx, rx + 24, b2Y + 20, 40, COR_OURO, b2Grad[0]);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText('Contato:', rx + 78, b3Y + 56);
+          ctx.font = '800 25px ' + FONTE_MARCA;
+          ctx.fillText('Onde sumiu:', rx + 74, b2Y + 48);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 27px ' + FONTE_MARCA;
+          ctx.fillText(quebrarLinhasCanvas(ctx, `Bairro ${localBairro}`, colRW - 52, 1)[0] || localBairro, rx + 26, b2Y + 98);
+          ctx.fillStyle = '#FDF2FA';
+          ctx.font = '700 22px ' + FONTE_MARCA;
+          ctx.fillText(`${cidLoc} • ${ufLoc}`, rx + 26, b2Y + 134);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 19px ' + FONTE_MARCA;
+          ctx.fillText('Ponto exato disponível no mapa do app', rx + 26, b2Y + 170);
+
+          // Bloco 3: Contato (mesma regra de titulo, icone e biquinho para baixo!)
+          const b3Y = b2Y + h2 + gapB;
+          _desenharBlocoBiquinhoCanvas(ctx, rx, b3Y, colRW, h3, 34, 'bl', -14, 10, b3Grad[0], b3Grad[1]);
+          _desenharIconeTelefoneCanvas(ctx, rx + 24, b3Y + 20, 38, COR_OURO);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 25px ' + FONTE_MARCA;
+          ctx.fillText('Central Voz dos Pets:', rx + 74, b3Y + 48);
 
           if (tutorTel) {
-            ctx.fillStyle = '#E5E7EB';
-            ctx.font = '700 21px ' + FONTE_MARCA;
-            ctx.fillText(quebrarLinhasCanvas(ctx, tutorNome, colRW - 52, 1)[0] || tutorNome, rx + 28, b3Y + 102);
-
             ctx.fillStyle = '#FFFFFF';
-            let tSz = 52;
+            let tSz = 50;
             ctx.font = `400 ${tSz}px ${FONTE_DISPLAY}`;
             while (ctx.measureText(tutorTel).width > colRW - 52 && tSz > 28) {
               tSz -= 2;
               ctx.font = `400 ${tSz}px ${FONTE_DISPLAY}`;
             }
-            ctx.fillText(tutorTel, rx + 28, b3Y + 166);
+            ctx.fillText(tutorTel, rx + 26, b3Y + 114);
+            ctx.fillStyle = '#FDF2FA';
+            ctx.font = '700 20px ' + FONTE_MARCA;
+            ctx.fillText(quebrarLinhasCanvas(ctx, tutorNome, colRW - 52, 1)[0] || tutorNome, rx + 26, b3Y + 154);
             ctx.fillStyle = COR_OURO;
             ctx.font = '700 19px ' + FONTE_MARCA;
-            ctx.fillText('Avise pelo WhatsApp ou direto no app', rx + 28, b3Y + 206);
+            ctx.fillText('Avise pelo WhatsApp na hora!', rx + 26, b3Y + 184);
           } else if (ehDoacaoEquip) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '800 25px ' + FONTE_MARCA;
             const linDoa = quebrarLinhasCanvas(ctx, 'Interessado neste item? Combine no app Alerta Pet', colRW - 52, 2);
-            ctx.fillText(linDoa[0] || '', rx + 28, b3Y + 126);
-            if (linDoa[1]) ctx.fillText(linDoa[1], rx + 28, b3Y + 162);
+            ctx.fillText(linDoa[0] || '', rx + 26, b3Y + 106);
+            if (linDoa[1]) ctx.fillText(linDoa[1], rx + 26, b3Y + 142);
           } else if (ehAdocao) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '800 25px ' + FONTE_MARCA;
             const linAd = quebrarLinhasCanvas(ctx, 'Quer adotar este pet? Fale no app Alerta Pet', colRW - 52, 2);
-            ctx.fillText(linAd[0] || '', rx + 28, b3Y + 126);
-            if (linAd[1]) ctx.fillText(linAd[1], rx + 28, b3Y + 162);
+            ctx.fillText(linAd[0] || '', rx + 26, b3Y + 106);
+            if (linAd[1]) ctx.fillText(linAd[1], rx + 26, b3Y + 142);
           } else if (ehResgate || ehAvistado) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '800 25px ' + FONTE_MARCA;
             const linRg = quebrarLinhasCanvas(ctx, 'Conhece o tutor ou quer adotar? Use o Alerta Pet', colRW - 52, 2);
-            ctx.fillText(linRg[0] || '', rx + 28, b3Y + 126);
-            if (linRg[1]) ctx.fillText(linRg[1], rx + 28, b3Y + 162);
+            ctx.fillText(linRg[0] || '', rx + 26, b3Y + 106);
+            if (linRg[1]) ctx.fillText(linRg[1], rx + 26, b3Y + 142);
           } else {
-            ctx.fillStyle = '#E5E7EB';
-            ctx.font = '700 21px ' + FONTE_MARCA;
-            ctx.fillText('Central Voz dos Pets (WhatsApp)', rx + 28, b3Y + 102);
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '400 50px ' + FONTE_DISPLAY;
-            ctx.fillText(WHATSAPP_OFICIAL_FORMATADO, rx + 28, b3Y + 166);
+            ctx.fillText(WHATSAPP_OFICIAL_FORMATADO, rx + 26, b3Y + 114);
+            ctx.fillStyle = '#FDF2FA';
+            ctx.font = '700 20px ' + FONTE_MARCA;
+            ctx.fillText('Atendimento direto pelo WhatsApp', rx + 26, b3Y + 154);
             ctx.fillStyle = COR_OURO;
             ctx.font = '700 19px ' + FONTE_MARCA;
-            ctx.fillText('Avise imediatamente se tiver notícias!', rx + 28, b3Y + 206);
+            ctx.fillText('Qualquer pista ajuda no reencontro!', rx + 26, b3Y + 184);
           }
         } else {
-          // ==================== MODO B: FOTO HORIZONTAL INTEIRA LOGO ABAIXO DO PINCEL (ZERO CABECA CORTADA!) ====================
+          // ==================== MODO B: FOTO HORIZONTAL LOGO ABAIXO DO PINCEL (ZERO CABECA CORTADA!) ====================
           const photoTopY = 178;
           const photoH = 442;
           const photoBotY = photoTopY + photoH;
@@ -25804,23 +25782,22 @@ let meioAmbienteLayer = null;
           const nw = imgObj.width * scale;
           const nh = imgObj.height * scale;
           const nx = (W - nw) / 2;
-          const ny = photoTopY + (photoH - nh) * 0.16;
+          const ny = photoTopY + (photoH - nh) * 0.14;
           ctx.drawImage(imgObj, nx, ny, nw, nh);
 
           const gDarkH = ctx.createLinearGradient(0, photoBotY - photoH * 0.45, 0, photoBotY);
-          gDarkH.addColorStop(0, 'rgba(30, 12, 65, 0)');
-          gDarkH.addColorStop(1, 'rgba(30, 12, 65, 0.78)');
+          gDarkH.addColorStop(0, 'rgba(59, 7, 100, 0)');
+          gDarkH.addColorStop(1, corTintBase);
           ctx.fillStyle = gDarkH;
           ctx.fillRect(0, photoBotY - photoH * 0.45, W, photoH * 0.45);
           ctx.restore();
 
-          // Nome em Script elegante sobre o degrade da foto horizontal + caracteristicas em destaque!
           ctx.save();
           ctx.font = '400 84px ' + FONTE_SCRIPT;
           ctx.textAlign = 'left';
           ctx.lineJoin = 'round';
           ctx.lineWidth = 6;
-          ctx.strokeStyle = 'rgba(24, 10, 50, 0.85)';
+          ctx.strokeStyle = 'rgba(46, 16, 101, 0.90)';
           ctx.strokeText(nomePet, padX, photoBotY - 34);
           ctx.fillStyle = '#FFFFFF';
           ctx.fillText(nomePet, padX, photoBotY - 34);
@@ -25828,103 +25805,100 @@ let meioAmbienteLayer = null;
 
           desenharPataOficialCanvas(ctx, W - 92, photoBotY - 58, 58, 12, COR_OURO, 1);
 
-          // Subtitulo + sorrisinho + Caracteristicas grandes abaixo da foto
           let yB = photoBotY + 46;
           ctx.textAlign = 'left';
-          ctx.fillStyle = COR_INK;
+          ctx.fillStyle = '#241038';
           ctx.font = '800 34px ' + FONTE_MARCA;
           ctx.fillText(subDireita, padX, yB);
-          _desenharSorrisinhoCanvas(ctx, padX, yB + 12, 390, 20, corTopo1);
+          _desenharSorrisinhoCanvas(ctx, padX, yB + 12, 410, 22, corSorriso);
 
           yB += 64;
           ctx.fillStyle = corTextoDestaque;
           ctx.font = '800 26px ' + FONTE_MARCA;
           ctx.fillText(quebrarLinhasCanvas(ctx, chips.join(' • '), W - padX * 2, 1)[0] || '', padX, yB);
 
-          ctx.fillStyle = COR_SLATE;
-          ctx.font = '600 21px ' + FONTE_MARCA;
+          ctx.fillStyle = corSubDestaque;
+          ctx.font = '700 21px ' + FONTE_MARCA;
           const linDH = quebrarLinhasCanvas(ctx, descLimpa, W - padX * 2, 1);
           ctx.fillText(linDH[0] || '', padX, yB + 34);
 
-          // Blocos organicos com biquinho (Esquerda: Data + Onde | Direita: Contato Gigante!)
           const yCols = yB + 62;
           const colLW = 470;
           const colRW2 = W - padX * 2 - colLW - 26;
 
-          _desenharBlocoBiquinhoCanvas(ctx, padX, yCols, colLW, 126, 28, 'bl', -12, 8, corBlocoSuave);
-          _desenharIconeCalendarioCanvas(ctx, padX + 20, yCols + 22, 38, corTopo1);
-          ctx.fillStyle = corTopo2;
-          ctx.font = '700 17px ' + FONTE_MARCA;
-          ctx.fillText('Visto por último em', padX + 70, yCols + 38);
-          ctx.fillStyle = corTextoDestaque;
+          _desenharBlocoBiquinhoCanvas(ctx, padX, yCols, colLW, 126, 28, 'bl', -12, 8, b1Grad[0], b1Grad[1]);
+          _desenharIconeCalendarioCanvas(ctx, padX + 20, yCols + 20, 34, COR_OURO);
+          ctx.fillStyle = COR_OURO;
+          ctx.font = '800 22px ' + FONTE_MARCA;
+          ctx.fillText('Quando sumiu:', padX + 64, yCols + 44);
+          ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 25px ' + FONTE_MARCA;
-          ctx.fillText(`${dataFormatadaFld} • ${statusLabel}`, padX + 70, yCols + 72);
+          ctx.fillText(`${dataFormatadaFld} • ${statusLabel}`, padX + 24, yCols + 92);
 
           const yL2 = yCols + 144;
-          _desenharBlocoBiquinhoCanvas(ctx, padX, yL2, colLW, 134, 28, 'tl', -12, -6, corBlocoLocal);
-          _desenharIconePinoCanvas(ctx, padX + 20, yL2 + 22, 40, COR_OURO, corBlocoLocal);
+          _desenharBlocoBiquinhoCanvas(ctx, padX, yL2, colLW, 134, 28, 'bl', -12, 8, b2Grad[0], b2Grad[1]);
+          _desenharIconePinoCanvas(ctx, padX + 20, yL2 + 20, 36, COR_OURO, b2Grad[0]);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 24px ' + FONTE_MARCA;
-          ctx.fillText('Onde:', padX + 70, yL2 + 48);
+          ctx.font = '800 22px ' + FONTE_MARCA;
+          ctx.fillText('Onde sumiu:', padX + 64, yL2 + 44);
           ctx.fillStyle = '#FFFFFF';
           ctx.font = '800 24px ' + FONTE_MARCA;
-          ctx.fillText(quebrarLinhasCanvas(ctx, `${localBairro} • ${cidLoc} - ${ufLoc}`, colLW - 44, 1)[0] || '', padX + 24, yL2 + 96);
+          ctx.fillText(quebrarLinhasCanvas(ctx, `${localBairro} • ${cidLoc} - ${ufLoc}`, colLW - 44, 1)[0] || '', padX + 24, yL2 + 94);
 
           const cxTel = padX + colLW + 26;
-          _desenharBlocoBiquinhoCanvas(ctx, cxTel, yCols, colRW2, 278, 34, 'bl', -12, 8, COR_INK);
-          _desenharIconeTelefoneCanvas(ctx, cxTel + 24, yCols + 26, 40, COR_OURO);
+          _desenharBlocoBiquinhoCanvas(ctx, cxTel, yCols, colRW2, 278, 34, 'bl', -12, 8, b3Grad[0], b3Grad[1]);
+          _desenharIconeTelefoneCanvas(ctx, cxTel + 24, yCols + 24, 38, COR_OURO);
           ctx.fillStyle = COR_OURO;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText('Contato:', cxTel + 76, yCols + 58);
+          ctx.font = '800 25px ' + FONTE_MARCA;
+          ctx.fillText('Central Voz dos Pets:', cxTel + 72, yCols + 52);
 
           if (tutorTel) {
-            ctx.fillStyle = '#E5E7EB';
-            ctx.font = '700 21px ' + FONTE_MARCA;
-            ctx.fillText(quebrarLinhasCanvas(ctx, tutorNome, colRW2 - 52, 1)[0] || tutorNome, cxTel + 28, yCols + 114);
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '400 50px ' + FONTE_DISPLAY;
-            ctx.fillText(tutorTel, cxTel + 28, yCols + 186);
+            ctx.fillText(tutorTel, cxTel + 28, yCols + 132);
+            ctx.fillStyle = '#FDF2FA';
+            ctx.font = '700 21px ' + FONTE_MARCA;
+            ctx.fillText(quebrarLinhasCanvas(ctx, tutorNome, colRW2 - 52, 1)[0] || tutorNome, cxTel + 28, yCols + 184);
             ctx.fillStyle = COR_OURO;
             ctx.font = '700 19px ' + FONTE_MARCA;
-            ctx.fillText('WhatsApp ou direto no app!', cxTel + 28, yCols + 236);
+            ctx.fillText('Avise pelo WhatsApp na hora!', cxTel + 28, yCols + 226);
           } else if (ehDoacaoEquip) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '800 25px ' + FONTE_MARCA;
             const linDoa = quebrarLinhasCanvas(ctx, 'Interessado neste item? Combine no app Alerta Pet', colRW2 - 52, 2);
-            ctx.fillText(linDoa[0] || '', cxTel + 28, yCols + 140);
-            if (linDoa[1]) ctx.fillText(linDoa[1], cxTel + 28, yCols + 178);
+            ctx.fillText(linDoa[0] || '', cxTel + 28, yCols + 132);
+            if (linDoa[1]) ctx.fillText(linDoa[1], cxTel + 28, yCols + 170);
           } else if (ehAdocao) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '800 25px ' + FONTE_MARCA;
             const linAd = quebrarLinhasCanvas(ctx, 'Quer adotar este pet? Fale no app Alerta Pet', colRW2 - 52, 2);
-            ctx.fillText(linAd[0] || '', cxTel + 28, yCols + 140);
-            if (linAd[1]) ctx.fillText(linAd[1], cxTel + 28, yCols + 178);
+            ctx.fillText(linAd[0] || '', cxTel + 28, yCols + 132);
+            if (linAd[1]) ctx.fillText(linAd[1], cxTel + 28, yCols + 170);
           } else if (ehResgate || ehAvistado) {
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '800 25px ' + FONTE_MARCA;
             const linRg = quebrarLinhasCanvas(ctx, 'Conhece o tutor ou quer adotar? Use o Alerta Pet', colRW2 - 52, 2);
-            ctx.fillText(linRg[0] || '', cxTel + 28, yCols + 140);
-            if (linRg[1]) ctx.fillText(linRg[1], cxTel + 28, yCols + 178);
+            ctx.fillText(linRg[0] || '', cxTel + 28, yCols + 132);
+            if (linRg[1]) ctx.fillText(linRg[1], cxTel + 28, yCols + 170);
           } else {
-            ctx.fillStyle = '#E5E7EB';
-            ctx.font = '700 21px ' + FONTE_MARCA;
-            ctx.fillText('Central Voz dos Pets (WhatsApp)', cxTel + 28, yCols + 114);
             ctx.fillStyle = '#FFFFFF';
             ctx.font = '400 50px ' + FONTE_DISPLAY;
-            ctx.fillText(WHATSAPP_OFICIAL_FORMATADO, cxTel + 28, yCols + 186);
+            ctx.fillText(WHATSAPP_OFICIAL_FORMATADO, cxTel + 28, yCols + 132);
+            ctx.fillStyle = '#FDF2FA';
+            ctx.font = '700 21px ' + FONTE_MARCA;
+            ctx.fillText('Atendimento direto pelo WhatsApp', cxTel + 28, yCols + 184);
             ctx.fillStyle = COR_OURO;
             ctx.font = '700 19px ' + FONTE_MARCA;
-            ctx.fillText('Avise imediatamente se tiver notícias!', cxTel + 28, yCols + 236);
+            ctx.fillText('Qualquer pista ajuda no reencontro!', cxTel + 28, yCols + 226);
           }
         }
 
-        // ==================== CABECALHO PINCELADO LARGO NO TOPO (SOBRE A FOTO SANGRADA — ZERO LETRA/PATA FORA!) ====================
+        // ==================== CABECALHO PINCELADO LARGO NO TOPO ====================
         const brushH = 192;
         _desenharPincelLargoCanvas(ctx, 18, 12, W - 36, brushH, corTopo1, corTopo2);
 
-        // Patinha Amarela Oficial GRANDE e 100% DENTRO da pincelada (com sombra sutil de separacao)
         ctx.save();
-        ctx.shadowColor = 'rgba(20, 8, 45, 0.35)';
+        ctx.shadowColor = 'rgba(59, 7, 100, 0.35)';
         ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 4;
         desenharPataOficialCanvas(ctx, W - 118, 108, 114, -10, COR_OURO, 1);
@@ -25940,7 +25914,7 @@ let meioAmbienteLayer = null;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         const txCenter = (64 + (W - 220)) / 2;
-        ctx.fillStyle = 'rgba(20, 8, 45, 0.45)';
+        ctx.fillStyle = 'rgba(59, 7, 100, 0.45)';
         ctx.fillText(headerTop, txCenter + 4, 110);
         ctx.fillStyle = '#FFFFFF';
         ctx.fillText(headerTop, txCenter, 104);
@@ -26003,7 +25977,6 @@ let meioAmbienteLayer = null;
             await Promise.allSettled([
               document.fonts.load('400 88px "Lilita One"'),
               document.fonts.load('400 88px "Lobster"'),
-              document.fonts.load('400 28px "Pacifico"'),
               document.fonts.load('800 42px "Plus Jakarta Sans"'),
               document.fonts.ready
             ]);
