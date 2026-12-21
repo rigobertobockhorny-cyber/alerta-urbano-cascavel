@@ -25112,6 +25112,58 @@ let meioAmbienteLayer = null;
 
     let folderRenderSeq = 0;
 
+    // QR Code nativo embutido para a URL oficial da Play Store (com.alertaurbano.app)
+    // Desenhado automaticamente no Template Padrao v2 quando PLAY_STORE_PUBLICADA === true.
+    function _desenharQrPlayStoreCanvas(ctx, x, y, size) {
+      const N = 37;
+      const rowsHex = [
+        '1fd94be47f','1056deb041','175cb2ad5d','17498ca95d','1757e6c55d','1040a06841','1fd555557f',
+        '00026f6f00','13f322f497','00049c163e','0b7d33fbf9','058d5b74c7','0955603341','0081b4bf18',
+        '1dc8f60a9f','0f0301c26f','19778ccb46','1bb0c8caa8','1fe39a3a25','0500f75c49','08ec1b17f8',
+        '1586ae2e14','1b54b0aa69','028954027c','07ef0bc160','1209c66fb0','19f8204f43','1209d250ec',
+        '10c2e37fff','00106bc914','1fdaae2153','105880b912','175d7593f1','175ac16fc9','174488fb15',
+        '1046ec02df','1fd15351a9'
+      ];
+      const pad = Math.max(4, Math.round(size * 0.06));
+      drawRoundRectFolder(ctx, x, y, size, size, 12);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = '#15803D';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const cell = (size - pad * 2) / N;
+      ctx.fillStyle = '#063D1C';
+      for (let r = 0; r < N; r++) {
+        const hx = rowsHex[r] || '';
+        let bits = '';
+        for (let i = 0; i < hx.length; i++) {
+          bits += parseInt(hx[i], 16).toString(2).padStart(4, '0');
+        }
+        bits = bits.slice(-N);
+        for (let c = 0; c < N; c++) {
+          if (bits[c] === '1') {
+            ctx.fillRect(
+              Math.floor(x + pad + c * cell),
+              Math.floor(y + pad + r * cell),
+              Math.ceil(cell),
+              Math.ceil(cell)
+            );
+          }
+        }
+      }
+    }
+
+    function _formatarDataCurtaFolder(rawData) {
+      const s = String(rawData || '').trim();
+      if (!s) return 'Registro recente';
+      const mIso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (mIso) return `${mIso[3]}/${mIso[2]}/${mIso[1]}`;
+      const mBr = s.match(/^(\d{2}\/\d{2}\/\d{4})/);
+      if (mBr) return mBr[1];
+      return s.slice(0, 16);
+    }
+
     function renderizarFolderCompartilhamento(pet) {
       const canvas = document.getElementById('canvas-folder-compartilhar');
       if (!canvas || !pet) return Promise.resolve();
@@ -25133,24 +25185,57 @@ let meioAmbienteLayer = null;
       const ehAvistado = (pet.status_pet === 'avistado') || (pet.tipo === 'pet_avistado');
 
       let statusLabel = 'PERDIDO';
-      let statusColor = '#0F172A';
+      let statusColor = '#DC2626';
+      let faixaTitulo = 'PROCURA-SE! ANIMAL DESAPARECIDO';
+      let faixaBg = '#DC2626';
+      let faixaTxt = '#FFFFFF';
+      let destaqueLocalBg = '#881337';
+
       if (ehDoado) {
         statusLabel = 'JÁ FOI DOADO';
+        statusColor = '#0F172A';
+        faixaTitulo = 'ITEM JÁ FOI DOADO';
+        faixaBg = '#334155';
+        destaqueLocalBg = '#1E293B';
       } else if (ehDoacaoEquip) {
         statusLabel = 'DOAÇÃO';
+        statusColor = '#0F766E';
+        faixaTitulo = 'DOAÇÃO SOLIDÁRIA GRATUITA';
+        faixaBg = '#0F766E';
+        destaqueLocalBg = '#134E4A';
       } else if (ehComunitario) {
         statusLabel = 'COMUNITÁRIO';
+        statusColor = '#15803D';
+        faixaTitulo = 'ANIMAL COMUNITÁRIO PROTEGIDO';
+        faixaBg = '#15803D';
+        destaqueLocalBg = '#063D1C';
       } else if (ehEncontrado) {
         statusLabel = 'ENCONTRADO';
+        statusColor = '#15803D';
+        faixaTitulo = 'FINAL FELIZ • REENCONTRADO';
+        faixaBg = '#15803D';
+        destaqueLocalBg = '#063D1C';
       } else if (ehAdotado) {
         statusLabel = 'ADOTADO';
+        statusColor = '#15803D';
+        faixaTitulo = 'FINAL FELIZ • ADOTADO';
+        faixaBg = '#15803D';
+        destaqueLocalBg = '#063D1C';
       } else if (ehAdocao) {
         statusLabel = 'ADOÇÃO';
+        statusColor = '#15803D';
+        faixaTitulo = 'ADOÇÃO RESPONSÁVEL • PROCURA UM LAR';
+        faixaBg = '#15803D';
+        destaqueLocalBg = '#063D1C';
       } else if (ehResgate || ehAvistado) {
         statusLabel = 'RESGATADO';
+        statusColor = '#B45309';
+        faixaTitulo = 'ANIMAL RESGATADO • PROCURANDO TUTOR';
+        faixaBg = '#D97706';
+        destaqueLocalBg = '#78350F';
       }
 
-      // 2. Paleta Oficial Branca Limpa dos Animais (igual aos Cards do App)
+      // 2. Paleta Oficial Branca Limpa dos Animais (Template Padrao v2)
       const temaInfo = typeof obterTemaGeneroPet === 'function' ? obterTemaGeneroPet(pet) : { tema: 'tema-pet-unico' };
       const pal = {
         bg: '#FFFFFF',
@@ -25162,7 +25247,7 @@ let meioAmbienteLayer = null;
       const desenharLayout = (imgObj) => {
         if (mySeq !== folderRenderSeq) return;
 
-        // Fundo sólido monocromático
+        // Fundo sólido limpo
         ctx.fillStyle = pal.bg;
         ctx.fillRect(0, 0, W, H);
 
@@ -25172,11 +25257,11 @@ let meioAmbienteLayer = null;
         ctx.strokeRect(5, 5, W - 10, H - 10);
 
         // 5 Patinhas Oficiais da Marca como marca d'água no fundo
-        desenharPataOficialCanvas(ctx, 970, 120, 260, 20, pal.paws[0], 0.16);
-        desenharPataOficialCanvas(ctx, 85, 520, 230, -22, pal.paws[1], 0.14);
-        desenharPataOficialCanvas(ctx, 995, 790, 250, 16, pal.paws[2], 0.15);
-        desenharPataOficialCanvas(ctx, 90, 1080, 260, -18, pal.paws[3], 0.15);
-        desenharPataOficialCanvas(ctx, 820, 1270, 240, 24, pal.paws[4], 0.16);
+        desenharPataOficialCanvas(ctx, 970, 120, 250, 20, pal.paws[0], 0.14);
+        desenharPataOficialCanvas(ctx, 85, 520, 220, -22, pal.paws[1], 0.12);
+        desenharPataOficialCanvas(ctx, 995, 790, 240, 16, pal.paws[2], 0.13);
+        desenharPataOficialCanvas(ctx, 90, 1080, 250, -18, pal.paws[3], 0.13);
+        desenharPataOficialCanvas(ctx, 820, 1270, 230, 24, pal.paws[4], 0.14);
 
         const padX = 48;
 
@@ -25194,38 +25279,41 @@ let meioAmbienteLayer = null;
         ctx.shadowColor = 'rgba(0,0,0,0.22)';
         ctx.shadowBlur = 4;
         ctx.shadowOffsetY = 2;
-        desenharPataOficialCanvas(ctx, padX + 44, 70, 84, 0, '#FFDF00', 1);
+        desenharPataOficialCanvas(ctx, padX + 44, 62, 78, 0, '#FFDF00', 1);
         ctx.restore();
 
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = '#000000';
-        ctx.font = '800 44px ' + FONTE_MARCA;
-        ctx.fillText('Alerta Pet', padX + 100, 68);
-        ctx.font = '700 21px ' + FONTE_MARCA;
+        ctx.font = '800 42px ' + FONTE_MARCA;
+        ctx.fillText('Alerta Pet', padX + 100, 62);
+        ctx.font = '700 20px ' + FONTE_MARCA;
         const cidFld = (pet.cidade || state.perfil?.cidade || 'Cascavel').toUpperCase();
         const ufFld = (pet.estado || pet.uf || state.perfil?.estado || state.perfil?.uf || 'PR').toUpperCase();
-        ctx.fillText(`${cidFld} • ${ufFld}`, padX + 102, 99);
+        ctx.fillText(`${cidFld} • ${ufFld}`, padX + 102, 92);
 
-        // Palavra de Status à direita (ÚNICA COR DE TEXTO!)
+        // Palavra de Status à direita
         ctx.textAlign = 'right';
         ctx.fillStyle = statusColor;
-        ctx.font = '800 42px ' + FONTE_MARCA;
-        ctx.fillText(statusLabel, W - padX, 82);
+        ctx.font = '800 38px ' + FONTE_MARCA;
+        ctx.fillText(statusLabel, W - padX, 74);
 
-        // Linha divisória sutil
-        ctx.strokeStyle = pal.border;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(padX, 124);
-        ctx.lineTo(W - padX, 124);
-        ctx.stroke();
+        // Faixa de Impacto Superior (PROCURA-SE! / RESGATADO / ADOÇÃO)
+        const photoW = W - padX * 2;
+        const bannerY = 112;
+        const bannerH = 64;
+        drawRoundRectFolder(ctx, padX, bannerY, photoW, bannerH, 16);
+        ctx.fillStyle = faixaBg;
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = faixaTxt;
+        ctx.font = '800 33px ' + FONTE_MARCA;
+        ctx.fillText(faixaTitulo, W / 2, bannerY + 43);
 
         // ==================== FOTO GRANDE DO ANIMAL (SEM CORTAR CABEÇA) ====================
         const photoX = padX;
-        const photoY = 144;
-        const photoW = W - padX * 2;
-        const photoH = 540;
+        const photoY = 192;
+        const photoH = 472;
 
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.14)';
@@ -25266,29 +25354,64 @@ let meioAmbienteLayer = null;
         ctx.stroke();
         ctx.restore();
 
-        // ==================== NOME DO ANIMAL E LOCAL ====================
-        let curY = photoY + photoH + 56;
+        // Tarja de Nome sobreposta na base da foto (Template Padrao v2 estilo cartaz)
         let nomePet = (pet.titulo || 'Animal').split('•')[0].trim();
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#000000';
-        ctx.font = '800 44px ' + FONTE_MARCA;
-        const linhasNome = quebrarLinhasCanvas(ctx, nomePet, photoW, 2);
-        for (const ln of linhasNome) {
-          ctx.fillText(ln, padX, curY);
-          curY += 50;
-        }
+        const tagNomeH = 74;
+        const tagNomeY = photoY + photoH - tagNomeH - 14;
+        drawRoundRectFolder(ctx, photoX + 22, tagNomeY, photoW - 44, tagNomeH, 18);
+        ctx.fillStyle = 'rgba(6, 61, 28, 0.94)';
+        ctx.fill();
+        ctx.strokeStyle = '#FFD600';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FFD600';
+        ctx.font = '800 38px ' + FONTE_MARCA;
+        const linhasNome = quebrarLinhasCanvas(ctx, nomePet, photoW - 88, 1);
+        ctx.fillText(linhasNome[0] || nomePet, W / 2, tagNomeY + 50);
 
-        // Bairro e Cidade (privacidade: nunca rua/número/CEP)
+        // ==================== BLOCOS LADO A LADO: QUANDO + LOCAL ====================
+        let curY = photoY + photoH + 22;
+        const colGap = 16;
+        const colLeftW = 350;
+        const colRightW = photoW - colLeftW - colGap;
+        const cardMetaH = 92;
+
+        // Bloco Esquerda: Data
+        const dataFormatadaFld = _formatarDataCurtaFolder(pet.created_at || pet.data_criacao);
+        drawRoundRectFolder(ctx, padX, curY, colLeftW, cardMetaH, 18);
+        ctx.fillStyle = '#FFF1F2';
+        ctx.fill();
+        ctx.strokeStyle = '#FECDD3';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#991B1B';
+        ctx.font = '800 18px ' + FONTE_MARCA;
+        ctx.fillText('DATA DO REGISTRO', padX + 18, curY + 32);
+        ctx.fillStyle = '#111827';
+        ctx.font = '800 28px ' + FONTE_MARCA;
+        ctx.fillText(dataFormatadaFld, padX + 18, curY + 70);
+
+        // Bloco Direita: Local de alto contraste (privacidade: bairro/cidade, nunca rua/casa)
         const localBairro = pet.bairro ? pet.bairro : 'Cascavel';
         const cidLoc = pet.cidade || state.perfil?.cidade || 'Cascavel';
         const ufLoc = (pet.estado || pet.uf || state.perfil?.estado || state.perfil?.uf || 'PR').toUpperCase();
-        const sufixoCid = ` • ${cidLoc} - ${ufLoc}`;
-        const localStr = localBairro + sufixoCid;
-        ctx.font = '700 24px ' + FONTE_MARCA;
-        ctx.fillStyle = '#000000';
-        const linhasLocal = quebrarLinhasCanvas(ctx, 'Local: ' + localStr, photoW, 1);
-        ctx.fillText(linhasLocal[0] || '', padX, curY + 2);
-        curY += 32;
+        const localStr = `${localBairro} • ${cidLoc} - ${ufLoc}`;
+        const localRx = padX + colLeftW + colGap;
+        drawRoundRectFolder(ctx, localRx, curY, colRightW, cardMetaH, 18);
+        ctx.fillStyle = destaqueLocalBg;
+        ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#FFD600';
+        ctx.font = '800 18px ' + FONTE_MARCA;
+        ctx.fillText('BAIRRO / REGIÃO DO AVISO', localRx + 18, curY + 32);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 25px ' + FONTE_MARCA;
+        const linhasLocal = quebrarLinhasCanvas(ctx, localStr, colRightW - 36, 1);
+        ctx.fillText(linhasLocal[0] || localStr, localRx + 18, curY + 70);
+
+        curY += cardMetaH + 16;
 
         // ==================== CHIPS DE CARACTERÍSTICAS (1:1 COM O CADASTRO POR CATEGORIA) ====================
         const fichaFld = _parseFichaObj(pet.ficha_pet || pet.ficha_pet_json);
@@ -25339,16 +25462,16 @@ let meioAmbienteLayer = null;
 
         ctx.font = '800 22px ' + FONTE_MARCA;
         let chipX = padX;
-        let chipY = curY + 8;
-        const chipH = 44;
-        const chipGap = 12;
+        let chipY = curY + 2;
+        const chipH = 42;
+        const chipGap = 10;
 
         for (const ch of chips) {
           const tw = ctx.measureText(ch).width;
-          const cw = tw + 32;
+          const cw = tw + 30;
           if (chipX + cw > W - padX) {
             chipX = padX;
-            chipY += chipH + 10;
+            chipY += chipH + 8;
           }
           drawRoundRectFolder(ctx, chipX, chipY, cw, chipH, 12);
           ctx.fillStyle = pal.box;
@@ -25359,10 +25482,10 @@ let meioAmbienteLayer = null;
 
           ctx.fillStyle = '#000000';
           ctx.textAlign = 'left';
-          ctx.fillText(ch, chipX + 16, chipY + 29);
+          ctx.fillText(ch, chipX + 15, chipY + 28);
           chipX += cw + chipGap;
         }
-        curY = chipY + chipH + 22;
+        curY = chipY + chipH + 16;
 
         // ==================== CAIXA DE HISTÓRIA / CARACTERÍSTICAS ====================
         const descPadraoFld = ehDoacaoEquip
@@ -25375,9 +25498,9 @@ let meioAmbienteLayer = null;
           .replace(/\b(CGN|Catve|Tarobá|RPC)\b/gi, 'Imprensa Local')
           .trim();
 
-        const footerH = 152;
+        const footerH = 166;
         const footerY = H - padX - footerH;
-        const histBoxH = Math.max(120, footerY - curY - 20);
+        const histBoxH = Math.max(106, footerY - curY - 16);
 
         drawRoundRectFolder(ctx, padX, curY, photoW, histBoxH, 20);
         ctx.fillStyle = pal.box;
@@ -25388,63 +25511,78 @@ let meioAmbienteLayer = null;
 
         ctx.fillStyle = '#000000';
         ctx.textAlign = 'left';
-        ctx.font = '800 20px ' + FONTE_MARCA;
-        ctx.fillText('INFORMAÇÕES E CARACTERÍSTICAS', padX + 24, curY + 38);
+        ctx.font = '800 19px ' + FONTE_MARCA;
+        ctx.fillText('INFORMAÇÕES E CARACTERÍSTICAS', padX + 22, curY + 34);
 
-        ctx.font = '600 24px ' + FONTE_MARCA;
-        const maxHistLinhas = Math.max(2, Math.floor((histBoxH - 56) / 34));
-        const linhasDesc = quebrarLinhasCanvas(ctx, descLimpa, photoW - 48, maxHistLinhas);
-        let dy = curY + 74;
+        ctx.font = '600 23px ' + FONTE_MARCA;
+        const maxHistLinhas = Math.max(2, Math.floor((histBoxH - 48) / 32));
+        const linhasDesc = quebrarLinhasCanvas(ctx, descLimpa, photoW - 44, maxHistLinhas);
+        let dy = curY + 68;
         for (const ld of linhasDesc) {
-          ctx.fillText(ld, padX + 24, dy);
-          dy += 34;
+          ctx.fillText(ld, padX + 22, dy);
+          dy += 32;
         }
 
-        // ==================== RODAPÉ OFICIAL COM CONTATO (ZERO BOTÕES DE APP!) ====================
+        // ==================== RODAPÉ OFICIAL COM CONTATO (+ QR PLAY STORE QUANDO ATIVA) ====================
         drawRoundRectFolder(ctx, padX, footerY, photoW, footerH, 22);
-        ctx.fillStyle = pal.box;
+        ctx.fillStyle = '#0F172A';
         ctx.fill();
-        ctx.strokeStyle = pal.border;
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#15803D';
+        ctx.lineWidth = 3.5;
         ctx.stroke();
 
         const tutorNome = sanitizarImprensaFolder(pet.autor_nome || pet.fonte_nome || 'Comunidade Alerta Pet');
         const tutorTel = (pet.whatsapp || pet.autor_whatsapp || '').trim();
+        const espacoDireitaQr = (typeof PLAY_STORE_PUBLICADA !== 'undefined' && PLAY_STORE_PUBLICADA) ? 185 : 190;
 
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#000000';
+        ctx.fillStyle = '#FFD600';
         ctx.font = '800 19px ' + FONTE_MARCA;
-        ctx.fillText('CONTATO / RESPONSÁVEL', padX + 24, footerY + 40);
+        ctx.fillText('CONTATO / RESPONSÁVEL', padX + 24, footerY + 38);
 
+        ctx.fillStyle = '#FFFFFF';
         ctx.font = '800 28px ' + FONTE_MARCA;
-        const nomeTutLin = quebrarLinhasCanvas(ctx, tutorNome, photoW - 260, 1);
-        ctx.fillText(nomeTutLin[0] || tutorNome, padX + 24, footerY + 78);
+        const nomeTutLin = quebrarLinhasCanvas(ctx, tutorNome, photoW - espacoDireitaQr - 36, 1);
+        ctx.fillText(nomeTutLin[0] || tutorNome, padX + 24, footerY + 76);
 
-        ctx.font = '700 22px ' + FONTE_MARCA;
+        ctx.fillStyle = '#4ADE80';
+        ctx.font = '800 23px ' + FONTE_MARCA;
         if (tutorTel) {
-          ctx.fillText('WhatsApp: ' + tutorTel, padX + 24, footerY + 118);
+          ctx.fillText('WhatsApp: ' + tutorTel, padX + 24, footerY + 120);
         } else if (ehDoacaoEquip) {
-          ctx.fillText('Interessado neste item? Combine no app Alerta Pet', padX + 24, footerY + 118);
+          ctx.fillText('Interessado neste item? Combine no app Alerta Pet', padX + 24, footerY + 120);
         } else if (ehAdocao) {
-          ctx.fillText('Quer adotar este pet? Fale no app Alerta Pet', padX + 24, footerY + 118);
+          ctx.fillText('Quer adotar este pet? Fale no app Alerta Pet', padX + 24, footerY + 120);
         } else if (ehResgate || ehAvistado) {
-          ctx.fillText('Conhece o tutor ou quer adotar? Use o Alerta Pet', padX + 24, footerY + 118);
+          ctx.fillText('Conhece o tutor ou quer adotar? Use o Alerta Pet', padX + 24, footerY + 120);
         } else {
-          ctx.fillText('Viu este animal? Avise no app Alerta Pet', padX + 24, footerY + 118);
+          ctx.fillText(`Central WhatsApp: ${WHATSAPP_OFICIAL_FORMATADO} • Avise no app`, padX + 24, footerY + 120);
         }
 
-        // Selo direito com Patinha Amarelo Bandeira #FFDF00 MAIOR + Alerta Pet na fonte oficial
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.22)';
-        ctx.shadowBlur = 4;
-        ctx.shadowOffsetY = 2;
-        desenharPataOficialCanvas(ctx, W - padX - 78, footerY + 60, 74, 0, '#FFDF00', 1);
-        ctx.restore();
+        if (typeof PLAY_STORE_PUBLICADA !== 'undefined' && PLAY_STORE_PUBLICADA) {
+          // QR Code oficial Google Play (ativado automaticamente no lancamento da loja)
+          const qrFSize = 122;
+          const qrFx = W - padX - qrFSize - 24;
+          const qrFy = footerY + 12;
+          _desenharQrPlayStoreCanvas(ctx, qrFx, qrFy, qrFSize);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFD600';
+          ctx.font = '800 14px ' + FONTE_MARCA;
+          ctx.fillText('GOOGLE PLAY', qrFx + qrFSize / 2, qrFy + qrFSize + 20);
+        } else {
+          // Selo direito com Patinha Amarelo Bandeira #FFDF00 (sem QR antes da Play Store publicar)
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.35)';
+          ctx.shadowBlur = 4;
+          ctx.shadowOffsetY = 2;
+          desenharPataOficialCanvas(ctx, W - padX - 82, footerY + 62, 74, 0, '#FFDF00', 1);
+          ctx.restore();
 
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#000000';
-        ctx.font = '800 23px ' + FONTE_MARCA;
-        ctx.fillText('Alerta Pet', W - padX - 78, footerY + 126);
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 22px ' + FONTE_MARCA;
+          ctx.fillText('Alerta Pet', W - padX - 82, footerY + 132);
+        }
       };
 
       // Carrega a fonte oficial + foto via proxy seguro para garantir 100% de exportação PNG sem erro CORS
