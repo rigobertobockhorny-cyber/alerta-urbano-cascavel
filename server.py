@@ -3849,7 +3849,7 @@ def _buscar_clima_cidades_estado(uf="PR"):
         lngs = ",".join(f"{it[2]:.4f}" for it in lista_cfg)
         url = (
             f"https://api.open-meteo.com/v1/forecast?latitude={lats}&longitude={lngs}"
-            "&current=temperature_2m,weather_code,is_day&timezone=auto"
+            "&current=temperature_2m,weather_code,is_day,precipitation&timezone=auto"
         )
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
@@ -3867,6 +3867,9 @@ def _buscar_clima_cidades_estado(uf="PR"):
             if t_val is None:
                 continue
             wc = int(cur_c.get("weather_code", 0) or 0)
+            precip_c = float(cur_c.get("precipitation", 0.0) or 0.0)
+            if wc in (51, 53) and precip_c <= 0.15:
+                wc = 2
             is_d = int(cur_c.get("is_day", 1) if cur_c.get("is_day") is not None else 1)
             cond_txt, cond_ico = (WMO_DESC_DAY if is_d == 1 else WMO_DESC_NIGHT).get(wc, ("Tempo estável", "🌤️"))
             saida.append({
@@ -4139,7 +4142,10 @@ def api_clima():
             is_day_val = cur_w.get("is_day")
             is_day = int(is_day_val) if is_day_val is not None else 1
 
+            precip_atual = float(cur_w.get("precipitation", 0.0) or 0.0)
             wcode = int(cur_w.get("weather_code", 0))
+            if wcode in (51, 53) and precip_atual <= 0.15:
+                wcode = 2
             if is_day == 1:
                 cond_txt, cond_ico = WMO_DESC_DAY.get(wcode, ("Tempo instável", "⛅"))
             else:
