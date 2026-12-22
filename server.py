@@ -2889,9 +2889,23 @@ def init_db():
     if "ficha_pet_json" not in cols_mp:
         cur.execute("ALTER TABLE meus_pets ADD COLUMN ficha_pet_json TEXT DEFAULT ''")
     if "visibilidade" not in cols_mp:
-        cur.execute("ALTER TABLE meus_pets ADD COLUMN visibilidade TEXT DEFAULT 'publico'")
+        cur.execute("ALTER TABLE meus_pets ADD COLUMN visibilidade TEXT DEFAULT 'discreto'")
     if "fotos_json" not in cols_mp:
         cur.execute("ALTER TABLE meus_pets ADD COLUMN fotos_json TEXT DEFAULT ''")
+
+    # Trava 1: Garante migracao unica de registros antigos seguros ('publico' legado -> 'discreto')
+    try:
+        if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'migracao_trava1_meus_pets_discreto_v1'").fetchone():
+            cur.execute("""
+                UPDATE meus_pets
+                SET visibilidade = 'discreto', updated_at = CURRENT_TIMESTAMP
+                WHERE COALESCE(status_ciclo, 'seguro') = 'seguro'
+            """)
+            cur.execute(
+                "INSERT OR REPLACE INTO sistema_flags (chave, valor) VALUES ('migracao_trava1_meus_pets_discreto_v1', '1')"
+            )
+    except Exception:
+        pass
 
     # Tabelas Onda 2: Co-Tutor / Família (contas Google separadas sincronizadas) e Seguidores
     cur.execute("""
@@ -6235,7 +6249,7 @@ def detalhe_protetor(identificador):
     eh_autorizado_discreto = bool(viewer_token and (viewer_token == token or viewer_token in familia_tokens or eu_sigo))
 
     cur.execute("""
-        SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, COALESCE(fotos_json, '') AS fotos_json, status_ciclo, alerta_ativo_id, bairro, cidade, estado, ficha_pet_json, COALESCE(visibilidade, 'publico') AS visibilidade, created_at, updated_at
+        SELECT id, autor_token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_url, COALESCE(fotos_json, '') AS fotos_json, status_ciclo, alerta_ativo_id, bairro, cidade, estado, ficha_pet_json, COALESCE(visibilidade, 'discreto') AS visibilidade, created_at, updated_at
         FROM meus_pets
         WHERE autor_token = ?
         ORDER BY CASE status_ciclo WHEN 'perdido' THEN 0 WHEN 'adocao' THEN 1 WHEN 'resgatado' THEN 2 WHEN 'seguro' THEN 3 ELSE 4 END, id DESC
@@ -6245,7 +6259,7 @@ def detalhe_protetor(identificador):
     protetor["meus_pets"] = []
     for mp_row in rows_mp_main:
         d_mp = dict(mp_row)
-        vis_mp = str(d_mp.get("visibilidade") or "publico").strip().lower()
+        vis_mp = str(d_mp.get("visibilidade") or "discreto").strip().lower()
         cyc_mp = str(d_mp.get("status_ciclo") or "seguro").strip().lower()
         if vis_mp == "discreto" and cyc_mp == "seguro" and not eh_autorizado_discreto:
             continue
@@ -6726,7 +6740,7 @@ def api_meus_pets():
             SELECT mp.id, mp.autor_token, mp.nome, mp.especie, mp.raca, mp.porte, mp.sexo, mp.cor, mp.idade_texto,
                    mp.castrado, mp.vacinado, mp.observacoes, mp.foto_url, COALESCE(mp.fotos_json, '') AS fotos_json, mp.status_ciclo, mp.alerta_ativo_id,
                    mp.bairro, mp.cidade, mp.estado, mp.ficha_pet_json,
-                   COALESCE(mp.visibilidade, 'publico') AS visibilidade,
+                   COALESCE(mp.visibilidade, 'discreto') AS visibilidade,
                    mp.created_at, mp.updated_at,
                    COALESCE(u.nome, '') AS tutor_responsavel_nome
             FROM meus_pets mp
@@ -7465,21 +7479,25 @@ def _extrair_assinatura_visual_pet(img_bytes):
     if w_orig < 8 or h_orig < 8:
         return None
 
-    # Foco central (onde costuma estar focinho/peito/pelagem do animal) + quadro geral
-    cx0, cy0 = int(w_orig * 0.16), int(h_orig * 0.14)
-    cx1, cy1 = max(cx0 + 4, int(w_orig * 0.84)), max(cy0 + 4, int(h_orig * 0.86))
+    # Foco central reforçado no rosto/tronco do animal para reduzir interferência de piso/parede do fundo
+    cx0, cy0 = int(w_orig * 0.18), int(h_orig * 0.16)
+    cx1, cy1 = max(cx0 + 4, int(w_orig * 0.82)), max(cy0 + 4, int(h_orig * 0.84))
     im_center = im.crop((cx0, cy0, cx1, cy1))
 
     coat_bins = [0.0] * 9
+    center_coat_bins = [0.0] * 9
     hsv_bins = [0.0] * 28  # 24 cromaticos (6 H x 2 S x 2 V) + 4 neutros
-    for frame, peso in ((im.resize((40, 40), Image.Resampling.BILINEAR), 0.32), (im_center.resize((48, 48), Image.Resampling.BILINEAR), 0.68)):
+    for idx_f, (frame, peso) in enumerate(((im.resize((40, 40), Image.Resampling.BILINEAR), 0.22), (im_center.resize((48, 48), Image.Resampling.BILINEAR), 0.78))):
         pixels = frame.getdata()
         inv_n = peso / max(len(pixels), 1)
+        inv_center = 1.0 / max(len(pixels), 1)
         for r, g, b in pixels:
             h, s, v = _cs.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
             h_deg = h * 360.0
             c_idx = _classificar_pelagem_pixel_hsv(h_deg, s, v)
             coat_bins[c_idx] += inv_n
+            if idx_f == 1:
+                center_coat_bins[c_idx] += inv_center
             if s < 0.18:
                 n_idx = min(3, int(v * 4.0))
                 hsv_bins[24 + n_idx] += inv_n
@@ -7499,23 +7517,25 @@ def _extrair_assinatura_visual_pet(img_bytes):
     # Estrutura luminosa 8x8 centrada com media zero e norma unitaria
     im_gray = im_center.convert("L").resize((8, 8), Image.Resampling.BILINEAR)
     lum = [float(p) for p in im_gray.getdata()]
+    if (max(lum) - min(lum)) < 10.0 and max(center_coat_bins[:8]) > 0.92:
+        return {"v": 2, "blank_error": True}
     media_l = sum(lum) / max(len(lum), 1)
     cent = [x - media_l for x in lum]
     norm_l = _m.sqrt(sum(x * x for x in cent))
     struct_vec = [round(x / norm_l, 4) for x in cent] if norm_l > 1e-6 else [0.0] * 64
 
-    # Resumo legivel de pelagem (ignora fundo frio se houver pelo predominante)
+    # Resumo legivel de pelagem baseado estritamente no centro do animal (evita fundo branco/chao)
     pares_cores = sorted(
-        [(coat_bins[i], _NOMES_PELAGEM_VISAO[i]) for i in range(8)],
+        [(center_coat_bins[i], _NOMES_PELAGEM_VISAO[i]) for i in range(8)],
         key=lambda x: x[0],
         reverse=True,
     )
-    cores_detectadas = [nome for prop, nome in pares_cores[:3] if prop >= 0.16]
+    cores_detectadas = [nome for prop, nome in pares_cores[:3] if prop >= 0.18]
     if not cores_detectadas and pares_cores:
         cores_detectadas = [pares_cores[0][1]]
 
     return {
-        "v": 1,
+        "v": 2,
         "coat_vec": [round(x, 5) for x in coat_bins],
         "hsv_vec": [round(x, 5) for x in hsv_bins],
         "zone_vec": zone_vec,
@@ -7693,6 +7713,8 @@ def api_farejar_por_foto():
 
     if not sig_query:
         return jsonify({"error": "Não foi possível ler a imagem enviada. Tente outra foto JPG, PNG ou WEBP."}), 400
+    if sig_query.get("blank_error"):
+        return jsonify({"error": "A imagem enviada parece estar em branco ou sem detalhes. Selecione outra foto da galeria."}), 400
 
     # Normaliza imagem para JPEG leve caso Gemini Vision esteja habilitado no servidor
     vision_tags = None
@@ -7772,10 +7794,11 @@ def api_farejar_por_foto():
         img_cand_bytes, cand_hash = _carregar_bytes_foto_pet_local(foto_al)
         if not img_cand_bytes:
             continue
+        cand_hash_v2 = f"v2:{cand_hash}"
 
         sig_cand = None
         cached = cache_db.get(int(r["id"]))
-        if cached and cached[0] == cand_hash:
+        if cached and cached[0] == cand_hash_v2:
             try:
                 sig_cand = json.loads(cached[1])
             except Exception:
@@ -7786,10 +7809,10 @@ def api_farejar_por_foto():
                 sig_cand = _extrair_assinatura_visual_pet(img_cand_bytes)
             except Exception:
                 sig_cand = None
-            if sig_cand:
-                novos_cache.append((int(r["id"]), cand_hash, json.dumps(sig_cand, ensure_ascii=False)))
+            if sig_cand and not sig_cand.get("blank_error"):
+                novos_cache.append((int(r["id"]), cand_hash_v2, json.dumps(sig_cand, ensure_ascii=False)))
 
-        if not sig_cand:
+        if not sig_cand or sig_cand.get("blank_error"):
             continue
 
         ficha_raw = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=False)
@@ -7852,11 +7875,11 @@ def api_farejar_por_foto():
     conn.close()
 
     avaliados.sort(key=lambda x: (x["score_ia"], 1 if x.get("tipo") == "pet_perdido" else 0, x["id"]), reverse=True)
-    filtrados = [x for x in avaliados if x["score_ia"] >= 45]
-    top_resultados = filtrados[:8] if filtrados else avaliados[:4]
+    filtrados = [x for x in avaliados if x["score_ia"] >= 56]
+    top_resultados = filtrados[:8]
     for it_r in top_resultados:
         sc = int(it_r.get("score_ia") or 0)
-        it_r["match_nivel"] = "alta" if sc >= 75 else ("media" if sc >= 55 else "aproximada")
+        it_r["match_nivel"] = "alta" if sc >= 75 else ("media" if sc >= 58 else "aproximada")
 
     return jsonify({
         "ok": True,
