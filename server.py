@@ -3019,6 +3019,15 @@ def init_db():
     except Exception:
         pass
 
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS alerta_visao_assinaturas (
+            alerta_id INTEGER PRIMARY KEY,
+            foto_hash TEXT NOT NULL,
+            assinatura_json TEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
     conn.commit()
     conn.close()
 
@@ -7310,6 +7319,558 @@ def api_farejar_meus_pets_compativeis():
             break
 
     return jsonify({"pets": compativeis})
+
+
+_TIPOS_PET_BUSCA_VISUAL_PUBLICA = (
+    "pet",
+    "pet_perdido",
+    "pet_resgatado",
+    "pet_adocao",
+    "pet_avistado",
+    "animal_comunitario",
+)
+
+
+def _ensure_alerta_visao_table(cur):
+    """Garante a existência da tabela de cache de assinaturas visuais no SQLite."""
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS alerta_visao_assinaturas (
+            alerta_id INTEGER PRIMARY KEY,
+            foto_hash TEXT NOT NULL,
+            assinatura_json TEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+
+def _resolver_foto_principal_alerta(foto_url, carrossel_fotos_json=""):
+    """Retorna a URL principal da foto do pet, considerando carrossel caso foto_url venha vazia."""
+    u = str(foto_url or "").strip()
+    if u:
+        return u
+    raw_car = str(carrossel_fotos_json or "").strip()
+    if raw_car.startswith("["):
+        try:
+            itens = json.loads(raw_car)
+            if isinstance(itens, list):
+                for it in itens:
+                    s = str(it or "").strip()
+                    if s:
+                        return s
+        except Exception:
+            pass
+    return ""
+
+
+def _carregar_bytes_foto_pet_local(foto_url):
+    """Carrega bytes de imagem de /static/, uploads persistentes ou data:image Base64 sem acessar rede externa."""
+    import base64 as _b64
+
+    s = str(foto_url or "").strip()
+    if not s:
+        return None, ""
+    if s.startswith("data:image/"):
+        if "," not in s:
+            return None, ""
+        try:
+            _, b64_part = s.split(",", 1)
+            raw = _b64.b64decode(b64_part, validate=False)
+            if not raw or len(raw) > 6 * 1024 * 1024:
+                return None, ""
+            return raw, hashlib.sha1(raw).hexdigest()[:16]
+        except Exception:
+            return None, ""
+
+    limpo = s.split("?", 1)[0].split("#", 1)[0].strip()
+    if limpo.startswith("/static/uploads/"):
+        fname = os.path.basename(limpo)
+        if not fname:
+            return None, ""
+        for pasta in (app.config.get("UPLOAD_FOLDER"), REPO_UPLOAD_FOLDER):
+            if not pasta:
+                continue
+            cand = os.path.realpath(os.path.join(pasta, fname))
+            base_real = os.path.realpath(pasta)
+            if cand.startswith(base_real + os.sep) and os.path.isfile(cand):
+                try:
+                    st = os.stat(cand)
+                    with open(cand, "rb") as f:
+                        return f.read(), f"{fname}:{int(st.st_mtime)}:{st.st_size}"
+                except Exception:
+                    return None, ""
+        return None, ""
+
+    if limpo.startswith("/static/"):
+        rel = limpo[len("/static/"):].lstrip("/\\")
+        static_root = os.path.realpath(os.path.join(BASE_DIR, "static"))
+        cand = os.path.realpath(os.path.join(static_root, rel))
+        if cand.startswith(static_root + os.sep) and os.path.isfile(cand):
+            try:
+                st = os.stat(cand)
+                with open(cand, "rb") as f:
+                    return f.read(), f"{rel}:{int(st.st_mtime)}:{st.st_size}"
+            except Exception:
+                return None, ""
+    return None, ""
+
+
+def _classificar_pelagem_pixel_hsv(h_deg, sat, val):
+    """Classifica um pixel RGB/HSV em um dos 9 grupos visuais de pelagem animal."""
+    if val < 0.22:
+        return 0  # Preto
+    if sat < 0.20:
+        if val < 0.48:
+            return 1  # Cinza Escuro
+        if val < 0.78:
+            return 2  # Cinza Claro / Prata
+        return 3  # Branco / Creme Claro
+    if 18.0 <= h_deg <= 52.0 and val >= 0.45:
+        return 4  # Caramelo / Dourado
+    if 10.0 <= h_deg <= 46.0 and val < 0.45:
+        return 5  # Marrom / Castanho
+    if h_deg < 18.0 or h_deg >= 340.0:
+        return 6  # Ruivo / Ferrugem
+    if 52.0 < h_deg <= 76.0 and val >= 0.50:
+        return 7  # Amarelo / Creme
+    return 8  # Tons Frios / Colorido
+
+
+_NOMES_PELAGEM_VISAO = (
+    "Preto",
+    "Cinza Escuro",
+    "Cinza Claro",
+    "Branco",
+    "Caramelo / Dourado",
+    "Marrom / Chocolate",
+    "Ruivo / Avermelhado",
+    "Amarelo / Creme",
+    "Colorido / Fundo",
+)
+
+
+def _extrair_assinatura_visual_pet(img_bytes):
+    """Extrai assinatura visual multi-sinal em Pillow puro (sem NumPy/OpenCV) para compatibilidade no Render."""
+    import colorsys as _cs
+    import io as _io
+    import math as _m
+    from PIL import Image, ImageOps
+
+    if not img_bytes:
+        return None
+    im = Image.open(_io.BytesIO(img_bytes))
+    im = ImageOps.exif_transpose(im)
+    if im.mode != "RGB":
+        im = im.convert("RGB")
+    w_orig, h_orig = im.size
+    if w_orig < 8 or h_orig < 8:
+        return None
+
+    # Foco central (onde costuma estar focinho/peito/pelagem do animal) + quadro geral
+    cx0, cy0 = int(w_orig * 0.16), int(h_orig * 0.14)
+    cx1, cy1 = max(cx0 + 4, int(w_orig * 0.84)), max(cy0 + 4, int(h_orig * 0.86))
+    im_center = im.crop((cx0, cy0, cx1, cy1))
+
+    coat_bins = [0.0] * 9
+    hsv_bins = [0.0] * 28  # 24 cromaticos (6 H x 2 S x 2 V) + 4 neutros
+    for frame, peso in ((im.resize((40, 40), Image.Resampling.BILINEAR), 0.32), (im_center.resize((48, 48), Image.Resampling.BILINEAR), 0.68)):
+        pixels = frame.getdata()
+        inv_n = peso / max(len(pixels), 1)
+        for r, g, b in pixels:
+            h, s, v = _cs.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+            h_deg = h * 360.0
+            c_idx = _classificar_pelagem_pixel_hsv(h_deg, s, v)
+            coat_bins[c_idx] += inv_n
+            if s < 0.18:
+                n_idx = min(3, int(v * 4.0))
+                hsv_bins[24 + n_idx] += inv_n
+            else:
+                h_i = min(5, int(h * 6.0))
+                s_i = 0 if s < 0.50 else 1
+                v_i = 0 if v < 0.52 else 1
+                hsv_bins[h_i * 4 + s_i * 2 + v_i] += inv_n
+
+    # Descritor espacial 3x3 no recorte central (pelagem topo/centro/patas)
+    im_zone = im_center.resize((3, 3), Image.Resampling.BILINEAR)
+    zone_vec = []
+    for r, g, b in im_zone.getdata():
+        _, s, v = _cs.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+        zone_vec.extend([round(r / 255.0, 4), round(g / 255.0, 4), round(b / 255.0, 4), round(s * 0.6 + v * 0.4, 4)])
+
+    # Estrutura luminosa 8x8 centrada com media zero e norma unitaria
+    im_gray = im_center.convert("L").resize((8, 8), Image.Resampling.BILINEAR)
+    lum = [float(p) for p in im_gray.getdata()]
+    media_l = sum(lum) / max(len(lum), 1)
+    cent = [x - media_l for x in lum]
+    norm_l = _m.sqrt(sum(x * x for x in cent))
+    struct_vec = [round(x / norm_l, 4) for x in cent] if norm_l > 1e-6 else [0.0] * 64
+
+    # Resumo legivel de pelagem (ignora fundo frio se houver pelo predominante)
+    pares_cores = sorted(
+        [(coat_bins[i], _NOMES_PELAGEM_VISAO[i]) for i in range(8)],
+        key=lambda x: x[0],
+        reverse=True,
+    )
+    cores_detectadas = [nome for prop, nome in pares_cores[:3] if prop >= 0.16]
+    if not cores_detectadas and pares_cores:
+        cores_detectadas = [pares_cores[0][1]]
+
+    return {
+        "v": 1,
+        "coat_vec": [round(x, 5) for x in coat_bins],
+        "hsv_vec": [round(x, 5) for x in hsv_bins],
+        "zone_vec": zone_vec,
+        "struct_vec": struct_vec,
+        "cores": cores_detectadas,
+        "aspect": round(w_orig / max(h_orig, 1), 3),
+    }
+
+
+def _cosine_similarity_vecs(va, vb):
+    """Calcula similaridade cosseno [0.0..1.0] entre dois vetores numericos."""
+    import math as _m
+
+    if not va or not vb or len(va) != len(vb):
+        return 0.0
+    dot = 0.0
+    na = 0.0
+    nb = 0.0
+    for a, b in zip(va, vb):
+        fa = float(a)
+        fb = float(b)
+        dot += fa * fb
+        na += fa * fa
+        nb += fb * fb
+    if na <= 1e-12 or nb <= 1e-12:
+        return 0.0
+    return max(-1.0, min(1.0, dot / (_m.sqrt(na) * _m.sqrt(nb))))
+
+
+def _calcular_compatibilidade_visual_pet(sig_q, sig_c, cand_meta=None, vision_tags=None):
+    """Combina pelagem, HSV, distribuicao espacial e estrutura visual retornando (score_0_99, motivos)."""
+    sim_coat = max(0.0, _cosine_similarity_vecs(sig_q.get("coat_vec"), sig_c.get("coat_vec")))
+    sim_hsv = max(0.0, _cosine_similarity_vecs(sig_q.get("hsv_vec"), sig_c.get("hsv_vec")))
+
+    zv_q = sig_q.get("zone_vec") or []
+    zv_c = sig_c.get("zone_vec") or []
+    if zv_q and zv_c and len(zv_q) == len(zv_c):
+        dist_sq = sum((float(a) - float(b)) ** 2 for a, b in zip(zv_q, zv_c)) / len(zv_q)
+        sim_zone = max(0.0, 1.0 - min(1.0, (dist_sq ** 0.5) * 2.2))
+    else:
+        sim_zone = 0.0
+
+    sim_struct = max(0.0, _cosine_similarity_vecs(sig_q.get("struct_vec"), sig_c.get("struct_vec")))
+
+    bruto = (sim_coat * 0.38) + (sim_hsv * 0.27) + (sim_zone * 0.20) + (sim_struct * 0.15)
+    bonus = 0.0
+    motivos = []
+
+    cores_q = [c.lower() for c in (sig_q.get("cores") or [])]
+    cores_c = [c.lower() for c in (sig_c.get("cores") or [])]
+    cores_comuns = [c for c in (sig_c.get("cores") or []) if c.lower() in cores_q]
+    if cores_comuns:
+        motivos.append(f"Pelagem em comum ({' • '.join(cores_comuns[:2])})")
+    elif sim_coat >= 0.78:
+        motivos.append("Tonalidade de pelagem semelhante")
+
+    if sim_zone >= 0.72:
+        motivos.append("Padrão de distribuição de cores parecido")
+    if sim_struct >= 0.58:
+        motivos.append("Contraste/silhueta central compatível")
+
+    if vision_tags and cand_meta:
+        esp_ia = _norm_txt_clima(vision_tags.get("especie") or "")
+        esp_c = _norm_txt_clima(cand_meta.get("especie") or "")
+        if esp_ia and esp_c:
+            if esp_ia in esp_c or esp_c in esp_ia:
+                bonus += 0.06
+                motivos.append("Espécie confirmada por IA")
+            elif (esp_ia in ("cao", "cachorro") and "gat" in esp_c) or (esp_ia in ("gato", "gat") and ("cao" in esp_c or "cachor" in esp_c)):
+                bonus -= 0.12
+
+        palavras_ia = " ".join(str(x) for x in (vision_tags.get("cores") or []) + (vision_tags.get("palavras_chave") or []))
+        palavras_ia_n = _norm_txt_clima(palavras_ia)
+        cor_c_n = _norm_txt_clima(f"{cand_meta.get('cor') or ''} {cand_meta.get('raca') or ''} {cand_meta.get('descricao') or ''}")
+        if palavras_ia_n and cor_c_n:
+            for tk in palavras_ia_n.split():
+                if len(tk) >= 4 and tk in cor_c_n:
+                    bonus += 0.03
+                    break
+
+    score = int(round(max(0.0, min(0.99, bruto + bonus)) * 100.0))
+    if not motivos:
+        motivos.append("Semelhança visual aproximada")
+    return score, motivos[:3]
+
+
+def _analisar_pet_gemini_vision(img_bytes):
+    """Hook opcional para Gemini Vision quando GEMINI_API_KEY estiver configurada no servidor."""
+    api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    if not api_key or not img_bytes:
+        return None
+    import base64 as _b64
+
+    try:
+        b64 = _b64.b64encode(img_bytes).decode("ascii")
+        prompt = (
+            "Analise apenas a imagem deste animal de estimação e responda SOMENTE um JSON válido com as chaves: "
+            '{"especie": "cao|gato|ave|coelho|outro", "cores": ["lista curta em portugues"], '
+            '"raca_provavel": "texto curto ou SRD", "porte_estimado": "pequeno|medio|grande", '
+            '"caracteristicas": "frase curta descrevendo focinho, orelhas e manchas", "palavras_chave": ["3 palavras"]}.'
+        )
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"text": prompt},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": b64}},
+                ]
+            }],
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 250},
+        }
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        resp = requests.post(url, json=payload, timeout=6)
+        if resp.status_code != 200:
+            return None
+        cand_txt = resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+        m = re.search(r"\{.*\}", cand_txt, re.S)
+        if not m:
+            return None
+        parsed = json.loads(m.group(0))
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
+
+
+@app.route("/api/farejar/por-foto", methods=["POST"])
+def api_farejar_por_foto():
+    """Embrião da busca visual por IA: analisa foto enviada contra alertas ativos públicos (exclui Meus Pets discretos)."""
+    import base64 as _b64
+    import io as _io
+    from PIL import Image
+
+    ip_cli = _obter_ip_cliente()
+    ok_min, _ = _verificar_rate_limit_geral("farejar_ia_min", ip_cli, 60, 12, registrar=True)
+    if not ok_min:
+        return jsonify({"error": "Muitas análises visuais em sequência. Aguarde alguns segundos e tente novamente."}), 429
+
+    img_bytes = None
+    cidade_raw = ""
+    filtro_tipo = "todos"
+    especie_filtro = ""
+    autor_token_req = ""
+
+    if request.files:
+        f = next((request.files[k] for k in ("foto", "file", "imagem") if k in request.files), None) or next(iter(request.files.values()), None)
+        if f:
+            img_bytes = f.read(6 * 1024 * 1024 + 1)
+        cidade_raw = (request.form.get("cidade") or "").strip()
+        filtro_tipo = (request.form.get("filtro_tipo") or "todos").strip().lower()
+        especie_filtro = (request.form.get("especie") or "").strip().lower()
+        autor_token_req = (request.form.get("autor_token") or "").strip()
+    else:
+        data = request.get_json(silent=True) or {}
+        b64_str = str(data.get("foto_base64") or "").strip()
+        if b64_str:
+            if "," in b64_str:
+                b64_str = b64_str.split(",", 1)[1]
+            try:
+                img_bytes = _b64.b64decode(b64_str, validate=False)
+            except Exception:
+                img_bytes = None
+        cidade_raw = (data.get("cidade") or "").strip()
+        filtro_tipo = (data.get("filtro_tipo") or "todos").strip().lower()
+        especie_filtro = (data.get("especie") or "").strip().lower()
+        autor_token_req = (data.get("autor_token") or "").strip()
+
+    if not img_bytes or len(img_bytes) > 6 * 1024 * 1024:
+        return jsonify({"error": "Envie uma foto válida do animal (até 6 MB) para análise."}), 400
+
+    try:
+        im_check = Image.open(_io.BytesIO(img_bytes))
+        im_check.verify()
+        sig_query = _extrair_assinatura_visual_pet(img_bytes)
+    except Exception:
+        sig_query = None
+
+    if not sig_query:
+        return jsonify({"error": "Não foi possível ler a imagem enviada. Tente outra foto JPG, PNG ou WEBP."}), 400
+
+    # Normaliza imagem para JPEG leve caso Gemini Vision esteja habilitado no servidor
+    vision_tags = None
+    if os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY"):
+        try:
+            im_v = Image.open(_io.BytesIO(img_bytes)).convert("RGB")
+            im_v.thumbnail((640, 640))
+            buf_v = _io.BytesIO()
+            im_v.save(buf_v, "JPEG", quality=82)
+            vision_tags = _analisar_pet_gemini_vision(buf_v.getvalue())
+        except Exception:
+            vision_tags = None
+
+    tipos_map = {
+        "pet_perdido": ("pet_perdido", "pet"),
+        "pet_resgatado": ("pet_resgatado",),
+        "pet_adocao": ("pet_adocao",),
+        "pet_avistado": ("pet_avistado",),
+    }
+    tipos_alvo = tipos_map.get(filtro_tipo, _TIPOS_PET_BUSCA_VISUAL_PUBLICA)
+    placeholders = ",".join(["?"] * len(tipos_alvo))
+
+    cidade_norm = ""
+    if cidade_raw and cidade_raw.lower() not in ("todas", "global", "brasil", "all", "todas as cidades"):
+        cidade_norm = normalizar_cidade_busca(cidade_raw)
+
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_alerta_visao_table(cur)
+
+    sql = f"""
+        SELECT a.*, COALESCE(u.nome, a.autor_nome) AS autor_nome_real,
+               COALESCE(u.foto_url, '') AS autor_foto_real,
+               COALESCE(u.verificado, 0) AS autor_verificado_flag
+        FROM alertas a
+        LEFT JOIN usuarios u ON u.autor_token = a.autor_token AND COALESCE(a.autor_token, '') != ''
+        WHERE a.pilar = 'pet'
+          AND a.ativo = 1
+          AND COALESCE(a.sigiloso, 0) = 0
+          AND a.tipo IN ({placeholders})
+          AND COALESCE(a.status_pet, '') NOT IN ('reencontrado', 'encontrado', 'adotado', 'doado', 'memorial')
+    """
+    params = list(tipos_alvo)
+    if cidade_norm:
+        sql += " AND a.cidade_norm = ?"
+        params.append(cidade_norm)
+    sql += " ORDER BY a.id DESC LIMIT 240"
+    rows = [dict(r) for r in cur.execute(sql, params).fetchall()]
+
+    # Fallback nacional caso nao haja fotos na cidade filtrada
+    if not rows and cidade_norm:
+        sql_global = sql.replace(" AND a.cidade_norm = ?", "")
+        rows = [dict(r) for r in cur.execute(sql_global, list(tipos_alvo)).fetchall()]
+
+    cache_db = {
+        int(c["alerta_id"]): (c["foto_hash"], c["assinatura_json"])
+        for c in cur.execute("SELECT alerta_id, foto_hash, assinatura_json FROM alerta_visao_assinaturas").fetchall()
+    }
+
+    novos_cache = []
+    avaliados = []
+    esp_filtro_n = _norm_txt_clima(especie_filtro)
+    esp_alvo_norm = "" if (not esp_filtro_n or esp_filtro_n in ("outro", "outros")) else normalizar_especie_pet(especie_filtro).lower()
+    for r in rows:
+        if esp_filtro_n:
+            r_esp_norm = normalizar_especie_pet(r.get("especie") or "", r.get("titulo") or "", r.get("descricao") or "").lower()
+            if esp_filtro_n in ("outro", "outros"):
+                if r_esp_norm in ("cao", "gato", "ave"):
+                    continue
+            elif esp_alvo_norm and r_esp_norm != esp_alvo_norm:
+                continue
+
+        foto_al = _resolver_foto_principal_alerta(r.get("foto_url"), r.get("carrossel_fotos_json"))
+        if not foto_al:
+            continue
+
+        img_cand_bytes, cand_hash = _carregar_bytes_foto_pet_local(foto_al)
+        if not img_cand_bytes:
+            continue
+
+        sig_cand = None
+        cached = cache_db.get(int(r["id"]))
+        if cached and cached[0] == cand_hash:
+            try:
+                sig_cand = json.loads(cached[1])
+            except Exception:
+                sig_cand = None
+
+        if not sig_cand:
+            try:
+                sig_cand = _extrair_assinatura_visual_pet(img_cand_bytes)
+            except Exception:
+                sig_cand = None
+            if sig_cand:
+                novos_cache.append((int(r["id"]), cand_hash, json.dumps(sig_cand, ensure_ascii=False)))
+
+        if not sig_cand:
+            continue
+
+        ficha_raw = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=False)
+        meta_c = {
+            "especie": r.get("especie") or ficha_raw.get("especie") or "",
+            "cor": ficha_raw.get("cor") or "",
+            "raca": ficha_raw.get("raca") or "",
+            "descricao": r.get("descricao") or "",
+        }
+        score_ia, motivos_ia = _calcular_compatibilidade_visual_pet(sig_query, sig_cand, meta_c, vision_tags)
+
+        eh_dono = bool(autor_token_req and r.get("autor_token") and r["autor_token"] == autor_token_req)
+        prec_r = _resolver_precisao_local(r.get("tipo"), r.get("status_pet"), r.get("subtipo_evento"), r.get("precisao_local"))
+        lat_ex, lng_ex = (r.get("lat"), r.get("lng"))
+        if prec_r == "aproximada_200m":
+            lat_ex, lng_ex = _aplicar_mascara_area_200m(r.get("id"), lat_ex, lng_ex)
+
+        item_pub = {
+            "id": r["id"],
+            "pilar": "pet",
+            "tipo": r.get("tipo") or "pet_perdido",
+            "status_pet": r.get("status_pet") or "",
+            "titulo": r.get("titulo") or "Animal na Rede",
+            "descricao": r.get("descricao") or "",
+            "bairro": r.get("bairro") or r.get("cidade") or "",
+            "cidade": r.get("cidade") or "",
+            "estado": r.get("estado") or "",
+            "especie": r.get("especie") or "",
+            "porte": r.get("porte") or "",
+            "sexo": r.get("sexo") or "",
+            "foto_url": foto_al,
+            "lat": lat_ex,
+            "lng": lng_ex,
+            "precisao_local": prec_r,
+            "area_protegida": bool(prec_r == "aproximada_200m"),
+            "autor_token": r.get("autor_token") or "",
+            "autor_nome": r.get("autor_nome_real") or r.get("autor_nome") or "Cidadão",
+            "autor_foto": r.get("autor_foto_real") or "",
+            "autor_verificado": int(r.get("autor_verificado_flag") or 0),
+            "fonte_tipo": r.get("fonte_tipo") or "",
+            "tem_tutor_notificavel": bool(r.get("autor_token") and r.get("autor_token") != "imprensa_local" and (r.get("fonte_tipo") or "") != "imprensa"),
+            "ficha_pet": _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono),
+            "created_at": r.get("created_at") or "",
+            "score_ia": score_ia,
+            "motivos_ia": motivos_ia,
+            "cores_detectadas_cand": sig_cand.get("cores") or [],
+        }
+        avaliados.append(item_pub)
+
+    if novos_cache:
+        cur.executemany("""
+            INSERT INTO alerta_visao_assinaturas (alerta_id, foto_hash, assinatura_json, updated_at)
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(alerta_id) DO UPDATE SET
+                foto_hash = excluded.foto_hash,
+                assinatura_json = excluded.assinatura_json,
+                updated_at = CURRENT_TIMESTAMP
+        """, novos_cache)
+        conn.commit()
+    conn.close()
+
+    avaliados.sort(key=lambda x: (x["score_ia"], 1 if x.get("tipo") == "pet_perdido" else 0, x["id"]), reverse=True)
+    filtrados = [x for x in avaliados if x["score_ia"] >= 45]
+    top_resultados = filtrados[:8] if filtrados else avaliados[:4]
+    for it_r in top_resultados:
+        sc = int(it_r.get("score_ia") or 0)
+        it_r["match_nivel"] = "alta" if sc >= 75 else ("media" if sc >= 55 else "aproximada")
+
+    return jsonify({
+        "ok": True,
+        "motor_ia": "hibrido_gemini_vision" if vision_tags else "visual_local",
+        "analise": {
+            "cores_detectadas": sig_query.get("cores") or [],
+            "especie_ia": (vision_tags or {}).get("especie") or "",
+            "raca_ia": (vision_tags or {}).get("raca_provavel") or "",
+            "caracteristicas_ia": (vision_tags or {}).get("caracteristicas") or "",
+            "total_analisados": len(avaliados),
+            "aviso_beta": "Farejar por IA (versão inicial): classifica os animais ativos mais próximos visualmente por pelagem, distribuição de cores e formato. Nunca inclui cadastros discretos de Meus Pets.",
+        },
+        "resultados": top_resultados,
+    })
 
 
 @app.route("/api/meus-pets/<int:pet_id>/avisar-encontrado", methods=["POST"])

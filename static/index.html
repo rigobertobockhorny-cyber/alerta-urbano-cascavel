@@ -13132,6 +13132,82 @@
     <div class="fs-content" style="flex:1; overflow-y:auto; padding:16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; background:#F8FAFC; -webkit-overflow-scrolling:touch;">
       <div id="farejar-inline-corpo-conteudo">
 
+      <!-- CARD IA: Farejar pela Foto (Embrião Visual por IA) -->
+      <div class="perfil-card-box" id="card-farejar-ia-foto" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 4px 14px rgba(15,23,42,0.06);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <div style="width:32px; height:32px; border-radius:10px; background:#DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>
+            </div>
+            <div style="font-size:14.5px; font-weight:900; color:#0F172A; line-height:1.2;">Farejar pela Foto (IA)</div>
+          </div>
+          <span style="font-size:10px; font-weight:900; color:#15803D; background:#F0FDF4; border:1px solid #E2E8F0; border-radius:999px; padding:3px 9px; white-space:nowrap;">BETA INICIAL</span>
+        </div>
+
+        <div style="font-size:12px; color:#475569; line-height:1.45; margin-bottom:10px;">
+          Tire ou envie a foto de um animal para procurar automaticamente casos parecidos em <b>Perdidos</b>, <b>Resgates</b> e <b>Adoção</b>.
+        </div>
+
+        <div style="font-size:11px; color:#166534; background:#F0FDF4; border-radius:10px; padding:7px 10px; margin-bottom:12px; font-weight:700; line-height:1.35;">
+          Privacidade ativa: analisa apenas alertas públicos. Pets no cofre discreto de <b>Meus Pets</b> não participam desta busca.
+        </div>
+
+        <input type="file" id="input-farejar-ia-camera" accept="image/*" capture="environment" style="display:none;" onchange="aoSelecionarFotoFarejarIA(this)">
+        <input type="file" id="input-farejar-ia-galeria" accept="image/*" style="display:none;" onchange="aoSelecionarFotoFarejarIA(this)">
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+          <button type="button" id="btn-farejar-ia-camera" onclick="abrirSeletorFotoFarejarIA('camera')" style="height:44px; border-radius:12px; border:none; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; box-shadow:0 3px 10px rgba(21,128,61,0.22);">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span>Tirar Foto</span>
+          </button>
+          <button type="button" id="btn-farejar-ia-galeria" onclick="abrirSeletorFotoFarejarIA('galeria')" style="height:44px; border-radius:12px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:7px; cursor:pointer;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span>Da Galeria</span>
+          </button>
+        </div>
+
+        <!-- Filtros rápidos opcionais da busca visual -->
+        <div style="margin-bottom:8px;">
+          <div style="font-size:11px; font-weight:800; color:#475569; margin-bottom:5px;">Onde procurar na foto:</div>
+          <div id="grid-farejar-ia-tipo" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+            <button type="button" class="btn-filtro-fs-chip active" data-ia-tipo="todos" onclick="selecionarFiltroFarejarIATipo('todos', this)" style="padding:7px 4px; font-size:11px;">Todos</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-tipo="pet_perdido" onclick="selecionarFiltroFarejarIATipo('pet_perdido', this)" style="padding:7px 4px; font-size:11px;">Perdidos</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-tipo="pet_resgatado" onclick="selecionarFiltroFarejarIATipo('pet_resgatado', this)" style="padding:7px 4px; font-size:11px;">Resgates</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-tipo="pet_adocao" onclick="selecionarFiltroFarejarIATipo('pet_adocao', this)" style="padding:7px 4px; font-size:11px;">Adoção</button>
+          </div>
+        </div>
+        <div style="margin-bottom:4px;">
+          <div style="font-size:11px; font-weight:800; color:#475569; margin-bottom:5px;">Espécie (opcional):</div>
+          <div id="grid-farejar-ia-especie" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+            <button type="button" class="btn-filtro-fs-chip active" data-ia-esp="" onclick="selecionarFiltroFarejarIAEspecie('', this)" style="padding:7px 4px; font-size:11px;">Todas</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="cao" onclick="selecionarFiltroFarejarIAEspecie('cao', this)" style="padding:7px 4px; font-size:11px;">Cachorro</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="gato" onclick="selecionarFiltroFarejarIAEspecie('gato', this)" style="padding:7px 4px; font-size:11px;">Gato</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="ave" onclick="selecionarFiltroFarejarIAEspecie('ave', this)" style="padding:7px 4px; font-size:11px;">Ave</button>
+          </div>
+        </div>
+
+        <!-- Prévia da foto escolhida + Botão Analisar -->
+        <div id="farejar-ia-preview-wrap" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid #E2E8F0;">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+            <img id="farejar-ia-preview-img" alt="Foto para análise" style="width:74px; height:74px; border-radius:14px; object-fit:cover; border:2px solid #CBD5E1; flex-shrink:0; background:#F8FAFC;">
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:13px; font-weight:900; color:#0F172A;">Foto pronta para comparar</div>
+              <div id="farejar-ia-preview-meta" style="font-size:11.5px; color:#475569; margin-top:2px;">Analisando cores, marcas e silhueta do pet...</div>
+              <button type="button" onclick="limparFarejarPorFotoIA()" style="margin-top:6px; border:1px solid #CBD5E1; background:#F8FAFC; color:#475569; font-size:11px; font-weight:800; padding:4px 10px; border-radius:8px; cursor:pointer;">Remover foto</button>
+            </div>
+          </div>
+          <button type="button" id="btn-farejar-ia-executar" onclick="executarFarejarPorFotoIA()" style="width:100%; height:44px; border-radius:12px; border:none; background:#15803D; color:#FFFFFF; font-size:13.5px; font-weight:900; cursor:pointer;">
+            Comparar com Animais Ativos
+          </button>
+        </div>
+
+        <!-- Resultados da IA Visual -->
+        <div id="farejar-ia-resultados-host" style="display:none; margin-top:14px; padding-top:12px; border-top:1px solid #E2E8F0;"></div>
+      </div>
+
       <!-- CARD 1: Bairro Primeiro (Diretriz Rigo: Busca + Chips clicáveis, zero lista suspensa nativa) -->
       <div class="perfil-card-box" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:18px 16px; margin-bottom:16px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
@@ -19465,10 +19541,240 @@ let meioAmbienteLayer = null;
     function limparFiltrosTelaCheia() {
       window.__filtrosPet = obterFiltrosPetPadrao();
       sincronizarBotoesTelaFiltro();
+      if (typeof limparFarejarPorFotoIA === 'function') limparFarejarPorFotoIA(true);
       const btnFiltroSub = document.getElementById('btn-pets-sub-filtro');
       if (btnFiltroSub) btnFiltroSub.classList.remove('active');
       if (typeof mostrarToast === 'function') mostrarToast('Filtros redefinidos');
     }
+
+    // ==================== FAREJAR POR FOTO (EMBRIÃO IA VISUAL) ====================
+    window.__farejarIAState = window.__farejarIAState || {
+      arquivo: null,
+      previewUrl: '',
+      tipo: 'todos',
+      especie: '',
+      carregando: false,
+      reqSeq: 0
+    };
+
+    window.abrirSeletorFotoFarejarIA = function(origem) {
+      const inp = document.getElementById(origem === 'camera' ? 'input-farejar-ia-camera' : 'input-farejar-ia-galeria');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    };
+
+    window.selecionarFiltroFarejarIATipo = function(tipo, el) {
+      window.__farejarIAState.tipo = tipo || 'todos';
+      document.querySelectorAll('#grid-farejar-ia-tipo .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      if (window.__farejarIAState.arquivo) window.executarFarejarPorFotoIA();
+    };
+
+    window.selecionarFiltroFarejarIAEspecie = function(esp, el) {
+      window.__farejarIAState.especie = esp || '';
+      document.querySelectorAll('#grid-farejar-ia-especie .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      if (window.__farejarIAState.arquivo) window.executarFarejarPorFotoIA();
+    };
+
+    window.limparFarejarPorFotoIA = function(silencioso) {
+      const st = window.__farejarIAState;
+      if (st.previewUrl) {
+        try { URL.revokeObjectURL(st.previewUrl); } catch (_) {}
+      }
+      st.arquivo = null;
+      st.previewUrl = '';
+      st.carregando = false;
+      st.reqSeq += 1;
+
+      const wrap = document.getElementById('farejar-ia-preview-wrap');
+      const img = document.getElementById('farejar-ia-preview-img');
+      const host = document.getElementById('farejar-ia-resultados-host');
+      const cam = document.getElementById('input-farejar-ia-camera');
+      const gal = document.getElementById('input-farejar-ia-galeria');
+      if (wrap) wrap.style.display = 'none';
+      if (img) img.removeAttribute('src');
+      if (host) {
+        host.style.display = 'none';
+        host.innerHTML = '';
+      }
+      if (cam) cam.value = '';
+      if (gal) gal.value = '';
+
+      if (!silencioso && typeof mostrarToast === 'function') {
+        mostrarToast('Busca pela foto limpa.');
+      }
+    };
+
+    window.aoSelecionarFotoFarejarIA = async function(inputEl) {
+      const fRaw = inputEl && inputEl.files ? inputEl.files[0] : null;
+      if (!fRaw) return;
+      const metaEl = document.getElementById('farejar-ia-preview-meta');
+      const wrap = document.getElementById('farejar-ia-preview-wrap');
+      const img = document.getElementById('farejar-ia-preview-img');
+      if (wrap) wrap.style.display = 'block';
+      if (metaEl) metaEl.textContent = 'Otimizando imagem para análise visual...';
+
+      let arquivoFinal = fRaw;
+      try {
+        if (typeof comprimirImagemClientSide === 'function') {
+          arquivoFinal = await comprimirImagemClientSide(fRaw, 720, 0.82);
+        }
+      } catch (_) {}
+
+      const st = window.__farejarIAState;
+      if (st.previewUrl) {
+        try { URL.revokeObjectURL(st.previewUrl); } catch (_) {}
+      }
+      st.arquivo = arquivoFinal;
+      st.previewUrl = URL.createObjectURL(arquivoFinal);
+      if (img) img.src = st.previewUrl;
+      await window.executarFarejarPorFotoIA();
+    };
+
+    window.executarFarejarPorFotoIA = async function() {
+      const st = window.__farejarIAState;
+      if (!st.arquivo) {
+        if (typeof mostrarToast === 'function') mostrarToast('Selecione ou tire uma foto do animal primeiro.');
+        return;
+      }
+      const reqId = ++st.reqSeq;
+      st.carregando = true;
+      const btn = document.getElementById('btn-farejar-ia-executar');
+      const metaEl = document.getElementById('farejar-ia-preview-meta');
+      const host = document.getElementById('farejar-ia-resultados-host');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Analisando na rede...';
+      }
+      if (metaEl) metaEl.textContent = 'Comparando pelagem, padrão de cores e formato nos alertas ativos...';
+      if (host) {
+        host.style.display = 'block';
+        host.innerHTML = `<div style="padding:16px; text-align:center; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; font-size:12.5px; font-weight:700; color:#475569;">Farejando animais parecidos...</div>`;
+      }
+
+      try {
+        const fd = new FormData();
+        fd.append('foto', st.arquivo, st.arquivo.name || 'pet_busca.jpg');
+        fd.append('cidade', (state.cidadeAtual || (state.perfil && state.perfil.cidade) || 'Cascavel').trim() || 'Cascavel');
+        fd.append('filtro_tipo', st.tipo || 'todos');
+        fd.append('especie', st.especie || '');
+        if (state.autorToken) fd.append('autor_token', state.autorToken);
+
+        const resp = await fetch('/api/farejar/por-foto', { method: 'POST', body: fd });
+        if (reqId !== st.reqSeq) return;
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          if (metaEl) metaEl.textContent = 'Não foi possível analisar esta imagem.';
+          if (host) {
+            host.innerHTML = `<div style="padding:14px; border-radius:12px; background:#FEF2F2; border:1px solid #FECACA; color:#991B1B; font-size:12.5px; font-weight:700;">${escapeHtml(data.error || 'Erro ao analisar imagem.')}</div>`;
+          }
+          return;
+        }
+
+        const analise = data.analise || {};
+        const cores = Array.isArray(analise.cores_detectadas) ? analise.cores_detectadas : [];
+        const totalAnalisados = Number(analise.total_analisados || 0);
+        const resultados = Array.isArray(data.resultados) ? data.resultados : [];
+        const motorLbl = data.motor_ia === 'hibrido_gemini_vision' ? 'IA Híbrida (Gemini + Visual)' : 'IA Visual Local';
+
+        if (metaEl) {
+          metaEl.textContent = cores.length
+            ? `Tons identificados: ${cores.join(' • ')} • ${totalAnalisados} pets comparados`
+            : `${totalAnalisados} pets ativos comparados`;
+        }
+
+        // Mescla resultados em state.alertas para que abrirDetalheById / abrirModalAvistamento funcionem na hora
+        if (Array.isArray(state.alertas)) {
+          resultados.forEach(item => {
+            const idxExist = state.alertas.findIndex(a => Number(a.id) === Number(item.id));
+            if (idxExist >= 0) state.alertas[idxExist] = Object.assign({}, state.alertas[idxExist], item);
+            else state.alertas.push(item);
+          });
+        }
+
+        if (!resultados.length) {
+          if (host) {
+            host.innerHTML = `
+              <div style="padding:16px; border-radius:14px; background:#F8FAFC; border:1px solid #E2E8F0; text-align:center;">
+                <div style="font-size:13.5px; font-weight:900; color:#0F172A; margin-bottom:4px;">Nenhum animal ativo com foto encontrado neste filtro</div>
+                <div style="font-size:12px; color:#475569;">Tente mudar o filtro acima para <b>Todos Ativos</b> ou limpar a espécie selecionada.</div>
+              </div>
+            `;
+          }
+          return;
+        }
+
+        const headerHtml = `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+            <div style="font-size:13px; font-weight:900; color:#0F172A;">
+              ${resultados.length} ${resultados.length === 1 ? 'resultado mais parecido' : 'resultados mais parecidos'}
+            </div>
+            <span style="font-size:10.5px; font-weight:800; color:#15803D; background:#DCFCE7; padding:3px 8px; border-radius:999px;">${escapeHtml(motorLbl)}</span>
+          </div>
+          ${analise.caracteristicas_ia ? `<div style="font-size:11.5px; color:#334155; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:8px 10px; margin-bottom:10px;"><b>Leitura da foto:</b> ${escapeHtml(analise.caracteristicas_ia)}</div>` : ''}
+        `;
+
+        const cardsHtml = resultados.map(p => {
+          const sc = Number(p.score_ia || 0);
+          const scBg = sc >= 75 ? '#16A34A' : (sc >= 55 ? '#D97706' : '#64748B');
+          const tipoRaw = String(p.tipo || '').toLowerCase();
+          const tipoTxt = tipoRaw === 'pet_perdido' ? 'PERDIDO'
+            : (tipoRaw === 'pet_resgatado' ? 'RESGATADO'
+            : (tipoRaw === 'pet_adocao' ? 'ADOÇÃO'
+            : (tipoRaw === 'pet_avistado' ? 'AVISTADO' : 'REDE PET')));
+          const tipoBg = tipoRaw === 'pet_perdido' ? '#FEE2E2' : (tipoRaw === 'pet_adocao' ? '#F3E8FF' : '#DBEAFE');
+          const tipoInk = tipoRaw === 'pet_perdido' ? '#B91C1C' : (tipoRaw === 'pet_adocao' ? '#7E22CE' : '#1D4ED8');
+          const locTxt = [p.bairro, p.cidade].filter(Boolean).join(' • ') || 'Cidade cadastrada';
+          const motivos = Array.isArray(p.motivos_ia) ? p.motivos_ia.slice(0, 2) : [];
+          const ehPerdido = tipoRaw === 'pet_perdido' || String(p.status_pet || '').toLowerCase() === 'perdido';
+          const ehImp = p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && Boolean(p.link_noticia));
+          const btnSecundarioHtml = ehPerdido
+            ? `<button type="button" onclick="abrirModalAvistamento(${Number(p.id)}, ${ehImp ? 'true' : 'false'})" style="flex:1; height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#F0FDF4; color:#15803D; font-size:12px; font-weight:900; cursor:pointer;">Eu vi / Avisar</button>`
+            : '';
+
+          return `
+            <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:11px; margin-bottom:10px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
+              <div style="display:flex; gap:11px; align-items:flex-start;">
+                <img src="${escapeAttr(p.foto_url || '')}" alt="${escapeAttr(p.titulo || 'Pet')}" onclick="abrirDetalheById(${Number(p.id)})" style="width:82px; height:82px; border-radius:12px; object-fit:cover; flex-shrink:0; cursor:pointer; background:#F1F5F9; border:1px solid #E2E8F0;">
+                <div style="flex:1; min-width:0;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
+                    <span style="font-size:10px; font-weight:900; color:#FFFFFF; background:${scBg}; padding:2px 8px; border-radius:999px;">${sc}% compatível</span>
+                    <span style="font-size:9.5px; font-weight:900; color:${tipoInk}; background:${tipoBg}; padding:2px 7px; border-radius:6px;">${tipoTxt}</span>
+                  </div>
+                  <div onclick="abrirDetalheById(${Number(p.id)})" style="font-size:13.5px; font-weight:900; color:#0F172A; line-height:1.25; cursor:pointer; margin-bottom:3px;">${escapeHtml(p.titulo || 'Animal na Rede')}</div>
+                  <div style="font-size:11.5px; color:#475569; font-weight:700; margin-bottom:4px;">${escapeHtml(locTxt)}</div>
+                  ${motivos.length ? `<div style="font-size:11px; color:#15803D; font-weight:700; line-height:1.35;">${motivos.map(m => escapeHtml(m)).join(' • ')}</div>` : ''}
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; margin-top:9px;">
+                <button type="button" onclick="abrirDetalheById(${Number(p.id)})" style="flex:1; height:36px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:900; cursor:pointer;">+ sobre o pet</button>
+                ${btnSecundarioHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const notaFooterHtml = `<div style="font-size:11px; color:#64748B; line-height:1.4; margin-top:4px;">${escapeHtml(analise.aviso_beta || 'Versão inicial: sempre confira sinais particulares antes de confirmar.')}</div>`;
+        if (host) host.innerHTML = headerHtml + cardsHtml + notaFooterHtml;
+      } catch (_) {
+        if (metaEl) metaEl.textContent = 'Erro de conexão durante a análise visual.';
+        if (host) {
+          host.innerHTML = `<div style="padding:12px; border-radius:12px; background:#FEF2F2; border:1px solid #FECACA; color:#991B1B; font-size:12px; font-weight:700;">Sem conexão ao servidor para comparar a foto.</div>`;
+        }
+      } finally {
+        if (reqId === st.reqSeq) {
+          st.carregando = false;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'Comparar com Animais Ativos';
+          }
+        }
+      }
+    };
 
     /** Atualiza a faixa limpa de resumo e contagem acima dos cards da Aba Pets. */
     function atualizarResumoBarraFiltroPets(qtdFiltrados, f) {
