@@ -18625,62 +18625,161 @@ let meioAmbienteLayer = null;
     function gerarHtmlCardClimaFeed(c) {
       const dados = c || state.clima;
       if (!dados) return '';
+      const nivel = String(dados.nivel_alerta || 'normal').toLowerCase();
+      // Diretriz Oficial Rigo: exibir card climático no feed ESTRITAMENTE quando houver alerta oficial INMET (Amarelo, Laranja ou Vermelho) — ZERO card azul genérico!
+      if (!['amarelo', 'laranja', 'vermelho'].includes(nivel)) return '';
+
       const cid = dados.cidade || (state.perfil && state.perfil.cidade) || 'Cascavel';
       const uf = dados.uf || dados.estado || 'PR';
       const cidadeDisplay = dados.cidade_display || (uf ? `${cid} - ${uf}` : cid);
       const temp = (dados.temp !== undefined && dados.temp !== null) ? Math.round(Number(dados.temp)) : '--';
+      const sensacao = (dados.sensacao !== undefined && dados.sensacao !== null) ? Math.round(Number(dados.sensacao)) : temp;
       const maxT = (dados.max !== undefined && dados.max !== null) ? Math.round(Number(dados.max)) : '--';
       const minT = (dados.min !== undefined && dados.min !== null) ? Math.round(Number(dados.min)) : '--';
       const chuva = Number(dados.chance_chuva || 0);
-      const vento = Math.round(Number(dados.vento || 10));
+      const umid = (dados.umidade !== undefined && dados.umidade !== null) ? Math.round(Number(dados.umidade)) : 65;
+      const rajada = Math.round(Number(dados.rajada_vento || dados.vento || 10));
       const limparTxt = (s) => (typeof sanitizarTextoSemEmojis === 'function' ? sanitizarTextoSemEmojis(String(s || '')) : String(s || '')).trim();
       const cond = limparTxt(dados.condicao || 'Tempo estável') || 'Tempo estável';
 
-      const nivel = String(dados.nivel_alerta || 'normal').toLowerCase();
       const listaAlertas = Array.isArray(dados.alertas) ? dados.alertas : [];
       const alertaTop = listaAlertas[0] || null;
-      const ehTempestade = Boolean(dados.tempestade_proxima_3h) || cond.toLowerCase().includes('tempestad') || cond.toLowerCase().includes('temporal') || cond.toLowerCase().includes('torrencial');
-
       const regiaoAl = limparTxt((alertaTop && alertaTop.regiao_aviso) || '');
       const estadosAl = limparTxt((alertaTop && alertaTop.estados) || '');
       const estadoCard = limparTxt(dados.estado || '') || regiaoAl.replace(/\s*e Região$/i, '').trim() || (estadosAl ? estadosAl.split(',')[0].trim() : cidadeDisplay);
       const cidUfCard = (uf && String(uf).length <= 2 && !String(cid).toUpperCase().includes(String(uf).toUpperCase())) ? `${cid} - ${uf}` : cid;
       const escopoLocal = cidUfCard || cidadeDisplay || estadoCard || uf;
-      const tituloEventoInmet = limparTxt((alertaTop && alertaTop.titulo) || '');
-      const iniFimTxt = (alertaTop && alertaTop.inicio && alertaTop.fim)
-        ? ` • ${String(alertaTop.inicio).slice(11, 16)} às ${String(alertaTop.fim).slice(11, 16)}`
-        : '';
-      const detalheRegional = tituloEventoInmet;
+      const tituloEventoInmet = limparTxt((alertaTop && alertaTop.titulo) || '') || 'Alerta Meteorológico';
+      const descEvNorm = `${tituloEventoInmet} ${limparTxt((alertaTop && alertaTop.descricao) || '')}`.toLowerCase();
+      const iniStr = (alertaTop && alertaTop.inicio) ? String(alertaTop.inicio).slice(11, 16) : '';
+      const fimStr = (alertaTop && alertaTop.fim) ? String(alertaTop.fim).slice(11, 16) : '';
+      const janelaTxt = (iniStr && fimStr) ? `${iniStr} às ${fimStr}` : 'Vigente hoje';
 
-      let grad = 'linear-gradient(135deg,#0284C7 0%,#0369A1 100%)';
-      let corTexto = '#FFFFFF';
-      let btnBg = 'rgba(15, 23, 42, 0.28)';
-      let btnBorder = '1.5px solid rgba(255,255,255,0.55)';
-      let tituloNivel = `CLIMA • ${temp}°C ${cond}`;
-      let linhaEvento = `${cidadeDisplay} • Máx ${maxT}° / Mín ${minT}° • Chuva ${chuva}% • Vento ${vento} km/h`;
+      // Seleção automática da Dica de Proteção Pet conforme o evento real do INMET
+      let subtituloDica = 'Dica Voz dos Pets • Tempestade';
+      let textoDica = 'Trovões e rajadas provocam pânico e fugas: trave o portão, recolha seu animal para local seguro e use plaquinha e coleira.';
+      let ehCalor = false;
 
-      if (nivel === 'vermelho') {
-        grad = 'linear-gradient(135deg,#DC2626 0%,#991B1B 100%)';
-        tituloNivel = 'ALERTA VERMELHO';
-        linhaEvento = `${escopoLocal.toUpperCase()}${detalheRegional ? ' • ' + detalheRegional : ''}${iniFimTxt} • Agora: ${temp}°C (${cond})`;
-      } else if (nivel === 'laranja') {
-        grad = 'linear-gradient(135deg,#EA580C 0%,#C2410C 100%)';
-        tituloNivel = 'ALERTA LARANJA';
-        linhaEvento = `${escopoLocal.toUpperCase()}${detalheRegional ? ' • ' + detalheRegional : ''}${iniFimTxt} • Agora: ${temp}°C (${cond})`;
-      } else if (nivel === 'amarelo') {
-        grad = 'linear-gradient(135deg,#EAB308 0%,#CA8A04 100%)';
-        corTexto = '#111827';
-        btnBg = 'rgba(17, 24, 39, 0.85)';
-        btnBorder = 'none';
-        tituloNivel = 'ALERTA AMARELO';
-        linhaEvento = `${escopoLocal.toUpperCase()}${detalheRegional ? ' • ' + detalheRegional : ''}${iniFimTxt} • Agora: ${temp}°C (${cond})`;
+      if (descEvNorm.includes('granizo')) {
+        subtituloDica = 'Dica Voz dos Pets • Proteção Urgente';
+        textoDica = 'Risco de granizo e queda de galhos: recolha imediatamente seus animais do quintal para um abrigo coberto e fechado.';
+      } else if (descEvNorm.includes('calor') || descEvNorm.includes('baixa umidade') || descEvNorm.includes('seco')) {
+        ehCalor = true;
+        subtituloDica = 'Dica Voz dos Pets • Calor Intenso';
+        textoDica = 'Asfalto quente queima as patas! Passeie somente antes das 9h ou após 18h e mantenha água fresca e sombra disponíveis.';
+      } else if (descEvNorm.includes('geada') || descEvNorm.includes('frio') || descEvNorm.includes('declinio') || descEvNorm.includes('declínio')) {
+        subtituloDica = 'Dica Voz dos Pets • Frio Intenso';
+        textoDica = 'Frio intenso derruba a imunidade: aqueça seus animais com cobertores secos, isole casinhas do vento e não os deixe dormir no relento.';
+      } else if (nivel === 'vermelho') {
+        subtituloDica = 'Dica Voz dos Pets • Proteção Urgente';
+        textoDica = 'Risco severo de temporal, vento forte e alagamento: recolha todos os animais para dentro de casa em local fechado agora.';
       }
 
+      // Paletas V2 Degradê Puro Monocromático (4 tons harmônicos da mesma cor, zero preto e zero bege!)
+      const temasV2 = {
+        amarelo: {
+          cardGrad: 'linear-gradient(145deg, #FDE047 0%, #FACC15 45%, #CA8A04 100%)',
+          textColor: '#422006',
+          wmColor: '#713F12',
+          wmOpacity: '0.11',
+          tempBg: 'linear-gradient(145deg, #FEF9C3 0%, #FEF08A 100%)',
+          tempColor: '#713F12',
+          tempBorder: '1.5px solid rgba(161, 98, 7, 0.25)',
+          panelBg: 'linear-gradient(135deg, #FEF08A 0%, #FDE047 100%)',
+          panelText: '#422006',
+          panelBorder: '1.5px solid rgba(161, 98, 7, 0.30)',
+          panelHdr: '#854D0E',
+          chipBg: 'linear-gradient(135deg, #A16207 0%, #854D0E 100%)',
+          chipText: '#FEF9C3',
+          chipBorder: 'none',
+          btnBg: 'linear-gradient(135deg, #854D0E 0%, #713F12 100%)',
+          btnText: '#FEF9C3',
+          nivelLabel: 'Alerta Amarelo',
+          tituloTopo: `${tituloEventoInmet} em ${escopoLocal}`,
+          subLinha: `Alerta Amarelo • ${janelaTxt} • Sensação ${sensacao}°C`
+        },
+        laranja: {
+          cardGrad: 'linear-gradient(145deg, #FB923C 0%, #EA580C 48%, #C2410C 100%)',
+          textColor: '#FFFFFF',
+          wmColor: '#7C2D12',
+          wmOpacity: '0.16',
+          tempBg: 'linear-gradient(145deg, #C2410C 0%, #9A3412 100%)',
+          tempColor: '#FFFFFF',
+          tempBorder: '1.5px solid rgba(254, 215, 170, 0.38)',
+          panelBg: 'linear-gradient(135deg, #9A3412 0%, #7C2D12 100%)',
+          panelText: '#FFFFFF',
+          panelBorder: '1.5px solid rgba(253, 186, 116, 0.36)',
+          panelHdr: '#FED7AA',
+          chipBg: 'linear-gradient(135deg, #C2410C 0%, #9A3412 100%)',
+          chipText: '#FFEDD5',
+          chipBorder: '1px solid rgba(254, 215, 170, 0.22)',
+          btnBg: 'linear-gradient(135deg, #7C2D12 0%, #581C08 100%)',
+          btnText: '#FFEDD5',
+          nivelLabel: 'Alerta Laranja',
+          tituloTopo: `${tituloEventoInmet} em ${escopoLocal}`,
+          subLinha: `Alerta Laranja • ${janelaTxt} • Sensação ${sensacao}°C`
+        },
+        vermelho: {
+          cardGrad: 'linear-gradient(145deg, #EF4444 0%, #DC2626 48%, #991B1B 100%)',
+          textColor: '#FFFFFF',
+          wmColor: '#450A0A',
+          wmOpacity: '0.16',
+          tempBg: 'linear-gradient(145deg, #991B1B 0%, #7F1D1D 100%)',
+          tempColor: '#FFFFFF',
+          tempBorder: '1.5px solid rgba(254, 202, 202, 0.38)',
+          panelBg: 'linear-gradient(135deg, #991B1B 0%, #7F1D1D 100%)',
+          panelText: '#FFFFFF',
+          panelBorder: '1.5px solid rgba(252, 165, 165, 0.36)',
+          panelHdr: '#FECACA',
+          chipBg: 'linear-gradient(135deg, #7F1D1D 0%, #641414 100%)',
+          chipText: '#FEE2E2',
+          chipBorder: '1px solid rgba(254, 202, 202, 0.22)',
+          btnBg: 'linear-gradient(135deg, #641414 0%, #450A0A 100%)',
+          btnText: '#FEE2E2',
+          nivelLabel: 'Grande Perigo',
+          tituloTopo: `Grande Perigo • ${tituloEventoInmet}`,
+          subLinha: `${escopoLocal} • ${janelaTxt} • Rajadas ${rajada} km/h`
+        }
+      };
+      const t = temasV2[nivel];
+
+      // Chips simétricos centralizados e de mesma largura (sem sobras vazias)
+      const chipsList = (nivel === 'vermelho' && !ehCalor)
+        ? [`Rajadas ${rajada} km/h`, `Chuva ${chuva}%`]
+        : (ehCalor
+          ? [`Máx ${maxT}° / Mín ${minT}°`, `Umidade ${umid}%`, `Sensação ${sensacao}°C`]
+          : [`Máx ${maxT}° / Mín ${minT}°`, `Chuva ${chuva}%`, `Umidade ${umid}%`]);
+
+      const pawSvg = '<svg viewBox="0 0 64 64" fill="currentColor" style="width:100%; height:100%; display:block;"><ellipse cx="14" cy="24" rx="5.6" ry="8.2" transform="rotate(-18 14 24)"/><ellipse cx="26" cy="14" rx="5.6" ry="8.6" transform="rotate(-6 26 14)"/><ellipse cx="39" cy="14" rx="5.6" ry="8.6" transform="rotate(6 39 14)"/><ellipse cx="50" cy="24" rx="5.6" ry="8.2" transform="rotate(18 50 24)"/><path d="M32 25c-9.8 0-17.8 7.5-17.8 15.8 0 6.2 4.6 10.6 10.3 10.6 3.1 0 5.3-1.4 7.5-1.4 2.2 0 4.4 1.4 7.5 1.4 5.7 0 10.3-4.4 10.3-10.6C49.8 32.5 41.8 25 32 25z"/></svg>';
+
+      const chipsHtml = chipsList.map(txt =>
+        `<div style="flex:1 1 0; background:${t.chipBg}; color:${t.chipText}; border:${t.chipBorder}; font-size:11px; font-weight:800; padding:6px 5px; border-radius:9px; text-align:center; display:flex; align-items:center; justify-content:center; white-space:nowrap;">${escapeHtml(txt)}</div>`
+      ).join('');
+
       return `
-        <article class="urbano-hello-card clima-inmet-feed-card" style="background:${grad}; border-radius:18px; padding:14px 15px 12px; margin-bottom:14px; box-shadow:0 8px 20px rgba(15,23,42,0.14); color:${corTexto}; font-family:'Plus Jakarta Sans',sans-serif; text-align:center;">
-          <div style="font-size:18px; font-weight:900; line-height:1.2; letter-spacing:0.3px;">${escapeHtml(tituloNivel)}</div>
-          <div style="font-size:13px; font-weight:800; opacity:0.94; margin-top:4px; line-height:1.3;">${escapeHtml(linhaEvento)}</div>
-          <button type="button" onclick="clicarPillClima()" style="margin-top:10px; width:100%; height:36px; border-radius:10px; border:${btnBorder}; background:${btnBg}; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">Previsão da Semana • Saiba mais</button>
+        <article class="urbano-hello-card clima-inmet-feed-card" style="background:${t.cardGrad}; border-radius:22px; padding:16px 15px 14px; margin-bottom:14px; box-shadow:0 12px 26px rgba(15,23,42,0.14); color:${t.textColor}; font-family:'Plus Jakarta Sans',sans-serif; position:relative; overflow:hidden; text-align:left;">
+          <div style="position:absolute; right:-16px; top:-18px; width:112px; height:112px; color:${t.wmColor}; opacity:${t.wmOpacity}; pointer-events:none;">${pawSvg}</div>
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; position:relative; z-index:1;">
+            <div style="min-width:0;">
+              <div style="font-size:18px; font-weight:900; line-height:1.18; letter-spacing:-0.2px;">${escapeHtml(t.tituloTopo)}</div>
+              <div style="font-size:11.8px; font-weight:800; opacity:0.92; margin-top:4px; line-height:1.3;">${escapeHtml(t.subLinha)}</div>
+            </div>
+            <div style="background:${t.tempBg}; color:${t.tempColor}; border:${t.tempBorder}; padding:8px 12px; border-radius:14px; text-align:center; flex-shrink:0;">
+              <div style="font-size:23px; font-weight:900; line-height:1;">${temp}°C</div>
+              <div style="font-size:10px; font-weight:800; margin-top:3px; opacity:0.92; white-space:nowrap;">${escapeHtml(cond)}</div>
+            </div>
+          </div>
+          <div style="margin-top:12px; background:${t.panelBg}; color:${t.panelText}; border:${t.panelBorder}; border-radius:15px; padding:11px 12px; position:relative; z-index:1;">
+            <div style="display:flex; align-items:center; gap:8px; color:${t.panelHdr}; margin-bottom:4px;">
+              <div style="width:22px; height:22px; flex-shrink:0;">${pawSvg}</div>
+              <div style="font-size:11.5px; font-weight:900; text-transform:uppercase; letter-spacing:0.45px;">${escapeHtml(subtituloDica)}</div>
+            </div>
+            <div style="font-size:12.5px; font-weight:700; line-height:1.40;">${escapeHtml(textoDica)}</div>
+          </div>
+          <div style="display:flex; justify-content:center; align-items:stretch; gap:7px; margin-top:10px; position:relative; z-index:1;">
+            ${chipsHtml}
+          </div>
+          <button type="button" onclick="clicarPillClima()" style="margin-top:10px; width:100%; height:39px; border-radius:11px; border:none; background:${t.btnBg}; color:${t.btnText}; font-family:inherit; font-size:12.5px; font-weight:900; cursor:pointer; position:relative; z-index:1; letter-spacing:0.2px;">Previsão da Semana • Saiba mais</button>
         </article>
       `;
     }
