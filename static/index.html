@@ -25777,6 +25777,36 @@ let meioAmbienteLayer = null;
       ctx.restore();
     }
 
+    function _ajustarFonteUmaLinhaCanvas(ctx, texto, maxW, peso, fonteFam, iniSz, minSz) {
+      let sz = iniSz;
+      ctx.font = `${peso} ${sz}px ${fonteFam}`;
+      while (ctx.measureText(texto).width > maxW && sz > (minSz || 14)) {
+        sz -= 0.5;
+        ctx.font = `${peso} ${sz}px ${fonteFam}`;
+      }
+      return sz;
+    }
+
+    function _desenharCabecalhoBlocoCentralizado(ctx, bx, bw, centerY, tipoIcone, iconSz, titulo, titleSzIni, fonteFam, iconColor, titleColor, holeColor) {
+      ctx.save();
+      const maxTW = bw - iconSz - 52;
+      const tSz = _ajustarFonteUmaLinhaCanvas(ctx, titulo, maxTW, '800', fonteFam, titleSzIni, 20);
+      ctx.font = `800 ${tSz}px ${fonteFam}`;
+      const titleW = ctx.measureText(titulo).width;
+      const gap = 12;
+      const totalW = iconSz + gap + titleW;
+      const startX = bx + (bw - totalW) / 2;
+      const iconY = centerY - iconSz / 2;
+      if (tipoIcone === 'cal') _desenharIconeCalendarioCanvas(ctx, startX, iconY, iconSz, iconColor);
+      else if (tipoIcone === 'pin') _desenharIconePinoCanvas(ctx, startX, iconY, iconSz, iconColor, holeColor);
+      else _desenharIconeAppCanvas(ctx, startX, iconY, iconSz, iconColor);
+      ctx.fillStyle = titleColor || '#FFFFFF';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(titulo, startX + iconSz + gap, centerY + 2);
+      ctx.restore();
+    }
+
     function renderizarFolderCompartilhamento(pet, opts) {
       const canvas = document.getElementById('canvas-folder-compartilhar');
       if (!canvas || !pet) return Promise.resolve();
@@ -26175,98 +26205,116 @@ let meioAmbienteLayer = null;
           _desenharCoracaoCanvas(ctx, 60, 1112, 28, COR_OURO, 3.5, false, -14);
           _desenharSorrisinhoCanvas(ctx, 88, 1152, 366, 15, corSorriso1, corSorriso2);
 
-          // Coluna direita: DESTAQUE FORTE + BLOCOS COM TÍTULOS MAIORES ("Quando sumiu", "Onde sumiu", "Viu este animal")
+          // Coluna direita: DESTAQUE FORTE + 3 BALÕES CENTRALIZADOS COM FONTES GRANDES E ZERO ESPAÇO VAZIO
           const rx = 568;
           const colRW = W - padX - rx;
+          const colCenterX = rx + colRW / 2;
 
-          ctx.textAlign = 'left';
+          ctx.textAlign = 'center';
           ctx.fillStyle = corTituloDestaque;
-          let subSzA = 41;
+          let subSzA = _ajustarFonteUmaLinhaCanvas(ctx, subDireita, colRW - 10, '800', FONTE_MARCA, 42, 24);
           ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
-          while (ctx.measureText(subDireita).width > colRW - 6 && subSzA > 24) {
-            subSzA -= 1;
-            ctx.font = `800 ${subSzA}px ${FONTE_MARCA}`;
-          }
-          ctx.fillText(subDireita, rx + 4, 226);
-          _desenharSorrisinhoCanvas(ctx, rx + 4, 240, colRW - 20, 20, corSorriso1, corSorriso2);
+          ctx.fillText(subDireita, colCenterX, 224);
+          _desenharSorrisinhoCanvas(ctx, rx + 18, 238, colRW - 36, 18, corSorriso1, corSorriso2);
 
           const resumoCarac = chips.slice(0, 5).join(' • ');
           ctx.fillStyle = corTextoDestaque;
-          let carSz = 23.5;
+          let carSz = 24;
           ctx.font = `800 ${carSz}px ${FONTE_MARCA}`;
-          while (quebrarLinhasCanvas(ctx, resumoCarac, colRW - 4, 2).some(x => x.endsWith('...')) && carSz > 18.5) {
-            carSz -= 1;
+          while (quebrarLinhasCanvas(ctx, resumoCarac, colRW - 8, 2).some(x => x.endsWith('...')) && carSz > 18) {
+            carSz -= 0.5;
             ctx.font = `800 ${carSz}px ${FONTE_MARCA}`;
           }
-          const linC = quebrarLinhasCanvas(ctx, resumoCarac, colRW - 4, 2);
-          let cyD = 290;
+          const linC = quebrarLinhasCanvas(ctx, resumoCarac, colRW - 8, 2);
+          let cyD = 286;
           for (const lc of linC) {
-            ctx.fillText(lc, rx + 4, cyD);
+            ctx.fillText(lc, colCenterX, cyD);
             cyD += carSz + 7;
           }
 
-          const topBlocos = cyD + 12;
-          const availBlocos = rodapeY - topBlocos - 18;
-          const gapB = 18;
-          const h1 = Math.round((availBlocos - gapB * 2) * 0.32);
-          const h2 = Math.round((availBlocos - gapB * 2) * 0.34);
+          const topBlocos = cyD + 10;
+          const availBlocos = rodapeY - topBlocos - 16;
+          const gapB = 16;
+          const h1 = Math.round((availBlocos - gapB * 2) * 0.34);
+          const h2 = Math.round((availBlocos - gapB * 2) * 0.33);
           const h3 = availBlocos - gapB * 2 - h1 - h2;
+          const maxTxtVert = colRW - 38;
 
-          // Bloco 1: Quando sumiu (MAIOR e letras 100% brancas!)
+          // Bloco 1 Vertical: Quando sumiu / Publicado em (Centralizado + Grande + Preenchido!)
           const b1Y = topBlocos;
           _desenharBlocoBiquinhoCanvas(ctx, rx, b1Y, colRW, h1, 30, 'bl', -14, 10, b1Grad[0], b1Grad[1]);
-          _desenharIconeCalendarioCanvas(ctx, rx + 22, b1Y + 18, 40, COR_OURO);
-          ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText(tituloB1, rx + 74, b1Y + 47);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 27px ' + FONTE_MARCA;
-          ctx.fillText(`${dataFormatadaFld}  •  ${statusLabel}`, rx + 24, b1Y + 95);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
-          let dSz = 18.5;
-          ctx.font = `600 ${dSz}px ${FONTE_MARCA}`;
-          while (quebrarLinhasCanvas(ctx, descLimpa, colRW - 48, 2).some(x => x.endsWith('...')) && dSz > 14.5) {
-            dSz -= 1;
-            ctx.font = `600 ${dSz}px ${FONTE_MARCA}`;
-          }
-          const lD = quebrarLinhasCanvas(ctx, descLimpa, colRW - 48, 2);
-          if (lD[0]) ctx.fillText(lD[0], rx + 24, b1Y + 132);
-          if (lD[1]) ctx.fillText(lD[1], rx + 24, b1Y + 132 + Math.round(dSz * 1.38));
+          _desenharCabecalhoBlocoCentralizado(ctx, rx, colRW, b1Y + 42, 'cal', 42, tituloB1, 30, FONTE_MARCA, COR_OURO, '#FFFFFF');
 
-          // Bloco 2: Onde sumiu (MAIOR e letras 100% brancas!)
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          const linhaDataV = `${dataFormatadaFld}  •  ${statusLabel}`;
+          const dtSzV = _ajustarFonteUmaLinhaCanvas(ctx, linhaDataV, maxTxtVert, '800', FONTE_MARCA, 30, 22);
+          ctx.font = `800 ${dtSzV}px ${FONTE_MARCA}`;
+          ctx.fillText(linhaDataV, colCenterX, b1Y + 94);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          let dSzV = 22.5;
+          ctx.font = `700 ${dSzV}px ${FONTE_MARCA}`;
+          while (quebrarLinhasCanvas(ctx, descLimpa, maxTxtVert, 3).some(x => x.endsWith('...')) && dSzV > 16.5) {
+            dSzV -= 0.5;
+            ctx.font = `700 ${dSzV}px ${FONTE_MARCA}`;
+          }
+          const lDV = quebrarLinhasCanvas(ctx, descLimpa, maxTxtVert, 3);
+          const stepDescV = Math.round(dSzV * 1.28);
+          const descAreaTopV = b1Y + 116;
+          const descAreaH = (b1Y + h1 - 14) - descAreaTopV;
+          const totDescH = lDV.length * stepDescV;
+          let pyDescV = descAreaTopV + Math.max(8, (descAreaH - totDescH) / 2) + dSzV * 0.72;
+          lDV.forEach((linhaD) => {
+            ctx.fillText(linhaD, colCenterX, pyDescV);
+            pyDescV += stepDescV;
+          });
+
+          // Bloco 2 Vertical: Onde sumiu / Onde está (Centralizado + Espaçamento uniforme sem buraco no meio!)
           const b2Y = b1Y + h1 + gapB;
           _desenharBlocoBiquinhoCanvas(ctx, rx, b2Y, colRW, h2, 30, 'bl', -14, 10, b2Grad[0], b2Grad[1]);
-          _desenharIconePinoCanvas(ctx, rx + 22, b2Y + 18, 42, COR_OURO, b2Grad[0]);
-          ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText(tituloB2, rx + 74, b2Y + 47);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 27px ' + FONTE_MARCA;
-          const linBairro = quebrarLinhasCanvas(ctx, `Bairro ${localBairro}`, colRW - 48, 1)[0] || localBairro;
-          ctx.fillText(linBairro, rx + 24, b2Y + 97);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-          ctx.font = '700 21.5px ' + FONTE_MARCA;
-          ctx.fillText(`${cidLoc} • ${ufLoc}`, rx + 24, b2Y + 134);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 18.5px ' + FONTE_MARCA;
-          ctx.fillText(ctaB2, rx + 24, b2Y + 174);
+          _desenharCabecalhoBlocoCentralizado(ctx, rx, colRW, b2Y + 42, 'pin', 42, tituloB2, 30, FONTE_MARCA, COR_OURO, '#FFFFFF', b2Grad[0]);
 
-          // Bloco 3: Viu este animal? (MAIOR, equilibrado e letras 100% brancas!)
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          const bairroVStr = `Bairro ${localBairro}`;
+          const bSzV = _ajustarFonteUmaLinhaCanvas(ctx, bairroVStr, maxTxtVert, '800', FONTE_MARCA, 32, 22);
+          ctx.font = `800 ${bSzV}px ${FONTE_MARCA}`;
+          ctx.fillText(bairroVStr, colCenterX, b2Y + 96);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+          const cidVStr = `${cidLoc} • ${ufLoc}`;
+          const cidSzV = _ajustarFonteUmaLinhaCanvas(ctx, cidVStr, maxTxtVert, '700', FONTE_MARCA, 26, 19);
+          ctx.font = `700 ${cidSzV}px ${FONTE_MARCA}`;
+          ctx.fillText(cidVStr, colCenterX, b2Y + 138);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          const cta2SzV = _ajustarFonteUmaLinhaCanvas(ctx, ctaB2, maxTxtVert, '700', FONTE_MARCA, 23, 17);
+          ctx.font = `700 ${cta2SzV}px ${FONTE_MARCA}`;
+          ctx.fillText(ctaB2, colCenterX, b2Y + 178);
+
+          // Bloco 3 Vertical: Viu este animal? / Quer adotar? (Centralizado + Espaçamento uniforme!)
           const b3Y = b2Y + h2 + gapB;
           _desenharBlocoBiquinhoCanvas(ctx, rx, b3Y, colRW, h3, 30, 'bl', -14, 10, b3Grad[0], b3Grad[1]);
-          _desenharIconeAppCanvas(ctx, rx + 20, b3Y + 18, 42, COR_OURO);
-          ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText(tituloB3, rx + 74, b3Y + 47);
+          _desenharCabecalhoBlocoCentralizado(ctx, rx, colRW, b3Y + 40, 'app', 42, tituloB3, 30, FONTE_MARCA, COR_OURO, '#FFFFFF');
+
+          ctx.textAlign = 'center';
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 26px ' + FONTE_MARCA;
-          ctx.fillText(subB3, rx + 24, b3Y + 99);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-          ctx.font = '600 19px ' + FONTE_MARCA;
-          ctx.fillText('1. Toque no link junto desta imagem', rx + 24, b3Y + 139);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 18.5px ' + FONTE_MARCA;
-          ctx.fillText('2. Baixe (Google Play / Safari) e ajude!', rx + 24, b3Y + 174);
+          const sub3SzV = _ajustarFonteUmaLinhaCanvas(ctx, subB3, maxTxtVert, '800', FONTE_MARCA, 30, 22);
+          ctx.font = `800 ${sub3SzV}px ${FONTE_MARCA}`;
+          ctx.fillText(subB3, colCenterX, b3Y + 94);
+
+          const passo1V = '1. Toque no link junto desta imagem';
+          const passo2V = '2. Baixe (Google Play / Safari) e ajude!';
+          const stepSzV = Math.min(
+            _ajustarFonteUmaLinhaCanvas(ctx, passo1V, maxTxtVert, '700', FONTE_MARCA, 23, 17),
+            _ajustarFonteUmaLinhaCanvas(ctx, passo2V, maxTxtVert, '700', FONTE_MARCA, 23, 17)
+          );
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.font = `700 ${stepSzV}px ${FONTE_MARCA}`;
+          ctx.fillText(passo1V, colCenterX, b3Y + 137);
+          ctx.fillText(passo2V, colCenterX, b3Y + 174);
+          ctx.textAlign = 'left';
         } else {
           // ==================== MODO B: LAYOUT ROXO-AZULADO HORIZONTAL (ADAPTÁVEL A FOTO PAISAGEM OU VERTICAL SEM CORTES!) ====================
           const photoTopY = 170;
@@ -26390,70 +26438,86 @@ let meioAmbienteLayer = null;
           const linDH = quebrarLinhasCanvas(ctx, descLimpa, W - padX * 2, 1);
           ctx.fillText(linDH[0] || '', padX, yB + 31);
 
-          const yCols = yB + 54;
+          const yCols = yB + 52;
           const colLW = 492;
           const colRW2 = W - padX * 2 - colLW - 22;
           const colBotAvail = rodapeY - yCols - 18;
-          const hLeft1 = Math.round((colBotAvail - 16) * 0.46);
+          const hLeft1 = Math.round((colBotAvail - 16) * 0.50);
           const hLeft2 = colBotAvail - 16 - hLeft1;
+          const maxTxtL = colLW - 40;
+          const maxTxtR = colRW2 - 40;
+          const cxL = padX + colLW / 2;
 
-          // Bloco 1: Quando sumiu (MAIOR e texto 100% branco!)
+          // Bloco 1 Horizontal: Quando sumiu / Publicado em (Centralizado + Fontes Grandes + Zero vazio!)
           _desenharBlocoBiquinhoCanvas(ctx, padX, yCols, colLW, hLeft1, 28, 'bl', -12, 8, b1Grad[0], b1Grad[1]);
-          _desenharIconeCalendarioCanvas(ctx, padX + 22, yCols + 20, 42, COR_OURO);
-          ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText(tituloB1, padX + 76, yCols + 50);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 27px ' + FONTE_MARCA;
-          ctx.fillText(`${dataFormatadaFld} • ${statusLabel}`, padX + 24, yCols + 104);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
-          ctx.font = '600 18.5px ' + FONTE_MARCA;
-          ctx.fillText(ctaB1, padX + 24, yCols + 146);
+          _desenharCabecalhoBlocoCentralizado(ctx, padX, colLW, yCols + 44, 'cal', 44, tituloB1, 31, FONTE_MARCA, COR_OURO, '#FFFFFF');
 
-          // Bloco 2: Onde sumiu (MAIOR e texto 100% branco!)
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          const linhaDataH = `${dataFormatadaFld}  •  ${statusLabel}`;
+          const dtSzH = _ajustarFonteUmaLinhaCanvas(ctx, linhaDataH, maxTxtL, '800', FONTE_MARCA, 32, 23);
+          ctx.font = `800 ${dtSzH}px ${FONTE_MARCA}`;
+          ctx.fillText(linhaDataH, cxL, yCols + 106);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          const cta1SzH = _ajustarFonteUmaLinhaCanvas(ctx, ctaB1, maxTxtL, '700', FONTE_MARCA, 23.5, 18);
+          ctx.font = `700 ${cta1SzH}px ${FONTE_MARCA}`;
+          ctx.fillText(ctaB1, cxL, yCols + hLeft1 - 36);
+
+          // Bloco 2 Horizontal: Onde sumiu / Onde está (Centralizado + Fontes Grandes + Zero vazio!)
           const yL2 = yCols + hLeft1 + 16;
           _desenharBlocoBiquinhoCanvas(ctx, padX, yL2, colLW, hLeft2, 28, 'bl', -12, 8, b2Grad[0], b2Grad[1]);
-          _desenharIconePinoCanvas(ctx, padX + 22, yL2 + 20, 44, COR_OURO, b2Grad[0]);
-          ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText(tituloB2, padX + 76, yL2 + 50);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '800 27px ' + FONTE_MARCA;
-          const linOndeH = quebrarLinhasCanvas(ctx, `${localBairro} • ${cidLoc} - ${ufLoc}`, colLW - 44, 1)[0] || '';
-          ctx.fillText(linOndeH, padX + 24, yL2 + 104);
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
-          ctx.font = '600 19px ' + FONTE_MARCA;
-          ctx.fillText(ctaB2, padX + 24, yL2 + 148);
+          _desenharCabecalhoBlocoCentralizado(ctx, padX, colLW, yL2 + 44, 'pin', 44, tituloB2, 31, FONTE_MARCA, COR_OURO, '#FFFFFF', b2Grad[0]);
 
-          // Bloco 3: Viu este animal? (MAIOR, equilibrado e texto 100% branco!)
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          const localHStr = `${localBairro} • ${cidLoc} - ${ufLoc}`;
+          const locSzH = _ajustarFonteUmaLinhaCanvas(ctx, localHStr, maxTxtL, '800', FONTE_MARCA, 31, 22);
+          ctx.font = `800 ${locSzH}px ${FONTE_MARCA}`;
+          ctx.fillText(localHStr, cxL, yL2 + 106);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          const cta2SzH = _ajustarFonteUmaLinhaCanvas(ctx, ctaB2, maxTxtL, '700', FONTE_MARCA, 23.5, 18);
+          ctx.font = `700 ${cta2SzH}px ${FONTE_MARCA}`;
+          ctx.fillText(ctaB2, cxL, yL2 + hLeft2 - 36);
+
+          // Bloco 3 Horizontal: Viu este animal? / Quer adotar? (Centralizado + Preenchido de cima a baixo!)
           const cxApp = padX + colLW + 22;
+          const cxR = cxApp + colRW2 / 2;
           _desenharBlocoBiquinhoCanvas(ctx, cxApp, yCols, colRW2, colBotAvail, 32, 'bl', -12, 8, b3Grad[0], b3Grad[1]);
-          _desenharIconeAppCanvas(ctx, cxApp + 24, yCols + 22, 44, COR_OURO);
-          ctx.fillStyle = corLabelBloco;
-          ctx.font = '800 28px ' + FONTE_MARCA;
-          ctx.fillText(tituloB3, cxApp + 78, yCols + 54);
+          _desenharCabecalhoBlocoCentralizado(ctx, cxApp, colRW2, yCols + 48, 'app', 46, tituloB3, 31, FONTE_MARCA, COR_OURO, '#FFFFFF');
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#FFFFFF';
+          const sub3SzH = _ajustarFonteUmaLinhaCanvas(ctx, subB3, maxTxtR, '800', FONTE_MARCA, 30, 22);
+          ctx.font = `800 ${sub3SzH}px ${FONTE_MARCA}`;
+          ctx.fillText(subB3, cxR, yCols + 116);
+
+          const passo1H = '1. Toque no link junto desta mensagem';
+          const passo2H = '2. Ative a Patinha Atenta na rua';
+          const platH = 'Android (Google Play) • iPhone (Safari)';
+          const gratisH = '100% gratuito e colaborativo';
+          const stepSzH = Math.min(
+            _ajustarFonteUmaLinhaCanvas(ctx, passo1H, maxTxtR, '700', FONTE_MARCA, 23.5, 18),
+            _ajustarFonteUmaLinhaCanvas(ctx, passo2H, maxTxtR, '700', FONTE_MARCA, 23.5, 18)
+          );
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+          ctx.font = `700 ${stepSzH}px ${FONTE_MARCA}`;
+          ctx.fillText(passo1H, cxR, yCols + 184);
+          ctx.fillText(passo2H, cxR, yCols + 234);
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.fillRect(cxR - 110, yCols + 276, 220, 2);
 
           ctx.fillStyle = '#FFFFFF';
-          let subB3Sz = 26;
-          ctx.font = `800 ${subB3Sz}px ${FONTE_MARCA}`;
-          while (ctx.measureText(subB3).width > colRW2 - 52 && subB3Sz > 21) {
-            subB3Sz -= 0.5;
-            ctx.font = `800 ${subB3Sz}px ${FONTE_MARCA}`;
-          }
-          ctx.fillText(subB3, cxApp + 26, yCols + 122);
+          const platSzH = _ajustarFonteUmaLinhaCanvas(ctx, platH, maxTxtR, '800', FONTE_MARCA, 23, 18);
+          ctx.font = `800 ${platSzH}px ${FONTE_MARCA}`;
+          ctx.fillText(platH, cxR, yCols + 324);
 
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-          ctx.font = '600 21px ' + FONTE_MARCA;
-          ctx.fillText('1. Toque no link junto desta mensagem', cxApp + 26, yCols + 184);
-          ctx.fillText('2. Ative a Patinha Atenta na rua', cxApp + 26, yCols + 226);
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 20px ' + FONTE_MARCA;
-          ctx.fillText('Android (Google Play) • iPhone (Safari)', cxApp + 26, yCols + 294);
-
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-          ctx.font = '600 18.5px ' + FONTE_MARCA;
-          ctx.fillText('100% gratuito e colaborativo', cxApp + 26, yCols + 342);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+          ctx.font = `700 ${platSzH}px ${FONTE_MARCA}`;
+          ctx.fillText(gratisH, cxR, yCols + colBotAvail - 44);
+          ctx.textAlign = 'left';
         }
 
         // ==================== CABEÇALHO EM PINCELADA SECA ARTÍSTICA NO TOPO ====================
