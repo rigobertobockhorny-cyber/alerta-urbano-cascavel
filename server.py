@@ -3893,13 +3893,15 @@ def _norm_txt_clima(s):
 def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
     """
     Consulta a API OFICIAL pública de Avisos Meteorológicos Ativos do INMET (Brasil inteiro),
-    com cache de 5 minutos (300s), filtrando em nível ESTADUAL (UF/Estado do usuário) e
-    indicando claramente quais regiões/municípios foram atingidos vs a cidade atual do usuário.
+    com cache de 5 minutos (300s), filtrando ESTRITAMENTE pelo Município + UF do usuário.
+    Evita falsos positivos de alertas estaduais distantes e evita colisões de homônimos
+    (ex.: Cascavel - PR vs Cascavel - CE, ou substrings como 'Rio Branco' vs 'Rio Branco do Sul').
     Severidades oficiais INMET:
       - 'Grande Perigo'    -> Alerta Vermelho (critico)
       - 'Perigo'           -> Alerta Laranja (alerta)
       - 'Perigo Potencial' -> Alerta Amarelo (atencao)
     """
+    import re
     agora = time.time()
     itens_inmet = _INMET_AVISOS_CACHE.get("itens") or []
     if (agora - _INMET_AVISOS_CACHE.get("ts", 0.0)) > 300 or not itens_inmet:
@@ -3942,17 +3944,40 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
         "ro": "Rondônia", "rr": "Roraima", "sc": "Santa Catarina", "sp": "São Paulo",
         "se": "Sergipe", "to": "Tocantins",
     }
+    mapa_estado_uf = {v: k for k, v in mapa_uf_estado.items()}
+    if uf_norm and len(uf_norm) > 2:
+        uf_norm = mapa_estado_uf.get(uf_norm, uf_norm)
     estado_norm = mapa_uf_estado.get(uf_norm, "")
     estado_nome_oficial = mapa_uf_nome_oficial.get(uf_norm, "")
 
-    for av in itens_inmet:
-        mun_norm = _norm_txt_clima(av.get("municipios") or "")
-        est_norm = _norm_txt_clima(av.get("estados") or "")
-        # Alerta INMET é ESTADUAL: filtra pelo Estado/UF inteiro (ou pelo município caso UF não venha preenchida)
-        if uf_norm and est_norm:
-            if uf_norm not in est_norm and (not estado_norm or estado_norm not in est_norm):
+    def _inmet_casa_municipio(municipios_str):
+        if not cid_norm or not municipios_str:
+            return False
+        for token in str(municipios_str).split(","):
+            item = re.sub(r"\s*\(\d+\)\s*$", "", token.strip())
+            if not item:
                 continue
-        elif not cid_norm or cid_norm not in mun_norm:
+            item_norm = _norm_txt_clima(item)
+            if " - " in item_norm:
+                mun_cid, mun_uf = item_norm.rsplit(" - ", 1)
+                mun_cid = mun_cid.strip()
+                mun_uf = mun_uf.strip()
+            else:
+                mun_cid, mun_uf = item_norm.strip(), ""
+            if mun_cid == cid_norm:
+                if not uf_norm or not mun_uf or mun_uf == uf_norm:
+                    return True
+        return False
+
+    cid_label = str(cidade or "Cascavel").strip() or "Cascavel"
+    uf_label = str(uf or "").strip().upper()
+    if len(uf_label) > 2 and uf_norm in mapa_uf_estado:
+        uf_label = uf_norm.upper()
+    regiao_cid = f"{cid_label} - {uf_label}" if (uf_label and len(uf_label) == 2 and uf_label.lower() not in cid_label.lower()) else cid_label
+
+    for av in itens_inmet:
+        # Filtro rigoroso MUNICIPAL: só considera o aviso se o município exato (+ UF) constar na lista do INMET
+        if not _inmet_casa_municipio(av.get("municipios") or ""):
             continue
 
         sev_raw = _norm_txt_clima(av.get("severidade") or "")
@@ -3969,7 +3994,6 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
         riscos = av.get("riscos") or []
         riscos_txt = " ".join(riscos[:2]) if isinstance(riscos, list) else str(riscos)
 
-        afeta_cidade = bool(cid_norm and cid_norm in mun_norm)
         ests_raw = [e.strip() for e in str(av.get("estados") or "").split(",") if e.strip()]
         est_local = next((e for e in ests_raw if estado_norm and estado_norm in _norm_txt_clima(e)), None)
         est_ref = estado_nome_oficial or est_local or (ests_raw[0] if ests_raw else "Estado")
@@ -3980,12 +4004,12 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
             "descricao": f"{av.get('severidade') or ''} — {desc_evento}. {riscos_txt}".strip(),
             "severidade": sev,
             "fonte_nome": "INMET",
-            "regiao_aviso": est_ref,
+            "regiao_aviso": regiao_cid,
             "estado_nome": est_ref,
-            "municipios_resumo": "",
-            "afeta_cidade": afeta_cidade,
-            "eh_regional": True,
-            "escopo": "estadual",
+            "municipios_resumo": cid_label,
+            "afeta_cidade": True,
+            "eh_regional": False,
+            "escopo": "municipal",
             "estados": ", ".join(ests_raw) if ests_raw else est_ref,
             "inicio": av.get("inicio") or "",
             "fim": av.get("fim") or "",
@@ -3993,17 +4017,17 @@ def buscar_avisos_inmet_ativos(cidade="Cascavel", uf="PR"):
         })
 
     ordem_sev = {"critico": 1, "alerta": 2, "atencao": 3}
-    encontrados.sort(key=lambda x: (ordem_sev.get(x["severidade"], 4), 0 if x.get("afeta_cidade") else 1))
+    encontrados.sort(key=lambda x: ordem_sev.get(x["severidade"], 4))
     return encontrados
 
 
 def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", estado="", uf=""):
     """
-    Analisa APENAS alertas climáticos oficiais em nível ESTADUAL (INMET / Defesa Civil / Simepar).
+    Analisa APENAS alertas climáticos oficiais em nível MUNICIPAL (INMET / Defesa Civil / Banco local da cidade).
     Diretriz Rigo:
-      - O card e a pílula Vermelho/Laranja/Amarelo representam EXCLUSIVAMENTE o alerta ESTADUAL (ex.: Paraná),
-        nunca inventando Alerta Vermelho para a cidade com base em chuva fraca ou código horário isolado.
-      - Se não houver alerta estadual ativo no INMET, retorna vazio (nível 'normal') e prevalece a previsão municipal normal.
+      - O card e a pílula Vermelho/Laranja/Amarelo representam EXCLUSIVAMENTE o alerta ativo na CIDADE do usuário (ex.: Cascavel - PR),
+        nunca exibindo alarme de outro município do estado na tela inicial.
+      - Se não houver alerta ativo do INMET atingindo a cidade, retorna vazio (nível 'normal') e prevalece a previsão municipal normal.
     """
     frases_alertas = []
     chaves_vistas = set()
@@ -4033,9 +4057,8 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
             tit = (al.get("titulo") or "Alerta Meteorológico").strip()
             tit_norm = _norm_txt_clima(tit)
             eh_frio_inmet = any(k in tit_norm for k in ("geada", "frio", "declinio de temperatura", "neve"))
-            ests_al = (al.get("estados") or "").strip()
             reg_al = (al.get("regiao_aviso") or "").strip()
-            escopo_estado = (estado or "").strip() or (al.get("estado_nome") or "").strip() or (reg_al.replace(" e Região", "").strip() if reg_al else "") or (ests_al.split(",")[0].strip() if ests_al else "Estado")
+            escopo_cidade = (cidade or "").strip() or (al.get("municipios_resumo") or "").strip() or (reg_al.split(" - ")[0].strip() if reg_al else "") or "sua cidade"
 
             tipo_r, nivel_r, cor_r, prefixo_sev, acao_padrao, prio_r = sev_meta.get(sev, sev_meta["atencao"])
             acao_pet = "aqueça seus animais!" if eh_frio_inmet else acao_padrao
@@ -4044,11 +4067,11 @@ def robo_analisar_alertas_climaticos(clima_info, alertas_db, cidade="Cascavel", 
                 tipo_r,
                 nivel_r,
                 cor_r,
-                f"{prefixo_sev}{tipo_evento} para {escopo_estado}: {acao_pet}",
+                f"{prefixo_sev}{tipo_evento} em {escopo_cidade}: {acao_pet}",
                 prio_r,
             )
 
-    # DIRETRIZ RIGO: prevalece SEMPRE apenas 1 único alerta oficial estadual — o de MAIOR gravidade (Vermelho > Laranja > Amarelo)!
+    # DIRETRIZ RIGO: prevalece SEMPRE apenas 1 único alerta oficial municipal — o de MAIOR gravidade (Vermelho > Laranja > Amarelo)!
     frases_alertas.sort(key=lambda x: x.get("prioridade", 9))
     return frases_alertas[:1]
 
