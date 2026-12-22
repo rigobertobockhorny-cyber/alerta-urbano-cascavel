@@ -6782,9 +6782,8 @@ def api_meus_pets():
     if ok_ibge:
         cidade, estado = cid_ibge, uf_ibge
 
-    visibilidade = (data.get("visibilidade") or "publico").strip().lower()
-    if visibilidade not in _MEUS_PETS_VISIBILIDADES_VALIDAS:
-        visibilidade = "publico"
+    vis_raw = (data.get("visibilidade") or "").strip().lower()
+    visibilidade = vis_raw if vis_raw in _MEUS_PETS_VISIBILIDADES_VALIDAS else "discreto"
 
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     conn = get_db()
@@ -6792,13 +6791,17 @@ def api_meus_pets():
     fam_tokens = _obter_familia_tokens(cur, token)
 
     if pet_id:
-        atual = cur.execute("SELECT id, autor_token, alerta_ativo_id, foto_url, COALESCE(fotos_json, '') AS fotos_json FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
+        atual = cur.execute("SELECT id, autor_token, alerta_ativo_id, foto_url, COALESCE(fotos_json, '') AS fotos_json, COALESCE(visibilidade, 'discreto') AS visibilidade FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
         if not atual:
             conn.close()
             return jsonify({"error": "Pet não encontrado em Meus Pets."}), 404
         if atual["autor_token"] not in fam_tokens and token != ADMIN_TOKEN:
             conn.close()
             return jsonify({"error": "Permissão negada para editar este pet."}), 403
+        if vis_raw not in _MEUS_PETS_VISIBILIDADES_VALIDAS:
+            visibilidade = str(atual["visibilidade"] or "discreto").strip().lower()
+            if visibilidade not in _MEUS_PETS_VISIBILIDADES_VALIDAS:
+                visibilidade = "discreto"
         fotos_ant = _parse_carrossel_fotos(atual["fotos_json"], atual["foto_url"], max_itens=4)
         foto_final, fotos_mp_list, fotos_mp_json = _normalizar_fotos_pet_payload(data, fotos_existentes=fotos_ant, limite=4)
         if not foto_final and "fotos" not in data:
@@ -6917,6 +6920,22 @@ def api_ciclo_meu_pet(pet_id):
         return jsonify({"error": "Apenas o responsável ou co-tutor vinculado pode alterar o status do pet."}), 403
 
     pet_d = dict(pet)
+    if str(pet_d.get("status_ciclo") or "").strip().lower() == "resgatado" and novo_status == "adocao" and token != ADMIN_TOKEN:
+        q_ok_mp, q_pass_mp, q_rest_mp = _verificar_quarentena_resgate_dias(
+            pet_d.get("updated_at") or pet_d.get("created_at"), QUARENTENA_RESGATADO_DIAS
+        )
+        if not q_ok_mp:
+            conn.close()
+            return jsonify({
+                "error": (
+                    f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_mp} dia(s). "
+                    f"É obrigatório manter o animal resgatado divulgado por no mínimo {QUARENTENA_RESGATADO_DIAS} dias antes da Adoção (Art. 169 CP)."
+                ),
+                "quarentena_bloqueada": True,
+                "dias_passados": q_pass_mp,
+                "dias_restantes": q_rest_mp,
+                "minimo_dias": QUARENTENA_RESGATADO_DIAS,
+            }), 403
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores, alerta_desfecho_id = _sincronizar_alerta_meu_pet_cur(
         cur, pet_d, data, novo_status
@@ -7229,7 +7248,10 @@ def api_farejar_meus_pets_compativeis():
     rows = cur.execute("""
         SELECT id, nome, especie, raca, porte, sexo, cor, idade_texto, bairro, cidade, estado, foto_url, ficha_pet_json, status_ciclo
         FROM meus_pets
-        WHERE COALESCE(status_ciclo, 'seguro') IN ('seguro', 'resgatado', 'adocao')
+        WHERE (
+            COALESCE(status_ciclo, 'seguro') IN ('resgatado', 'adocao')
+            OR (COALESCE(status_ciclo, 'seguro') = 'seguro' AND COALESCE(visibilidade, 'discreto') = 'publico')
+        )
         ORDER BY id DESC
         LIMIT 400
     """).fetchall()
@@ -7968,14 +7990,44 @@ _FICHA_PET_STR_KEYS = (
     "tipo_sanguineo", "medicacao_detalhe",
     "clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome",
     "atende_nome", "palavra_chave", "abordagem", "abordagem_outro", "energia",
-    "alimentacao", "alimentacao_detalhe",
+    "alimentacao", "alimentacao_detalhe", "prova_secreta_tutor",
+    "origem_resgate_tutor", "dias_busca_tutor", "data_transicao_adocao",
     "ocorrencia_quando", "ocorrencia_data_hora", "ocorrencia_gatilho", "gatilho_outro", "ocorrencia_direcao",
     "categoria_item", "categoria_item_outro", "estado_item", "para_especie", "tamanho_item", "tamanho_detalhe", "retirada_tipo", "marca_ou_material",
     "agua_tipo", "aquario_min",
     "ponto_cuidado", "casinha_local", "cuidado_castrado", "cuidado_vacinado",
 )
 _FICHA_PET_LIST_KEYS = ("marcas", "vacinas_lista", "condicoes_medicas", "medos", "convive_com", "rotina_habitos", "para_especies_lista")
-_FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome", "rga_sinpatinhas")
+_FICHA_PET_VET_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome")
+_FICHA_PET_SECRETO_KEYS = (
+    "rga_sinpatinhas", "palavra_chave", "atende_nome", "medos", "rotina_habitos",
+    "alimentacao", "alimentacao_detalhe", "prova_secreta_tutor",
+)
+_FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome", "rga_sinpatinhas") + _FICHA_PET_SECRETO_KEYS
+QUARENTENA_RESGATADO_DIAS = 15
+
+
+def _verificar_quarentena_resgate_dias(created_at_str, min_dias=QUARENTENA_RESGATADO_DIAS):
+    """Calcula dias corridos completos desde a publicação do resgate (padrão mínimo 15 dias — Art. 169 CP)."""
+    bruto = str(created_at_str or "").strip()
+    if not bruto:
+        return False, 0, min_dias
+    dt_ini = None
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
+        try:
+            dt_ini = datetime.strptime(bruto[:19], fmt)
+            break
+        except ValueError:
+            pass
+    if dt_ini is None:
+        try:
+            dt_ini = datetime.fromisoformat(bruto.replace("Z", "+00:00")).replace(tzinfo=None)
+        except Exception:
+            return False, 0, min_dias
+    secs = max(0.0, (datetime.now() - dt_ini).total_seconds())
+    dias_passados = int(secs // 86400)
+    dias_restantes = max(0, int(min_dias) - dias_passados)
+    return (dias_passados >= int(min_dias)), dias_passados, dias_restantes
 
 
 def _sanitizar_ficha_pet(raw_val):
@@ -7992,7 +8044,8 @@ def _sanitizar_ficha_pet(raw_val):
     for k in _FICHA_PET_STR_KEYS:
         val = obj.get(k)
         if val is not None:
-            s = str(val).strip()[:160]
+            lim_k = 240 if k == "prova_secreta_tutor" else 160
+            s = str(val).strip()[:lim_k]
             if s:
                 out[k] = s
     for lk in _FICHA_PET_LIST_KEYS:
@@ -8011,13 +8064,16 @@ def _sanitizar_ficha_pet(raw_val):
 
 
 def _parse_ficha_pet(raw_val, incluir_privados=False):
-    """Lê ficha_pet_json ocultando referências de clínica/pet shop ao público salvo opt-in."""
+    """Lê ficha_pet_json ocultando cofre antifurto/antigolpe sempre ao público e clínica salvo opt-in."""
     out = _sanitizar_ficha_pet(raw_val)
     if not out:
         return {}
-    if not incluir_privados and not out.get("mostrar_vet_no_alerta"):
-        for pk in _FICHA_PET_PRIV_KEYS:
-            out.pop(pk, None)
+    if not incluir_privados:
+        for sk in _FICHA_PET_SECRETO_KEYS:
+            out.pop(sk, None)
+        if not out.get("mostrar_vet_no_alerta"):
+            for vk in _FICHA_PET_VET_KEYS:
+                out.pop(vk, None)
     return out
 
 
@@ -8380,6 +8436,11 @@ def criar_alerta():
         return jsonify({
             "error": "Acesso restrito: alertas de Segurança são alimentados exclusivamente por fontes oficiais e imprensa."
         }), 403
+
+    if not eh_robo_autorizado and tipo == "pet_resgatado" and not bool(data.get("aceite_art_169")):
+        return jsonify({
+            "error": "É obrigatório confirmar ciência do Art. 169 do Código Penal e do prazo mínimo de 15 dias buscando o tutor antes de qualquer encaminhamento para adoção."
+        }), 400
 
     lat = data.get("lat")
     lng = data.get("lng")
@@ -9942,7 +10003,7 @@ def editar_alerta_usuario(alerta_id):
     token = (data.get("autor_token") or "").strip()
     conn = get_db()
     cur = conn.cursor()
-    row = cur.execute("SELECT id, autor_token, tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    row = cur.execute("SELECT id, autor_token, tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, COALESCE(ficha_pet_json, '') AS ficha_pet_json FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
     if not row:
         conn.close()
         return jsonify({"error": "Registro não encontrado."}), 404
@@ -9977,6 +10038,10 @@ def editar_alerta_usuario(alerta_id):
             params.append((data.get("faixa_etaria") or "").strip()[:30])
     if "ficha_pet" in data:
         ficha_ed = _sanitizar_ficha_pet(data.get("ficha_pet"))
+        ficha_ant = _sanitizar_ficha_pet(row["ficha_pet_json"])
+        for pk_serv in ("origem_resgate_tutor", "dias_busca_tutor", "data_transicao_adocao"):
+            if ficha_ant.get(pk_serv):
+                ficha_ed[pk_serv] = ficha_ant[pk_serv]
         updates.append("ficha_pet_json = ?")
         params.append(json.dumps(ficha_ed, ensure_ascii=False) if ficha_ed else "")
         if "castrado" not in data and ficha_ed.get("castrado_status"):
@@ -10914,7 +10979,7 @@ def api_alterar_status_minha_postagem():
 
     conn = get_db()
     cur = conn.cursor()
-    post = cur.execute("SELECT id, autor_token, tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    post = cur.execute("SELECT id, autor_token, tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, COALESCE(ficha_pet_json, '') AS ficha_pet_json, created_at FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
     if not post:
         conn.close()
         return jsonify({"error": "Postagem não encontrada."}), 404
@@ -10968,13 +11033,37 @@ def api_alterar_status_minha_postagem():
     elif acao == "doado":
         cur.execute("UPDATE alertas SET status_pet = 'doado', ativo = 0 WHERE id = ?", (alerta_id,))
     elif acao == "adocao":
+        eh_origem_resgate = (post["tipo"] == "pet_resgatado" or str(post["status_pet"] or "").lower() == "resgatado")
+        ficha_trans_json = post["ficha_pet_json"] or ""
+        if eh_origem_resgate:
+            if token != ADMIN_TOKEN:
+                q_ok_al, q_pass_al, q_rest_al = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
+                if not q_ok_al:
+                    conn.close()
+                    return jsonify({
+                        "error": (
+                            f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_al} dia(s). "
+                            f"É obrigatório manter o animal resgatado divulgado por no mínimo {QUARENTENA_RESGATADO_DIAS} dias antes da Adoção (Art. 169 CP)."
+                        ),
+                        "quarentena_bloqueada": True,
+                        "dias_passados": q_pass_al,
+                        "dias_restantes": q_rest_al,
+                        "minimo_dias": QUARENTENA_RESGATADO_DIAS,
+                    }), 403
+            else:
+                _, q_pass_al, _ = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
+            ficha_tr = _sanitizar_ficha_pet(ficha_trans_json)
+            ficha_tr["origem_resgate_tutor"] = "sim"
+            ficha_tr["dias_busca_tutor"] = str(max(QUARENTENA_RESGATADO_DIAS if token != ADMIN_TOKEN else 0, q_pass_al))
+            ficha_tr["data_transicao_adocao"] = agora_iso[:10]
+            ficha_trans_json = json.dumps(ficha_tr, ensure_ascii=False)
         fotos_exist_ado = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=4)
         foto_nova_ado = (data.get("foto_atual") or data.get("foto_url") or "").strip()[:350000]
         if foto_nova_ado and (foto_nova_ado.startswith("/static/") or foto_nova_ado.startswith("http") or foto_nova_ado.startswith("data:image/")):
             f_capa_a, _, f_json_a = _normalizar_fotos_pet_payload({"foto_url": foto_nova_ado}, fotos_existentes=fotos_exist_ado, limite=4)
-            cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0, foto_url = ?, carrossel_fotos_json = ? WHERE id = ?", (f_capa_a, f_json_a, alerta_id))
+            cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0, foto_url = ?, carrossel_fotos_json = ?, ficha_pet_json = ? WHERE id = ?", (f_capa_a, f_json_a, ficha_trans_json, alerta_id))
         else:
-            cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
+            cur.execute("UPDATE alertas SET tipo = 'pet_adocao', status_pet = 'adocao', ativo = 1, sigiloso = 0, ficha_pet_json = ? WHERE id = ?", (ficha_trans_json, alerta_id))
     elif acao == "resgatado":
         cur.execute("UPDATE alertas SET tipo = 'pet_resgatado', status_pet = 'resgatado', ativo = 1, sigiloso = 0 WHERE id = ?", (alerta_id,))
     elif acao == "memorial":

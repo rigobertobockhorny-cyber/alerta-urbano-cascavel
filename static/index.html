@@ -10625,6 +10625,18 @@
             </div>
           </div>
 
+          <!-- TRAVA LEGAL ANTI-APROPRIAÇÃO (RESGATADO • ART. 169 CP • QUARENTENA 15 DIAS) -->
+          <div id="wrap-resgate-termo-legal" style="display:none; margin-bottom:14px; background:#FFFBEB; border:1px solid #FDE68A; border-radius:14px; padding:12px;">
+            <div style="font-size:12px; font-weight:900; color:#92400E; margin-bottom:5px;">Compromisso Legal de Busca pelo Tutor (Art. 169 CP)</div>
+            <div style="font-size:11.5px; color:#78350F; line-height:1.45; margin-bottom:9px; font-weight:600;">
+              Apropriar-se de animal encontrado na rua sem tentar restituir ao dono é crime (Art. 169 do Código Penal). Ao publicar como <b>Resgatado</b>, o aviso fica aberto para o tutor localizar o animal e só poderá ser transferido para <b>Adoção</b> após <b>15 dias corridos</b> de busca ativa.
+            </div>
+            <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:11.5px; font-weight:900; color:#92400E; line-height:1.4;">
+              <input type="checkbox" id="chk-resgate-art169" style="accent-color:#15803D; width:18px; height:18px; margin-top:2px; flex-shrink:0; cursor:pointer;">
+              <span>Declaro ciência da lei e comprometo-me a manter o resgate divulgado em busca do tutor por pelo menos 15 dias antes de qualquer adoção.</span>
+            </label>
+          </div>
+
           <!-- ==================== LOCALIZAÇÃO DO ANIMAL ==================== -->
           <div class="form-group" id="wrap-pet-localizacao" style="margin-bottom:14px; background:#F0FDF4; border:none; border-radius:14px; padding:14px; box-sizing:border-box;">
             <label style="display:block; font-size:11px; font-weight:800; color:#15803D; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.3px;">
@@ -12217,12 +12229,12 @@
 
         <div>
           <label style="display:block; font-size:13px; font-weight:900; color:#0F172A; margin-bottom:6px;">PRIVACIDADE NO PERFIL (QUANDO COM A FAMÍLIA)</label>
-          <input type="hidden" id="meu-pet-visibilidade" value="publico">
+          <input type="hidden" id="meu-pet-visibilidade" value="discreto">
           <div class="pet-chip-row" data-chip-target="meu-pet-visibilidade">
-            <button type="button" class="pet-chip-btn active" data-val="publico" onclick="selecionarOpcaoChipInput('meu-pet-visibilidade','publico',this)">Visível no Perfil Público</button>
-            <button type="button" class="pet-chip-btn" data-val="discreto" onclick="selecionarOpcaoChipInput('meu-pet-visibilidade','discreto',this)">Modo Discreto (privado)</button>
+            <button type="button" class="pet-chip-btn active" data-val="discreto" onclick="selecionarOpcaoChipInput('meu-pet-visibilidade','discreto',this)">Modo Discreto (privado)</button>
+            <button type="button" class="pet-chip-btn" data-val="publico" onclick="selecionarOpcaoChipInput('meu-pet-visibilidade','publico',this)">Visível no Perfil Público</button>
           </div>
-          <div style="font-size:10.5px; color:#64748B; margin-top:4px; line-height:1.35;">Se um dia ativar <b>Perdido</b>, o alerta abre automaticamente no Passeio e no Mapa para ajudar a encontrar.</div>
+          <div style="font-size:10.5px; color:#64748B; margin-top:4px; line-height:1.35;">Proteção contra furtos e curiosos: já nasce privado enquanto estiver <b>Com a Família</b> (invisível no Perfil Público e no Farejar). Se um dia ativar <b>Perdido</b>, o alerta abre automaticamente no Passeio e no Mapa.</div>
         </div>
 
         <div>
@@ -12325,6 +12337,7 @@
       <div style="padding:16px; display:flex; flex-direction:column; gap:12px;">
         <div style="font-size:13px; font-weight:800; color:#0F172A; line-height:1.45;">Quer adicionar uma foto atual para a Adoção?</div>
         <div style="font-size:12px; color:#475569; line-height:1.45;">A foto anterior continua guardada no mesmo card e a foto atual entra como capa principal — ou publique direto com a foto que já está salva.</div>
+        <div style="font-size:11px; color:#15803D; background:#F0FDF4; border-radius:10px; padding:8px 10px; font-weight:700; line-height:1.4;">Em caso de animal resgatado na rua, o card mantém o registro público de que cumpriu os 15 dias obrigatórios de busca pelo tutor anterior.</div>
         <div style="display:flex; align-items:center; gap:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:10px 12px; cursor:pointer;" onclick="document.getElementById('transicao-adocao-foto-input')?.click()">
           <img id="transicao-adocao-foto-preview" src="/static/patinha_amarela_vazada.png" alt="Foto Adoção" style="width:62px; height:62px; border-radius:10px; object-fit:cover; background:#E2E8F0; flex-shrink:0;">
           <div style="flex:1; min-width:0;">
@@ -22100,6 +22113,7 @@ let meioAmbienteLayer = null;
       const st = window.__petFichaEstado[ctx] || {};
       const mapaIds = {
         raca_outro: `${ctx}-ficha-raca-outro`,
+        prova_secreta_tutor: `${ctx}-ficha-prova-secreta`,
         peso_kg: `${ctx}-ficha-peso-kg`,
         peso_outro: `${ctx}-ficha-peso-outro`,
         idade_exata: `${ctx}-ficha-idade-exata`,
@@ -22555,6 +22569,18 @@ let meioAmbienteLayer = null;
         extraTextoResumo: st.marcas_detalhe || '',
         extraInputHtml: mostraMarcasInp ? extraInp('marcas-det', st.marcas_detalhe, 'Detalhe da marca...', 120) : ''
       });
+      const mostrarCofreCard = (ctx === 'mp') || (modoEfetivo === 'meu_pet') || (modoEfetivo === 'pet_perdido') || (ctx === 'edit' && (modoEfetivo === 'pet_perdido' || modoEfetivo === 'edicao'));
+      const cardCofreHtml = mostrarCofreCard ? `
+        <div class="pet-u-card" style="background:#F0FDF4; border-color:#BBF7D0;">
+          <label class="pet-u-card-lbl" style="color:#15803D;">Cofre Privado Antifurto / Antigolpe (Só você vê)</label>
+          <div style="font-size:11px; color:#166534; font-weight:600; line-height:1.4; margin-bottom:7px;">
+            Nunca aparece no card público. Anote um detalhe escondido (ex.: mancha na barriga, cicatriz, dente faltando, sinal na orelha) para conferir quem achar e desmascarar golpistas.
+          </div>
+          <div class="pet-u-top-row">
+            ${extraInp('prova-secreta', st.prova_secreta_tutor, 'Detalhe secreto só seu (ex.: mancha na barriga, sinal atrás da orelha)', 240)}
+          </div>
+        </div>
+      ` : '';
 
       const htmlApar = `
         <div class="pet-ficha-sec">
@@ -22563,7 +22589,7 @@ let meioAmbienteLayer = null;
             <span class="pet-ficha-sec-badge">${secOpen('apar') ? '▲ Recolher' : '▼ Abrir'}</span>
           </div>
           <div style="display:${secOpen('apar') ? 'block' : 'none'}; margin-top:4px;">
-            ${cardRacaHtml}${cardPorteHtml}${cardAguaHtml}${cardPesoHtml}${cardSexoHtml}${cardFaseHtml}${cardIdadeHtml}${cardCorHtml}${cardPadraoHtml}${cardPelagemHtml}${cardTosaHtml}${cardOrelhasHtml}${cardCaudaHtml}${cardOlhosHtml}${cardMarcasHtml}
+            ${cardRacaHtml}${cardPorteHtml}${cardAguaHtml}${cardPesoHtml}${cardSexoHtml}${cardFaseHtml}${cardIdadeHtml}${cardCorHtml}${cardPadraoHtml}${cardPelagemHtml}${cardTosaHtml}${cardOrelhasHtml}${cardCaudaHtml}${cardOlhosHtml}${cardMarcasHtml}${cardCofreHtml}
           </div>
         </div>
       `;
@@ -23110,6 +23136,8 @@ let meioAmbienteLayer = null;
           item('Alimentação', [f.alimentacao, f.alimentacao_detalhe].filter(Boolean).join(' • '), true),
           item('Rotina & Ambiente', rotDonoTxt, true),
           item('Coleira / Medalhinha', [f.acessorio, f.acessorio_cor, f.medalhinha, f.medalhinha_texto].filter(Boolean).join(' • '), true),
+          item('RGA / SinPatinhas', f.rga_sinpatinhas, true),
+          item('Prova Secreta (Cofre Antifurto)', f.prova_secreta_tutor, true),
           item('Observações', p.observacoes || p.descricao || '', true)
         ].join('');
         return `
@@ -23173,10 +23201,15 @@ let meioAmbienteLayer = null;
         .replace(/\[…\]$/g, '')
         .trim();
 
+      const origemResgateTxt = (f.origem_resgate_tutor === 'sim')
+        ? `Animal Resgatado (cumpriu ${f.dias_busca_tutor || '15+'} dias de busca pelo tutor)`
+        : '';
+
       const b5 = [
         item('Quando aconteceu', [f.ocorrencia_quando, f.ocorrencia_data_hora].filter(Boolean).join(' • '), true),
         item('Como aconteceu', resOutro(f.ocorrencia_gatilho, f.gatilho_outro), true),
         item('Direção / Observação', f.ocorrencia_direcao, true),
+        item('Origem', origemResgateTxt, true),
         item('Bairro / Cidade', localTxt, true),
         item('História / Observações', descLimpa, true)
       ].join('');
@@ -23194,8 +23227,28 @@ let meioAmbienteLayer = null;
         item('Amparo Legal', 'Protegido pela Lei PR 17.422/2012 e Lei Federal 14.064/2020 (maus-tratos = 2 a 5 anos)', true, true)
       ].join('') : '';
 
+      const ehDonoAlEsp = Boolean(state.autorToken && p.autor_token && p.autor_token === state.autorToken);
+      const bCofreDono = ehDonoAlEsp ? [
+        item('Prova Secreta de Propriedade', f.prova_secreta_tutor, true),
+        item('RGA / Microchip', f.rga_sinpatinhas, true),
+        item('Atende pelo nome', f.atende_nome, true)
+      ].join('') : '';
+      const ehResgDetEsp = (tipoEspRaw === 'pet_resgatado' || String(p.status_pet || '').toLowerCase() === 'resgatado');
+      const qResgDet = (ehResgDetEsp && typeof _calcularStatusQuarentenaResgate === 'function')
+        ? _calcularStatusQuarentenaResgate(p)
+        : null;
+      const bQuarentenaResg = qResgDet ? item(
+        'Busca Prioritária pelo Tutor (Art. 169 CP)',
+        qResgDet.liberado
+          ? `Concluiu os ${qResgDet.minimoDias} dias mínimos de divulgação (${qResgDet.diasPassados} dias).`
+          : `Dia ${qResgDet.diasPassados + 1} de ${qResgDet.minimoDias} (faltam ${qResgDet.diasRestantes} dia(s) buscando o tutor antes de qualquer adoção).`,
+        true,
+        !qResgDet.liberado
+      ) : '';
+
       return `
         <div class="pet-espelho-wrap">
+          ${cardSec('Proteção ao Tutor', bQuarentenaResg)}
           ${cardSec('Animal Comunitário • Cuidado Coletivo', bCom)}
           ${cardSec('Identificação & Aparência', b1)}
           ${cardSec(titSecId, b2)}
@@ -23203,6 +23256,7 @@ let meioAmbienteLayer = null;
           ${cardSec(ehPerdidoPublicoEsp ? 'Segurança na Abordagem' : 'Comportamento & Convívio', b4)}
           ${cardSec('Bairro, Ocorrência & História', b5)}
           ${cardSec('Clínica Veterinária & Pet Shop', b6)}
+          ${cardSec('Cofre Privado do Tutor (Só você vê)', bCofreDono)}
         </div>
       `;
     };
@@ -24695,18 +24749,27 @@ let meioAmbienteLayer = null;
           </button>
           <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
 
-          ${ehResgatado ? `
+          ${ehResgatado ? (() => {
+            const qInfoM = _calcularStatusQuarentenaResgate(pet);
+            const subAdocM = (!qInfoM.liberado)
+              ? `Busca ao tutor (Art. 169 CP): faltam ${qInfoM.diasRestantes} dia(s) para liberar Adoção`
+              : 'Passar este mesmo pet para Adoção Responsável (mantém histórico e fotos)';
+            const titAdocM = (!qInfoM.liberado)
+              ? `Colocar para Adoção (em ${qInfoM.diasRestantes}d)`
+              : 'Colocar para Adoção';
+            return `
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); alterarStatusMeuPet(${petId}, 'adocao')">
             <div class="menu-icon-wrap">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             </div>
             <div style="flex:1;">
-              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Colocar para Adoção</div>
-              <div style="font-size:11px; color:#15803D;">Passar este mesmo pet para Adoção Responsável (mantém histórico e fotos)</div>
+              <div style="font-size:13.5px; font-weight:900; color:#15803D;">${titAdocM}</div>
+              <div style="font-size:11px; color:#15803D;">${subAdocM}</div>
             </div>
           </button>
           <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
-          ` : ''}
+          `;
+          })() : ''}
 
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); abrirEditarPet(${petId})">
             <div class="menu-icon-wrap">
@@ -27949,6 +28012,10 @@ let meioAmbienteLayer = null;
       if (espSel) espSel.required = !isDoacaoEquip && !isCarrossel;
 
       if (wrapPrenha) wrapPrenha.style.display = isResgate ? 'block' : 'none';
+      const wrapTermoResg = document.getElementById('wrap-resgate-termo-legal');
+      if (wrapTermoResg) wrapTermoResg.style.display = isResgate ? 'block' : 'none';
+      const chkArt169 = document.getElementById('chk-resgate-art169');
+      if (chkArt169) chkArt169.checked = false;
       if (wrapInfrator) wrapInfrator.style.display = isMaustratos ? 'block' : 'none';
       if (!isMeuPet) {
         if (wrapLoc) wrapLoc.style.display = 'block';
@@ -28382,7 +28449,19 @@ let meioAmbienteLayer = null;
       const raca = racaRaw.toLowerCase() === 'srd' ? 'SRD' : racaRaw;
       const cor = ehDoacaoEquipEnv ? '' : (fichaPub.cor || (document.getElementById('pet-cor')?.value || '').trim());
       let descComDetalhes = descricao;
+      let aceiteArt169Env = false;
       if (tipo === 'pet_resgatado') {
+        const chk169El = document.getElementById('chk-resgate-art169');
+        if (!chk169El || !chk169El.checked) {
+          mostrarAlertaCentral(
+            'Para publicar um animal encontrado na rua, confirme a ciência do Compromisso Legal (Art. 169 CP) e do prazo mínimo de 15 dias buscando o tutor.',
+            'aviso',
+            'Compromisso Legal Obrigatório'
+          );
+          if (chk169El) chk169El.focus();
+          return;
+        }
+        aceiteArt169Env = true;
         const prenhaCheck = Boolean(document.getElementById('pet-resgate-prenha')?.checked);
         const prenhaObs = (document.getElementById('pet-resgate-prenha-obs')?.value || '').trim();
         if (prenhaCheck) {
@@ -28516,6 +28595,7 @@ let meioAmbienteLayer = null;
               faixa_etaria,
               sexo,
               sigiloso,
+              aceite_art_169: aceiteArt169Env,
               orgao_destino: sigiloso ? 'mesa_central_alerta_pet' : '',
               autor_nome: (sigiloso && !lgpd) ? '' : ((state.perfil && state.perfil.nome) ? state.perfil.nome : ''),
               denunciante_nome: (sigiloso && !lgpd) ? '' : ((state.perfil && state.perfil.nome) ? state.perfil.nome : ''),
@@ -33180,12 +33260,43 @@ let meioAmbienteLayer = null;
 
     window.__transicaoAdocaoCtx = { origemTipo: 'alerta', alvoId: 0, fotoAtualUrl: '' };
 
+    function _calcularStatusQuarentenaResgate(item, minDias = 15) {
+      const lim = Math.max(1, Number(minDias) || 15);
+      if (!item) return { liberado: false, diasPassados: 0, diasRestantes: lim, minimoDias: lim };
+      const rawDt = String(item.created_at || item.data_criacao || item.updated_at || '').trim();
+      if (!rawDt) return { liberado: false, diasPassados: 0, diasRestantes: lim, minimoDias: lim };
+      const dtIni = new Date(rawDt.includes('T') ? rawDt : rawDt.replace(' ', 'T'));
+      if (isNaN(dtIni.getTime())) return { liberado: false, diasPassados: 0, diasRestantes: lim, minimoDias: lim };
+      const secs = Math.max(0, (Date.now() - dtIni.getTime()) / 1000);
+      const diasPassados = Math.floor(secs / 86400);
+      const diasRestantes = Math.max(0, lim - diasPassados);
+      return { liberado: diasPassados >= lim, diasPassados, diasRestantes, minimoDias: lim };
+    }
+
     function abrirModalTransicaoAdocaoFoto(origemTipo, alvoId) {
       const m = document.getElementById('modal-transicao-adocao-foto');
       if (!m) return;
       const item = (origemTipo === 'meu_pet')
         ? (window.__meusPetsCache || []).find(x => Number(x.id) === Number(alvoId))
         : _obterAlertaPorIdLocal(alvoId);
+      const ehOrigemResg = Boolean(
+        item && (
+          String(item.tipo || '').toLowerCase() === 'pet_resgatado' ||
+          String(item.status_pet || '').toLowerCase() === 'resgatado' ||
+          String(item.status_ciclo || '').toLowerCase() === 'resgatado'
+        )
+      );
+      if (ehOrigemResg) {
+        const qInfo = _calcularStatusQuarentenaResgate(item, 15);
+        if (!qInfo.liberado) {
+          mostrarAlertaCentral(
+            `Prazo legal de busca pelo tutor ativo: faltam ${qInfo.diasRestantes} dia(s). Para evitar apropriação de animal com dono (Art. 169 CP), todo resgate precisa cumprir no mínimo 15 dias em divulgação antes de ir para Adoção.`,
+            'aviso',
+            'Busca Prioritária pelo Tutor'
+          );
+          return;
+        }
+      }
       window.__transicaoAdocaoCtx = { origemTipo, alvoId: Number(alvoId), fotoAtualUrl: '' };
       const prev = document.getElementById('transicao-adocao-foto-preview');
       if (prev) prev.src = (item && item.foto_url) ? item.foto_url : '/static/patinha_amarela_vazada.png';
@@ -33258,7 +33369,14 @@ let meioAmbienteLayer = null;
           })
         });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok) { mostrarToast(j.error || 'Erro ao colocar para Adoção.'); return; }
+        if (!r.ok) {
+          if (j && j.quarentena_bloqueada) {
+            mostrarAlertaCentral(j.error, 'aviso', 'Busca Prioritária pelo Tutor (15 dias)');
+          } else {
+            mostrarToast(j.error || 'Erro ao colocar para Adoção.');
+          }
+          return;
+        }
         fecharModalTransicaoAdocaoFoto();
         mostrarToast('Publicado para Adoção Responsável!');
         await carregarDados();
@@ -34043,7 +34161,7 @@ let meioAmbienteLayer = null;
       document.getElementById('meu-pet-raca').value = pet ? (pet.raca || '') : '';
       document.getElementById('meu-pet-obs').value = pet ? (pet.observacoes || '') : '';
       const visEl = document.getElementById('meu-pet-visibilidade');
-      const visMeuPetVal = (pet && pet.visibilidade === 'discreto') ? 'discreto' : 'publico';
+      const visMeuPetVal = pet ? ((pet.visibilidade === 'publico') ? 'publico' : 'discreto') : 'discreto';
       if (visEl) visEl.value = visMeuPetVal;
       if (typeof sincronizarGrupoChipsInput === 'function') sincronizarGrupoChipsInput('meu-pet-visibilidade', visMeuPetVal);
       const fotosMpIni = pet
@@ -34510,7 +34628,14 @@ let meioAmbienteLayer = null;
           body: JSON.stringify(Object.assign({ autor_token: state.autorToken, novo_status: novoStatus }, payloadExtra))
         });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok) { mostrarToast(j.error || 'Erro ao alterar ciclo do pet.'); return; }
+        if (!r.ok) {
+          if (j && j.quarentena_bloqueada) {
+            mostrarAlertaCentral(j.error, 'aviso', 'Busca Prioritária pelo Tutor (15 dias)');
+          } else {
+            mostrarToast(j.error || 'Erro ao alterar ciclo do pet.');
+          }
+          return;
+        }
         const nomePetToast = (petCache && petCache.nome) ? petCache.nome : 'Seu pet';
         const feedbacks = {
           perdido: 'Alerta de Pet Perdido ativado no Passeio e no Mapa!',
