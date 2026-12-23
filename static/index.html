@@ -27381,7 +27381,7 @@ let meioAmbienteLayer = null;
         return `PARA ADOÇÃO: ${nome} (${localSufixo}).\nAjude este animal a encontrar um lar responsável.\n\n${chamadaLink}`;
       }
       if (ehResgate) {
-        return `RESGATADO: ${nome} (${localSufixo}).\nProcurando o tutor ou lar seguro.\n\n${chamadaLink}`;
+        return `RESGATADO: ${nome} (${localSufixo}).\nProcurando o tutor com urgência.\n\n${chamadaLink}`;
       }
       return `PERDIDO: ${nome} (${localSufixo}).\nAjude a encontrar compartilhando este alerta.\n\n${chamadaLink}`;
     }
@@ -30143,6 +30143,9 @@ let meioAmbienteLayer = null;
       if (av.subtipo_evento === 'sistema') {
         return { etiqueta: 'COMUNICADO OFICIAL', curto: 'Comunicado Oficial' };
       }
+      if (av.subtipo_evento === 'resgate_15d_liberado') {
+        return { etiqueta: '15 DIAS CONCLUÍDOS • ADOÇÃO LIBERADA', curto: 'Adoção Liberada (15d)' };
+      }
       if (av.subtipo_evento === 'interesse_adocao') {
         return { etiqueta: 'INTERESSE EM ADOÇÃO', curto: 'Quero Adotar' };
       }
@@ -30301,6 +30304,20 @@ let meioAmbienteLayer = null;
               ${tokSeguidor ? `<button type="button" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); abrirPerfilPublicoProtetor('${escapeAttr(tokSeguidor)}')" style="width:100%; height:44px; border-radius:12px; background:#15803D; color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer;">Ver Perfil e Seguir de Volta</button>` : ''}
               <button type="button" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); abrirConexoesPerfil(state.autorToken, 'seguidores', state.perfil?.nome || 'Meu Perfil')" style="width:100%; height:42px; border-radius:12px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:13px; font-weight:800; cursor:pointer;">Ver Todos os Meus Seguidores</button>
               <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:40px; border-radius:12px; background:#FFFFFF; color:#64748B; border:1px solid #CBD5E1; font-size:12px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
+            </div>
+          </div>
+        `;
+      } else if (av.subtipo_evento === 'resgate_15d_liberado') {
+        htmlMsg = `
+          <div style="background:#DCFCE7; border:none; border-radius:18px; padding:18px 16px;">
+            <div style="font-size:18px; font-weight:900; color:#15803D; line-height:1.3;">${escapeHtml(av.pet_titulo || '15 dias concluídos')}</div>
+            <div style="font-size:13.5px; color:#15803D; line-height:1.6; margin-top:12px; font-weight:600;">
+              ${escapeHtml(av.descricao || '')}
+            </div>
+            ${assinaturaEmailHtml}
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+              <button type="button" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); abrirSubtelaPerfil('meus-pets')" style="width:100%; height:44px; border-radius:12px; background:#15803D; color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer;">Abrir Meus Resgates &amp; Adoções</button>
+              <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:40px; border-radius:12px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:12.5px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
             </div>
           </div>
         `;
@@ -34819,7 +34836,8 @@ let meioAmbienteLayer = null;
           } else {
             acoesGradeCard = `
               <button type="button" onclick="abrirModalConfirmarSumicoMeuPet(${p.id})" style="width:100%; height:42px; border:none; border-radius:10px; background:#DC2626; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center;">Sumiu! Ativar Alerta</button>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" onclick="abrirCriarNinhadaDoMeuPet(${p.id})" style="width:100%; height:38px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer; margin-top:7px; display:flex; align-items:center; justify-content:center;">Crias / Ninhada p/ Adoção (Mãe fica em casa)</button>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
                 <button type="button" onclick="alterarCicloMeuPet(${p.id}, 'adocao')" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Para Adoção</button>
                 <button type="button" onclick="abrirModalMemorial('meu_pet', ${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Memorial</button>
                 <button type="button" onclick="${acaoEspelhoMp}" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">+ sobre o pet</button>
@@ -35107,6 +35125,45 @@ let meioAmbienteLayer = null;
         mostrarToast('Falha de conexão ao enviar foto.');
       }
       try { input.value = ''; } catch (_) {}
+    }
+
+    function abrirCriarNinhadaDoMeuPet(maeId) {
+      const mae = (window.__meusPetsCache || []).find(x => Number(x.id) === Number(maeId)) || null;
+      ['modal-subtela-meus-pets', 'modal-perfil', 'modal-detalhe'].forEach(mid => {
+        const el = document.getElementById(mid);
+        if (el) {
+          el.classList.remove('open');
+          el.style.display = 'none';
+        }
+      });
+      window.__forcandoAbrirPublicarInline = true;
+      abrirModalPet('meu_pet', 'adocao');
+      window.__forcandoAbrirPublicarInline = false;
+
+      if (mae) {
+        if (mae.especie && typeof selecionarEspecieForm === 'function') {
+          selecionarEspecieForm('pub', mae.especie, false);
+        }
+        if (mae.estado && typeof selecionarUfInline === 'function') {
+          selecionarUfInline('pet-estado', 'grid-pet-estado-uf', mae.estado, true);
+        }
+        const cidInp = document.getElementById('pet-cidade');
+        if (cidInp && mae.cidade) cidInp.value = mae.cidade;
+        const baiInp = document.getElementById('pet-bairro');
+        if (baiInp && mae.bairro) baiInp.value = mae.bairro;
+        const racaInp = document.getElementById('pet-raca');
+        if (racaInp && mae.raca) racaInp.value = mae.raca;
+        const titInp = document.getElementById('pet-titulo');
+        if (titInp && mae.nome) titInp.value = `Crias de ${mae.nome}`;
+        const descInp = document.getElementById('pet-descricao');
+        if (descInp && mae.nome) {
+          descInp.value = `Filhotes de ${mae.nome}${mae.raca ? ` (${mae.raca})` : ''}. Mãe tutorada e mantida com a família.`;
+        }
+      }
+      if (typeof __selChipFichaPet === 'function') {
+        __selChipFichaPet('pub', 'porte', 'Ninhada', false);
+      }
+      mostrarToast('Mãe mantida segura em Meus Pets! Adicione a foto e quantidade dos filhotes.');
     }
 
     function abrirModalConfirmarSumicoMeuPet(petId) {

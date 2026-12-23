@@ -9468,6 +9468,85 @@ def registrar_fcm_token():
     return jsonify({"status": "ok"})
 
 
+def _garantir_notificacoes_resgate_15d(conn, token):
+    """Dispara notificacao unica ao resgatante quando completam 15 dias sem reivindicacao do tutor."""
+    if not token:
+        return
+    try:
+        cur = conn.cursor()
+        agora_n = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        pendentes_push = []
+
+        alertas_resg = cur.execute("""
+            SELECT id, titulo, created_at
+            FROM alertas
+            WHERE autor_token = ?
+              AND ativo = 1
+              AND COALESCE(sigiloso, 0) = 0
+              AND (tipo = 'pet_resgatado' OR LOWER(COALESCE(status_pet, '')) = 'resgatado')
+        """, (token,)).fetchall()
+        for al in alertas_resg:
+            q_ok, _, _ = _verificar_quarentena_resgate_dias(al["created_at"], QUARENTENA_RESGATADO_DIAS)
+            if not q_ok:
+                continue
+            cod_chave = f"resgate_alerta:{al['id']}"
+            if cur.execute(
+                "SELECT 1 FROM notificacoes_usuario WHERE autor_token = ? AND tipo = 'resgate_15d_liberado' AND codigo_extra = ? LIMIT 1",
+                (token, cod_chave),
+            ).fetchone():
+                continue
+            nome_p = (al["titulo"] or "Animal resgatado").split("•")[0].strip()
+            tit_n = f"15 dias concluídos • {nome_p} já pode ir para Adoção"
+            msg_n = (
+                f"O prazo obrigatório de 15 dias em busca pelo tutor de {nome_p} terminou sem reivindicação. "
+                "Agora você já pode clicar em 'Colocar para Adoção' em Meus Resgates para ajudar o animal a encontrar uma família responsável."
+            )
+            cur.execute("""
+                INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                VALUES (?, 'resgate_15d_liberado', ?, ?, ?, ?, 0, ?)
+            """, (token, tit_n, msg_n, cod_chave, str(al["id"]), agora_n))
+            pendentes_push.append((tit_n, msg_n, str(al["id"])))
+
+        mps_resg = cur.execute("""
+            SELECT id, nome, COALESCE(resgate_origem_at, created_at) AS ref_dt, COALESCE(alerta_ativo_id, 0) AS alerta_ativo_id
+            FROM meus_pets
+            WHERE autor_token = ?
+              AND LOWER(COALESCE(status_ciclo, '')) = 'resgatado'
+              AND COALESCE(alerta_ativo_id, 0) = 0
+        """, (token,)).fetchall()
+        for mp in mps_resg:
+            q_ok_m, _, _ = _verificar_quarentena_resgate_dias(mp["ref_dt"], QUARENTENA_RESGATADO_DIAS)
+            if not q_ok_m:
+                continue
+            cod_chave_m = f"resgate_meupet:{mp['id']}"
+            if cur.execute(
+                "SELECT 1 FROM notificacoes_usuario WHERE autor_token = ? AND tipo = 'resgate_15d_liberado' AND codigo_extra = ? LIMIT 1",
+                (token, cod_chave_m),
+            ).fetchone():
+                continue
+            nome_pm = (mp["nome"] or "Animal resgatado").strip()
+            tit_m = f"15 dias concluídos • {nome_pm} já pode ir para Adoção"
+            msg_m = (
+                f"Os 15 dias em busca pelo tutor de {nome_pm} terminaram. "
+                "Agora você já pode clicar em 'Para Adoção' em Meus Pets."
+            )
+            cur.execute("""
+                INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                VALUES (?, 'resgate_15d_liberado', ?, ?, ?, '', 0, ?)
+            """, (token, tit_m, msg_m, cod_chave_m, agora_n))
+            pendentes_push.append((tit_m, msg_m, ""))
+
+        if pendentes_push:
+            conn.commit()
+            row_fcm = cur.execute("SELECT fcm_token FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+            fcm_tok = (row_fcm["fcm_token"] or "").strip() if row_fcm else ""
+            if fcm_tok:
+                for t_p, m_p, aid_p in pendentes_push:
+                    enviar_push_firebase(fcm_tok, t_p, m_p, {"tipo": "resgate_15d_liberado", "alerta_id": aid_p})
+    except Exception:
+        pass
+
+
 @app.route("/api/meus-avistamentos", methods=["GET"])
 def listar_meus_avistamentos():
     """
@@ -9479,6 +9558,7 @@ def listar_meus_avistamentos():
     if not token:
         return jsonify([])
     conn = get_db()
+    _garantir_notificacoes_resgate_15d(conn, token)
     rows = conn.execute("""
         SELECT
             av.id, av.pet_pai_id, pai.titulo AS pet_titulo,
@@ -11625,6 +11705,7 @@ def api_minhas_postagens():
     if not token:
         return jsonify({"postagens": []})
     conn = get_db()
+    _garantir_notificacoes_resgate_15d(conn, token)
     cur = conn.cursor()
     cur.execute("""
         SELECT id, pilar, autor_token, autor_nome, titulo, descricao, tipo, status_pet, subtipo_evento, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, especie, raca, cor, porte, sexo, faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, rua, cidade, estado, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, lat, lng, COALESCE(sigiloso, 0) AS sigiloso
