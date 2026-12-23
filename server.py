@@ -2892,6 +2892,16 @@ def init_db():
         cur.execute("ALTER TABLE meus_pets ADD COLUMN visibilidade TEXT DEFAULT 'discreto'")
     if "fotos_json" not in cols_mp:
         cur.execute("ALTER TABLE meus_pets ADD COLUMN fotos_json TEXT DEFAULT ''")
+    if "resgate_origem_at" not in cols_mp:
+        cur.execute("ALTER TABLE meus_pets ADD COLUMN resgate_origem_at TEXT DEFAULT ''")
+        try:
+            cur.execute("""
+                UPDATE meus_pets
+                SET resgate_origem_at = COALESCE(NULLIF(created_at, ''), COALESCE(updated_at, CURRENT_TIMESTAMP))
+                WHERE LOWER(COALESCE(status_ciclo, '')) = 'resgatado' AND COALESCE(resgate_origem_at, '') = ''
+            """)
+        except Exception:
+            pass
 
     # Trava 1: Garante migracao unica de registros antigos seguros ('publico' legado -> 'discreto')
     try:
@@ -3208,6 +3218,7 @@ def rota_robots_txt():
         "Disallow: /mesa",
         "Disallow: /mesa-operacional",
         "Disallow: /studio-rigo",
+        "Disallow: /mesa-patinhas",
         "Disallow: /admin/",
         "Disallow: /api/admin/",
         "Disallow: /api/mesa/",
@@ -3287,6 +3298,16 @@ def rota_validar_vozes():
 @app.route("/MESA_VALIDACAO_AUDIOS_PET_PERDIDO.html")
 def rota_mesa_vozes():
     resp = make_response(send_from_directory("static", "MESA_VALIDACAO_AUDIOS_PET_PERDIDO.html"))
+    resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    return resp
+
+
+@app.route("/mesa-patinhas")
+@app.route("/MESA_PATINHAS.html")
+@app.route("/MESA_ESTUDIO_PATINHAS.html")
+def rota_mesa_patinhas():
+    """Mesinha interativa de serviço e dimensionamento de patinhas (A4 / Folder / Corte / Camadas)."""
+    resp = make_response(send_from_directory("static", "mesa_patinhas.html"))
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     return resp
 
@@ -6706,6 +6727,16 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             ficha_mp_json = (pet_d.get("ficha_pet_json") or "").strip()
             if data.get("ficha_pet") is not None:
                 ficha_mp_json = json.dumps(_sanitizar_ficha_pet(data.get("ficha_pet")), ensure_ascii=False)
+            if novo_status == "adocao":
+                ficha_ado_obj = _sanitizar_ficha_pet(ficha_mp_json)
+                if (pet_d.get("resgate_origem_at") or "").strip():
+                    _, q_pass_sync, _ = _verificar_quarentena_resgate_dias(pet_d.get("resgate_origem_at"), QUARENTENA_RESGATADO_DIAS)
+                    ficha_ado_obj["origem_resgate_tutor"] = "sim"
+                    ficha_ado_obj["dias_busca_tutor"] = str(max(QUARENTENA_RESGATADO_DIAS, q_pass_sync))
+                    ficha_ado_obj["data_transicao_adocao"] = agora[:10]
+                else:
+                    ficha_ado_obj["origem_tutor_meu_pet"] = "sim"
+                ficha_mp_json = json.dumps(ficha_ado_obj, ensure_ascii=False)
             prec_local_mp = _resolver_precisao_local(tipo_alerta, status_pet_al, "", data.get("precisao_local"))
             rua_ins_mp = "" if prec_local_mp == "aproximada_200m" else rua_ev
             cur.execute("""
@@ -6727,6 +6758,21 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             ))
             alerta_criado_id = cur.lastrowid
             alerta_ativo_id = alerta_criado_id
+            if novo_status == "adocao":
+                try:
+                    qtd_adocao_mp = max(1, min(50, int(data.get("quantidade_adocao") or 1)))
+                except (TypeError, ValueError):
+                    qtd_adocao_mp = 1
+                ninhada_itens_mp = _normalizar_ninhada_itens(data.get("ninhada_itens"))
+                if ninhada_itens_mp:
+                    ninhada_json_mp = json.dumps(ninhada_itens_mp, ensure_ascii=False)
+                    restantes_n_mp = max(1, sum(1 for it in ninhada_itens_mp if not it["adotado"]))
+                    cur.execute(
+                        "UPDATE alertas SET quantidade_adocao = ?, ninhada_itens_json = ? WHERE id = ?",
+                        (restantes_n_mp, ninhada_json_mp, alerta_criado_id),
+                    )
+                else:
+                    cur.execute("UPDATE alertas SET quantidade_adocao = ? WHERE id = ?", (qtd_adocao_mp, alerta_criado_id))
             if novo_status == "memorial":
                 cur.execute(
                     "UPDATE alertas SET data_reencontro = ?, origem_reencontro = 'app_alerta_pet' WHERE id = ?",
@@ -6843,13 +6889,32 @@ def api_meus_pets():
     fam_tokens = _obter_familia_tokens(cur, token)
 
     if pet_id:
-        atual = cur.execute("SELECT id, autor_token, alerta_ativo_id, foto_url, COALESCE(fotos_json, '') AS fotos_json, COALESCE(visibilidade, 'discreto') AS visibilidade FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
+        atual = cur.execute("SELECT id, autor_token, alerta_ativo_id, status_ciclo, COALESCE(resgate_origem_at, '') AS resgate_origem_at, created_at, updated_at, foto_url, COALESCE(fotos_json, '') AS fotos_json, COALESCE(visibilidade, 'discreto') AS visibilidade FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
         if not atual:
             conn.close()
             return jsonify({"error": "Pet não encontrado em Meus Pets."}), 404
         if atual["autor_token"] not in fam_tokens and token != ADMIN_TOKEN:
             conn.close()
             return jsonify({"error": "Permissão negada para editar este pet."}), 403
+        eh_origem_resg_upd = (
+            str(atual["status_ciclo"] or "").strip().lower() == "resgatado"
+            or bool(str(atual["resgate_origem_at"] or "").strip())
+        )
+        if eh_origem_resg_upd and status_ciclo == "adocao" and token != ADMIN_TOKEN:
+            ref_resg_upd = str(atual["resgate_origem_at"] or "").strip() or (atual["updated_at"] or atual["created_at"])
+            q_ok_u, q_pass_u, q_rest_u = _verificar_quarentena_resgate_dias(ref_resg_upd, QUARENTENA_RESGATADO_DIAS)
+            if not q_ok_u:
+                conn.close()
+                return jsonify({
+                    "error": (
+                        f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_u} dia(s). "
+                        f"Animal vindo de resgate precisa cumprir no mínimo {QUARENTENA_RESGATADO_DIAS} dias em divulgação antes da Adoção (Art. 169 CP)."
+                    ),
+                    "quarentena_bloqueada": True,
+                    "dias_passados": q_pass_u,
+                    "dias_restantes": q_rest_u,
+                    "minimo_dias": QUARENTENA_RESGATADO_DIAS,
+                }), 403
         if vis_raw not in _MEUS_PETS_VISIBILIDADES_VALIDAS:
             visibilidade = str(atual["visibilidade"] or "discreto").strip().lower()
             if visibilidade not in _MEUS_PETS_VISIBILIDADES_VALIDAS:
@@ -6880,19 +6945,23 @@ def api_meus_pets():
                 pass
         saved_id = int(pet_id)
     else:
+        if status_ciclo == "adocao" and bool(data.get("exigir_termo_tutor_meu_pet")) and not bool(data.get("aceite_tutor_adocao")):
+            conn.close()
+            return jsonify({"error": "Confirme que o animal é de sua tutela legítima (próprio ou cria) e não recém-encontrado na rua."}), 400
         qtd_atual = cur.execute("SELECT COUNT(*) FROM meus_pets WHERE autor_token = ?", (token,)).fetchone()[0]
         if qtd_atual >= 40 and not _eh_perfil_fundador(token):
             conn.close()
             return jsonify({"error": "Limite de 40 registros em Meus Pets atingido nesta conta."}), 429
         foto_final_ins, _, fotos_mp_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
+        resg_orig_ins = agora if status_ciclo == "resgatado" else ""
         cur.execute("""
             INSERT INTO meus_pets (
                 autor_token, nome, especie, raca, porte, sexo, cor, idade_texto,
                 castrado, vacinado, observacoes, foto_url, fotos_json, ficha_pet_json, visibilidade, status_ciclo, alerta_ativo_id,
-                bairro, cidade, estado, created_at, updated_at
+                resgate_origem_at, bairro, cidade, estado, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
-        """, (token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_final_ins, fotos_mp_json_ins, ficha_pet_json_str, visibilidade, status_ciclo, bairro, cidade, estado, agora, agora))
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
+        """, (token, nome, especie, raca, porte, sexo, cor, idade_texto, castrado, vacinado, observacoes, foto_final_ins, fotos_mp_json_ins, ficha_pet_json_str, visibilidade, status_ciclo, resg_orig_ins, bairro, cidade, estado, agora, agora))
         saved_id = cur.lastrowid
 
     row_saved = cur.execute("SELECT * FROM meus_pets WHERE id = ?", (saved_id,)).fetchone()
@@ -6972,9 +7041,13 @@ def api_ciclo_meu_pet(pet_id):
         return jsonify({"error": "Apenas o responsável ou co-tutor vinculado pode alterar o status do pet."}), 403
 
     pet_d = dict(pet)
-    if str(pet_d.get("status_ciclo") or "").strip().lower() == "resgatado" and novo_status == "adocao" and token != ADMIN_TOKEN:
+    # Blindagem 15 dias vale inclusive contra atalho resgatado -> seguro -> adocao e para ONGs (Diretriz Rigo)
+    resg_orig_mp = str(pet_d.get("resgate_origem_at") or "").strip()
+    eh_origem_resgate_mp = (str(pet_d.get("status_ciclo") or "").strip().lower() == "resgatado") or bool(resg_orig_mp)
+    if eh_origem_resgate_mp and novo_status == "adocao" and token != ADMIN_TOKEN:
+        ref_dt_mp = resg_orig_mp or (pet_d.get("updated_at") or pet_d.get("created_at"))
         q_ok_mp, q_pass_mp, q_rest_mp = _verificar_quarentena_resgate_dias(
-            pet_d.get("updated_at") or pet_d.get("created_at"), QUARENTENA_RESGATADO_DIAS
+            ref_dt_mp, QUARENTENA_RESGATADO_DIAS
         )
         if not q_ok_mp:
             conn.close()
@@ -7019,12 +7092,13 @@ def api_ciclo_meu_pet(pet_id):
         foto_ciclo_val = pet_d.get("foto_url") or ""
         fotos_json_ciclo = json.dumps(fotos_ant_ciclo, ensure_ascii=False) if fotos_ant_ciclo else ""
 
+    resg_orig_save = resg_orig_mp or (agora if novo_status == "resgatado" else "")
     cur.execute("""
         UPDATE meus_pets
         SET status_ciclo = ?, alerta_ativo_id = ?, bairro = ?, cidade = ?, estado = ?,
-            observacoes = ?, foto_url = ?, fotos_json = ?, updated_at = ?
+            observacoes = ?, foto_url = ?, fotos_json = ?, resgate_origem_at = ?, updated_at = ?
         WHERE id = ?
-    """, (novo_status, alerta_ativo_id, bairro_ev, cidade_ev, estado_ev, obs_ciclo_val, foto_ciclo_val, fotos_json_ciclo, agora, pet_id))
+    """, (novo_status, alerta_ativo_id, bairro_ev, cidade_ev, estado_ev, obs_ciclo_val, foto_ciclo_val, fotos_json_ciclo, resg_orig_save, agora, pet_id))
 
     fcm_familia = _notificar_familia_sync(
         cur,
@@ -9054,6 +9128,11 @@ def criar_alerta():
         return jsonify({
             "error": "É obrigatório confirmar ciência do Art. 169 do Código Penal e do prazo mínimo de 15 dias buscando o tutor antes de qualquer encaminhamento para adoção."
         }), 400
+
+    if not eh_robo_autorizado and tipo == "pet_adocao":
+        return jsonify({
+            "error": "Publicação avulsa direta em Adoção desativada. Para colocar seu próprio animal ou cria para adoção, cadastre em Meu Pet (ou em Meus Pets -> Para Adoção). Se encontrou o animal na rua, publique como Resgate (15 dias buscando o tutor — Art. 169 CP)."
+        }), 403
 
     lat = data.get("lat")
     lng = data.get("lng")
@@ -11625,6 +11704,23 @@ def api_alterar_status_minha_postagem():
                 WHERE id = ? OR pet_pai_id = ?
             """, (agora_iso, alerta_id, alerta_id))
     elif acao == "adotado":
+        eh_ainda_resgate_adot = (post["tipo"] == "pet_resgatado" or str(post["status_pet"] or "").lower() == "resgatado")
+        if eh_ainda_resgate_adot:
+            q_ok_ad, _, q_rest_ad = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
+            conn.close()
+            if not q_ok_ad:
+                return jsonify({
+                    "error": (
+                        f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_ad} dia(s). "
+                        f"Animal resgatado NÃO pode ser marcado como adotado durante os {QUARENTENA_RESGATADO_DIAS} dias de busca pelo tutor (Art. 169 CP). Use 'Tutor Localizado' caso o dono apareça."
+                    ),
+                    "quarentena_bloqueada": True,
+                    "dias_restantes": q_rest_ad,
+                    "minimo_dias": QUARENTENA_RESGATADO_DIAS,
+                }), 403
+            return jsonify({
+                "error": "Este registro ainda está como Resgatado. Primeiro encaminhe o animal para 'Para Adoção' após os 15 dias e só então marque como Adotado."
+            }), 403
         if foto_re_post:
             fotos_ex_a = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=4)
             f_cp_ad, _, f_js_ad = _normalizar_fotos_pet_payload({"foto_url": foto_re_post}, fotos_existentes=fotos_ex_a, limite=4)
@@ -11649,6 +11745,7 @@ def api_alterar_status_minha_postagem():
         eh_origem_resgate = (post["tipo"] == "pet_resgatado" or str(post["status_pet"] or "").lower() == "resgatado")
         ficha_trans_json = post["ficha_pet_json"] or ""
         if eh_origem_resgate:
+            # Trava de 15 dias vale inclusive para ONGs e protetores verificados (Diretriz Rigo)
             if token != ADMIN_TOKEN:
                 q_ok_al, q_pass_al, q_rest_al = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
                 if not q_ok_al:
@@ -13442,6 +13539,24 @@ def registrar_aceite_adocao(pet_id):
     if not pet:
         conn.close()
         return jsonify({"error": "Pet não encontrado"}), 404
+
+    eh_resg_prot = (pet["tipo"] == "pet_resgatado") or (str(pet["status_pet"] or "").lower() == "resgatado")
+    if eh_resg_prot:
+        q_ok_prot, _, q_rest_prot = _verificar_quarentena_resgate_dias(pet["created_at"], QUARENTENA_RESGATADO_DIAS)
+        conn.close()
+        if not q_ok_prot:
+            return jsonify({
+                "error": (
+                    f"Animal em busca prioritária pelo tutor (Art. 169 CP): faltam {q_rest_prot} dia(s) dos "
+                    f"{QUARENTENA_RESGATADO_DIAS} dias obrigatórios antes de liberar pedidos de adoção."
+                ),
+                "quarentena_bloqueada": True,
+                "dias_restantes": q_rest_prot,
+                "minimo_dias": QUARENTENA_RESGATADO_DIAS,
+            }), 403
+        return jsonify({
+            "error": "Este animal ainda está registrado como Resgatado. Aguarde o responsável encaminhá-lo para Adoção antes de enviar solicitação."
+        }), 403
 
     eh_doacao_item = (pet["tipo"] == "doacao_equipamento") or (pet["status_pet"] in ("doacao", "doado"))
 

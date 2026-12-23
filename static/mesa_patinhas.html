@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mesinha de Serviço das Patinhas — Voz dos Pets Brasil</title>
+<style>
+  :root {
+    --bg: #0F172A;
+    --panel: #1E293B;
+    --panel-2: #0F172A;
+    --border: #334155;
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --brand: #16A34A;
+    --brand-hover: #15803D;
+    --accent: #7C3AED;
+    --warn: #EF4444;
+    --gold: #FFD600;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text);
+    user-select: none;
+  }
+  .app-shell {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+  /* TOP BAR */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    padding: 7px 12px; background: #0B1120; border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+  .brand-box {
+    display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; white-space: nowrap;
+  }
+  .brand-badge {
+    background: #14532D; color: #86EFAC; font-size: 11px; padding: 3px 8px;
+    border-radius: 99px; font-weight: 700; border: 1px solid #166534;
+  }
+  .top-actions {
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  }
+  button, select, input[type="number"], input[type="text"] {
+    font-family: inherit;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 6px 9px; border-radius: 7px; border: 1px solid var(--border);
+    background: #1E293B; color: #FFFFFF; font-size: 12px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; transition: all .12s;
+  }
+  .btn:hover { background: #334155; border-color: #475569; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--brand); border-color: #22C55E; color: #FFFFFF; }
+  .btn-primary:hover { background: var(--brand-hover); }
+  .btn-purple { background: #6D28D9; border-color: #8B5CF6; color: #FFFFFF; }
+  .btn-purple:hover { background: #5B21B6; }
+  .btn-danger { background: #7F1D1D; border-color: #B91C1C; color: #FECACA; }
+  .btn-danger:hover { background: #991B1B; }
+  .btn-sm { padding: 4px 7px; font-size: 11px; border-radius: 6px; }
+  .btn-icon { padding: 4px 7px; min-width: 26px; justify-content: center; }
+
+  /* 3-COLUMN WORKSPACE */
+  .workspace {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr) 305px;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  .sidebar {
+    background: var(--panel); border-right: 1px solid var(--border);
+    overflow-y: auto; overflow-x: hidden; padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    min-width: 0;
+  }
+  .sidebar-right {
+    border-right: none; border-left: 1px solid var(--border);
+  }
+  .card {
+    background: #0F172A; border: 1px solid #334155; border-radius: 10px;
+    padding: 11px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .card-title {
+    font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+    color: #CBD5E1; display: flex; align-items: center; justify-content: space-between;
+  }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  label.lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; display: block; margin-bottom: 3px; }
+  select, input[type="number"] {
+    width: 100%; background: #1E293B; color: #F8FAFC; border: 1px solid #475569;
+    border-radius: 6px; padding: 5px 7px; font-size: 12px; font-weight: 600;
+  }
+  input[type="range"] { width: 100%; accent-color: #8B5CF6; cursor: pointer; }
+  .chk-row {
+    display: flex; align-items: center; gap: 7px; font-size: 12px; color: #E2E8F0;
+    cursor: pointer; font-weight: 600;
+  }
+  .chk-row input { width: 15px; height: 15px; accent-color: #22C55E; cursor: pointer; }
+
+  .swatches { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .sw {
+    width: 22px; height: 22px; border-radius: 6px; border: 2px solid #475569;
+    cursor: pointer; position: relative; flex-shrink: 0;
+  }
+  .sw:hover { transform: scale(1.1); border-color: #FFFFFF; }
+  .sw.active { border-color: #FFD600; box-shadow: 0 0 0 1px #000; }
+  .sw-transp {
+    background-image: linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+      linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+      linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+    background-size: 10px 10px;
+    background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+    background-color: #64748B;
+  }
+  input[type="color"] {
+    width: 28px; height: 24px; border: 1px solid #475569; border-radius: 6px;
+    background: #1E293B; padding: 1px; cursor: pointer;
+  }
+
+  /* CENTER STAGE */
+  .stage-wrap {
+    position: relative; background: #020617;
+    background-image: radial-gradient(#1E293B 1px, transparent 1px);
+    background-size: 20px 20px;
+    display: flex; flex-direction: column; overflow: hidden;
+    min-width: 0; min-height: 0;
+  }
+  .stage-toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    padding: 5px 10px; background: rgba(15,23,42,0.92); border-bottom: 1px solid #1E293B;
+    font-size: 11.5px; color: var(--muted); gap: 8px;
+  }
+  .stage-viewport {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 18px; overflow: auto; position: relative;
+  }
+  #sheetCanvas {
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255,255,255,0.12);
+    background: #FFFFFF; cursor: default; display: block;
+    max-width: none; max-height: none;
+  }
+  .stage-statusbar {
+    padding: 5px 12px; background: #0B1120; border-top: 1px solid #1E293B;
+    font-size: 11.5px; color: #94A3B8; display: flex; justify-content: space-between; gap: 10px;
+  }
+
+  /* LAYER LIST & GUIDE LIST */
+  .item-list { display: flex; flex-direction: column; gap: 5px; max-height: 175px; overflow-y: auto; }
+  .item-pill {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; border-radius: 7px; border: 1px solid #334155;
+    background: #1E293B; cursor: pointer; font-size: 12px; font-weight: 700;
+  }
+  .item-pill.selected { border-color: #8B5CF6; background: #2E1065; color: #FFFFFF; }
+  .seg-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; background: #1E293B; padding: 3px; border-radius: 8px; }
+  .seg-btn {
+    border: none; border-radius: 6px; padding: 6px 4px; font-size: 11px; font-weight: 800;
+    cursor: pointer; background: transparent; color: #94A3B8;
+  }
+  .seg-btn.active { background: #6D28D9; color: #FFFFFF; }
+
+  .toast {
+    position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%);
+    background: #15803D; color: #FFFFFF; padding: 8px 16px; border-radius: 99px;
+    font-size: 12.5px; font-weight: 800; box-shadow: 0 8px 25px rgba(0,0,0,0.45);
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  .pill-tag { font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: #1E293B; color: #CBD5E1; }
+  .sep-line { height: 1px; background: #1E293B; margin: 2px 0; }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand-box">
+      <span>🐾 Mesinha de Serviço das Patinhas</span>
+      <span class="brand-badge">Folha A4 • Cortes • Camadas</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-primary" onclick="addNewPaw()">+ Nova Patinha</button>
+      <button class="btn" onclick="duplicateSelectedPaw()" title="Ctrl+D">📋 Copiar e Colar (Duplicar)</button>
+      <button class="btn" onclick="copySelectedToClipboard()" title="Ctrl+C">Copiar</button>
+      <button class="btn" onclick="pasteFromClipboard()" title="Ctrl+V">Colar</button>
+      <button class="btn btn-purple" onclick="loadThreePawsPreset()">🐾 Modelo 3 Patas</button>
+      <button class="btn" onclick="exportCleanPng(false)">🖼️ Baixar PNG Limpo</button>
+      <button class="btn" onclick="exportCleanPng(true)">📐 Baixar c/ Guias</button>
+      <button class="btn btn-primary" onclick="copySpecForChat()">📤 Copiar Medidas p/ Chat</button>
+      <button class="btn btn-danger btn-sm" onclick="clearAll()">Limpar</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT SIDEBAR: PAGE, CUT ZONE, GUIDE LINES -->
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-title"><span>1. Folha / Página de Trabalho</span></div>
+        <div>
+          <label class="lbl">Formato da Página</label>
+          <select id="pagePreset" onchange="changePagePreset(this.value)">
+            <option value="a4_p" selected>Folha A4 Retrato (210 × 297 mm)</option>
+            <option value="a4_l">Folha A4 Paisagem (297 × 210 mm)</option>
+            <option value="folder_45">Folder do App (1080 × 1350 px)</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">Cor de Fundo da Página</label>
+          <div class="swatches">
+            <div class="sw" style="background:#FFFFFF;" onclick="setPageBg('#FFFFFF')" title="Branco Puro"></div>
+            <div class="sw" style="background:#F5F3FF;" onclick="setPageBg('#F5F3FF')" title="Lavanda Perdido"></div>
+            <div class="sw" style="background:#FEF2F2;" onclick="setPageBg('#FEF2F2')" title="Rosado Adoção"></div>
+            <div class="sw" style="background:#F0FDF4;" onclick="setPageBg('#F0FDF4')" title="Verde Suave"></div>
+            <input type="color" id="pageBgColor" value="#F5F3FF" oninput="setPageBg(this.value)">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>2. Zona Útil & Margem de Corte</span>
+          <span class="pill-tag" id="cutZoneDims">180 × 267 mm</span>
+        </div>
+        <label class="chk-row">
+          <input type="checkbox" id="chkShowCutZone" checked onchange="render()">
+          Mostrar retângulo de corte (pontilhado)
+        </label>
+        <label class="chk-row">
+          <input type="checkbox" id="chkClipToCutZone" onchange="render()">
+          Recortar patinhas fora da Zona Útil
+        </label>
+        <label class="chk-row">
+          <input type="checkbox" id="chkShowTextZone" checked onchange="render()">
+          Delimitar área segura p/ texto dentro da palminha
+        </label>
+        <div class="grid-2">
+          <div>
+            <label class="lbl">Margem Topo (<span id="lblUnitT">mm</span>)</label>
+            <input type="number" id="mTop" min="0" max="140" value="15" oninput="updateMargins()">
+          </div>
+          <div>
+            <label class="lbl">Margem Base (<span id="lblUnitB">mm</span>)</label>
+            <input type="number" id="mBot" min="0" max="140" value="15" oninput="updateMargins()">
+          </div>
+          <div>
+            <label class="lbl">Margem Esq. (<span id="lblUnitL">mm</span>)</label>
+            <input type="number" id="mLeft" min="0" max="140" value="15" oninput="updateMargins()">
+          </div>
+          <div>
+            <label class="lbl">Margem Dir. (<span id="lblUnitR">mm</span>)</label>
+            <input type="number" id="mRight" min="0" max="140" value="15" oninput="updateMargins()">
+          </div>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-sm" onclick="setUniformMargin(0)">Margem 0 (Cheia)</button>
+          <button class="btn btn-sm" onclick="setUniformMargin(15)">Margem 15 mm</button>
+        </div>
+        <button class="btn btn-sm" onclick="setFolderSafeZone()">📐 Margem Exacta Área Baixa do Folder</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3. Linhas de Dimensionamento</span>
+          <span class="pill-tag" id="guidesCount">0</span>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-sm btn-primary" onclick="addGuide('h')">+ Linha Horizontal</button>
+          <button class="btn btn-sm btn-primary" onclick="addGuide('v')">+ Linha Vertical</button>
+        </div>
+        <button class="btn btn-sm" onclick="addFolderDividers()">⚡ Criar Linhas Foto + Texto + Rodapé</button>
+        <label class="chk-row">
+          <input type="checkbox" id="chkSnapGuides" checked>
+          Encaixar (imã) ao arrastar perto das linhas
+        </label>
+        <div class="item-list" id="guidesList"></div>
+        <button class="btn btn-sm btn-danger" onclick="clearGuides()">Remover Todas as Linhas</button>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: VISUAL CANVAS -->
+    <section class="stage-wrap">
+      <div class="stage-toolbar">
+        <div class="row">
+          <span>Arraste para mover • Cantos azuis para redimensionar • Alça amarela para girar • <b>Clique nas linhas azuis para arrastar</b></span>
+        </div>
+        <div class="row">
+          <button class="btn btn-sm" onclick="setZoom('fit')">Ajustar na Tela</button>
+          <button class="btn btn-sm" onclick="setZoom(0.45)">45%</button>
+          <button class="btn btn-sm" onclick="setZoom(0.65)">65%</button>
+          <button class="btn btn-sm" onclick="setZoom(0.85)">85%</button>
+          <button class="btn btn-sm" onclick="setZoom(1.0)">100%</button>
+        </div>
+      </div>
+      <div class="stage-viewport" id="stageViewport">
+        <canvas id="sheetCanvas"></canvas>
+      </div>
+      <div class="stage-statusbar">
+        <span id="statusLeft">Folha A4 Retrato (210 × 297 mm)</span>
+        <span id="statusRight">Dica: Ctrl+C / Ctrl+V / Ctrl+D duplicam a patinha selecionada • Delete apaga</span>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: SELECTED PAW INSPECTOR & LAYERS -->
+    <aside class="sidebar sidebar-right">
+      <div class="card">
+        <div class="card-title">
+          <span>Camadas (Ordem Por Cima / Por Baixo)</span>
+          <span class="pill-tag" id="pawsCount">0</span>
+        </div>
+        <div class="item-list" id="layersList"></div>
+        <div class="grid-4">
+          <button class="btn btn-sm" onclick="moveLayer(1)" title="Trazer para frente (Fica POR CIMA)">▲ Cima</button>
+          <button class="btn btn-sm" onclick="moveLayer(-1)" title="Enviar para trás (Fica POR BAIXO)">▼ Baixo</button>
+          <button class="btn btn-sm" onclick="duplicateSelectedPaw()">Duplicar</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteSelectedPaw()">Excluir</button>
+        </div>
+      </div>
+
+      <div class="card" id="inspectorCard">
+        <div class="card-title">
+          <span id="inspTitle">Patinha Selecionada</span>
+          <span class="pill-tag" id="inspDimTag">120 mm</span>
+        </div>
+
+        <div>
+          <div class="row-between">
+            <label class="lbl">Tamanho da Patinha (<span id="lblSizeVal">620</span> px / <span id="lblSizeMm">103</span> mm)</label>
+          </div>
+          <input type="range" id="rngSize" min="80" max="1800" value="620" oninput="setProp('size', +this.value)">
+          <div class="grid-4" style="margin-top:4px;">
+            <button class="btn btn-sm" onclick="nudgeProp('size', -40)">−40</button>
+            <button class="btn btn-sm" onclick="nudgeProp('size', -10)">−10</button>
+            <button class="btn btn-sm" onclick="nudgeProp('size', 10)">+10</button>
+            <button class="btn btn-sm" onclick="nudgeProp('size', 40)">+40</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="row-between">
+            <label class="lbl">Girar Esq / Dir (<span id="lblRotVal">0°</span>)</label>
+            <button class="btn btn-sm" onclick="setProp('rot', 0)">0° Reto</button>
+          </div>
+          <input type="range" id="rngRot" min="-180" max="180" value="0" oninput="setProp('rot', +this.value)">
+          <div class="grid-4" style="margin-top:4px;">
+            <button class="btn btn-sm" onclick="nudgeProp('rot', -15)">↺ 15°</button>
+            <button class="btn btn-sm" onclick="nudgeProp('rot', -5)">↺ 5°</button>
+            <button class="btn btn-sm" onclick="nudgeProp('rot', 5)">↻ 5°</button>
+            <button class="btn btn-sm" onclick="nudgeProp('rot', 15)">↻ 15°</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="lbl">Espessura da Margem (<span id="lblBorderW">8</span> px)</label>
+          <input type="range" id="rngBorderW" min="1" max="28" value="8" oninput="setProp('borderW', +this.value)">
+        </div>
+
+        <div class="sep-line"></div>
+
+        <label class="chk-row">
+          <input type="checkbox" id="chkShowToes" checked onchange="setProp('showToes', this.checked)">
+          Mostrar os 4 Dedinhos
+        </label>
+        <label class="chk-row">
+          <input type="checkbox" id="chkLinkParts" checked onchange="setProp('linkParts', this.checked)">
+          Dedinhos usam mesmas cores/estilo da Palminha
+        </label>
+
+        <!-- CONTROLES DA PALMINHA (OU DE TODA A PATINHA QUANDO LINKED) -->
+        <div class="card" style="background:#162032; border-color:#334155; padding:9px;">
+          <div class="card-title" id="palmSectionTitle">Estilo & Cores — Patinha Inteira</div>
+          <div class="seg-tabs" id="palmModeTabs">
+            <button class="seg-btn" data-mode="vazada" onclick="setPartMode('palm', 'vazada')">Vazada</button>
+            <button class="seg-btn active" data-mode="vazada_preenchida" onclick="setPartMode('palm', 'vazada_preenchida')">Contorno+Cor</button>
+            <button class="seg-btn" data-mode="cheia" onclick="setPartMode('palm', 'cheia')">100% Cheia</button>
+          </div>
+          <div>
+            <label class="lbl" id="lblPalmStroke">Cor da Margem (Borda)</label>
+            <div class="swatches">
+              <div class="sw" style="background:#6D28D9;" onclick="setPartColor('palm', 'stroke', '#6D28D9')" title="Roxo Perdido"></div>
+              <div class="sw" style="background:#991B1B;" onclick="setPartColor('palm', 'stroke', '#991B1B')" title="Vinho Adoção"></div>
+              <div class="sw" style="background:#FFD600;" onclick="setPartColor('palm', 'stroke', '#FFD600')" title="Amarelo Logo"></div>
+              <div class="sw" style="background:#15803D;" onclick="setPartColor('palm', 'stroke', '#15803D')" title="Verde App"></div>
+              <div class="sw" style="background:#111827;" onclick="setPartColor('palm', 'stroke', '#111827')" title="Preto"></div>
+              <div class="sw" style="background:#FFFFFF;" onclick="setPartColor('palm', 'stroke', '#FFFFFF')" title="Branco"></div>
+              <input type="color" id="colPalmStroke" value="#6D28D9" oninput="setPartColor('palm', 'stroke', this.value)">
+            </div>
+          </div>
+          <div id="palmFillRow">
+            <label class="lbl">Cor de Todo o Centro (Interior)</label>
+            <div class="swatches">
+              <div class="sw sw-transp" onclick="setPartColor('palm', 'fill', 'transparent')" title="Transparente (Vazada)"></div>
+              <div class="sw" style="background:#FFFFFF;" onclick="setPartColor('palm', 'fill', '#FFFFFF')" title="Branco"></div>
+              <div class="sw" style="background:#EDE9FE;" onclick="setPartColor('palm', 'fill', '#EDE9FE')" title="Lilás Claro"></div>
+              <div class="sw" style="background:#FEE2E2;" onclick="setPartColor('palm', 'fill', '#FEE2E2')" title="Rosado Claro"></div>
+              <div class="sw" style="background:#FFD600;" onclick="setPartColor('palm', 'fill', '#FFD600')" title="Amarelo Logo"></div>
+              <div class="sw" style="background:#6D28D9;" onclick="setPartColor('palm', 'fill', '#6D28D9')" title="Roxo"></div>
+              <div class="sw" style="background:#991B1B;" onclick="setPartColor('palm', 'fill', '#991B1B')" title="Vinho"></div>
+              <div class="sw" style="background:#15803D;" onclick="setPartColor('palm', 'fill', '#15803D')" title="Verde"></div>
+              <input type="color" id="colPalmFill" value="#FFFFFF" oninput="setPartColor('palm', 'fill', this.value)">
+            </div>
+          </div>
+        </div>
+
+        <!-- CONTROLES INDEPENDENTES DOS DEDINHOS (EXIBIDO QUANDO DESMARCAR "linkParts") -->
+        <div class="card" id="toesSectionCard" style="background:#162032; border-color:#4C1D95; padding:9px; display:none;">
+          <div class="card-title">Estilo & Cores — Somente Dedinhos</div>
+          <div class="seg-tabs" id="toesModeTabs">
+            <button class="seg-btn" data-mode="vazada" onclick="setPartMode('toes', 'vazada')">Vazada</button>
+            <button class="seg-btn active" data-mode="vazada_preenchida" onclick="setPartMode('toes', 'vazada_preenchida')">Contorno+Cor</button>
+            <button class="seg-btn" data-mode="cheia" onclick="setPartMode('toes', 'cheia')">100% Cheia</button>
+          </div>
+          <div>
+            <label class="lbl" id="lblToesStroke">Cor da Margem dos Dedinhos</label>
+            <div class="swatches">
+              <div class="sw" style="background:#6D28D9;" onclick="setPartColor('toes', 'stroke', '#6D28D9')"></div>
+              <div class="sw" style="background:#991B1B;" onclick="setPartColor('toes', 'stroke', '#991B1B')"></div>
+              <div class="sw" style="background:#FFD600;" onclick="setPartColor('toes', 'stroke', '#FFD600')"></div>
+              <div class="sw" style="background:#15803D;" onclick="setPartColor('toes', 'stroke', '#15803D')"></div>
+              <div class="sw" style="background:#111827;" onclick="setPartColor('toes', 'stroke', '#111827')"></div>
+              <div class="sw" style="background:#FFFFFF;" onclick="setPartColor('toes', 'stroke', '#FFFFFF')"></div>
+              <input type="color" id="colToesStroke" value="#6D28D9" oninput="setPartColor('toes', 'stroke', this.value)">
+            </div>
+          </div>
+          <div id="toesFillRow">
+            <label class="lbl">Cor do Interior dos Dedinhos</label>
+            <div class="swatches">
+              <div class="sw sw-transp" onclick="setPartColor('toes', 'fill', 'transparent')" title="Transparente (Vazada)"></div>
+              <div class="sw" style="background:#FFFFFF;" onclick="setPartColor('toes', 'fill', '#FFFFFF')"></div>
+              <div class="sw" style="background:#EDE9FE;" onclick="setPartColor('toes', 'fill', '#EDE9FE')"></div>
+              <div class="sw" style="background:#FEE2E2;" onclick="setPartColor('toes', 'fill', '#FEE2E2')"></div>
+              <div class="sw" style="background:#FFD600;" onclick="setPartColor('toes', 'fill', '#FFD600')"></div>
+              <div class="sw" style="background:#6D28D9;" onclick="setPartColor('toes', 'fill', '#6D28D9')"></div>
+              <div class="sw" style="background:#991B1B;" onclick="setPartColor('toes', 'fill', '#991B1B')"></div>
+              <div class="sw" style="background:#15803D;" onclick="setPartColor('toes', 'fill', '#15803D')"></div>
+              <input type="color" id="colToesFill" value="#FFFFFF" oninput="setPartColor('toes', 'fill', this.value)">
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toastMsg">Copiado!</div>
+
+<script>
+// ==================== MÁSCARAS OFICIAIS EMBUTIDAS (ZERO CORS) ====================
+const PALM_SRC = "data:image/png;base64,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";
+const TOES_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAwkUlEQVR42u3deXheVb238TtpGkIppQIyIxaUSUBRUHAAFZVJHFBBVBRnEFFQPKLii6+iKIog6tGjqAyOiIoC4ow44XAEVAahIJOAlLaUUtI0hCfvH7/1vNmElKbJM6y99/25rl6IBznJ3muv9V1zz+joKJIkqV56fQSSJBkAJEmSAUCSJBkAJEmSAUCSJBkAJEmSAUCSJBkAJEmSAUCSJBkAJEmSAUCSJBkAJEmSAUCSJBkAJEmSAUCSJBkAJEmSAUCSJBkAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSZACQJEkGAEmSZACQJEkGAEmqhbWB3YAbgFHgwfTXVf15ADgV2MhHqFz1jI6O+hSUmznAesBsYNv03z0F2BLoAZYDlwGLgUXArcBQ+vtlPj5No0O0PXBEKm8bAf3AGsDcKXSYhoClqbzeDvwT+D1wAXC3j1sGAAk2BLYDHgPMA94IrAn0AbPSP9M/7n/TAEbSn8H0390DXAz8KlW4twMLUq9NWlnYnAfsCLwIeH5q7NtlOJXTTwE/B/4F3OdrkAFAdettbQC8DngrMdQ6Z4KGfiqWpVBwPzF0+wHgihQWJFLAPAD4SPrPjwYGJgiZ050qXdm/o5EC6v3AR4Hz0oiBZABQZW0KfC41+BsTQ64rqzRXtV5lsv/cXcB1wL3A2cD3iHla1c8mwP9NPf5tJujtNzqwNmr8/4+lwLXAD4BTDKoyAKhKZhLD+k8Cngrs/AgNeW+LKtiVhYKhVNEuBU4HrvH11MIuwFvSX3duY9mbShkt/v/9CfBr4LOMTW1JBgBRxmH+3YHDgdfw0HnQ3sI/04keV/NPcYrhxjQi8EPgb76uStoReC1wCDH6RKGH3Ymytzrls6/w3/0YOA345UpGuiQDgLK1AXAU8DZg3ULvu29cRdeNynYk/bU553sLMSz8fWKaQOU3AOyVetLzMip/TGKRYF8KJsPAySkILPKVygCg3M0AXgq8HdhzgkotJ81dBM0g8MPUYPzS11hqmwHHE4tLy9LwM8EWwma5/BnwbuAqX60MAMrV+sCRwIfGDbXmXvEWf85B4ATgLNyrTQnXmuwP/B/G5vlHStbwjy+XzWmr29K3dYGvWQYA5eYZxJaq56RKa3iCbVVl6HX1EyMVvwGOA/6BhwtRkkV+BwLvm+Bdll1xNOBQ4Nz0fUkGANHthX47AldWpOJtpFGA2envzyKGX52DzbQOI3aXXJ7+fjD1+Psr9ns2F872AZ8APg4s8fXLACC6ON9/OLGvf2nqpVSl4h1Kle4c4hChg4hdA34w+egDXgZ8u7BlblaFf99GKpeziHUqBxDHDEteBqSuNf5LWniKHxmtIp+TKtydiamAffxmyOkkv2NT478kva9ZVL++npXK5F7EccL9FgUZANTpcnNYoec/l2pvJ2vuYvgx8KoUftQ96wFfAk4qlL/emm1xHCK22L7PECCcAlAHG/9XEwfoLKl448+44dfmwsbjiTlYLxnqvI2Aq4mzJQZr0Ot/JM3f/0TiHAuPEJYBQG1dcHUw8C3i6t11a/gMhgoh4BNWuh21MXApsMW4g5zqbCkxVfVa4Ou4RkUGALXJQcB3atz4U1iR3Z+C0Js8s70jtk09/4mOdK67ZcSule2JS4UkA4BaavtUAde98WfcATPfIa40XuEjaZtHAxcT203t+bPS462XEDccuj1QuAhQrTKHOJN8pLA/HregMUJMiZxR4tPmcvco4GvAUxhbAKeH1+MN4iTO1+MiVRkA1CJrEEer7p8aPIdeHxoChombDg8h1kiIlh4t/d1U9oYte6xqZ8Ag8GlgDx+HcApALWjgjiNWGA/VfMU1kzhC+LXAN3EhVitsSEyv7Gnjz+pMBfQSUwA7Av/2kcgRAE3VdsTFOL0Ova6y9zUCfBV4lo+DVhwy9S4b/ynV50PE1ty3+9xkABDTOGzl5MIwt2WFVY6W9BJXCj/RxzEtxwBHFw5g0uT1E1MBxwCvxGkp4RSAVt+BwPeILUazDACszs6Am4CnAgt9JKvt2cBPU0M2YgCYVjlcmsLozT4SOQKgyXo+cDpjh95YTlZvUeC8FJ7m+khY3Smns1Pj37Dxn1Y5HCJ277yHuDdBMgBoUl4IbGoPbFqV7x7EzgC/sck3/ucCmxcWs4lpTQUsBd4A7OrjkAFAk/ECYtvVoKv+p/xN9RFTJycwtn9dPOIR0x8DdsD1Jq0sh/3ECN5/Aev4SGQA0Kp6r8cCW1k+pv0c+4itbGcQF9ho5V6WgqcjTrTlbIB90/OVDABaqX1TL2zEbX8tqXyXATsBR7kam0c6ZfLTjC00tU6iLWcDPNMyKAOAHqnBejdx45plo7U9sEOA3X0cEzqJGClx3r99ZXCYmNbb08chA4AmsgfwhFQRi5aeDTAP+EJq6DRmP+BtDvt35M6KrXAkSgYAraSXcARx9jpWyG3pge0EfM5nS/Gc/4sKgdO6iLbuCGgQCwHdmioDgB7iFak3pvaeD7A78FwfBzOIef+l1kMdred3xsWAMgBonP1TI+U8bPu+s17ibIUTgbVxq+mhxAJAy1tnyt8IsC5xuddaPhIZAAQxP/3Mwp3iam8l/BTg8Bo/h5nAR4kREXW+rt8QeJKPQwYAAXwm9Uxxfrrt31ozYB1MfbdZHksMRXtTXXfq+o2B5+FiQHkZkICrgW09e51O7skGOJW48rZO1iCOSfbAH7p6SdBCYG/gch+JqVDUei52Mw9g6fg0QCNVwGvX7Ljfz+AVvznU93OJ2yplgVCNfYtYiOXiPzq6IwBge+An1Gsr2lt9/VnU9314R4Ws9GtvuY+gqzasyVx4D/Amgya5TAMA7EIsyJQBQDU0G+8J7/Z3N484Ca8OZe1zxPy/w/95lL3HErt/ZGFQDX2Y2BdsOaCrCwI/SLWvau0Bno+7THJbhzIXOMXHYWEQtTwa9AgfQxbf3myqvS97Y+As4lIkt/7lxRFAKyHV0KOtjMlpUeCJFX0fvan3P9u6Jst6390/FgTV0NY+gqy+wWcCu1bwd1uXsVP/DJz52aii5U4GALHyOdmX+u6z86oKjmwcwtgpk5a3/E6lnAN83sfhSYCiVtfT3lComJWHJcTIzN0V+X3WBq4gdjp4yiTZLkJdSrUXocoRABVsaeOfpbnAMRU6o307YCs8+S939/oIDACqj918BNn2yI6kOvv+T/CVUpYdQbYDBgBRj/n/7X0M2ZqTGs+yWx/Yj9j6N+BrJfetgBv7GAwAqofH+QiyPqDl4yX/LnuAnXjosbPKt+4fIG4DlQFAFTcD2MHHQM7TAG8r+Xe5IXA8Mfc/y1dKGXZrHFahtSdyF4Aeofd/neEvW8MpBKwP3F/S3+EZwO+IXQ1zfaWlMRNHbBwBUKXn//f1nWf/PQ4AB5W4RzY3NSSu/C+PZdYLBgBVPwBs5nsvxTqAT1POk/MGgANT428AoFQ7ATyp0QAgXACo7n6PQ8RugDLe1b4N8PIUYmxQKN0UgAwAqvC7foHzfKX5Jtct4c/+xBReHFKmlCOEMgDI9y26uyq7l3Le17BO4XdQueoFd2zYIMj3rQwCQAM4inIdCrQOsIcBoLTW8xHYIIjKXwTU8DGUYh3AVsDmJfq59yHm/xs4/1/GMreZj8EAIJzjUzbf5aYlOk72hYydZWC9Qikvb5IBQBXu/atc3+VOxOmNlODyn02tU0pd3nawk2AAkJTPd/lsyrE961F4xoRkABAu8hEtWAg4BOwNbFmCn3er9Mc6RTIAiPzm/3f0nZcyCOya+TvrBfYqLF60fEkGAGUWAJ7sOy/lt/nEzLfVrcPY9b+SDAAiz5XaKt+3uTuwRsY/567pZwS3/0kGAGXpQR9B6b7NBrE6O+cA8HhiF8CI9YlkAJDUGo3UuOa8PWsOY/v/JRkAJLXg2xwuwdG6G/mq8LAwGQCUfW9S5Xxnj8v4CtlNPP+/Eh4ARn0MBgBVkwu0KOU2QIDnZtrAbgDM8zVVws0GAAOAqmkUmO9jKK11Mw0AW+MBQFUwAvzNx2AAUHUDwO9xKqCs3+fa5Dk/uxswN5Up65Jyu9tHYABQdd1lACjtVsDnMrbaPifz0s/nDYDVGAWQAUAVtcJHUMrvcxDYgjhxLzc2/NVxr4/AACATvvL6PkdSL7vPbWNqo/t9BAYA4TZA+Z2qdnWDI4RWLJJk/VFD9/kI/IBFpXcCeF67aMMxwJYp2wH54pW5pT4CtchawKY+hkoYxsvCDACq/AjALb5ztcgWwGbWI5XwbVwjZAAQVV/oc7HvXC2yC54CWJXe/8U+BgOAqm+Gj0CWJRV6/IPAL3wcBgBR+SmA890SKLeVqmA5sMTHYABQ9V0F3OljkCQZAOplEPin711SMuQjMACI2kwDXOtjkJRs7iMwAKg+bvURSNR9/Ubzoqm3+zgMAKrPCMB1eDGQpLgB8Ps+BgOA6uNq8rxZTlJnd3DcAyz0cRgAVB83A3/wMYjpjyap3Pp8jwYA1csDwA98DJqmmT6C0tf7//JRWBBUP1fiOgBKNmTbk9nPdCMOH5e53h8ETvdRWBBELQ8EUnm+0V7yu63tRuAOTwUs7fz/1XgEsJWLj6CWFjkCUAojwCziqNalGU4leYVsuTsBD/gYDACilusAvmvPrRS9tb7UU8stABRXkFuOylXnN4jtwLIwqKZOJOYBlf9w7Z0Z9tZWAP/xFZWyPC3DnUAyANTajYUAYA8ubwvIc7h9qeWnlAHgL8CffRwyANTXg3ggECVYAwBxWluOazZ6fEWlm05qAOcQIzgyAIh63wtg7y3vChti0abUit7/bcDlPg4ZALQvcFdhYZDI7qS2pe7YUAsDwA3E9J9kAKi5/xR6lwaAPEcA7sbtdpp+WepP//kcXPwrA4CSNXwEWVuccQBoHig1YICkDGtJfgKc5+OQAUBNBxDbzPqsxLMynP76FeB+8j1SeoEjSKUYAWgQ8//3+zhkAFDTdcAlPoZsXZ5x43o58LtxvUzlOfzfC1zh45ABQONdAgy5GJCchmwHgPmZn9i2gjhT3hGA/If/vwWc6eOQAUDj/Qa414o8q15bL/AzYHnmP+vdhZ9XZDmV1Oz9L/dxyACg8eYDp1mRZzdnewX57wBYkspMv+Exy3I0kN6RR//KAKAJjQLfBK4ftwBN3R0BuLsEjerNxKVA1iX5GSQW934GuMzHIQOAVua2VEn0ekRw1/UDt5ek0r6KWAfQMDhmufhvkNj+5+iMDAB6xFGArwC34Kpuurxoqw84pXDdbs7uIRaYGRzzMpQCwLdx9b8MAJqEPxJ7u3vtzXW15zYCXJRCWRlclsJKn8ExqymkpSnUe/GPDABiMjcEnlmozB027N4IwIIS/cz3EGfMi2xW/g8QW0iv9XHIAKDJugj4ETF8OOTjoBsXAN1Cuc5rX0isIXHqKJ9LfxYDJzG2vVcyAGiVHgB+Yfnoau//bek9lMVy4MJC4+PIEV2d+x8Avj/unUgGgHF60jOYAcws/Fkj/Sn+d33pn6+DXxKnAw44CtCVudtfUZ75/6afA39LZcZRgO6WocXA/5QsRLarfp/ojxgbbqxbgegHNgU2ADYB1gfWS3/fmz6axzB2Xe5w+t8sJObTbk89njsoxz7tqVgAnA48xx4E3TiUqYwN6N3EdrMnpp+/31dJN/b9zwaOoz4r/3sKO1DmAhulztuaqX7vHffPPkhMVw0TFyPdRUyTjJQwdBsAJvk7zgTWAXYC3gocSGuGa48BLk1B4f4UHqqSuv8K/Al4WiEEqf37tl9R0gAwAvzdUcWu7x5ZCJxVghMkp9uJWzN15LYGtgeeDuw3hX/fMuBiYrfEDWn0ZHmq8yrf+ekZHR2taiGZkXr3XwP2mSApkyqriSqs3pXMZRbnOPsmaBT/mgLG31KaLPtHuH36XRru8+7Y8b/9Je6JzAP+nL67EctLx3v/s4DXAt+oWOM1I9XpawAvBc5h5esfGpOY3m6M6yBO1Ln5EHGC4rKK1OW1CQBrAocB/13omQwXGvu+FvZSRgq9tea5281/91Lg2YUwUMYHvRZwKvDmwuIitc/pwNElH4o8FDg7lf85vtKOWZbqtk2IbZlVmb/fiViTtO4EDX3vBH+mGryLf3rH1XUXAEcBt1ZtmqBKAWBt4DXApwuL11rd4K9OYeotbOn6Qqrcy3gb1+bEVMDG9upo9xD6JsRcepntRhwMtISYkxUd2fffDxwOfLnkvf8eYEvgLcDBwBbp2yj27Ps6OKVCYYTgCmKHzh8NAHkVmOcR817NRmqqabBdgaCPuHL3DOC7JVtZ3wO8KvXqmouM1HofBE6swO+xGTENYGDs7M6RPwF7Ut5T/3pSL//lwBcL9Xguu9VGCiekfokYGb3ZAEDXh/s/CRxRgsVHzQT7d2I46feUZzipH/gIcGzhlDG1tmzMI4YYq+Bg4gz6ZQZGOrXvf0fiYiZKOsf/NuBTqX4pQ5lZkurxb5d522uZV+weANwEHFmS36M5KvEk4rS9/wDbUZ4hxi+nn38QtfrZHl2hxh/gGk8F7FhwHEi90WtLeuvlJ4kt1R9Lf1+WwDiXWGB+MzHt5QhAB/0AeAGx6rXMFqfU/hrGjlLN2XOJBTn27Fo3dDtEnDtxd4V+t5nA+4HjU8CZ5etuW3i8NHWGVpSs4/k+4I3EVr6ybzFeSmwlfKUjAO01C/ge8JL0n8u82KVBzHntAfyW2L6T+/v4LbG7YsDbAlt2W9uRFWv8Ic7C+CpjC3A9TIq2zEn3A+8sWeN/APC/xHqXeel3KHs9PoeY9jof2MoRgPbYAPgmsNe4SrQKF3c0F5ecQZzidV/GP/OjiOHGddLH68EvUw8AC4ENK9pAziSOo329W0jbFgCOIA6wGS3JcP+7iZGh2RWqw8f/HjcRI6U3GwBo6Va0HwI7V6jQTHQJDMRugbcD/8j4530ecfa7e72nHvoWAu8iDm2pqo2Ay4mjtvsMi7Ty0J97iC1yZTigZgfg48D+E9R3VazHryFGqefjFMC0PbbQ+I9UtBLpKzQMe6Tf99CMf95fAe9Jjb+XBU29t/Ctiv+uC1IPtR+njGjhvP8sYgFxGRr/o4ih8f3HnaJKRevxYeIE1fOJbZk9jgBM3eOAc1PjX5dhxOK5+4cR5xuQ6RDvB4AT3O+9Wj0EgEXEKMpVNfid10uB8XHjTsrU1M8U2Ss905xtQqxrOqlQr9VlFKhZhy8GnlXYFeMIwGqYQ+yx3JkY8qrLHGJ/4eSrM4m99/2ZLvT6OHEqVp8LvVZrvccna9L4N8POO1Kv1dGi6Tf+7ypB478tceDZSYXj0uu0Xqg/tVnrpjp8CwPA6vcuTwaeQswzz6rpLY3DqbH4FHluuxsi5rqWjDuuUxNX4n3E0ODnava7/55Y4DpsGZnykbR9wOeBz2b+8+5JXAv99NQI9tV0dLAZeHclTlGd4xTA5O2dCpH7zcemPs4hDoxZnOHPuDVwXWbHMJPhkOAQsAtwdQ2fwYbE4VeDnguw2o1/f6oPX5b5QVxvTJ2VuV4hTvGsl3VT3X06me3Y6M30LPEPpZ6/W4fGLjY6lFgxvn6GP+P1xJy2+75Z6crgpekdXlPT57CAGL6e5QmBq934/xV4XeaN/97EKM+cws+tCEODwHuBp+EUwCNagxj6363GQ0crCwGDwD7AeeOuxszFL4lFP0OGgIdV4sOpAvhe1a4TXQ2jwGnE2gfXjEy+8b8y9fwXkO85/vulEYqFPHQKU2O3F25IHKL2WAMAK70N6g3AIakRcZiQCeeU9kwjATnOKZ1T6KkYAsYuTvoi5Tmwpd0h4MDUUDhN9MgL/po9/5cSV4qT6VqldxB3mywgRid9r6x0UeDOxMLpmQaAh3sicVLUkAlyUiMBp2U6RXJuCgHLah4CmjtX/kQce/qAxReIw1Feg5cFrWq1/5Wp8b8548b/eODTKdBt4OtbZQdumDgP4bkGAB52vOxpjJ2jbAB45IK0jDhi9ZhMn9V5xNnYjcIxx3U8rGUhMS2yyGL7ED8F/svvfMJton3AFcRISa4XhPUQdxCckMr4+r6+Sbe1A8Q09+YGgDEHEUPbgy78m5TZKQR8DHhVpsNuPwbeXMPVwM252/nE3O18i+uETmHsJMS6TxU1CrtnLkn14U0Z/7z7Eav9F9j4s7pTAcPATsQoWI8BIC6V2bfCx/y2MwQsJk4KfHWmP+NXgTelRnC4JpV9X6q8n03c6zBqUV1po/cq4lyEOk8VNRv/kfQtvwi4IeOfd1/gwlT3OOzPlKZxmxc5PdkAEPNILy4smBKrvcXkbOJscDJdGPik9DPWIeT9nTgE5Q6L56S8jLhYqo4hoDnnP0zcrfEGYmQvV88hRvaWpbpHU2tzh4kpgIPqHgB6iS1tDXv/U35+zaODLwEeQ74L4g4n5n2reBpc8/f5DjGV9R+L5mo9u5cDfyj0hKnZ3RBvIw6Jyfm72Bj4cA2P9aWNJ73u1e21AN1+ie9IqRcPjpj2DVQbpkZ2ZqY/54PEQs99gNsrtAq8OarxfeKgnyUWydW2FDiAsXslRmpywmcfsZj3a5k3/msRazae6SE/tGotwBBx1P1xdQ4AOzG2atpEybR3BryXWD1MxvvAL0nv/ZJUAQ6WdESgUbjh7HzglbjVj2kemfoC4NL0TIcq3Otv7vN/EvD1zMt/L3Ey6yE1upG1k23vlt3stPV2+ZrQHdz2RysXlzQ/1s0y/1mXEMNfu6Xw0pwXGylRw9+cftk6hS4b/+m7j5hnPiWV5yUVmi4aKVyOc2r6/f5Rgp/7ecQRzo7Stn4UoJGe7wfqGABOJU5GGjYA0KqpgCHiKs7jS5DUR4lDcvqJRaD9hemMHG8WHBnX8O+Rft75rvRvebl4D7FAam5hhJASr3FoDvfPAual3++BkjT+3yks0HSUtj03hO7drVGA3i72VncsXB6j1u4zfSOx/a4MHgAuINYwvL0QBBqZDAMXK/B+YmvjRsBviXUNak8IOI8YHv1jeu5lGw1oFI7EHkihfC5xsl8ZAuOjiBMs57pFu+3t73p0adS2Wy91c2L/PxastrzPPmLF/ZYlqvAXAF9IPaQPAneninMZsUhsqIMNQLPyXpIqvwFiq9qBwFuAuyxqHSkTNxGLAz+fGqJGKgs5B4FGKrPN+0x+Q0x3nQTcW6Ln/yHiLnvXZ7XfvFRGOq5ndHS0G8dIfphY/ejQP229f/5rxM6Asg2hzkg//ytTj5vCdsLhwk2RfYUT1Ka7F3ukML8/wEOnUHYGrk3/N4f76cr01hOAnxGHzwwXFqT1Z7QuZHjcz7Q7cazvipI976cSI1z9heusRVuvC/9DCgFDVQ8A66Vfdmvnldp+nSipx3pWiUc01iNOPTw49aKYYDvVyLgRkPF/Le7Vb0wwBzfReokXAX8mpigWW6SyMIcYKr0w9ZpIIwJ9hSmaTjf6zRGivsLP83TiLIhFJZ1G/A1xd731c+dOglxKbJG+rOoBYE9i29RcC1hHRgEWpGf+zwr0AjdKf90EeCFxgMzjW/DvviJ9eL8AriaGahfY2yfn+enHE5fR7DcuDNKikaGVjRQ1Co1+8d9/BLGF8W7igpwy6iEuqjm6Dc9PjxwAhrvRWetGADgc+KzDSh0NAd8hhtOp2ILHOcBjgW3S3w8QQ8Rz00e1RRo9uI+xa1UXpL8fApYTW7H+TUwvrLDRL5V1gF2IcyVenILu+MWbzYZsdRccF6eFGsR8/vj/+6nEKNFVKWCXfcvijsRR1tg560oIOI/Y/TJa1QDQQ5yY9hILGJ08pe564hSvKl9L25P+zEi/c08KBTOI1forCicSNtJHZmNfDTNSGNiTWDT4NGD7lSzsbEzy3oHZE0whXQ9cl0LjD4jRohVU5xyRC4FnuTurawFgGXE2zi1VDQAbprS8vgGg4+fUfxE40sehiluLmCKYSxw09bRUqe42hX/XX4npocuJdUuLgPtTRV21g5+OY2yNjXVzdwLAEDENcE5VA8D+aZhjwELW8VWmt6Ve0TIfiWpkzRQIHkMsIOwjRn5WdRf7zcTU0CJiqqjqoWlhYTGluufLKQTQyVuJOuVphRXXNv6de8eNVAm+M6X8ho9FNbE8/fF65pX7ko1/Np5FhRcBXsbUhuJES4aYIBZM/cNHIik1+g84IptNHX0THTzArbcLd0pjD7RrBsn7tkBJnXUInvZHZmefzKjqCMC/iAM8TJt09Sa+bfE4W6nuZqbG3/o4nxGABcTJo3dUbQTgUTx8L606bxZwjI9Bqr3nkceFWxpriwdSAKjcFMDju3XloRh/gM57gTV8FFJtrQH8CPf8k+F5DAdXMQAc4A4AchpuOsXHINXWdq7HyraDdigVXAOwiLEjWkU2w06ehifVr5G5EHi+8//kfLJppUYA1rWgkeMBIJLqZY/U+Lv63x6gaux7nUqaanH3oKenrX9Elff9H2T9r05PATjUTJbbTmY4D1iOBj8HXbg9VK21FXBN+uYHfBxOAajeNvER5N/L92cSrbk18RXEGgDrflkIfPcc5jSAjX4rpiFEGc4AOZqxC8LkFIBTANT7psBB4ojmQR9HvYf3nSqgDsP/NxA3gs72cTgF4AiA5uA0QFd70DiSITpy8M8JjG0DlAwAogFs4TSADb+/b6VtRBwwM2gAkAFAxTLwXB+Dw/0GgUp7IP3Vs/9lABAQC4FGgNcB6/k4bPx8FpWdT34iDv/LACAevhBwU2A3H4WNnc+mktYDTk7funv/ZQDQQ0YBGsAuxD5hOdzvc6qWDYAdiPl/t/9RinVZBgB11HMMADZqjgZU0tzU+/fETzvmBgA9rAyMAE/G4UEbMoMTFTz9b8/U83f+vxy9/7sMAOpkGWgQB4Ns5eOw8fI5Vsq6wMtwAWBZDANnGgDUjSGng50jtNFyJKVSNgN2Jkb5rO/zNwhcWMUAcFUqhMp3FODlOA1g4++zrZKnMrb/3wBA9gv/VhC3NVYuAHzWQyiyDgDDxBTATB+HDZTPuBJmphGAXht/yrQte0kVA8BvCgHA1ah5jgA0PBLYIWqfN1VaALiO072lCwCV3AZ4C2PHUSrPgmdPwR6pz55Kbf/bzQBQKiuqehDQcqcAKMvBQLIB8h2U3/rA4w0AlGkh9n2eBKhuFsDNfBQ2PL6LStgujQIMW9eXxg+qHACuM3hk3/Pf3vdjg+M7oQrz/0/godN7IusdAAuAc6scAC5yK2D2IwB74oEhNjS+m7JbE4f/y+Z+4I4qB4AriIMO3AmQ5wjAMHAQsJaPwwbGdyR1tB3+IbFWrtIB4C7fNznvBJiNZwHYsPiuym4txtbzOAJA9sP/w8Dfq34d8CDwEwtl1pcCgVMANii+s7JbG9jcurY0lgA3VT0AAFyGBwLlnkZ7bUikUut3Kq9UdW4/cEMdAsA/gEW+96yN2vjL91dqaxBbAB0ByLvx700d4o8Ct9chANxZSD2OAMjGQ75H2rKo19085QgAdwE/6kbHqxsB4B7gtyZTSYaAtjYudrDK8Z4WdGtxfG+XfuFvAEvHLTyTbDDkO6VlBwGJUiy+Xpr+1CIAAPwZuNV3LxsK+W5p1y4AO1j5D/8PAt+lS+uuuhUAFhG3AzoNIBsI+Y5bb47rrCjD7auXAed0+wQiurDK/Hxi9WOvhVQ2DPJd0+pjZe1g5R0AII7+HaxbAAD4HnClKTXP+tIGQSq1e/B6bzLfpTECXEsGZxB3q4DeYgAg58MpJEMfpT3Lw+84T8PEFs1LgS/WNQAA3GxZyKrRHygUUBsC+e4l2jb8f1lhpKaWAeALxDRAf9UbHcozLLUYeMAGQCq1Bwt1qiMBZLf1bxD4Ty7XEHbLLcRiQNyukkUq7QMuYmwBkY2/LAflNIhHrudoiBhpPZsuD//nskJ0QUqoLlaRlb4sD60L9EO+6Sx7/wCXEKM0tQ8AZxPnIDsNkMe81HesOGQIoAqLAB/0LZPj4r+/AL/PKY3Q5f2qP8K5qlwCwHwrehkCqMIUwGLrVXI7+Q/gZLpw81+uAQDiiuCFKR25FoCuz1FZwUuU/iCgmwwAWfX+e4k1Vr8is/mIbvtrSkWeCtj9lLrcxyBHASpxmFef9Wl2IwA/Z2xkxgDA2HxV82RAL7DoXuHspULzhvb+VWP3Ab8ofNcGAbo6qtoHfA34KhmuSMzBzcBP04NyEVrnA8AsYv5/2MZfjgJQhUWAPwduLBw7q+7Vr/3At1IwMwCs5CF9AfidBbZrIwDnVSF82fjLcgPA3cTV644AdH9N1ceAX5PpnsRc3AKcSxyUMGjZ6fjZ/981eEmVsYKx49YNAN2xjBhdvZgMT1jN8arIs4Gvp5/NcwE61/sfJIYL7cXJUQAqtb3Xxp+ubcWcCxwH/ImMTyXKyb3AmcBsRwE6FgD6iKmXIStvGQJ6qtT43+XC6q7Vqw1gCfCVXO9X6c304f0ZuMBRgI6OAHzfSkKiagsBLwHuJBahORJAR4f+ZwOvJuM7GXoz3sLyEWCOOwI6UgaGiS1DDXttUqXK040p3A/YmaKTIy9zgN8Qh/6MGgCY0umAlxoCOjL8fyFwq5W1RBUXAv4sNUqO8HWmTh0iFrS/Kfdn3pv59ok3FhamOXzVnsI6ApxBpnNUNv6ybNGKG1fdWk3HjvydDRxDCe5V6SX/4at34vBVu0cArvRRSJUNAbcVDgSyI9Xe+nQA+DFx5j8GgOn7BXGi1YAJti3v/59kvEjF3r80bXcA73JnVUd6/4uJhX/DBgBaNod1VHqwptfW9/5fWcbRFRt/WdZYnd0AV/DQa7/Vnt7/a4mtfxgAWuc6Yj1Av1MBLXe1FbJU+TL3YOpEOQ3Qvrb0d5Rk6L9sAQDgh8RUQL9lrWX+YGUg1cKdwDuIaQB3VbXeQmDv0gXb0dHRst1xvYTYGqjpmwUstycmTU7J6svx1iF2BIykb1+07NCfZwB/L+OwRdnmsna119oSV9kTkGrXUL0/Nf5OpdKy8/4PLmPjX8YAAHA9sdDCEMC0Tqo6OOcTquz9yzJIO9YBfC0FAaxDme7tqUPAYcS2PwwAnfMNYj7LAjy1wnshcI0Vr1S7srgEOBEPBppu4z8MfIi4Qr28Zbnkc1rHAScwtjCw1/K5ykt/GsBTKNnhPwYA4VqAVlkfuJZYENhvvcnq7vXvA24AtqECWxfK7ORUkB3OmlxqXQYcYuMv1bpMLgReQexbt95kteb7+4G/AdtRkb2LZW/YnkoccuGQ1qrf85XEzWBWtFK9y+Zvga+6GHDSlhKLJy9NbU4lglPZpwCaBoh57b1SCOizvFJc8NeXUv/uxNCVFaxE7acC5gL3pBDg+SqPfGFaP/A/wLuB+6vWMyy7IeCglM760t87tPXQ9PqZMjX+kiGVTiwIPDg1btaXK7/at5+Ybn5HlRr/Ko0ANG0InA/sVnhxdV7gMkSMjtwFbE6Jrvy19y9HAjrWCbwY2CN1nhw95f8v9mte7Xsq8N6yXplepwAAcUrgB4FjUwNY10I9nD7u24BnEjeC2bOSDAAT1Zn3jtstRM0X+zVPSjyCCq+V6K3ocPcHiCGb5irXui10GS5s+Xuzjb9kmV1FnbkNML9Qb1DzxX63AM8HvlTl9qOKIwBNawDHACcVQsBAjfapNoDXAOeW6cQ/G385EtA1TwL+Uqg/emu2WHo4Nf4XpbZjPjXZHlZFK4BPEUc19qbGf1lNGv8R4vrk79r4S5qkK4H9Cm1Do0ZD/n2p8T+DOGp+fh1+8SqPABRvENwH+CywVWF4vK+CC/76U+N/OHBW2T5gA4AcBcjC7sRV4cWFxFXv9S8G3gN8s06XpNUhADRtA7yVGNqhYrsEih/pG4EzbfwlA8A07E+crUIFzwko7u0n9fq/REx/1EqdAkDT64mVnbuOOyin7AX5GuB96aO18ZcMAdP1EuB44u6QquwQKP4O16T68v3ETYkYAOphk5T4diL2x5excBeDy5XE2d43uIJaMgS00MbECXgHlLzDVKzflwB/Bo5m7C4ZDAD1MoM4MOirwNbjLs3pLVHjfwGx1e8uG3/JANAGawKfAI5aSYNahovQmj/rfOBI4NdU8GAfA8Dq2ywV7FcDm2ZcwMcX5NuA/yZOqVph4y8ZAtpoJrGG6lhgixKEgPE/2+3AN4CvANdbMg0A421J7JnfgLFpATI9qOIOYG/gVg9OkQwBHbQRsaPqecRlQrm7MzX4b7HhNwBMxmzibOxtie0hs8jn4o7lxFaVb3hymmQA6KKnEAfmQNzBkpNlxN7+/yX29C+yFBoAmMKQ1wuIW/S2IIaU+rswjNUgbjk8DPi3x6ZKhoCMbAF8Engx3T1fpXj3yZHAT/GGQwMArVkA8xjiEKFjgecU9sW2atFgY4LTGW8BTgN+QgxdNWz8JUNAptYDng6cMG7bYCtPnR3/72vO8/+VmNu/BLgRF/cZANpkAHgGcUnE9sAuxDaZ5n58pngcc19h6OqXxM6EX1Xt6GIbfxkAatFh2gc4kNhmvdO4M0umqq8QIu4CriBO7bsK+CcxPSoDQMeOF4bYSrgD8GHG9skyhS19RwE/AO5J6XXUG9MkQ0AF6siNUmfpA8ToKdO4p+Bd6a/3pjrSxssAQC6XKk1niOvBqhdmG3+pdiGglXXkaF1P6zMAyMZfMgRIXgcsG39JkgFAkgzGkgFAVnKS34dkAJCVmyTJACAbf8lvRTIAyApN8puRAUCyIpP8dmQAkCQZAmQAkKy8JL8jGQAkKy3J70kGAFlZSZIMALLxl+S3JQOAJMkQIAOArJwk+Z3JACArJUl+bzIAyMpIkt+dDACyEpLk9ycDgKx8JL9DyQAgKx3J71EyAMjKRvK7lAwAspKR/D4lA4AmXbFYuUiGABkAZIUiyW9WBgBZkUjy25UBQFYgkvyGZQCQFYckv2UZAGSFIclvWgYAWVFI8tuWAUBWEJLczisDgGz8Jfm9ywAgKwNJfvcyAMhKQJLfvwwA8uOXJBkAZOMvybpABgD5wUuyTpABwA9dkqwbZADwA5dkHeFDMADID1uSdYUMAJIkQ4AMAPJjlmS9IQOA/IglWX/IACA/XkmSAUA2/pKsS2QAkB+sJOsUGQAkSYYAGQDkRyrJ+kUGAPlxSrKekQFAfpSSJAOAJMkOhwwAfoySZL0jA4AfoSRZ/8gAIEmSDACmb0myHpIBwI9OkqyPZACQJMkAINO2JFkvGQDkRyZJ1k8GAEmSZACQ6VqS9ZQMAJIkyQAgU7Uk6ysZAOTHJMl6SwYASZJkAJApWpL1lwwAkiTJAGB6liTrMRkAJEmSAcDULEnWZzIASJIkA4BpWZKs12QAkCRJBgBTsiRZvxkAJEmSAUCmY0mynjMASJIkA4AkSTIACIfFJMn6zgAgSZIMADINS7LekwFAkiQZACRJkgEAh8EkSTIASJLsAMkAIEmSDACmX0mSDACSJDtCMgBIkiQDgCTJUQAZACzwkiQDgCRJMgBIkiQDgCRJOC1qAJAkSQYASZJkABAOdUmSDACSJNk5MgBIkiQDgCRJMgBIkiQDgCRJMgBIkiQDgCRJMgDgNhdJso6UAUCSJBkAJEmSAUCSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAEiSJAOAJEkyAGRmdHTUhyBJ1pEGAEmSZACQJEkGAEmSZACQJEkGAEmSZACQJOEOABkALOSSJBkAJEmSAUCSJBkAJEk4NWoAkCRJBgCZdiVJBgBJkmQAkCQJR0QNAJIkyQAgU68kWQ8aACRJkgHA9Gv6lWT9JwOAJEkyAJiCJUkyAEiS7PjIACBJkgwApmFJkgwAkiQ7PDIA+FFIkmQAkCTZ0ZEBwI9DkqzfDAA+AkmSDAAyJUuS9ZoBQH4skiQDgCRJdmgMAPKjkSTrMQOA/HgkSQYASZIdGBkA5EckyXpLBgD5MUmyvpIBQH5UkqynZACQJEkGANO1JFk/yQDgRyZJ1ksyAPixSZL1kQwAfnSSZD0kA4AfnyRZ/8gA4EcoSdY7MgD4MUqS9Y0BQH6UkmQ9Uw89vuCSv8CeHh+CplxhW35k428AkCFAVsSWM9n4GwBkCJAVsGXOcicDgAwBstK1HFoOZQCQla+sZC2XlksZAGSFKytVy6dlVAYAWclaocqyalmVAUBWrFakssxaZmUAkJWqlacsu5ZdGQBkRWqlKcuxZVgGAFmBWlnKsmxZlgFAVp5WlLI8W6ZlAJAVpxWkLNeWaxkAZIVppSjLt+VbBgBZWVoZynIuGQBUi4rS8qs6BQLLuwwAqm0FaXlV3QKBZV4GANWisrQ8qq7BwLIvA4AkSWq7Xh+BJEkGAEmSZACQJEkGAEmSZACQJEkGAEmSZACQJEkGAEmSZACQJEkGAEmSZACQJEkGAEmSZACQJEkGAEmSZACQJEkGAEmSZACQJEkGAEmSDACSJMkAIEmSDACSJMkAIEmSDACSJMkAIEmSDACSJMkAIEmSDACSJMkAIEmSDACSJMkAIEmSDACSJMkAIEmSDACSJMkAIEmSDACSJNXV/wPt1yEQcusF1gAAAABJRU5ErkJggg==";
+
+let palmImg = null, toesImg = null;
+let readyCount = 0;
+
+function loadImageDataUrl(src, cb) {
+  const im = new Image();
+  im.onload = () => { cb(im); readyCount++; if (readyCount === 2) initStudio(); };
+  im.src = src;
+}
+
+// ==================== ESTADO DA MESINHA ====================
+const PRESETS = {
+  a4_p:      { name: 'Folha A4 Retrato (210 × 297 mm)', w: 1260, h: 1782, mmW: 210, mmH: 297, pxPerMm: 6 },
+  a4_l:      { name: 'Folha A4 Paisagem (297 × 210 mm)', w: 1782, h: 1260, mmW: 297, mmH: 210, pxPerMm: 6 },
+  folder_45: { name: 'Folder do App (1080 × 1350 px)', w: 1080, h: 1350, mmW: 180, mmH: 225, pxPerMm: 6 }
+};
+
+let state = {
+  pagePreset: 'a4_p',
+  pageBg: '#F5F3FF',
+  marginsMm: { top: 15, bot: 15, left: 15, right: 15 },
+  guides: [
+    // { id, axis: 'h'|'v', posPx }
+  ],
+  paws: [],
+  selectedPawId: null
+};
+
+let clipboardPaw = null;
+let zoomMode = 'fit'; // 'fit' ou float
+let currentScale = 0.5;
+let pawCounter = 1;
+let guideCounter = 1;
+const stampCache = new Map();
+
+function pxToMm(px) { return +(px / PRESETS[state.pagePreset].pxPerMm).toFixed(1); }
+function mmToPx(mm) { return Math.round(mm * PRESETS[state.pagePreset].pxPerMm); }
+
+function makeDefaultPaw(opts = {}) {
+  const p = PRESETS[state.pagePreset];
+  const id = 'pata_' + (pawCounter++);
+  return {
+    id,
+    name: opts.name || ('Patinha ' + (pawCounter - 1)),
+    x: opts.x ?? Math.round(p.w / 2),
+    y: opts.y ?? Math.round(p.h * 0.55),
+    size: opts.size ?? 620,
+    rot: opts.rot ?? 0,
+    borderW: opts.borderW ?? 8,
+    showToes: opts.showToes ?? true,
+    linkParts: opts.linkParts ?? true,
+    palmMode: opts.palmMode || 'vazada_preenchida', // 'vazada' | 'vazada_preenchida' | 'cheia'
+    palmStroke: opts.palmStroke || '#6D28D9',
+    palmFill: opts.palmFill || '#FFFFFF',
+    toesMode: opts.toesMode || 'vazada_preenchida',
+    toesStroke: opts.toesStroke || '#6D28D9',
+    toesFill: opts.toesFill || '#FFFFFF'
+  };
+}
+
+function getSelectedPaw() {
+  return state.paws.find(p => p.id === state.selectedPawId) || null;
+}
+
+function showToast(txt) {
+  const el = document.getElementById('toastMsg');
+  el.textContent = txt;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ==================== CONSTRUTOR DE CARIMBO OFICIAL (CACHE 60 FPS) ====================
+function getPartStampCanvas(maskImg, mode, strokeCol, fillCol, borderPx, targetSize) {
+  // Usa resolução proporcional de trabalho (até 920px para extrema nitidez sem travar slider)
+  const renderRes = Math.min(960, Math.max(380, Math.round(targetSize)));
+  const scaledBorder = Math.max(1, (borderPx / Math.max(180, targetSize)) * renderRes);
+  const key = `${maskImg === palmImg ? 'P' : 'T'}|${mode}|${strokeCol}|${fillCol}|${scaledBorder.toFixed(1)}|${renderRes}`;
+  if (stampCache.has(key)) return stampCache.get(key);
+
+  const pad = Math.ceil(scaledBorder + 6);
+  const dim = renderRes + pad * 2;
+  const c = document.createElement('canvas');
+  c.width = dim; c.height = dim;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  const effectiveFill = (mode === 'vazada') ? 'transparent' : (mode === 'cheia' ? strokeCol : fillCol);
+
+  if (mode === 'cheia') {
+    // 100% pintada com a cor da margem (ou fill escolhido se for cheia de outra cor — usa borderCol ou fillCol)
+    const solidCol = (strokeCol && strokeCol !== 'transparent') ? strokeCol : (fillCol || '#6D28D9');
+    const sc = document.createElement('canvas'); sc.width = dim; sc.height = dim;
+    const sctx = sc.getContext('2d');
+    sctx.drawImage(maskImg, pad, pad, renderRes, renderRes);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.fillStyle = solidCol;
+    sctx.fillRect(0, 0, dim, dim);
+    ctx.drawImage(sc, 0, 0);
+  } else {
+    // Contorno sólido externo uniforme
+    const bc = document.createElement('canvas'); bc.width = dim; bc.height = dim;
+    const bctx = bc.getContext('2d');
+    bctx.imageSmoothingEnabled = true; bctx.imageSmoothingQuality = 'high';
+    const steps = 24;
+    for (let i = 0; i < steps; i++) {
+      const a = (i * Math.PI * 2) / steps;
+      bctx.drawImage(maskImg, pad + Math.cos(a) * scaledBorder, pad + Math.sin(a) * scaledBorder, renderRes, renderRes);
+    }
+    bctx.globalCompositeOperation = 'source-in';
+    bctx.fillStyle = strokeCol;
+    bctx.fillRect(0, 0, dim, dim);
+    bctx.globalCompositeOperation = 'destination-out';
+    bctx.drawImage(maskImg, pad, pad, renderRes, renderRes);
+
+    // Interior (se não for transparente)
+    if (effectiveFill && effectiveFill !== 'transparent') {
+      const fc = document.createElement('canvas'); fc.width = dim; fc.height = dim;
+      const fctx = fc.getContext('2d');
+      fctx.imageSmoothingEnabled = true; fctx.imageSmoothingQuality = 'high';
+      fctx.drawImage(maskImg, pad, pad, renderRes, renderRes);
+      fctx.globalCompositeOperation = 'source-in';
+      fctx.fillStyle = effectiveFill;
+      fctx.fillRect(0, 0, dim, dim);
+      ctx.drawImage(fc, 0, 0);
+    }
+    ctx.drawImage(bc, 0, 0);
+  }
+
+  c._padRatio = pad / renderRes;
+  if (stampCache.size > 80) {
+    const firstK = stampCache.keys().next().value;
+    stampCache.delete(firstK);
+  }
+  stampCache.set(key, c);
+  return c;
+}
+
+function drawSinglePaw(ctx, paw) {
+  ctx.save();
+  ctx.translate(paw.x, paw.y);
+  ctx.rotate((paw.rot * Math.PI) / 180);
+
+  const pStamp = getPartStampCanvas(palmImg, paw.palmMode, paw.palmStroke, paw.palmFill, paw.borderW, paw.size);
+  const pFull = paw.size * (1 + 2 * pStamp._padRatio);
+  ctx.drawImage(pStamp, -pFull / 2, -pFull / 2, pFull, pFull);
+
+  if (paw.showToes) {
+    const tMode   = paw.linkParts ? paw.palmMode   : paw.toesMode;
+    const tStroke = paw.linkParts ? paw.palmStroke : paw.toesStroke;
+    const tFill   = paw.linkParts ? paw.palmFill   : paw.toesFill;
+    const tStamp = getPartStampCanvas(toesImg, tMode, tStroke, tFill, paw.borderW, paw.size);
+    const tFull = paw.size * (1 + 2 * tStamp._padRatio);
+    ctx.drawImage(tStamp, -tFull / 2, -tFull / 2, tFull, tFull);
+  }
+  ctx.restore();
+}
+
+// Desenha área segura retangular dentro da palminha para o usuário enxergar onde o texto cabe!
+function drawPalmTextSafeGuide(ctx, paw) {
+  // Centro visual real da palminha oficial: +0.204 * size no eixo local Y
+  const rad = (paw.rot * Math.PI) / 180;
+  const offY = paw.size * 0.204;
+  const pcx = paw.x - offY * Math.sin(rad);
+  const pcy = paw.y + offY * Math.cos(rad);
+  // Caixa interna conservadora (permanece horizontal mesmo com a pata girada!)
+  const boxW = Math.round(paw.size * 0.36);
+  const boxH = Math.round(paw.size * 0.29);
+  ctx.save();
+  ctx.strokeStyle = '#16A34A';
+  ctx.fillStyle = 'rgba(22, 163, 74, 0.08)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 4]);
+  ctx.beginPath();
+  ctx.roundRect(pcx - boxW / 2, pcy - boxH / 2, boxW, boxH, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#15803D';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`ÁREA TEXTO (${pxToMm(boxW)}×${pxToMm(boxH)} mm)`, pcx, pcy);
+  ctx.restore();
+}
+
+// ==================== RENDERIZADOR PRINCIPAL ====================
+const canvas = document.getElementById('sheetCanvas');
+const ctx = canvas.getContext('2d');
+
+function render(forExport = false, exportWithGuides = false) {
+  const p = PRESETS[state.pagePreset];
+  if (canvas.width !== p.w || canvas.height !== p.h) {
+    canvas.width = p.w;
+    canvas.height = p.h;
+    applyCanvasZoom();
+  }
+
+  // Fundo da página
+  ctx.fillStyle = state.pageBg;
+  ctx.fillRect(0, 0, p.w, p.h);
+
+  const cutL = mmToPx(state.marginsMm.left);
+  const cutR = p.w - mmToPx(state.marginsMm.right);
+  const cutT = mmToPx(state.marginsMm.top);
+  const cutB = p.h - mmToPx(state.marginsMm.bot);
+  const cutW = Math.max(20, cutR - cutL);
+  const cutH = Math.max(20, cutB - cutT);
+
+  const clipActive = document.getElementById('chkClipToCutZone').checked;
+
+  // Desenha as patinhas (com ou sem recorte estrito na Zona Útil)
+  ctx.save();
+  if (clipActive) {
+    ctx.beginPath();
+    ctx.rect(cutL, cutT, cutW, cutH);
+    ctx.clip();
+  }
+  for (const paw of state.paws) {
+    drawSinglePaw(ctx, paw);
+  }
+  if ((!forExport || exportWithGuides) && document.getElementById('chkShowTextZone')?.checked) {
+    for (const paw of state.paws) {
+      drawPalmTextSafeGuide(ctx, paw);
+    }
+  }
+  ctx.restore();
+
+  const showGuidesNow = !forExport || exportWithGuides;
+  if (showGuidesNow) {
+    // 0) Régua milimetrada discreta nas bordas superior e esquerda
+    ctx.save();
+    ctx.fillStyle = 'rgba(100, 116, 139, 0.55)';
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.font = 'bold 11px sans-serif';
+    for (let mm = 10; mm < p.mmW; mm += 10) {
+      const rx = mmToPx(mm);
+      const big = (mm % 50 === 0);
+      ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx, big ? 14 : 8); ctx.stroke();
+      if (big) ctx.fillText(mm + '', rx + 3, 13);
+    }
+    for (let mm = 10; mm < p.mmH; mm += 10) {
+      const ry = mmToPx(mm);
+      const big = (mm % 50 === 0);
+      ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(big ? 14 : 8, ry); ctx.stroke();
+      if (big) ctx.fillText(mm + '', 3, ry - 3);
+    }
+    ctx.restore();
+
+    // 1) Área de margem / corte (escurecimento sutil fora + pontilhado vermelho da Zona Útil)
+    if (document.getElementById('chkShowCutZone').checked) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.09)';
+      ctx.fillRect(0, 0, p.w, cutT);
+      ctx.fillRect(0, cutB, p.w, p.h - cutB);
+      ctx.fillRect(0, cutT, cutL, cutH);
+      ctx.fillRect(cutR, cutT, p.w - cutR, cutH);
+
+      ctx.strokeStyle = '#EF4444';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeRect(cutL, cutT, cutW, cutH);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#DC2626';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(`ZONA ÚTIL / CORTE (${pxToMm(cutW)} × ${pxToMm(cutH)} mm)`, cutL + 10, Math.max(24, cutT + 24));
+      ctx.restore();
+    }
+
+    // 2) Linhas Guias personalizadas de dimensionamento
+    for (const g of state.guides) {
+      ctx.save();
+      ctx.strokeStyle = '#0284C7';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      if (g.axis === 'h') {
+        ctx.moveTo(0, g.posPx);
+        ctx.lineTo(p.w, g.posPx);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#0284C7';
+        ctx.fillRect(10, g.posPx - 24, 145, 22);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(`H: ${pxToMm(g.posPx)} mm (${Math.round((g.posPx / p.h) * 100)}%)`, 16, g.posPx - 8);
+      } else {
+        ctx.moveTo(g.posPx, 0);
+        ctx.lineTo(g.posPx, p.h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#0284C7';
+        ctx.fillRect(g.posPx + 6, 10, 145, 22);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillText(`V: ${pxToMm(g.posPx)} mm (${Math.round((g.posPx / p.w) * 100)}%)`, g.posPx + 12, 26);
+      }
+      ctx.restore();
+    }
+  }
+
+  // Alças visuais de seleção (NUNCA vão no PNG exportado!)
+  if (!forExport) {
+    const sel = getSelectedPaw();
+    if (sel) drawSelectionHandles(ctx, sel);
+    saveDraft();
+  }
+}
+
+function getSelectionHandles(paw) {
+  const half = paw.size * 0.48;
+  const rad = (paw.rot * Math.PI) / 180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  const tr = (lx, ly) => ({ x: paw.x + lx * cos - ly * sin, y: paw.y + lx * sin + ly * cos });
+  return {
+    tl: tr(-half, -half),
+    tr: tr(half, -half),
+    br: tr(half, half),
+    bl: tr(-half, half),
+    rotHandle: tr(0, -half - 44),
+    topMid: tr(0, -half)
+  };
+}
+
+function drawSelectionHandles(ctx, paw) {
+  const h = getSelectionHandles(paw);
+  ctx.save();
+  ctx.strokeStyle = '#3B82F6';
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([7, 5]);
+  ctx.beginPath();
+  ctx.moveTo(h.tl.x, h.tl.y);
+  ctx.lineTo(h.tr.x, h.tr.y);
+  ctx.lineTo(h.br.x, h.br.y);
+  ctx.lineTo(h.bl.x, h.bl.y);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Haste da bolinha de rotação
+  ctx.beginPath();
+  ctx.moveTo(h.topMid.x, h.topMid.y);
+  ctx.lineTo(h.rotHandle.x, h.rotHandle.y);
+  ctx.stroke();
+
+  // Cantos para redimensionar
+  [h.tl, h.tr, h.br, h.bl].forEach(pt => {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#2563EB';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.rect(pt.x - 9, pt.y - 9, 18, 18);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  // Bolinha verde/dourada de girar
+  ctx.fillStyle = '#FFD600';
+  ctx.strokeStyle = '#1E293B';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(h.rotHandle.x, h.rotHandle.y, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ==================== ZOOM & VIEWPORT ====================
+function applyCanvasZoom() {
+  const vp = document.getElementById('stageViewport');
+  const p = PRESETS[state.pagePreset];
+  if (zoomMode === 'fit') {
+    const availW = Math.max(300, vp.clientWidth - 40);
+    const availH = Math.max(300, vp.clientHeight - 40);
+    currentScale = Math.min(availW / p.w, availH / p.h, 1.0);
+  } else {
+    currentScale = zoomMode;
+  }
+  canvas.style.width = Math.round(p.w * currentScale) + 'px';
+  canvas.style.height = Math.round(p.h * currentScale) + 'px';
+}
+
+function setZoom(z) {
+  zoomMode = z;
+  applyCanvasZoom();
+}
+window.addEventListener('resize', () => { if (zoomMode === 'fit') applyCanvasZoom(); });
+
+// ==================== INTERAÇÃO DE MOUSE NA FOLHA ====================
+let dragState = null;
+
+function canvasCoordsFromEvent(ev) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((ev.clientX - rect.left) / rect.width) * canvas.width,
+    y: ((ev.clientY - rect.top) / rect.height) * canvas.height
+  };
+}
+
+function hitTestPaw(paw, x, y) {
+  const dx = x - paw.x, dy = y - paw.y;
+  const rad = (-paw.rot * Math.PI) / 180;
+  const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+  const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+  const r = paw.size * 0.46;
+  return Math.abs(lx) <= r && Math.abs(ly) <= r;
+}
+
+canvas.addEventListener('pointerdown', (ev) => {
+  const pt = canvasCoordsFromEvent(ev);
+  const sel = getSelectedPaw();
+
+  // 1) Checa alças da patinha selecionada primeiro
+  if (sel) {
+    const h = getSelectionHandles(sel);
+    if (Math.hypot(pt.x - h.rotHandle.x, pt.y - h.rotHandle.y) <= 22) {
+      dragState = { type: 'rotate', paw: sel };
+      canvas.setPointerCapture(ev.pointerId);
+      return;
+    }
+    for (const cPt of [h.tl, h.tr, h.br, h.bl]) {
+      if (Math.hypot(pt.x - cPt.x, pt.y - cPt.y) <= 22) {
+        dragState = { type: 'resize', paw: sel, startDist: Math.hypot(pt.x - sel.x, pt.y - sel.y), startSize: sel.size };
+        canvas.setPointerCapture(ev.pointerId);
+        return;
+      }
+    }
+  }
+
+  // 2) Checa patinhas de cima para baixo
+  for (let i = state.paws.length - 1; i >= 0; i--) {
+    const paw = state.paws[i];
+    if (hitTestPaw(paw, pt.x, pt.y)) {
+      state.selectedPawId = paw.id;
+      dragState = { type: 'move_paw', paw, offX: pt.x - paw.x, offY: pt.y - paw.y };
+      canvas.setPointerCapture(ev.pointerId);
+      syncUI();
+      render();
+      return;
+    }
+  }
+
+  // 3) Checa linhas guia para arrastar
+  for (const g of state.guides) {
+    const dist = g.axis === 'h' ? Math.abs(pt.y - g.posPx) : Math.abs(pt.x - g.posPx);
+    if (dist <= 16) {
+      dragState = { type: 'move_guide', guide: g };
+      canvas.setPointerCapture(ev.pointerId);
+      return;
+    }
+  }
+
+  state.selectedPawId = null;
+  syncUI();
+  render();
+});
+
+canvas.addEventListener('pointermove', (ev) => {
+  const pt = canvasCoordsFromEvent(ev);
+  if (!dragState) {
+    // Cursor feedback amigável
+    const sel = getSelectedPaw();
+    if (sel) {
+      const h = getSelectionHandles(sel);
+      if (Math.hypot(pt.x - h.rotHandle.x, pt.y - h.rotHandle.y) <= 20) { canvas.style.cursor = 'grab'; return; }
+      for (const cPt of [h.tl, h.tr, h.br, h.bl]) {
+        if (Math.hypot(pt.x - cPt.x, pt.y - cPt.y) <= 20) { canvas.style.cursor = 'nwse-resize'; return; }
+      }
+    }
+    for (let i = state.paws.length - 1; i >= 0; i--) {
+      if (hitTestPaw(state.paws[i], pt.x, pt.y)) { canvas.style.cursor = 'move'; return; }
+    }
+    for (const g of state.guides) {
+      if ((g.axis === 'h' ? Math.abs(pt.y - g.posPx) : Math.abs(pt.x - g.posPx)) <= 14) {
+        canvas.style.cursor = g.axis === 'h' ? 'ns-resize' : 'ew-resize';
+        return;
+      }
+    }
+    canvas.style.cursor = 'default';
+    return;
+  }
+
+  if (dragState.type === 'move_paw') {
+    let nx = pt.x - dragState.offX;
+    let ny = pt.y - dragState.offY;
+    if (document.getElementById('chkSnapGuides').checked) {
+      const p = PRESETS[state.pagePreset];
+      if (Math.abs(nx - p.w / 2) < 14) nx = p.w / 2;
+      if (Math.abs(ny - p.h / 2) < 14) ny = p.h / 2;
+      for (const g of state.guides) {
+        if (g.axis === 'v' && Math.abs(nx - g.posPx) < 14) nx = g.posPx;
+        if (g.axis === 'h' && Math.abs(ny - g.posPx) < 14) ny = g.posPx;
+      }
+    }
+    dragState.paw.x = Math.round(nx);
+    dragState.paw.y = Math.round(ny);
+    render();
+    updateStatusBar();
+  } else if (dragState.type === 'resize') {
+    const curDist = Math.max(25, Math.hypot(pt.x - dragState.paw.x, pt.y - dragState.paw.y));
+    const ratio = curDist / Math.max(25, dragState.startDist);
+    dragState.paw.size = Math.min(1800, Math.max(80, Math.round(dragState.startSize * ratio)));
+    syncInspectorOnly();
+    render();
+  } else if (dragState.type === 'rotate') {
+    let deg = Math.round((Math.atan2(pt.y - dragState.paw.y, pt.x - dragState.paw.x) * 180) / Math.PI + 90);
+    while (deg > 180) deg -= 360;
+    while (deg < -180) deg += 360;
+    if (Math.abs(deg) <= 3) deg = 0; // encaixe suave no 0° reto
+    dragState.paw.rot = deg;
+    syncInspectorOnly();
+    render();
+  } else if (dragState.type === 'move_guide') {
+    const p = PRESETS[state.pagePreset];
+    if (dragState.guide.axis === 'h') {
+      dragState.guide.posPx = Math.max(10, Math.min(p.h - 10, Math.round(pt.y)));
+    } else {
+      dragState.guide.posPx = Math.max(10, Math.min(p.w - 10, Math.round(pt.x)));
+    }
+    syncGuidesUI();
+    render();
+  }
+});
+
+canvas.addEventListener('pointerup', () => { dragState = null; });
+
+// ==================== AÇÕES DA MESA ====================
+function addNewPaw() {
+  const offset = (state.paws.length % 5) * 35;
+  const p = PRESETS[state.pagePreset];
+  const paw = makeDefaultPaw({ x: Math.round(p.w / 2) + offset, y: Math.round(p.h * 0.52) + offset });
+  state.paws.push(paw);
+  state.selectedPawId = paw.id;
+  syncUI();
+  render();
+  showToast('Nova patinha adicionada!');
+}
+
+function duplicateSelectedPaw() {
+  const sel = getSelectedPaw() || state.paws[state.paws.length - 1];
+  if (!sel) return addNewPaw();
+  const clone = JSON.parse(JSON.stringify(sel));
+  clone.id = 'pata_' + (pawCounter++);
+  clone.name = 'Patinha ' + (pawCounter - 1);
+  clone.x += 48;
+  clone.y += 48;
+  state.paws.push(clone);
+  state.selectedPawId = clone.id;
+  syncUI();
+  render();
+  showToast('Patinha duplicada!');
+}
+
+function copySelectedToClipboard() {
+  const sel = getSelectedPaw();
+  if (!sel) return showToast('Selecione uma patinha primeiro');
+  clipboardPaw = JSON.parse(JSON.stringify(sel));
+  showToast('Patinha copiada! Agora clique Colar (ou Ctrl+V)');
+}
+
+function pasteFromClipboard() {
+  if (!clipboardPaw) return duplicateSelectedPaw();
+  const clone = JSON.parse(JSON.stringify(clipboardPaw));
+  clone.id = 'pata_' + (pawCounter++);
+  clone.name = 'Patinha ' + (pawCounter - 1);
+  clone.x += 55;
+  clone.y += 55;
+  clipboardPaw = JSON.parse(JSON.stringify(clone));
+  state.paws.push(clone);
+  state.selectedPawId = clone.id;
+  syncUI();
+  render();
+  showToast('Patinha colada!');
+}
+
+function deleteSelectedPaw() {
+  const idx = state.paws.findIndex(p => p.id === state.selectedPawId);
+  if (idx < 0) return;
+  state.paws.splice(idx, 1);
+  state.selectedPawId = state.paws[state.paws.length - 1]?.id || null;
+  syncUI();
+  render();
+}
+
+function moveLayer(dir) {
+  const idx = state.paws.findIndex(p => p.id === state.selectedPawId);
+  if (idx < 0) return;
+  const target = idx + dir;
+  if (target < 0 || target >= state.paws.length) return;
+  const [item] = state.paws.splice(idx, 1);
+  state.paws.splice(target, 0, item);
+  syncLayersUI();
+  render();
+}
+
+function selectPaw(id) {
+  state.selectedPawId = id;
+  syncUI();
+  render();
+}
+
+function setProp(prop, val) {
+  const sel = getSelectedPaw();
+  if (!sel) return;
+  sel[prop] = val;
+  syncInspectorOnly();
+  syncLayersUI();
+  render();
+}
+
+function nudgeProp(prop, delta) {
+  const sel = getSelectedPaw();
+  if (!sel) return;
+  if (prop === 'size') sel.size = Math.min(1800, Math.max(80, sel.size + delta));
+  if (prop === 'rot') {
+    sel.rot = sel.rot + delta;
+    while (sel.rot > 180) sel.rot -= 360;
+    while (sel.rot < -180) sel.rot += 360;
+  }
+  syncInspectorOnly();
+  syncLayersUI();
+  render();
+}
+
+function setPartMode(part, mode) {
+  const sel = getSelectedPaw();
+  if (!sel) return;
+  if (part === 'palm') {
+    sel.palmMode = mode;
+    if (sel.linkParts) sel.toesMode = mode;
+  } else {
+    sel.toesMode = mode;
+  }
+  syncInspectorOnly();
+  render();
+}
+
+function setPartColor(part, kind, col) {
+  const sel = getSelectedPaw();
+  if (!sel) return;
+  if (part === 'palm') {
+    if (kind === 'stroke') {
+      sel.palmStroke = col;
+      if (sel.linkParts) sel.toesStroke = col;
+    } else {
+      sel.palmFill = col;
+      if (col !== 'transparent' && sel.palmMode === 'vazada') sel.palmMode = 'vazada_preenchida';
+      if (col === 'transparent' && sel.palmMode === 'vazada_preenchida') sel.palmMode = 'vazada';
+      if (sel.linkParts) {
+        sel.toesFill = col;
+        sel.toesMode = sel.palmMode;
+      }
+    }
+  } else {
+    if (kind === 'stroke') sel.toesStroke = col;
+    else {
+      sel.toesFill = col;
+      if (col !== 'transparent' && sel.toesMode === 'vazada') sel.toesMode = 'vazada_preenchida';
+      if (col === 'transparent' && sel.toesMode === 'vazada_preenchida') sel.toesMode = 'vazada';
+    }
+  }
+  syncInspectorOnly();
+  syncLayersUI();
+  render();
+}
+
+// ==================== FOLHA, MARGENS E GUIAS ====================
+function changePagePreset(presetKey) {
+  state.pagePreset = presetKey;
+  document.getElementById('pagePreset').value = presetKey;
+  applyCanvasZoom();
+  updateMargins();
+  syncGuidesUI();
+  updateStatusBar();
+  render();
+}
+
+function setPageBg(col) {
+  state.pageBg = col;
+  document.getElementById('pageBgColor').value = col;
+  render();
+}
+
+function updateMargins() {
+  state.marginsMm.top   = Math.max(0, +document.getElementById('mTop').value || 0);
+  state.marginsMm.bot   = Math.max(0, +document.getElementById('mBot').value || 0);
+  state.marginsMm.left  = Math.max(0, +document.getElementById('mLeft').value || 0);
+  state.marginsMm.right = Math.max(0, +document.getElementById('mRight').value || 0);
+  const p = PRESETS[state.pagePreset];
+  const uw = Math.max(0, p.mmW - state.marginsMm.left - state.marginsMm.right);
+  const uh = Math.max(0, p.mmH - state.marginsMm.top - state.marginsMm.bot);
+  document.getElementById('cutZoneDims').textContent = `${uw.toFixed(0)} × ${uh.toFixed(0)} mm`;
+  render();
+}
+
+function setUniformMargin(mm) {
+  document.getElementById('mTop').value = mm;
+  document.getElementById('mBot').value = mm;
+  document.getElementById('mLeft').value = mm;
+  document.getElementById('mRight').value = mm;
+  updateMargins();
+}
+
+function setFolderSafeZone() {
+  changePagePreset('folder_45');
+  document.getElementById('mTop').value = 106; // ~636px no folder 1350
+  document.getElementById('mBot').value = 26;  // ~156px rodapé verde
+  document.getElementById('mLeft').value = 0;
+  document.getElementById('mRight').value = 0;
+  document.getElementById('chkClipToCutZone').checked = true;
+  updateMargins();
+  showToast('Zona exata do folder do app ativada!');
+}
+
+function addGuide(axis, posPxOpt) {
+  const p = PRESETS[state.pagePreset];
+  const posPx = posPxOpt ?? Math.round((axis === 'h' ? p.h : p.w) * 0.5);
+  state.guides.push({ id: 'g_' + (guideCounter++), axis, posPx });
+  syncGuidesUI();
+  render();
+}
+
+function addFolderDividers() {
+  const p = PRESETS[state.pagePreset];
+  state.guides = [
+    { id: 'g_' + (guideCounter++), axis: 'h', posPx: Math.round(p.h * 0.125) },
+    { id: 'g_' + (guideCounter++), axis: 'h', posPx: Math.round(p.h * 0.375) },
+    { id: 'g_' + (guideCounter++), axis: 'h', posPx: Math.round(p.h * 0.472) },
+    { id: 'g_' + (guideCounter++), axis: 'h', posPx: Math.round(p.h * 0.884) },
+    { id: 'g_' + (guideCounter++), axis: 'v', posPx: Math.round(p.w * 0.50) }
+  ];
+  syncGuidesUI();
+  render();
+  showToast('Linhas divisórias de referência adicionadas!');
+}
+
+function updateGuideMm(id, mmVal) {
+  const g = state.guides.find(x => x.id === id);
+  if (!g) return;
+  g.posPx = Math.max(0, mmToPx(+mmVal || 0));
+  render();
+}
+
+function removeGuide(id) {
+  state.guides = state.guides.filter(x => x.id !== id);
+  syncGuidesUI();
+  render();
+}
+
+function clearGuides() {
+  state.guides = [];
+  syncGuidesUI();
+  render();
+}
+
+function loadThreePawsPreset() {
+  const p = PRESETS[state.pagePreset];
+  const scaleRef = p.w / 1080;
+  pawCounter = 1;
+  state.paws = [
+    makeDefaultPaw({ name: 'Patinha Meio (Por Baixo)', x: Math.round(p.w * 0.50), y: Math.round(p.h * 0.62), size: Math.round(920 * scaleRef), rot: 0,   borderW: 9, palmStroke: '#6D28D9', palmFill: '#FFFFFF' }),
+    makeDefaultPaw({ name: 'Patinha Esq (Por Cima)',   x: Math.round(p.w * 0.13), y: Math.round(p.h * 0.72), size: Math.round(560 * scaleRef), rot: -66, borderW: 7, palmStroke: '#6D28D9', palmFill: '#FFFFFF' }),
+    makeDefaultPaw({ name: 'Patinha Dir (Por Cima)',   x: Math.round(p.w * 0.87), y: Math.round(p.h * 0.72), size: Math.round(560 * scaleRef), rot: 66,  borderW: 7, palmStroke: '#6D28D9', palmFill: '#FFFFFF' })
+  ];
+  state.selectedPawId = state.paws[0].id;
+  syncUI();
+  render();
+  showToast('Modelo 3 Patinhas carregado — ajuste como quiser!');
+}
+
+function clearAll() {
+  state.paws = [];
+  state.selectedPawId = null;
+  syncUI();
+  render();
+}
+
+// ==================== EXPORTAÇÕES ====================
+function exportCleanPng(withGuides) {
+  render(true, withGuides);
+  const url = canvas.toDataURL('image/png');
+  render(false, false);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = withGuides ? 'mesa_patinhas_com_guias.png' : 'mesa_patinhas_limpo.png';
+  a.click();
+  showToast('PNG baixado!');
+}
+
+function copySpecForChat() {
+  const p = PRESETS[state.pagePreset];
+  const resumo = {
+    folha: p.name,
+    dimensoes_mm: `${p.mmW}x${p.mmH}`,
+    margens_corte_mm: state.marginsMm,
+    linhas_guia_mm: state.guides.map(g => ({ eixo: g.axis === 'h' ? 'Horizontal' : 'Vertical', pos_mm: pxToMm(g.posPx), pos_pct: Math.round((g.posPx / (g.axis === 'h' ? p.h : p.w)) * 100) })),
+    patinhas_de_baixo_para_cima: state.paws.map((pw, i) => ({
+      ordem_camada: i + 1,
+      nome: pw.name,
+      x_mm: pxToMm(pw.x), y_mm: pxToMm(pw.y),
+      x_pct: +((pw.x / p.w) * 100).toFixed(1), y_pct: +((pw.y / p.h) * 100).toFixed(1),
+      tamanho_px: pw.size, tamanho_mm: pxToMm(pw.size),
+      rotacao_graus: pw.rot, espessura_borda: pw.borderW,
+      mostrar_dedinhos: pw.showToes,
+      palminha: { modo: pw.palmMode, borda: pw.palmStroke, centro: pw.palmFill },
+      dedinhos: pw.linkParts ? 'igual_palminha' : { modo: pw.toesMode, borda: pw.toesStroke, centro: pw.toesFill }
+    }))
+  };
+  const txt = '📐 ESPECIFICAÇÃO DA MINHA MESINHA DE PATINHAS:\n```json\n' + JSON.stringify(resumo, null, 2) + '\n```';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('Medidas copiadas! Só colar no chat!')).catch(() => fallbackPromptCopy(txt));
+  } else {
+    fallbackPromptCopy(txt);
+  }
+}
+function fallbackPromptCopy(txt) {
+  window.prompt('Copie o código abaixo (Ctrl+C) e cole no chat:', txt);
+}
+
+// ==================== SYNC UI ====================
+function syncUI() {
+  syncLayersUI();
+  syncGuidesUI();
+  syncInspectorOnly();
+  updateStatusBar();
+}
+
+function syncLayersUI() {
+  const list = document.getElementById('layersList');
+  document.getElementById('pawsCount').textContent = state.paws.length;
+  if (!state.paws.length) {
+    list.innerHTML = '<div style="font-size:11.5px; color:#64748B; text-align:center; padding:8px;">Nenhuma patinha na folha. Clique em + Nova Patinha.</div>';
+    return;
+  }
+  // Mostra do topo (último = Por Cima) até a base (primeiro = Por Baixo)
+  const items = [...state.paws].reverse().map((pw, revIdx) => {
+    const isTop = revIdx === 0;
+    const isSel = pw.id === state.selectedPawId;
+    return `<div class="item-pill ${isSel ? 'selected' : ''}" onclick="selectPaw('${pw.id}')">
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${pw.palmStroke};margin-right:5px;border:1px solid #fff;"></span>${pw.name}</span>
+      <span style="font-size:10.5px;opacity:0.8;">${pw.rot}° • ${pxToMm(pw.size)}mm ${isTop ? '🔝' : ''}</span>
+    </div>`;
+  });
+  list.innerHTML = items.join('');
+}
+
+function syncGuidesUI() {
+  const list = document.getElementById('guidesList');
+  document.getElementById('guidesCount').textContent = state.guides.length;
+  if (!state.guides.length) {
+    list.innerHTML = '<div style="font-size:11px; color:#64748B;">Nenhuma linha guia adicionada.</div>';
+    return;
+  }
+  list.innerHTML = state.guides.map((g, idx) => `
+    <div class="item-pill" style="cursor:default; padding:4px 7px;">
+      <span>${g.axis === 'h' ? '➖ Hor.' : '❘ Vert.'} #${idx + 1}</span>
+      <div class="row">
+        <input type="number" style="width:66px;padding:3px 5px;" value="${pxToMm(g.posPx)}" step="1" onchange="updateGuideMm('${g.id}', this.value)">
+        <span style="font-size:11px;color:#94A3B8;">mm</span>
+        <button class="btn btn-sm btn-danger btn-icon" onclick="removeGuide('${g.id}')">×</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function syncInspectorOnly() {
+  const sel = getSelectedPaw();
+  const card = document.getElementById('inspectorCard');
+  if (!sel) {
+    card.style.opacity = '0.45';
+    card.style.pointerEvents = 'none';
+    document.getElementById('inspTitle').textContent = 'Nenhuma Selecionada';
+    return;
+  }
+  card.style.opacity = '1';
+  card.style.pointerEvents = 'auto';
+  document.getElementById('inspTitle').textContent = sel.name;
+  document.getElementById('inspDimTag').textContent = `${pxToMm(sel.size)} mm`;
+  document.getElementById('rngSize').value = sel.size;
+  document.getElementById('lblSizeVal').textContent = sel.size;
+  document.getElementById('lblSizeMm').textContent = pxToMm(sel.size);
+  document.getElementById('rngRot').value = sel.rot;
+  document.getElementById('lblRotVal').textContent = `${sel.rot}°` + (sel.rot < 0 ? ' (Esq)' : sel.rot > 0 ? ' (Dir)' : ' (Reto)');
+  document.getElementById('rngBorderW').value = sel.borderW;
+  document.getElementById('lblBorderW').textContent = sel.borderW;
+  document.getElementById('chkShowToes').checked = sel.showToes;
+  document.getElementById('chkLinkParts').checked = sel.linkParts;
+
+  document.getElementById('palmSectionTitle').textContent = sel.linkParts
+    ? 'Estilo & Cores — Patinha Inteira'
+    : 'Estilo & Cores — Somente Palminha';
+  document.getElementById('toesSectionCard').style.display = (sel.showToes && !sel.linkParts) ? 'flex' : 'none';
+
+  document.querySelectorAll('#palmModeTabs .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === sel.palmMode));
+  document.getElementById('colPalmStroke').value = sel.palmStroke;
+  if (sel.palmFill !== 'transparent') document.getElementById('colPalmFill').value = sel.palmFill;
+  document.getElementById('palmFillRow').style.display = sel.palmMode === 'vazada_preenchida' ? 'block' : 'none';
+  document.getElementById('lblPalmStroke').textContent = sel.palmMode === 'cheia'
+    ? 'Cor da Pintura (100% Cheia)'
+    : 'Cor da Margem (Borda)';
+
+  document.querySelectorAll('#toesModeTabs .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === sel.toesMode));
+  document.getElementById('colToesStroke').value = sel.toesStroke;
+  if (sel.toesFill !== 'transparent') document.getElementById('colToesFill').value = sel.toesFill;
+  document.getElementById('toesFillRow').style.display = sel.toesMode === 'vazada_preenchida' ? 'block' : 'none';
+  document.getElementById('lblToesStroke').textContent = sel.toesMode === 'cheia'
+    ? 'Cor da Pintura dos Dedinhos (100% Cheia)'
+    : 'Cor da Margem dos Dedinhos';
+  updateStatusBar();
+}
+
+function updateStatusBar() {
+  const p = PRESETS[state.pagePreset];
+  const sel = getSelectedPaw();
+  let txt = `${p.name}`;
+  if (sel) {
+    txt += `  •  ${sel.name}: X=${pxToMm(sel.x)}mm, Y=${pxToMm(sel.y)}mm, Tam=${pxToMm(sel.size)}mm, Gira=${sel.rot}°`;
+  }
+  document.getElementById('statusLeft').textContent = txt;
+}
+
+// ==================== PERSISTÊNCIA LOCAL & ATALHOS ====================
+function saveDraft() {
+  try {
+    localStorage.setItem('apb_mesa_patinhas_v1', JSON.stringify(state));
+  } catch (_) {}
+}
+
+function initStudio() {
+  let restored = false;
+  try {
+    const raw = localStorage.getItem('apb_mesa_patinhas_v1');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.paws) && parsed.paws.length) {
+        state = Object.assign(state, parsed);
+        pawCounter = state.paws.length + 1;
+        guideCounter = (state.guides?.length || 0) + 1;
+        restored = true;
+      }
+    }
+  } catch (_) {}
+
+  if (!restored) {
+    const p = PRESETS[state.pagePreset];
+    const paw = makeDefaultPaw({ name: 'Patinha 1', x: Math.round(p.w / 2), y: Math.round(p.h * 0.54), size: 680, rot: 0, palmStroke: '#6D28D9', palmFill: '#FFFFFF' });
+    state.paws.push(paw);
+    state.selectedPawId = paw.id;
+  }
+
+  document.getElementById('pagePreset').value = state.pagePreset;
+  document.getElementById('pageBgColor').value = state.pageBg;
+  document.getElementById('mTop').value = state.marginsMm.top;
+  document.getElementById('mBot').value = state.marginsMm.bot;
+  document.getElementById('mLeft').value = state.marginsMm.left;
+  document.getElementById('mRight').value = state.marginsMm.right;
+  updateMargins();
+  syncUI();
+  applyCanvasZoom();
+  render();
+}
+
+window.addEventListener('keydown', (ev) => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  if (ev.ctrlKey && ev.key.toLowerCase() === 'c') { ev.preventDefault(); copySelectedToClipboard(); }
+  if (ev.ctrlKey && ev.key.toLowerCase() === 'v') { ev.preventDefault(); pasteFromClipboard(); }
+  if (ev.ctrlKey && ev.key.toLowerCase() === 'd') { ev.preventDefault(); duplicateSelectedPaw(); }
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); deleteSelectedPaw(); }
+  const sel = getSelectedPaw();
+  if (sel) {
+    const step = ev.shiftKey ? 15 : 3;
+    if (ev.key === 'ArrowLeft')  { sel.x -= step; render(); updateStatusBar(); }
+    if (ev.key === 'ArrowRight') { sel.x += step; render(); updateStatusBar(); }
+    if (ev.key === 'ArrowUp')    { sel.y -= step; render(); updateStatusBar(); }
+    if (ev.key === 'ArrowDown')  { sel.y += step; render(); updateStatusBar(); }
+  }
+});
+
+loadImageDataUrl(PALM_SRC, (im) => { palmImg = im; });
+loadImageDataUrl(TOES_SRC, (im) => { toesImg = im; });
+</script>
+</body>
+</html>
