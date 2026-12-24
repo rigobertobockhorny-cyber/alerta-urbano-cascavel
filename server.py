@@ -443,7 +443,7 @@ def _setores_permitidos_para_rota(path):
         return {"diretoria", "comercial", "financeiro", "operacao"}
     if path.startswith("/api/mesa/comercial/"):
         return {"diretoria", "comercial"}
-    if path.startswith("/api/admin/ongs/") or path.startswith("/api/admin/esteticas/") or path.startswith("/api/mesa/carrosseis/") or path in ("/api/ongs/pendentes", "/api/ong/intervencao-presidencia"):
+    if path.startswith("/api/admin/ongs/") or path.startswith("/api/admin/esteticas/") or path.startswith("/api/admin/alertas/") or path.startswith("/api/mesa/carrosseis/") or path in ("/api/ongs/pendentes", "/api/ong/intervencao-presidencia"):
         return {"diretoria", "operacao"}
     if path.startswith("/api/cockpit/"):
         return {"diretoria", "operacao"}
@@ -1402,6 +1402,9 @@ def init_db():
         ("ultima_atividade_at", "TEXT DEFAULT ''"),
         ("precisao_local", "TEXT DEFAULT 'aproximada_200m'"),
         ("pendente_validacao_rastro", "INTEGER DEFAULT 0"),
+        ("resgate_origem", "TEXT DEFAULT 'rua'"),
+        ("maus_tratos_bo", "TEXT DEFAULT ''"),
+        ("maus_tratos_validado", "INTEGER DEFAULT 0"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -1666,19 +1669,7 @@ def init_db():
         );
     ''')
     _ensure_agenda_table(cur)
-    cur.execute('''
-        CREATE TABLE IF NOT EXISTS leads_parceiros (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome_empresa TEXT NOT NULL,
-            responsavel TEXT DEFAULT '',
-            whatsapp TEXT NOT NULL,
-            segmento TEXT DEFAULT '',
-            cidade TEXT DEFAULT 'Cascavel',
-            mensagem TEXT DEFAULT '',
-            status TEXT DEFAULT 'novo',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        );
-    ''')
+    _ensure_leads_parceiros_table(cur)
 
     # Tabela de Perfil / Cadastro do Cidadão (v3.1 + FCM Push)
     cur.execute("""
@@ -3086,13 +3077,28 @@ def _ensure_patrocinadores_table(cur):
             cliques INTEGER DEFAULT 0,
             lat REAL DEFAULT 0,
             lng REAL DEFAULT 0,
+            ong_id INTEGER DEFAULT 0,
+            ong_nome TEXT DEFAULT '',
+            plano_tipo TEXT DEFAULT 'semestral',
+            vigencia_meses INTEGER DEFAULT 6,
+            data_vencimento TEXT DEFAULT '',
+            apadrinhamento_modo TEXT DEFAULT 'causa_cidade',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
     cols_pat = {r[1] for r in cur.execute("PRAGMA table_info(patrocinadores_campanhas)").fetchall()}
-    if "endereco" not in cols_pat:
-        cur.execute("ALTER TABLE patrocinadores_campanhas ADD COLUMN endereco TEXT DEFAULT ''")
+    for pat_col, pat_def in [
+        ("endereco", "TEXT DEFAULT ''"),
+        ("ong_id", "INTEGER DEFAULT 0"),
+        ("ong_nome", "TEXT DEFAULT ''"),
+        ("plano_tipo", "TEXT DEFAULT 'semestral'"),
+        ("vigencia_meses", "INTEGER DEFAULT 6"),
+        ("data_vencimento", "TEXT DEFAULT ''"),
+        ("apadrinhamento_modo", "TEXT DEFAULT 'causa_cidade'"),
+    ]:
+        if pat_col not in cols_pat:
+            cur.execute(f"ALTER TABLE patrocinadores_campanhas ADD COLUMN {pat_col} {pat_def}")
     # Diretriz Rigo (15/12/2026): patrocinadores entre 10 e 20 (padrao 15) para nao poluir Rastros de Hoje e Passeio
     cur.execute("UPDATE patrocinadores_campanhas SET intervalo_ocorrencias = 15 WHERE COALESCE(intervalo_ocorrencias, 0) < 10")
     cur.execute("UPDATE patrocinadores_campanhas SET intervalo_minicards = 15 WHERE COALESCE(intervalo_minicards, 0) < 10")
@@ -5077,57 +5083,10 @@ def resumo_dashboard():
 
 
 
-@app.route("/api/parceiros/anunciar", methods=["POST"])
-def registrar_lead_parceiro():
-    """
-    Registra interesse de empresas parceiras para anunciar na plataforma Alerta Pet Brasil.
-    """
-    data = request.json or {}
-    nome_empresa = (data.get("nome_empresa") or "").strip()[:100]
-    responsavel = (data.get("responsavel") or "").strip()[:80]
-    whatsapp = normalizar_telefone(data.get("whatsapp") or "")
-    segmento = (data.get("segmento") or "").strip()[:50]
-    cidade = (data.get("cidade") or "Cascavel").strip()[:60]
-    mensagem = (data.get("mensagem") or "").strip()[:500]
-
-    if not nome_empresa or not whatsapp:
-        return jsonify({"error": "Nome da empresa e WhatsApp são obrigatórios."}), 400
-
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS leads_parceiros (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome_empresa TEXT NOT NULL,
-            segmento TEXT,
-            responsavel TEXT,
-            whatsapp TEXT,
-            cidade TEXT DEFAULT 'Cascavel',
-            mensagem TEXT,
-            status TEXT DEFAULT 'novo',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    try:
-        cur.execute("ALTER TABLE leads_parceiros ADD COLUMN status TEXT DEFAULT 'novo'")
-    except Exception:
-        pass
-    cur.execute("""
-        INSERT INTO leads_parceiros (nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem, status)
-        VALUES (?, ?, ?, ?, ?, ?, 'novo')
-    """, (nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem))
-    conn.commit()
-    lead_id = cur.lastrowid
-    conn.close()
-
-    return jsonify({"status": "ok", "lead_id": lead_id, "mensagem": "Proposta registrada com sucesso!"})
+EMAIL_COMERCIAL = os.environ.get("EMAIL_COMERCIAL", "comercial@vozdospets.com.br").strip() or "comercial@vozdospets.com.br"
 
 
-@app.route("/api/mesa/comercial/leads", methods=["GET"])
-def api_mesa_comercial_leads():
-    """Lista solicitações de 'Seja Parceiro' enviadas pelo aplicativo (Rede -> Credenciar)."""
-    conn = get_db()
-    cur = conn.cursor()
+def _ensure_leads_parceiros_table(cur):
     cur.execute("""
         CREATE TABLE IF NOT EXISTS leads_parceiros (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -5138,16 +5097,287 @@ def api_mesa_comercial_leads():
             cidade TEXT DEFAULT 'Cascavel',
             mensagem TEXT DEFAULT '',
             status TEXT DEFAULT 'novo',
+            ong_id INTEGER DEFAULT 0,
+            ong_nome TEXT DEFAULT '',
+            origem_indicacao TEXT DEFAULT 'direto',
+            plano_tipo TEXT DEFAULT 'semestral',
+            apadrinhamento_modo TEXT DEFAULT 'causa_cidade',
+            indicado_por_token TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    cols_lp = {r[1] for r in cur.execute("PRAGMA table_info(leads_parceiros)").fetchall()}
+    for col_name, col_def in [
+        ("status", "TEXT DEFAULT 'novo'"),
+        ("ong_id", "INTEGER DEFAULT 0"),
+        ("ong_nome", "TEXT DEFAULT ''"),
+        ("origem_indicacao", "TEXT DEFAULT 'direto'"),
+        ("plano_tipo", "TEXT DEFAULT 'semestral'"),
+        ("apadrinhamento_modo", "TEXT DEFAULT 'causa_cidade'"),
+        ("indicado_por_token", "TEXT DEFAULT ''"),
+    ]:
+        if col_name not in cols_lp:
+            cur.execute(f"ALTER TABLE leads_parceiros ADD COLUMN {col_name} {col_def}")
+
+
+def _resolver_ong_indicadora(cur, ong_id_raw=0, codigo_raw=""):
+    """Resolve ONG homologada por ID numerico, codigo_registro (ONG-UF-0001) ou codigo_convite."""
     try:
-        cur.execute("ALTER TABLE leads_parceiros ADD COLUMN status TEXT DEFAULT 'novo'")
+        oid = int(ong_id_raw or 0)
+    except (TypeError, ValueError):
+        oid = 0
+    if oid > 0:
+        row = cur.execute("SELECT * FROM ongs WHERE id = ? AND status = 'aprovada' LIMIT 1", (oid,)).fetchone()
+        if row:
+            return dict(row)
+    cod = re.sub(r"\s+", "", str(codigo_raw or "").strip().upper())
+    if cod:
+        row = cur.execute(
+            """
+            SELECT * FROM ongs
+            WHERE status = 'aprovada'
+              AND (UPPER(COALESCE(codigo_registro, '')) = ? OR UPPER(COALESCE(codigo_convite, '')) = ?)
+            LIMIT 1
+            """,
+            (cod, cod),
+        ).fetchone()
+        if row:
+            return dict(row)
+        # Fallback caso o link venha no padrao ONG-UF-0007 antes de backfill de codigo_registro
+        m = re.match(r"^ONG-[A-Z]{2}-(\d+)$", cod)
+        if m:
+            row = cur.execute("SELECT * FROM ongs WHERE id = ? AND status = 'aprovada' LIMIT 1", (int(m.group(1)),)).fetchone()
+            if row:
+                return dict(row)
+    return None
+
+
+def _normalizar_plano_parceiro(plano_raw):
+    p = str(plano_raw or "semestral").strip().lower()
+    if p in ("anual", "12", "12m", "12 meses"):
+        return "anual", 12
+    return "semestral", 6
+
+
+def _calcular_data_vencimento_plano(vigencia_meses=6, data_raw=""):
+    s = str(data_raw or "").strip()[:20]
+    if s:
+        return s
+    try:
+        from datetime import timedelta
+        dias = 365 if int(vigencia_meses or 6) >= 12 else 183
+        return (datetime.now() + timedelta(days=dias)).strftime("%Y-%m-%d")
     except Exception:
-        pass
+        return ""
+
+
+@app.route("/api/parceiros/anunciar", methods=["POST"])
+def registrar_lead_parceiro():
+    """
+    Registra interesse de empresas parceiras para anunciar na plataforma Voz dos Pets Brasil,
+    com suporte a link exclusivo de ONG, codigo de indicacao, modalidade ONG x Causa Cidade e plano 6m/12m.
+    """
+    data = request.json or {}
+    nome_empresa = (data.get("nome_empresa") or "").strip()[:100]
+    responsavel = (data.get("responsavel") or "").strip()[:80]
+    whatsapp = normalizar_telefone(data.get("whatsapp") or "")
+    segmento = (data.get("segmento") or "").strip()[:50]
+    cidade = (data.get("cidade") or "Cascavel").strip()[:60]
+    mensagem = (data.get("mensagem") or "").strip()[:500]
+    modo_req = (data.get("apadrinhamento_modo") or "").strip().lower()
+    plano_tipo, _ = _normalizar_plano_parceiro(data.get("plano_tipo"))
+    ong_id_raw = data.get("ong_id") or 0
+    ong_cod_raw = (data.get("ong_codigo") or "").strip().upper()
+    indicado_por_token = (data.get("indicado_por_token") or data.get("autor_token") or "").strip()[:100]
+
+    if not nome_empresa or not whatsapp:
+        return jsonify({"error": "Nome da empresa e WhatsApp são obrigatórios."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_leads_parceiros_table(cur)
+
+    ong_row = _resolver_ong_indicadora(cur, ong_id_raw, ong_cod_raw)
+    if ong_cod_raw and not ong_row:
+        conn.close()
+        return jsonify({"error": f"Código de ONG '{ong_cod_raw}' não encontrado ou instituição ainda não homologada."}), 400
+
+    if ong_row:
+        ong_id_fin = int(ong_row["id"])
+        ong_nome_fin = ong_row["nome"]
+        apadrinhamento_fin = "causa_cidade" if modo_req == "causa_cidade" else "ong_especifica"
+        origem_fin = (data.get("origem_indicacao") or ("link_ong" if ong_cod_raw else "app_direto_ong")).strip()[:30]
+    else:
+        ong_id_fin = 0
+        ong_nome_fin = ""
+        apadrinhamento_fin = "causa_cidade"
+        origem_fin = (data.get("origem_indicacao") or "direto").strip()[:30]
+
+    if apadrinhamento_fin == "ong_especifica" and not ong_id_fin:
+        conn.close()
+        return jsonify({"error": "Escolha uma ONG homologada para apadrinhar ou selecione 'Padrinho da Causa Animal da Cidade'."}), 400
+
+    cur.execute("""
+        INSERT INTO leads_parceiros (
+            nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem, status,
+            ong_id, ong_nome, origem_indicacao, plano_tipo, apadrinhamento_modo, indicado_por_token
+        )
+        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, ?, ?, ?, ?)
+    """, (
+        nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem,
+        ong_id_fin, ong_nome_fin, origem_fin, plano_tipo, apadrinhamento_fin, indicado_por_token,
+    ))
+    lead_id = cur.lastrowid
+
+    if ong_row and (ong_row.get("admin_token") or "").strip():
+        try:
+            agora_n = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            tit_ong = f"Nova empresa interessada via sua ONG: {nome_empresa}"
+            msg_ong = (
+                f"A empresa {nome_empresa} ({segmento or 'Parceiro'}) enviou interesse no plano "
+                f"{'Anual (12 meses)' if plano_tipo == 'anual' else 'Semestral (6 meses)'} "
+                f"vinculada à {ong_nome_fin}. Acompanhe o andamento em Perfil > Minhas Páginas."
+            )
+            cur.execute("""
+                INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                VALUES (?, 'parceiro_lead_ong', ?, ?, ?, ?, 0, ?)
+            """, (ong_row["admin_token"], tit_ong, msg_ong, f"lead_ong:{lead_id}", str(lead_id), agora_n))
+        except Exception:
+            pass
+
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "status": "ok",
+        "lead_id": lead_id,
+        "ong_id": ong_id_fin,
+        "ong_nome": ong_nome_fin,
+        "plano_tipo": plano_tipo,
+        "apadrinhamento_modo": apadrinhamento_fin,
+        "mensagem": "Proposta registrada com sucesso!",
+    })
+
+
+@app.route("/api/ong/indicar-parceiro", methods=["POST"])
+def api_ong_indicar_parceiro():
+    """Permite ao Presidente da ONG homologada pre-indicar uma empresa ao Comercial (cota 70/30)."""
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or "").strip()[:100]
+    nome_empresa = (data.get("nome_empresa") or "").strip()[:100]
+    responsavel = (data.get("responsavel") or "").strip()[:80]
+    whatsapp = normalizar_telefone(data.get("whatsapp") or "")
+    segmento = (data.get("segmento") or "Comércio / Serviços").strip()[:50]
+    plano_tipo, _ = _normalizar_plano_parceiro(data.get("plano_tipo"))
+    obs = (data.get("mensagem") or "").strip()[:450]
+
+    if not autor_token:
+        return jsonify({"error": "Identificação da conta necessária."}), 401
+    if not nome_empresa or len(re.sub(r"\D", "", whatsapp)) < 10:
+        return jsonify({"error": "Informe o nome da empresa e um WhatsApp válido com DDD."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_leads_parceiros_table(cur)
+    ong = cur.execute(
+        "SELECT id, nome, cidade, estado, codigo_registro FROM ongs WHERE admin_token = ? AND status = 'aprovada' ORDER BY id DESC LIMIT 1",
+        (autor_token,),
+    ).fetchone()
+    if not ong:
+        conn.close()
+        return jsonify({"error": "Apenas o Presidente de uma ONG homologada pode pré-indicar parceiros."}), 403
+
+    cidade_uf = f"{ong['cidade'] or 'Cascavel'} - {(ong['estado'] or 'PR').upper()}"
+    cur.execute("""
+        INSERT INTO leads_parceiros (
+            nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem, status,
+            ong_id, ong_nome, origem_indicacao, plano_tipo, apadrinhamento_modo, indicado_por_token
+        )
+        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, 'ong_painel', ?, 'ong_especifica', ?)
+    """, (
+        nome_empresa, segmento, responsavel, whatsapp, cidade_uf, obs,
+        int(ong["id"]), ong["nome"], plano_tipo, autor_token,
+    ))
+    lead_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "ok": True,
+        "lead_id": lead_id,
+        "ong_id": int(ong["id"]),
+        "ong_nome": ong["nome"],
+        "plano_tipo": plano_tipo,
+        "mensagem": f"Pré-indicação de '{nome_empresa}' enviada ao Comercial! Você acompanha tudo neste painel.",
+    })
+
+
+@app.route("/api/ong/meus-parceiros", methods=["GET"])
+def api_ong_meus_parceiros():
+    """Retorna link exclusivo, empresas pre-indicadas e patrocinadores ativos vinculados a ONG."""
+    autor_token = (request.args.get("autor_token") or "").strip()[:100]
+    if not autor_token:
+        return jsonify({"error": "Identificação necessária."}), 401
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_leads_parceiros_table(cur)
+    _ensure_patrocinadores_table(cur)
+    ong = cur.execute(
+        "SELECT id, nome, cidade, estado, codigo_registro FROM ongs WHERE admin_token = ? AND status = 'aprovada' ORDER BY id DESC LIMIT 1",
+        (autor_token,),
+    ).fetchone()
+    if not ong:
+        conn.close()
+        return jsonify({"ok": True, "ong": None, "indicacoes": [], "apoiadores_ativos": []})
+
+    cod_reg = (ong["codigo_registro"] or "").strip() or f"ONG-{(ong['estado'] or 'PR').upper()}-{int(ong['id']):04d}"
+    indicacoes = [dict(r) for r in cur.execute("""
+        SELECT id, nome_empresa, responsavel, whatsapp, segmento, cidade, mensagem,
+               COALESCE(status, 'novo') AS status,
+               COALESCE(origem_indicacao, 'direto') AS origem_indicacao,
+               COALESCE(plano_tipo, 'semestral') AS plano_tipo,
+               COALESCE(apadrinhamento_modo, 'ong_especifica') AS apadrinhamento_modo,
+               created_at
+        FROM leads_parceiros
+        WHERE ong_id = ?
+        ORDER BY id DESC LIMIT 100
+    """, (int(ong["id"]),)).fetchall()]
+    apoiadores = [dict(r) for r in cur.execute("""
+        SELECT id, nome, segmento, cidade, estado, tag_selo, plano_tipo, vigencia_meses,
+               data_vencimento, apadrinhamento_modo, ativo, visualizacoes, cliques, logo_data
+        FROM patrocinadores_campanhas
+        WHERE ong_id = ?
+        ORDER BY ativo DESC, id DESC LIMIT 100
+    """, (int(ong["id"]),)).fetchall()]
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "ong": {
+            "id": int(ong["id"]),
+            "nome": ong["nome"],
+            "codigo_registro": cod_reg,
+            "link_parceiro": f"/?parceiro_ong={cod_reg}",
+        },
+        "indicacoes": indicacoes,
+        "apoiadores_ativos": apoiadores,
+    })
+
+
+@app.route("/api/mesa/comercial/leads", methods=["GET"])
+def api_mesa_comercial_leads():
+    """Lista solicitações de 'Seja Parceiro' enviadas pelo aplicativo (Rede -> Credenciar)."""
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_leads_parceiros_table(cur)
     rows = [dict(r) for r in cur.execute("""
         SELECT id, nome_empresa, responsavel, whatsapp, segmento, cidade, mensagem,
-               COALESCE(status, 'novo') as status, created_at
+               COALESCE(status, 'novo') as status,
+               COALESCE(ong_id, 0) as ong_id,
+               COALESCE(ong_nome, '') as ong_nome,
+               COALESCE(origem_indicacao, 'direto') as origem_indicacao,
+               COALESCE(plano_tipo, 'semestral') as plano_tipo,
+               COALESCE(apadrinhamento_modo, 'causa_cidade') as apadrinhamento_modo,
+               created_at
         FROM leads_parceiros
         ORDER BY CASE WHEN COALESCE(status, 'novo') = 'novo' THEN 0 ELSE 1 END, id DESC
         LIMIT 300
@@ -5397,7 +5627,12 @@ def api_patrocinadores_ativos():
         SELECT id, nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
-               intervalo_minicards, ordem, visualizacoes, cliques, lat, lng
+               intervalo_minicards, ordem, visualizacoes, cliques, lat, lng,
+               COALESCE(ong_id, 0) AS ong_id, COALESCE(ong_nome, '') AS ong_nome,
+               COALESCE(plano_tipo, 'semestral') AS plano_tipo,
+               COALESCE(vigencia_meses, 6) AS vigencia_meses,
+               COALESCE(data_vencimento, '') AS data_vencimento,
+               COALESCE(apadrinhamento_modo, 'causa_cidade') AS apadrinhamento_modo
         FROM patrocinadores_campanhas
         WHERE ativo = 1
         ORDER BY ordem ASC, id DESC
@@ -5614,6 +5849,30 @@ def api_mesa_patrocinadores():
         ordem = int(data.get("ordem") or 0)
         lat = float(data.get("lat") or 0)
         lng = float(data.get("lng") or 0)
+        try:
+            ong_id_p = int(data.get("ong_id") or 0)
+        except (TypeError, ValueError):
+            ong_id_p = 0
+        plano_tipo_p, vig_padrao_p = _normalizar_plano_parceiro(data.get("plano_tipo"))
+        try:
+            vigencia_meses_p = max(6, min(24, int(data.get("vigencia_meses") or vig_padrao_p)))
+        except (TypeError, ValueError):
+            vigencia_meses_p = vig_padrao_p
+        ong_nome_p = ""
+        ong_admin_tok_p = ""
+        apadrinhamento_p = (data.get("apadrinhamento_modo") or "").strip().lower()
+        if ong_id_p > 0:
+            ong_r = cur.execute("SELECT id, nome, admin_token FROM ongs WHERE id = ?", (ong_id_p,)).fetchone()
+            if ong_r:
+                ong_nome_p = ong_r["nome"]
+                ong_admin_tok_p = (ong_r["admin_token"] or "").strip()
+                if apadrinhamento_p != "causa_cidade":
+                    apadrinhamento_p = "ong_especifica"
+            else:
+                ong_id_p = 0
+        if apadrinhamento_p not in ("ong_especifica", "causa_cidade"):
+            apadrinhamento_p = "ong_especifica" if ong_id_p > 0 else "causa_cidade"
+        data_venc_p = _calcular_data_vencimento_plano(vigencia_meses_p, data.get("data_vencimento"))
 
         if pat_id and str(pat_id).isdigit():
             cur.execute("""
@@ -5622,13 +5881,16 @@ def api_mesa_patrocinadores():
                     titulo_campanha=?, descricao=?, tag_selo=?, logo_data=?, banner_data=?,
                     mostrar_minicards=?, mostrar_ocorrencias=?, intervalo_ocorrencias=?,
                     intervalo_minicards=?, ativo=?, ordem=?, lat=?, lng=?,
+                    ong_id=?, ong_nome=?, plano_tipo=?, vigencia_meses=?, data_vencimento=?, apadrinhamento_modo=?,
                     updated_at=CURRENT_TIMESTAMP
                 WHERE id=?
             """, (
                 nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
-                intervalo_minicards, ativo, ordem, lat, lng, int(pat_id)
+                intervalo_minicards, ativo, ordem, lat, lng,
+                ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p, apadrinhamento_p,
+                int(pat_id)
             ))
             novo_id = int(pat_id)
         else:
@@ -5637,15 +5899,47 @@ def api_mesa_patrocinadores():
                     nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                     titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                     mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
-                    intervalo_minicards, ativo, ordem, lat, lng
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    intervalo_minicards, ativo, ordem, lat, lng,
+                    ong_id, ong_nome, plano_tipo, vigencia_meses, data_vencimento, apadrinhamento_modo
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
-                intervalo_minicards, ativo, ordem, lat, lng
+                intervalo_minicards, ativo, ordem, lat, lng,
+                ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p, apadrinhamento_p
             ))
             novo_id = cur.lastrowid
+
+        try:
+            lead_id_conv = int(data.get("lead_id") or 0)
+        except (TypeError, ValueError):
+            lead_id_conv = 0
+        if lead_id_conv > 0:
+            _ensure_leads_parceiros_table(cur)
+            cur.execute("UPDATE leads_parceiros SET status = 'aprovado' WHERE id = ?", (lead_id_conv,))
+
+        if ativo == 1 and ong_id_p > 0 and ong_admin_tok_p:
+            try:
+                cod_not_pat = f"pat_ong:{novo_id}:{ong_id_p}"
+                ja_not = cur.execute(
+                    "SELECT 1 FROM notificacoes_usuario WHERE autor_token = ? AND codigo_extra = ? LIMIT 1",
+                    (ong_admin_tok_p, cod_not_pat),
+                ).fetchone()
+                if not ja_not:
+                    agora_n = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    tit_pat = f"Novo Apoiador Oficial na sua ONG: {nome}"
+                    msg_pat = (
+                        f"O patrocinador {nome} foi ativado no plano "
+                        f"{'Anual (12 meses)' if plano_tipo_p == 'anual' else 'Semestral (6 meses)'} "
+                        f"para apoiar a {ong_nome_p} e já aparece na sua Página Pública da ONG."
+                    )
+                    cur.execute("""
+                        INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                        VALUES (?, 'parceiro_ativo_ong', ?, ?, ?, ?, 0, ?)
+                    """, (ong_admin_tok_p, tit_pat, msg_pat, cod_not_pat, str(ong_id_p), agora_n))
+            except Exception:
+                pass
         conn.commit()
         row = dict(cur.execute("SELECT * FROM patrocinadores_campanhas WHERE id=?", (novo_id,)).fetchone())
         escassez = _calcular_escassez_mercado(cur)
@@ -6106,7 +6400,10 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
                faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, cidade, estado, descricao, created_at, ativo,
                quantidade_adocao, ninhada_itens_json, ultimo_avistamento_at, ultimo_avistamento_bairro, lat, lng,
                carrossel_fotos_json, COALESCE(entidade_tipo, '') as entidade_tipo, COALESCE(entidade_id, 0) as entidade_id,
-               COALESCE(expira_em, '') as expira_em
+               COALESCE(expira_em, '') as expira_em,
+               COALESCE(resgate_origem, 'rua') as resgate_origem,
+               COALESCE(maus_tratos_bo, '') as maus_tratos_bo,
+               COALESCE(maus_tratos_validado, 0) as maus_tratos_validado
         FROM alertas
         WHERE {filtro_base}
         ORDER BY id DESC
@@ -9127,7 +9424,12 @@ def criar_alerta():
             "error": "Acesso restrito: alertas de Segurança são alimentados exclusivamente por fontes oficiais e imprensa."
         }), 403
 
-    if not eh_robo_autorizado and tipo == "pet_resgatado" and not bool(data.get("aceite_art_169")):
+    resgate_origem_req = (data.get("resgate_origem") or "rua").strip().lower()[:30]
+    if resgate_origem_req not in ("rua", "maus_tratos"):
+        resgate_origem_req = "rua"
+    maus_tratos_bo_req = (data.get("maus_tratos_bo") or "").strip()[:120]
+
+    if not eh_robo_autorizado and tipo == "pet_resgatado" and resgate_origem_req != "maus_tratos" and not bool(data.get("aceite_art_169")):
         return jsonify({
             "error": "É obrigatório confirmar ciência do Art. 169 do Código Penal e do prazo mínimo de 15 dias buscando o tutor antes de qualquer encaminhamento para adoção."
         }), 400
@@ -9315,6 +9617,24 @@ def criar_alerta():
     else:
         ent_tipo_req, ent_id_req = "", 0
 
+    resgate_origem_ins = "rua"
+    maus_tratos_bo_ins = ""
+    maus_tratos_validado_ins = 0
+    if tipo == "pet_resgatado" and resgate_origem_req == "maus_tratos":
+        if ent_tipo_req != "ong" or ent_id_req <= 0:
+            conn.close()
+            return jsonify({
+                "error": "Resgate por Maus-Tratos / Apreensão Oficial só pode ser publicado como Página Oficial de uma ONG homologada."
+            }), 403
+        if len(maus_tratos_bo_req) < 3:
+            conn.close()
+            return jsonify({
+                "error": "Informe o número do B.O. ou órgão responsável pela apreensão oficial (ex.: Polícia Ambiental, GM, DEPEA)."
+            }), 400
+        resgate_origem_ins = "maus_tratos"
+        maus_tratos_bo_ins = maus_tratos_bo_req
+        maus_tratos_validado_ins = 0
+
     prec_local_ins = _resolver_precisao_local(tipo, status_pet, "", data.get("precisao_local"))
     rua_ins_al = "" if (prec_local_ins == "aproximada_200m" and not eh_denuncia_sigilosa) else rua
     cur.execute("""
@@ -9324,16 +9644,18 @@ def criar_alerta():
             fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-            infrator_nome, status_denuncia, ficha_pet_json, entidade_tipo, entidade_id, precisao_local, created_at
+            infrator_nome, status_denuncia, ficha_pet_json, entidade_tipo, entidade_id, precisao_local,
+            resgate_origem, maus_tratos_bo, maus_tratos_validado, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua_ins_al, bairro, float(lat), float(lng),
         foto_url, carrossel_fotos_json_ins, contato, recompensa, link_noticia, autor_token, autor_nome_req,
         fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
         sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
-        infrator_nome, ficha_pet_json_str, ent_tipo_req, ent_id_req, prec_local_ins, agora,
+        infrator_nome, ficha_pet_json_str, ent_tipo_req, ent_id_req, prec_local_ins,
+        resgate_origem_ins, maus_tratos_bo_ins, maus_tratos_validado_ins, agora,
     ))
     novo_id = cur.lastrowid
     if tipo == "pet_adocao":
@@ -9486,6 +9808,7 @@ def _garantir_notificacoes_resgate_15d(conn, token):
             WHERE autor_token = ?
               AND ativo = 1
               AND COALESCE(sigiloso, 0) = 0
+              AND COALESCE(resgate_origem, 'rua') != 'maus_tratos'
               AND (tipo = 'pet_resgatado' OR LOWER(COALESCE(status_pet, '')) = 'resgatado')
         """, (token,)).fetchall()
         for al in alertas_resg:
@@ -10346,6 +10669,9 @@ def reivindicar_tutor_pet_resgatado(pet_id):
     if not pet_pai:
         conn.close()
         return jsonify({"error": "Registro de animal resgatado não encontrado."}), 404
+    if str(pet_pai["resgate_origem"] or "rua").strip().lower() == "maus_tratos":
+        conn.close()
+        return jsonify({"error": "Animal oriundo de resgate de maus-tratos / apreensão oficial. Devolução ao antigo tutor bloqueada por segurança."}), 403
 
     if autor_token:
         bloq_global = cur.execute("SELECT 1 FROM usuarios_bloqueados WHERE token = ?", (autor_token,)).fetchone()
@@ -11937,7 +12263,7 @@ def api_minhas_postagens():
     _garantir_notificacoes_resgate_15d(conn, token)
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, pilar, autor_token, autor_nome, titulo, descricao, tipo, status_pet, subtipo_evento, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, especie, raca, cor, porte, sexo, faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, rua, cidade, estado, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, lat, lng, COALESCE(sigiloso, 0) AS sigiloso
+        SELECT id, pilar, autor_token, autor_nome, titulo, descricao, tipo, status_pet, subtipo_evento, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, especie, raca, cor, porte, sexo, faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, rua, cidade, estado, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, lat, lng, COALESCE(sigiloso, 0) AS sigiloso, COALESCE(resgate_origem, 'rua') AS resgate_origem, COALESCE(maus_tratos_bo, '') AS maus_tratos_bo, COALESCE(maus_tratos_validado, 0) AS maus_tratos_validado
         FROM alertas
         WHERE autor_token = ?
           AND pet_pai_id IS NULL
@@ -11981,7 +12307,7 @@ def api_alterar_status_minha_postagem():
 
     conn = get_db()
     cur = conn.cursor()
-    post = cur.execute("SELECT id, autor_token, tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, COALESCE(ficha_pet_json, '') AS ficha_pet_json, created_at FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    post = cur.execute("SELECT id, autor_token, tipo, status_pet, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, COALESCE(ficha_pet_json, '') AS ficha_pet_json, COALESCE(resgate_origem, 'rua') AS resgate_origem, COALESCE(maus_tratos_bo, '') AS maus_tratos_bo, COALESCE(maus_tratos_validado, 0) AS maus_tratos_validado, created_at FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
     if not post:
         conn.close()
         return jsonify({"error": "Postagem não encontrada."}), 404
@@ -12016,6 +12342,16 @@ def api_alterar_status_minha_postagem():
     elif acao == "adotado":
         eh_ainda_resgate_adot = (post["tipo"] == "pet_resgatado" or str(post["status_pet"] or "").lower() == "resgatado")
         if eh_ainda_resgate_adot:
+            eh_mt_ad = (str(post["resgate_origem"] or "rua").strip().lower() == "maus_tratos")
+            if eh_mt_ad:
+                conn.close()
+                mt_val_ad = int(post["maus_tratos_validado"] or 0) == 1
+                msg_mt_ad = (
+                    "Primeiro encaminhe este resgate de maus-tratos para 'Para Adoção' após o protocolo oficial, e só depois marque como Adotado."
+                    if mt_val_ad
+                    else "Aguardando conferência e validação do B.O. de maus-tratos na Mesa Operacional antes de encaminhar para Adoção."
+                )
+                return jsonify({"error": msg_mt_ad}), 403
             q_ok_ad, _, q_rest_ad = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
             conn.close()
             if not q_ok_ad:
@@ -12055,28 +12391,47 @@ def api_alterar_status_minha_postagem():
         eh_origem_resgate = (post["tipo"] == "pet_resgatado" or str(post["status_pet"] or "").lower() == "resgatado")
         ficha_trans_json = post["ficha_pet_json"] or ""
         if eh_origem_resgate:
-            # Trava de 15 dias vale inclusive para ONGs e protetores verificados (Diretriz Rigo)
-            if token != ADMIN_TOKEN:
-                q_ok_al, q_pass_al, q_rest_al = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
-                if not q_ok_al:
+            eh_mt_al = (str(post["resgate_origem"] or "rua").strip().lower() == "maus_tratos")
+            mt_validado_al = int(post["maus_tratos_validado"] or 0) == 1
+            if eh_mt_al:
+                if not mt_validado_al and token != ADMIN_TOKEN:
                     conn.close()
                     return jsonify({
                         "error": (
-                            f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_al} dia(s). "
-                            f"É obrigatório manter o animal resgatado divulgado por no mínimo {QUARENTENA_RESGATADO_DIAS} dias antes da Adoção (Art. 169 CP)."
+                            "Aguardando validação do B.O./registro de apreensão oficial pela Mesa Operacional antes de liberar para Adoção "
+                            "(trava antifraude contra corte da quarentena de 15 dias)."
                         ),
-                        "quarentena_bloqueada": True,
-                        "dias_passados": q_pass_al,
-                        "dias_restantes": q_rest_al,
-                        "minimo_dias": QUARENTENA_RESGATADO_DIAS,
+                        "maus_tratos_pendente_validacao": True,
                     }), 403
+                ficha_tr = _sanitizar_ficha_pet(ficha_trans_json)
+                ficha_tr["origem_maus_tratos_validado"] = "sim"
+                if post["maus_tratos_bo"]:
+                    ficha_tr["maus_tratos_bo"] = str(post["maus_tratos_bo"])
+                ficha_tr["data_transicao_adocao"] = agora_iso[:10]
+                ficha_trans_json = json.dumps(ficha_tr, ensure_ascii=False)
             else:
-                _, q_pass_al, _ = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
-            ficha_tr = _sanitizar_ficha_pet(ficha_trans_json)
-            ficha_tr["origem_resgate_tutor"] = "sim"
-            ficha_tr["dias_busca_tutor"] = str(max(QUARENTENA_RESGATADO_DIAS if token != ADMIN_TOKEN else 0, q_pass_al))
-            ficha_tr["data_transicao_adocao"] = agora_iso[:10]
-            ficha_trans_json = json.dumps(ficha_tr, ensure_ascii=False)
+                # Trava de 15 dias para resgate de rua vale inclusive para ONGs e protetores verificados (Diretriz Rigo)
+                if token != ADMIN_TOKEN:
+                    q_ok_al, q_pass_al, q_rest_al = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
+                    if not q_ok_al:
+                        conn.close()
+                        return jsonify({
+                            "error": (
+                                f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_al} dia(s). "
+                                f"É obrigatório manter o animal resgatado divulgado por no mínimo {QUARENTENA_RESGATADO_DIAS} dias antes da Adoção (Art. 169 CP)."
+                            ),
+                            "quarentena_bloqueada": True,
+                            "dias_passados": q_pass_al,
+                            "dias_restantes": q_rest_al,
+                            "minimo_dias": QUARENTENA_RESGATADO_DIAS,
+                        }), 403
+                else:
+                    _, q_pass_al, _ = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
+                ficha_tr = _sanitizar_ficha_pet(ficha_trans_json)
+                ficha_tr["origem_resgate_tutor"] = "sim"
+                ficha_tr["dias_busca_tutor"] = str(max(QUARENTENA_RESGATADO_DIAS if token != ADMIN_TOKEN else 0, q_pass_al))
+                ficha_tr["data_transicao_adocao"] = agora_iso[:10]
+                ficha_trans_json = json.dumps(ficha_tr, ensure_ascii=False)
         fotos_exist_ado = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=4)
         foto_nova_ado = (data.get("foto_atual") or data.get("foto_url") or "").strip()[:350000]
         if foto_nova_ado and (foto_nova_ado.startswith("/static/") or foto_nova_ado.startswith("http") or foto_nova_ado.startswith("data:image/")):
@@ -12143,6 +12498,46 @@ def api_alterar_status_minha_postagem():
     conn.close()
     invalidar_cache_alertas()
     return jsonify({"status": "ok", "alerta_id": alerta_id, "acao": acao, "comentario_fixado_id": comentario_fixado_id})
+
+
+@app.route("/api/admin/alertas/<int:alerta_id>/validar-maus-tratos", methods=["POST"])
+def api_admin_validar_maus_tratos(alerta_id):
+    """Mesa Operacional (Setor 4): valida B.O./apreensao oficial de resgate de maus-tratos para liberar Adocao sem 15d."""
+    data = request.get_json(silent=True) or {}
+    val_req = 1 if data.get("validado", True) else 0
+    conn = get_db()
+    cur = conn.cursor()
+    post = cur.execute("SELECT id, titulo, autor_token, entidade_tipo, entidade_id, resgate_origem, maus_tratos_bo, maus_tratos_validado FROM alertas WHERE id = ?", (alerta_id,)).fetchone()
+    if not post:
+        conn.close()
+        return jsonify({"ok": False, "error": "Alerta não encontrado."}), 404
+    if str(post["resgate_origem"] or "rua").strip().lower() != "maus_tratos":
+        conn.close()
+        return jsonify({"ok": False, "error": "Este alerta não é um resgate de maus-tratos."}), 400
+    cur.execute("UPDATE alertas SET maus_tratos_validado = ? WHERE id = ?", (val_req, alerta_id))
+    tok_dest = (post["autor_token"] or "").strip()
+    if not tok_dest and post["entidade_tipo"] == "ong" and int(post["entidade_id"] or 0) > 0:
+        o_r = cur.execute("SELECT admin_token FROM ongs WHERE id = ?", (int(post["entidade_id"]),)).fetchone()
+        if o_r:
+            tok_dest = (o_r["admin_token"] or "").strip()
+    if val_req == 1 and tok_dest:
+        try:
+            agora_n = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            tit_m = f"B.O. Validado pela Mesa • {(post['titulo'] or 'Resgate Oficial').split('•')[0].strip()}"
+            msg_m = (
+                f"O registro oficial ({post['maus_tratos_bo'] or 'B.O.'}) foi conferido pela Mesa Operacional. "
+                "Agora você já pode encaminhar o animal diretamente para Adoção Responsável em Minhas Publicações."
+            )
+            cur.execute("""
+                INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                VALUES (?, 'maus_tratos_bo_validado', ?, ?, ?, ?, 0, ?)
+            """, (tok_dest, tit_m, msg_m, f"mt_val:{alerta_id}", str(alerta_id), agora_n))
+        except Exception:
+            pass
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({"ok": True, "alerta_id": alerta_id, "maus_tratos_validado": val_req})
 
 
 @app.route("/api/reencontros/metricas", methods=["GET"])
@@ -13852,6 +14247,11 @@ def registrar_aceite_adocao(pet_id):
 
     eh_resg_prot = (pet["tipo"] == "pet_resgatado") or (str(pet["status_pet"] or "").lower() == "resgatado")
     if eh_resg_prot:
+        if str(pet["resgate_origem"] or "rua").strip().lower() == "maus_tratos":
+            conn.close()
+            return jsonify({
+                "error": "Este animal está em resgate de maus-tratos sob custódia da ONG e só receberá solicitações após ser liberado para Adoção."
+            }), 403
         q_ok_prot, _, q_rest_prot = _verificar_quarentena_resgate_dias(pet["created_at"], QUARENTENA_RESGATADO_DIAS)
         conn.close()
         if not q_ok_prot:
@@ -17090,7 +17490,20 @@ def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
             "badge_perfil": f"ONG Homologada • {rd.get('codigo_registro') or ''}".strip(" •"),
             "eh_admin": bool(viewer_token and rd.get("admin_token") == viewer_token),
             "membros_count": membros_cnt,
+            "patrocinadores": [],
         }
+        try:
+            _ensure_patrocinadores_table(cur)
+            pats_ong = cur.execute("""
+                SELECT id, nome, segmento, cidade, estado, tag_selo, titulo_campanha, descricao,
+                       logo_data, banner_data, whatsapp, site_url, plano_tipo, apadrinhamento_modo
+                FROM patrocinadores_campanhas
+                WHERE ativo = 1 AND ong_id = ?
+                ORDER BY ordem ASC, id DESC
+            """, (int(entidade_id),)).fetchall()
+            ent["patrocinadores"] = [dict(pr) for pr in pats_ong]
+        except Exception:
+            pass
     elif etipo == "estetica":
         row = cur.execute("SELECT * FROM esteticas_pet WHERE id = ? AND status = 'aprovada'", (entidade_id,)).fetchone()
         if not row:

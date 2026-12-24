@@ -1697,13 +1697,14 @@
                 <th>Responsável</th>
                 <th>Cidade</th>
                 <th>WhatsApp</th>
+                <th>ONG / Plano (70/30)</th>
                 <th>Mensagem / Proposta</th>
                 <th style="width:95px;">Status</th>
-                <th style="width:160px;">Ações</th>
+                <th style="width:210px;">Ações</th>
               </tr>
             </thead>
             <tbody id="tbody-comercial-leads">
-              <tr><td colspan="10" style="text-align:center; padding:16px; color:#64748B;">Carregando solicitações de empresas...</td></tr>
+              <tr><td colspan="11" style="text-align:center; padding:16px; color:#64748B;">Carregando solicitações de empresas...</td></tr>
             </tbody>
           </table>
         </div>
@@ -3239,6 +3240,34 @@
             <div class="form-group">
               <label>Link / Site / Instagram (opcional)</label>
               <input type="text" id="pat-site" class="form-input" placeholder="https://...">
+            </div>
+          </div>
+
+          <input type="hidden" id="pat-lead-id" value="">
+          <div style="display:grid; grid-template-columns:1fr 1.2fr 1fr 130px; gap:10px; background:#F0FDF4; border:1px solid #CBD5E1; border-radius:8px; padding:10px;">
+            <div class="form-group" style="margin:0;">
+              <label>Modalidade (Cota 70/30)</label>
+              <select id="pat-apadrinhamento-modo" class="form-select">
+                <option value="causa_cidade">Padrinho Causa da Cidade</option>
+                <option value="ong_especifica">Apadrinhar ONG Específica</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>ONG Homologada Vinculada</label>
+              <select id="pat-ong-id" class="form-select">
+                <option value="0">Fundo Causa Animal da Cidade</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Plano Contratado (Mensal)</label>
+              <select id="pat-plano-tipo" class="form-select">
+                <option value="semestral">Semestral — 6 meses</option>
+                <option value="anual">Anual — 12 meses</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Vencimento</label>
+              <input type="date" id="pat-vencimento" class="form-input">
             </div>
           </div>
 
@@ -8421,28 +8450,57 @@
 
       tbody.innerHTML = lista.slice(0, 120).map(a => {
         window.__mesaItensInspecao[String(a.id)] = a;
-        const st = String(a.status_pet || 'perdido').toUpperCase();
+        const ehMt = String(a.resgate_origem || 'rua').toLowerCase() === 'maus_tratos';
+        const mtVal = Number(a.maus_tratos_validado || 0) === 1;
+        const st = ehMt ? 'RESGATE • MAUS-TRATOS' : String(a.status_pet || 'perdido').toUpperCase();
         let corSt = '#DC2626';
-        if (st.includes('ADOT') || st.includes('ADOC')) corSt = '#2563EB';
+        if (ehMt) corSt = mtVal ? '#15803D' : '#B45309';
+        else if (st.includes('ADOT') || st.includes('ADOC')) corSt = '#2563EB';
         else if (st.includes('AVIST') || st.includes('RESG') || st.includes('ENCONT')) corSt = '#16A34A';
+        const infoMtHtml = ehMt
+          ? `<div style="font-size:10px; color:#475569; margin-top:2px;">B.O.: <strong>${_escMesa(a.maus_tratos_bo || '-')}</strong> • ${mtVal ? '<span style="color:#15803D; font-weight:800;">Validado</span>' : '<span style="color:#B45309; font-weight:800;">Pendente Mesa</span>'}</div>`
+          : '';
+        const btnMtHtml = ehMt
+          ? `<button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:11px; background:${mtVal ? '#F1F5F9' : '#15803D'}; color:${mtVal ? '#334155' : '#FFFFFF'}; font-weight:800;" onclick="validarMausTratosMesa(${a.id}, ${mtVal ? 'false' : 'true'})">${mtVal ? 'Revogar B.O.' : 'Validar B.O.'}</button>`
+          : '';
         return `
           <tr>
             <td>
               ${a.foto_url ? `<img src="${_escMesa(a.foto_url)}" onclick="abrirFotoGrandeMesa('${_escMesa(a.foto_url)}')" style="width:40px; height:40px; border-radius:6px; object-fit:cover; cursor:pointer; display:block; border:1px solid #DECDB6;" />` : '-'}
             </td>
             <td><strong>#${a.id}</strong></td>
-            <td style="cursor:pointer;" onclick="abrirInspecaoCardMesa(${a.id})"><strong>${_escMesa(a.titulo)}</strong></td>
+            <td style="cursor:pointer;" onclick="abrirInspecaoCardMesa(${a.id})"><strong>${_escMesa(a.titulo)}</strong>${infoMtHtml}</td>
             <td style="font-size:11.5px;">${_escMesa(a.cidade || 'Cascavel')} • ${_escMesa(a.bairro || '-')}</td>
             <td style="font-size:11.5px;">${_escMesa(a.autor_nome || a.fonte_nome || 'Tutor')}</td>
             <td><span style="font-weight:900; font-size:11px; color:${corSt};">${_escMesa(st)}</span></td>
             <td style="white-space:nowrap;">
               <button type="button" class="btn-excel-tool primary" style="padding:3px 8px; font-size:11px;" onclick="abrirInspecaoCardMesa(${a.id})">Ver Card</button>
+              ${btnMtHtml}
               <button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:11px; color:#DC2626;" onclick="excluirPostagemModeracaoMesa(${a.id})">Excluir</button>
             </td>
           </tr>
         `;
       }).join('');
     }
+
+    window.validarMausTratosMesa = async function(alertaId, validado) {
+      try {
+        const r = await fetch(`/api/admin/alertas/${alertaId}/validar-maus-tratos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ validado: Boolean(validado) })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) {
+          alert(d.error || 'Erro ao atualizar validação de maus-tratos.');
+          return;
+        }
+        if (typeof carregarDadosOperacionais === 'function') await carregarDadosOperacionais();
+        else if (typeof carregarAnimaisOperacao === 'function') await carregarAnimaisOperacao();
+      } catch (_) {
+        alert('Falha de conexão ao validar B.O.');
+      }
+    };
 
     /* =====================================================================
        SOBRESCRITA LIMPA DE renderizarTabelaModeracao (ZERO EMOJI + FOTO + PERFIL + VER CARD)
@@ -8984,9 +9042,10 @@
         if (!r.ok) return;
         const d = await r.json();
         const leads = Array.isArray(d.leads) ? d.leads : [];
+        window.__comercialLeadsCache = leads;
         if (cntEl) cntEl.textContent = leads.filter(l => (l.status || 'novo') === 'novo').length;
         if (!leads.length) {
-          tb.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:16px; color:#64748B;">Nenhuma solicitação de "Seja Parceiro" recebida até o momento.</td></tr>';
+          tb.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:16px; color:#64748B;">Nenhuma solicitação de "Seja Parceiro" recebida até o momento.</td></tr>';
           return;
         }
         const badgeSt = {
@@ -8995,10 +9054,14 @@
           aprovado: { label: 'Aprovado', cor: '#15803D', bg: '#F0FDF4' },
           arquivado: { label: 'Arquivado', cor: '#64748B', bg: '#F1F5F9' },
         };
+        const mapOrig = { ong_painel: 'Pré-indicação ONG', link_ong: 'Link da ONG', app_direto_ong: 'App (ONG escolhida)', app_direto: 'App Direto', direto: 'App Direto' };
         tb.innerHTML = leads.map(l => {
           const st = badgeSt[l.status || 'novo'] || badgeSt.novo;
           const wa = String(l.whatsapp || '').replace(/\D/g, '');
           const waLink = wa ? `https://api.whatsapp.com/send?phone=55${wa}` : '';
+          const planoLbl = (l.plano_tipo === 'anual') ? 'Anual (12m)' : 'Semestral (6m)';
+          const vincLbl = l.ong_nome ? `ONG: ${l.ong_nome}` : 'Causa Animal da Cidade';
+          const origLbl = mapOrig[l.origem_indicacao || 'direto'] || (l.origem_indicacao || 'App');
           return `
             <tr>
               <td style="font-family:monospace; font-weight:800;">#${l.id}</td>
@@ -9008,9 +9071,14 @@
               <td>${_escMesa(l.responsavel || '-')}</td>
               <td><strong>${_escMesa(l.cidade || 'Cascavel')}</strong></td>
               <td style="white-space:nowrap; font-size:11px;">${waLink ? `<a href="${waLink}" target="_blank" style="color:#15803D; font-weight:800;">${_escMesa(l.whatsapp)}</a>` : _escMesa(l.whatsapp || '-')}</td>
+              <td style="font-size:10.5px; line-height:1.35;">
+                <div><strong>${_escMesa(vincLbl)}</strong></div>
+                <div style="color:#15803D; font-weight:800;">${planoLbl} • ${_escMesa(origLbl)}</div>
+              </td>
               <td style="font-size:11px;">${_escMesa(l.mensagem || '-')}</td>
               <td><span style="display:inline-block; padding:2px 7px; border-radius:4px; font-size:10.5px; font-weight:800; color:${st.cor}; background:${st.bg};">${st.label}</span></td>
               <td style="white-space:nowrap;">
+                <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px; background:#F0FDF4; color:#15803D; font-weight:800;" onclick="converterLeadParaPatrocinadorMesa(${l.id})">Patrocinar</button>
                 <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px; color:#15803D;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'aprovado')">Aprovar</button>
                 <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'em_contato')">Contato</button>
                 <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px; color:#64748B;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'arquivado')">Arquivar</button>
@@ -9019,6 +9087,27 @@
           `;
         }).join('');
       } catch (_) {}
+    };
+
+    window.converterLeadParaPatrocinadorMesa = async function(leadId) {
+      const l = (window.__comercialLeadsCache || []).find(x => Number(x.id) === Number(leadId));
+      if (!l) return;
+      if (typeof trocarVisaoMesa === 'function') trocarVisaoMesa('patrocinadores');
+      if (typeof popularSelectOngsPatrocinadorMesa === 'function') await popularSelectOngsPatrocinadorMesa();
+      limparFormPatrocinadorMesa();
+      const cidParts = String(l.cidade || 'Cascavel - PR').split(' - ');
+      if (document.getElementById('pat-lead-id')) document.getElementById('pat-lead-id').value = String(l.id);
+      if (document.getElementById('pat-nome')) document.getElementById('pat-nome').value = l.nome_empresa || '';
+      if (document.getElementById('pat-cidade')) document.getElementById('pat-cidade').value = (cidParts[0] || 'Cascavel').trim();
+      if (document.getElementById('pat-uf')) document.getElementById('pat-uf').value = (cidParts[1] || 'PR').trim().slice(0, 2).toUpperCase();
+      if (document.getElementById('pat-whatsapp')) document.getElementById('pat-whatsapp').value = l.whatsapp || '';
+      if (document.getElementById('pat-desc')) document.getElementById('pat-desc').value = l.mensagem || '';
+      if (document.getElementById('pat-apadrinhamento-modo')) document.getElementById('pat-apadrinhamento-modo').value = Number(l.ong_id || 0) > 0 ? 'ong_especifica' : (l.apadrinhamento_modo || 'causa_cidade');
+      if (document.getElementById('pat-ong-id')) document.getElementById('pat-ong-id').value = String(Number(l.ong_id || 0));
+      if (document.getElementById('pat-plano-tipo')) document.getElementById('pat-plano-tipo').value = (l.plano_tipo === 'anual') ? 'anual' : 'semestral';
+      if (document.getElementById('pat-form-titulo')) document.getElementById('pat-form-titulo').textContent = `Convertendo Lead #${l.id} (${l.nome_empresa}) em Patrocinador`;
+      atualizarPreviewPatrocinadorMesa();
+      document.getElementById('view-patrocinadores')?.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.atualizarStatusLeadComercialMesa = async function(leadId, status) {
@@ -10099,10 +10188,19 @@
 
       tbody.innerHTML = lista.slice(0, 200).map(a => {
         window.__mesaItensInspecao[String(a.id)] = a;
-        const st = String(a.status_pet || (a.tipo === 'pet_avistado' ? 'AVISTADO' : 'PERDIDO')).toUpperCase();
+        const ehMt = String(a.resgate_origem || 'rua').toLowerCase() === 'maus_tratos';
+        const mtVal = Number(a.maus_tratos_validado || 0) === 1;
+        const st = ehMt ? 'RESGATE • MAUS-TRATOS' : String(a.status_pet || (a.tipo === 'pet_avistado' ? 'AVISTADO' : 'PERDIDO')).toUpperCase();
         let corSt = '#DC2626';
-        if (st.includes('ADOT') || st.includes('ADOC')) corSt = '#2563EB';
+        if (ehMt) corSt = mtVal ? '#15803D' : '#B45309';
+        else if (st.includes('ADOT') || st.includes('ADOC')) corSt = '#2563EB';
         else if (st.includes('AVIST') || st.includes('RESG') || st.includes('ENCONT')) corSt = '#16A34A';
+        const infoMtHtml = ehMt
+          ? `<div style="font-size:10px; color:#475569; margin-top:2px;">B.O.: <strong>${_escMesa(a.maus_tratos_bo || '-')}</strong> • ${mtVal ? '<span style="color:#15803D; font-weight:800;">Validado</span>' : '<span style="color:#B45309; font-weight:800;">Pendente Mesa</span>'}</div>`
+          : '';
+        const btnMtHtml = ehMt
+          ? `<button type="button" class="btn-excel-tool" style="padding:3px 7px; font-size:10.5px; background:${mtVal ? '#F1F5F9' : '#15803D'}; color:${mtVal ? '#334155' : '#FFFFFF'}; font-weight:800;" onclick="validarMausTratosMesa(${a.id}, ${mtVal ? 'false' : 'true'})">${mtVal ? 'Revogar B.O.' : 'Validar B.O.'}</button>`
+          : '';
         return `
           <tr>
             <td>
@@ -10113,7 +10211,7 @@
             <td><strong>${_escMesa(a.cidade || 'Cascavel')}</strong></td>
             <td style="text-align:center; font-weight:800;">${_escMesa((a.uf || a.estado || 'PR').toUpperCase())}</td>
             <td>${_escMesa(a.bairro || '-')}</td>
-            <td style="cursor:pointer;" onclick="abrirInspecaoCardMesa(${a.id})"><strong>${_escMesa(a.titulo)}</strong></td>
+            <td style="cursor:pointer;" onclick="abrirInspecaoCardMesa(${a.id})"><strong>${_escMesa(a.titulo)}</strong>${infoMtHtml}</td>
             <td style="font-size:11px;">${_escMesa(a.especie || '-')}</td>
             <td style="font-size:11px;">${_escMesa(a.porte || '-')}</td>
             <td style="font-size:11px;">${_escMesa(a.autor_nome || a.fonte_nome || 'Tutor')}</td>
@@ -10121,6 +10219,7 @@
             <td><span style="font-weight:900; font-size:10.5px; color:${corSt};">${_escMesa(st)}</span></td>
             <td style="white-space:nowrap;">
               <button type="button" class="btn-excel-tool primary" style="padding:3px 7px; font-size:10.5px;" onclick="abrirInspecaoCardMesa(${a.id})">Ver Card</button>
+              ${btnMtHtml}
               <button type="button" class="btn-excel-tool" style="padding:3px 7px; font-size:10.5px; color:#DC2626;" onclick="excluirPostagemModeracaoMesa(${a.id})">Excluir</button>
             </td>
           </tr>
@@ -11111,16 +11210,33 @@
       }
     };
 
+    window.popularSelectOngsPatrocinadorMesa = async function() {
+      const sel = document.getElementById('pat-ong-id');
+      if (!sel) return;
+      const atualVal = sel.value || '0';
+      try {
+        const r = await fetch('/api/ongs?_t=' + Date.now(), { cache: 'no-store' });
+        const d = await r.json().catch(() => ({}));
+        const ongs = Array.isArray(d.ongs) ? d.ongs : [];
+        sel.innerHTML = '<option value="0">Fundo Causa Animal da Cidade (Todas ONGs)</option>' +
+          ongs.map(o => `<option value="${Number(o.id)}">${_escMesa(o.nome)} (${_escMesa(o.cidade || 'Cascavel')}/${_escMesa(o.estado || 'PR')})</option>`).join('');
+        if (atualVal && sel.querySelector(`option[value="${atualVal}"]`)) sel.value = atualVal;
+      } catch (_) {}
+    };
+
     window.limparFormPatrocinadorMesa = function() {
-      ['pat-edit-id', 'pat-nome', 'pat-bairro', 'pat-endereco', 'pat-titulo', 'pat-desc', 'pat-whatsapp', 'pat-site', 'pat-logo-data', 'pat-banner-data'].forEach(id => {
+      ['pat-edit-id', 'pat-lead-id', 'pat-nome', 'pat-bairro', 'pat-endereco', 'pat-titulo', 'pat-desc', 'pat-whatsapp', 'pat-site', 'pat-logo-data', 'pat-banner-data', 'pat-vencimento'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      if (document.getElementById('pat-apadrinhamento-modo')) document.getElementById('pat-apadrinhamento-modo').value = 'causa_cidade';
+      if (document.getElementById('pat-ong-id')) document.getElementById('pat-ong-id').value = '0';
+      if (document.getElementById('pat-plano-tipo')) document.getElementById('pat-plano-tipo').value = 'semestral';
       if (document.getElementById('pat-cidade')) document.getElementById('pat-cidade').value = 'Cascavel';
       if (document.getElementById('pat-uf')) document.getElementById('pat-uf').value = 'PR';
       if (document.getElementById('pat-tag')) document.getElementById('pat-tag').value = 'PATROCINADOR';
-      if (document.getElementById('pat-int-minicards')) document.getElementById('pat-int-minicards').value = '4';
-      if (document.getElementById('pat-int-ocorrencias')) document.getElementById('pat-int-ocorrencias').value = '5';
+      if (document.getElementById('pat-int-minicards')) document.getElementById('pat-int-minicards').value = '15';
+      if (document.getElementById('pat-int-ocorrencias')) document.getElementById('pat-int-ocorrencias').value = '15';
       if (document.getElementById('pat-ordem')) document.getElementById('pat-ordem').value = '1';
       if (document.getElementById('pat-show-minicards')) document.getElementById('pat-show-minicards').checked = true;
       if (document.getElementById('pat-show-ocorrencias')) document.getElementById('pat-show-ocorrencias').checked = true;
@@ -11135,6 +11251,7 @@
       const tbody = document.getElementById('tbody-patrocinadores-mesa');
       if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:18px;">Carregando patrocinadores...</td></tr>';
       try {
+        popularSelectOngsPatrocinadorMesa();
         const resp = await fetch('/api/mesa/patrocinadores', { cache: 'no-store' });
         const data = await resp.json();
         const lista = Array.isArray(data.patrocinadores) ? data.patrocinadores : [];
@@ -11198,9 +11315,9 @@
               ${p.banner_data ? `<img src="${p.banner_data}" style="width:52px; height:32px; object-fit:cover; border:1px solid #E2E8F0; border-radius:4px;">` : ''}
             </div>
           </td>
-          <td><strong>${_escMesa(p.nome)}</strong><div style="font-size:10.5px; color:#64748B;">${_escMesa(p.segmento || '')}</div></td>
+          <td><strong>${_escMesa(p.nome)}</strong><div style="font-size:10.5px; color:#64748B;">${_escMesa(p.segmento || '')}</div><div style="font-size:10px; color:#15803D; font-weight:800; margin-top:2px;">${Number(p.ong_id || 0) > 0 ? `ONG: ${_escMesa(p.ong_nome || '#' + p.ong_id)}` : 'Padrinho Causa Cidade'}</div></td>
           <td><strong>${_escMesa(p.cidade || 'Cascavel')}</strong> - ${_escMesa(p.estado || 'PR')}<div style="font-size:10.5px; color:#64748B;">${_escMesa(p.bairro || '')}</div></td>
-          <td><span style="background:#F0FDF4; color:#15803D; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:800;">${_escMesa(p.tag_selo || 'PATROCINADOR')}</span><div style="font-size:11px; margin-top:2px;">${_escMesa(p.titulo_campanha || '')}</div></td>
+          <td><span style="background:#F0FDF4; color:#15803D; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:800;">${_escMesa(p.tag_selo || 'PATROCINADOR')}</span><div style="font-size:11px; margin-top:2px;">${_escMesa(p.titulo_campanha || '')}</div><div style="font-size:10px; color:#475569; margin-top:2px;">${p.plano_tipo === 'anual' ? 'Anual (12m)' : 'Semestral (6m)'}${p.data_vencimento ? ` • Venc: ${_escMesa(p.data_vencimento)}` : ''}</div></td>
           <td style="font-size:11px;">
             <div>Mini card: <strong>${p.mostrar_minicards ? `a cada ${p.intervalo_minicards || 15}` : 'Off'}</strong></div>
             <div>Ocorrências: <strong>${p.mostrar_ocorrencias ? `a cada ${p.intervalo_ocorrencias || 15}` : 'Off'}</strong></div>
@@ -11228,8 +11345,10 @@
         if (fb) { fb.style.display = 'block'; fb.style.background = '#FEF2F2'; fb.style.color = '#B91C1C'; fb.textContent = 'Informe o nome do patrocinador.'; }
         return;
       }
+      const planoTipoEnv = (document.getElementById('pat-plano-tipo')?.value || 'semestral').trim();
       const payload = {
         id: document.getElementById('pat-edit-id')?.value || null,
+        lead_id: document.getElementById('pat-lead-id')?.value || 0,
         nome,
         segmento: document.getElementById('pat-segmento')?.value || 'pet_shop',
         cidade: document.getElementById('pat-cidade')?.value || 'Cascavel',
@@ -11243,6 +11362,11 @@
         site_url: document.getElementById('pat-site')?.value || '',
         logo_data: document.getElementById('pat-logo-data')?.value || '',
         banner_data: document.getElementById('pat-banner-data')?.value || '',
+        apadrinhamento_modo: document.getElementById('pat-apadrinhamento-modo')?.value || 'causa_cidade',
+        ong_id: parseInt(document.getElementById('pat-ong-id')?.value || '0', 10) || 0,
+        plano_tipo: planoTipoEnv,
+        vigencia_meses: planoTipoEnv === 'anual' ? 12 : 6,
+        data_vencimento: document.getElementById('pat-vencimento')?.value || '',
         mostrar_minicards: Boolean(document.getElementById('pat-show-minicards')?.checked),
         mostrar_ocorrencias: Boolean(document.getElementById('pat-show-ocorrencias')?.checked),
         intervalo_minicards: parseInt(document.getElementById('pat-int-minicards')?.value || '15', 10) || 15,
@@ -11263,12 +11387,15 @@
       limparFormPatrocinadorMesa();
       if (fb) { fb.style.display = 'block'; fb.style.background = '#F0FDF4'; fb.style.color = '#15803D'; fb.textContent = `Patrocinador "${payload.nome}" salvo e publicado para o celular!`; }
       carregarPatrocinadoresMesa();
+      if (typeof carregarLeadsComercialMesa === 'function') carregarLeadsComercialMesa();
     };
 
-    window.editarPatrocinadorMesa = function(id) {
+    window.editarPatrocinadorMesa = async function(id) {
       const p = (window.__patrocinadoresMesaCache || []).find(x => Number(x.id) === Number(id));
       if (!p) return;
+      if (typeof popularSelectOngsPatrocinadorMesa === 'function') await popularSelectOngsPatrocinadorMesa();
       document.getElementById('pat-edit-id').value = p.id;
+      if (document.getElementById('pat-lead-id')) document.getElementById('pat-lead-id').value = '';
       document.getElementById('pat-nome').value = p.nome || '';
       document.getElementById('pat-segmento').value = p.segmento || 'pet_shop';
       document.getElementById('pat-cidade').value = p.cidade || 'Cascavel';
@@ -11282,6 +11409,10 @@
       document.getElementById('pat-site').value = p.site_url || '';
       document.getElementById('pat-logo-data').value = p.logo_data || '';
       document.getElementById('pat-banner-data').value = p.banner_data || '';
+      if (document.getElementById('pat-apadrinhamento-modo')) document.getElementById('pat-apadrinhamento-modo').value = p.apadrinhamento_modo || (Number(p.ong_id || 0) > 0 ? 'ong_especifica' : 'causa_cidade');
+      if (document.getElementById('pat-ong-id')) document.getElementById('pat-ong-id').value = String(Number(p.ong_id || 0));
+      if (document.getElementById('pat-plano-tipo')) document.getElementById('pat-plano-tipo').value = (p.plano_tipo === 'anual') ? 'anual' : 'semestral';
+      if (document.getElementById('pat-vencimento')) document.getElementById('pat-vencimento').value = p.data_vencimento || '';
       document.getElementById('pat-show-minicards').checked = Boolean(Number(p.mostrar_minicards));
       document.getElementById('pat-show-ocorrencias').checked = Boolean(Number(p.mostrar_ocorrencias));
       document.getElementById('pat-int-minicards').value = String(p.intervalo_minicards || 15);

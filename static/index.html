@@ -10620,6 +10620,21 @@
             </div>
           </div>
 
+          <!-- SELETOR EXCLUSIVO DE ONG: ENCONTRADO NA RUA (15 DIAS) X RESGATE MAUS-TRATOS / APREENSÃO OFICIAL -->
+          <div id="wrap-resgate-origem-ong" style="display:none; margin-bottom:14px; background:#F0FDF4; border:none; border-radius:14px; padding:12px;">
+            <input type="hidden" id="pet-resgate-origem" value="rua">
+            <div style="font-size:11.5px; font-weight:900; color:#15803D; text-transform:uppercase; margin-bottom:7px;">Origem do Resgate (Página da ONG) *</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" id="btn-resgate-orig-rua" onclick="selecionarOrigemResgatePet('rua')" style="padding:9px 8px; border-radius:10px; border:none; background:#15803D; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer; line-height:1.25;">Encontrado na Rua (15 dias)</button>
+              <button type="button" id="btn-resgate-orig-maustratos" onclick="selecionarOrigemResgatePet('maus_tratos')" style="padding:9px 8px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer; line-height:1.25;">Maus-Tratos / Apreensão Oficial</button>
+            </div>
+            <div id="wrap-resgate-bo-maustratos" style="display:none; margin-top:10px; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; padding:10px;">
+              <label for="pet-resgate-bo" style="display:block; font-size:11px; font-weight:900; color:#B45309; margin-bottom:4px; text-transform:uppercase;">Nº do B.O. ou Órgão da Apreensão *</label>
+              <input type="text" id="pet-resgate-bo" maxlength="110" placeholder="Ex: B.O. 2026/12345 • Polícia Ambiental / GM" style="width:100%; height:40px; padding:0 10px; border-radius:8px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+              <div style="font-size:10.5px; color:#64748B; margin-top:5px; line-height:1.35;">Exclusivo de ONG homologada. A Mesa Operacional confere o B.O. para liberar para Adoção sem devolver ao agressor.</div>
+            </div>
+          </div>
+
           <!-- CAMPO OPCIONAL DE RESGATE: FÊMEA PRENHA / COM FILHOTES -->
           <div id="wrap-resgate-prenha" style="display:none; margin-bottom:14px; background:#F0FDF4; border:none; border-radius:14px; padding:12px;">
             <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:900; color:#15803D;">
@@ -12698,6 +12713,38 @@
       </div>
 
       <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; padding:16px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+        <input type="hidden" id="emp-cad-modo" value="causa_cidade">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Como sua empresa deseja apoiar? *</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" id="btn-emp-modo-ong" onclick="selecionarModoParceiroEmpresa('ong_especifica')" style="padding:10px 8px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer; line-height:1.25;">Apadrinhar uma ONG</button>
+            <button type="button" id="btn-emp-modo-causa" onclick="selecionarModoParceiroEmpresa('causa_cidade')" style="padding:10px 8px; border-radius:11px; border:none; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer; line-height:1.25;">Padrinho da Causa Cidade</button>
+          </div>
+          <div id="emp-cad-modo-hint" style="font-size:11px; color:#475569; margin-top:5px; line-height:1.4;">Cota compartilhada para apoiar a Causa Animal da cidade (distribuída entre as ONGs homologadas).</div>
+        </div>
+
+        <div id="wrap-emp-cad-ong" style="display:none; background:#F0FDF4; border-radius:12px; padding:11px; margin-bottom:12px;">
+          <div class="form-group" style="margin-bottom:8px;">
+            <label class="form-label" style="color:#15803D;">Escolha a ONG Homologada</label>
+            <select class="form-select" id="emp-cad-ong-id" onchange="aoMudarSelectOngParceiro()" style="width:100%; height:40px; padding:6px 10px; font-size:12.5px; border-radius:10px; background:#FFFFFF; border:1px solid #CBD5E1; color:#0F172A; font-weight:700; box-sizing:border-box;">
+              <option value="">Carregando ONGs homologadas...</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" style="color:#15803D;">Ou código / link oficial da ONG (opcional)</label>
+            <input type="text" class="form-input" id="emp-cad-ong-codigo" placeholder="Ex: ONG-PR-0007" oninput="this.value=this.value.toUpperCase()" style="background:#FFFFFF; border:1px solid #CBD5E1; text-transform:uppercase; font-weight:800;">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Plano de Parceria (Cota de Causa Maior 70/30) *</label>
+          <select class="form-select" id="emp-cad-plano" style="width:100%; height:42px; padding:6px 10px; font-size:12.5px; border-radius:10px; background:#FFFFFF; border:1px solid #CBD5E1; color:#0F172A; font-weight:800; box-sizing:border-box;">
+            <option value="semestral" selected>Semestral — 6 meses (pagamento mês a mês)</option>
+            <option value="anual">Anual — 12 meses (pagamento mês a mês)</option>
+          </select>
+          <div style="font-size:10.5px; color:#64748B; margin-top:4px; line-height:1.35;">Contrato semestral ou anual com cobrança mensal enviada por boleto/Pix ou link pelo Comercial. 70% vai para a Causa Animal e 30% mantém a operação.</div>
+        </div>
+
         <div class="form-group" style="margin-bottom:10px;">
           <label class="form-label">Nome da Empresa / Pet Shop / Clínica *</label>
           <input type="text" class="form-input" id="emp-cad-nome" placeholder="Ex: Clínica Veterinária São Francisco" style="background:#FFFFFF; border:1.5px solid #CBD5E1;">
@@ -14155,6 +14202,9 @@
         renderizarChavinhaContexto('box-chavinha-paginas');
         renderizarChavinhaContexto('pub-chavinha-contexto-host');
       }
+      if (typeof atualizarUiResgateOrigemPorContexto === 'function') {
+        atualizarUiResgateOrigemPorContexto();
+      }
       const resOng = document.getElementById('perfil-resumo-ong');
       if (resOng) {
         const pf = state.perfil || {};
@@ -15195,6 +15245,30 @@
         const btnEditarOngPub = (entidadeTipo === 'ong' && pg.eh_admin)
           ? `<button type="button" onclick="abrirEditarMinhaOng(${Number(pg.id)}, 'modal-perfil-protetor')" style="flex:1; height:40px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">Editar Página</button>`
           : '';
+        const patsOng = (entidadeTipo === 'ong' && Array.isArray(pg.patrocinadores)) ? pg.patrocinadores : [];
+        if (patsOng.length) {
+          window.__patrocinadoresOngCache = window.__patrocinadoresOngCache || {};
+          patsOng.forEach(pt => { window.__patrocinadoresOngCache[String(pt.id)] = pt; });
+        }
+        const esteiraApoiadoresHtml = (entidadeTipo === 'ong' && patsOng.length > 0) ? `
+          <div id="ong-publica-esteira-apoiadores" style="margin:0 12px 16px; background:#FFFFFF; border-radius:16px; padding:12px 12px 14px; box-shadow:0 2px 10px rgba(15,23,42,0.05); border:1px solid #E2E8F0;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+              <div style="font-size:13px; font-weight:900; color:#0F172A;">Apoiadores &amp; Padrinhos desta ONG</div>
+              <span style="font-size:10px; font-weight:900; background:#F0FDF4; color:#15803D; padding:3px 8px; border-radius:999px;">Cota Causa Maior</span>
+            </div>
+            <div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; -webkit-overflow-scrolling:touch;">
+              ${patsOng.map(pt => `
+                <div onclick="abrirPatrocinadorEsteiraOng(${Number(pt.id)})" style="min-width:116px; max-width:116px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; padding:10px 8px; display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; cursor:pointer; flex-shrink:0; box-sizing:border-box;">
+                  ${pt.logo_data
+                    ? `<img src="${escapeAttr(pt.logo_data)}" alt="${escapeAttr(pt.nome)}" style="width:52px; height:52px; object-fit:contain; border-radius:10px; background:#FFFFFF; border:1px solid #E2E8F0; padding:3px; box-sizing:border-box;">`
+                    : `<div style="width:52px; height:52px; border-radius:10px; background:#DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:900;">${escapeHtml((pt.nome || 'P').charAt(0).toUpperCase())}</div>`}
+                  <div style="font-size:11.5px; font-weight:900; color:#0F172A; line-height:1.2; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(pt.nome)}</div>
+                  <span style="font-size:9.5px; font-weight:800; color:#15803D; background:#DCFCE7; padding:2px 6px; border-radius:999px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(pt.tag_selo || 'APOIADOR')}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
         box.innerHTML = `
           <div style="background:#FFFFFF; border-radius:0 0 18px 18px; box-shadow:0 3px 12px rgba(0,0,0,0.06); border-bottom:1px solid rgba(0,0,0,0.08); text-align:left; margin-bottom:16px;">
             ${capaHtml}
@@ -15218,6 +15292,7 @@
               ${(btnWa || btnEditarOngPub) ? `<div style="display:flex; gap:8px;">${btnWa}${btnEditarOngPub}</div>` : ''}
             </div>
           </div>
+          ${esteiraApoiadoresHtml}
           <div style="padding:0 12px 24px;">
             <div style="display:flex; flex-direction:column; gap:14px;">${cardsHtml}</div>
           </div>
@@ -22037,6 +22112,15 @@ let meioAmbienteLayer = null;
         `;
       }
 
+      if (catLabel === 'RESGATADO' && typeof _ehResgateMausTratos === 'function' && _ehResgateMausTratos(p)) {
+        const mtVal = _ehMausTratosValidado(p);
+        return `
+          <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0; padding-top:1px;">
+            <span class="pet-card-status-text status-txt-resgatado">RESGATE • MAUS-TRATOS</span>
+            <span style="font-size:10px; font-weight:800; color:${mtVal ? '#15803D' : '#92400E'}; margin-top:2px;">${mtVal ? 'B.O. Validado • Liberado Adoção' : 'Custódia ONG • B.O. em conferência'}</span>
+          </div>
+        `;
+      }
       const temSubstatusAvistado = (catLabel === 'PERDIDO') && (Number((p.avistamentos_count !== undefined ? p.avistamentos_count : p.qtd_avistamentos) || 0) > 0);
       const qCardResg = (catLabel === 'RESGATADO' && typeof _calcularStatusQuarentenaResgate === 'function')
         ? _calcularStatusQuarentenaResgate(p, 15)
@@ -22148,8 +22232,9 @@ let meioAmbienteLayer = null;
         statusWordLabel = 'RESGATADO';
         statusWordClass = 'status-txt-resgatado';
       }
+      const ehResgateMausTratos = ehResgate && typeof _ehResgateMausTratos === 'function' && _ehResgateMausTratos(p);
       const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && (Number((p.avistamentos_count !== undefined ? p.avistamentos_count : p.qtd_avistamentos) || 0) > 0);
-      const podeCompartilharPet = !ehSeguro && !ehMemorial && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
+      const podeCompartilharPet = !ehSeguro && !ehMemorial && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !ehResgateMausTratos && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
       // Foto limpa estilo Instagram/Campanha (swipe para 2–3 fotos do pet ou Carrossel até 10 fotos/dia)
       const _listaFotosFeed = (Array.isArray(p.fotos) && p.fotos.length > 0)
@@ -22213,15 +22298,26 @@ let meioAmbienteLayer = null;
           </div>
         `;
       } else if (ehResgate) {
-        // RESGATADO (Quarentena 15 dias Art. 169 CP): busca EXCLUSIVA pelo tutor — ZERO botão Quero Adotar enquanto for Resgate!
-        actionButtonsHtml = `
-          <div class="pet-card-action-btns com-1-botao">
-            <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirModalReivindicarTutor(${p.id})">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-              <span>É o meu animal</span>
-            </button>
-          </div>
-        `;
+        if (ehResgateMausTratos) {
+          const mtValBtn = typeof _ehMausTratosValidado === 'function' && _ehMausTratosValidado(p);
+          actionButtonsHtml = `
+            <div class="pet-card-action-btns com-1-botao">
+              <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="abrirDetalheById(${p.id})">
+                <span>${mtValBtn ? 'Resgate Maus-Tratos • B.O. Validado' : 'Sob custódia oficial (Maus-Tratos)'}</span>
+              </button>
+            </div>
+          `;
+        } else {
+          // RESGATADO (Quarentena 15 dias Art. 169 CP): busca EXCLUSIVA pelo tutor — ZERO botão Quero Adotar enquanto for Resgate!
+          actionButtonsHtml = `
+            <div class="pet-card-action-btns com-1-botao">
+              <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirModalReivindicarTutor(${p.id})">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span>É o meu animal</span>
+              </button>
+            </div>
+          `;
+        }
       } else if (ehEncontrado || ehAdotado) {
         // Regra Rigo: Animal Encontrado / Adotado sem emojis coloridos
         actionButtonsHtml = `
@@ -23991,8 +24087,9 @@ let meioAmbienteLayer = null;
         statusWordLabel = 'RESGATADO';
         statusWordClass = 'status-txt-resgatado';
       }
+      const ehResgateMausTratos = ehResgate && typeof _ehResgateMausTratos === 'function' && _ehResgateMausTratos(p);
       const temSubstatusAvistado = (statusWordLabel === 'PERDIDO') && (Number((p.avistamentos_count !== undefined ? p.avistamentos_count : p.qtd_avistamentos) || 0) > 0);
-      const podeCompartilharPet = !ehSeguro && !ehMemorial && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
+      const podeCompartilharPet = !ehSeguro && !ehMemorial && !ehComunitario && !ehEncontrado && !ehAdotado && !ehDoado && !ehResgateMausTratos && !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos';
 
       // Imagem cinematográfica de 270px limpa ou Swipe (2–3 fotos do pet / Carrossel)
       const _listaFotosSuper = (Array.isArray(p.fotos) && p.fotos.length > 0)
@@ -24153,15 +24250,19 @@ let meioAmbienteLayer = null;
           </div>
         `;
       } else if (ehResgate) {
-        // RESGATADO (Quarentena 15 dias Art. 169 CP): busca EXCLUSIVA pelo tutor — ZERO botão Quero Adotar enquanto for Resgate!
-        actionButtonsHtml = `
-          <div class="pet-card-action-btns com-1-botao">
-            <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirModalReivindicarTutor(${p.id})">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-              <span>É o meu animal</span>
-            </button>
-          </div>
-        `;
+        if (ehResgateMausTratos) {
+          actionButtonsHtml = '';
+        } else {
+          // RESGATADO (Quarentena 15 dias Art. 169 CP): busca EXCLUSIVA pelo tutor — ZERO botão Quero Adotar enquanto for Resgate!
+          actionButtonsHtml = `
+            <div class="pet-card-action-btns com-1-botao">
+              <button type="button" class="btn-pet-cta-primary" style="width:100%;" onclick="abrirModalReivindicarTutor(${p.id})">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span>É o meu animal</span>
+              </button>
+            </div>
+          `;
+        }
       } else if (ehEncontrado || ehAdotado) {
         // Já estamos dentro de + sobre o pet (#modal-detalhe): não repetir o botão dead CTA "Animal Encontrado • Ver Detalhes".
         actionButtonsHtml = '';
@@ -25254,7 +25355,8 @@ let meioAmbienteLayer = null;
       const ehMemorialMenu = (stRaw === 'memorial') || (tipoRaw === 'pet_memorial');
       const ehCarrosselMenu = (stRaw === 'carrossel') || (tipoRaw === 'carrossel_passeio');
       const ehPerdidoMenu = !ehAdocao && !ehDoacaoEquip && !ehComunitario && !ehResgatado && !ehEncontrado && !ehAdotado && !ehMemorialMenu && !ehCarrosselMenu;
-      const podeCompartilharOpcao = !ehComunitario && !ehDoado && !ehEncontrado && !ehAdotado && !ehMemorialMenu && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
+      const ehResgatadoMausTratosMenu = ehResgatado && typeof _ehResgateMausTratos === 'function' && _ehResgateMausTratos(pet);
+      const podeCompartilharOpcao = !ehComunitario && !ehDoado && !ehEncontrado && !ehAdotado && !ehMemorialMenu && !ehResgatadoMausTratosMenu && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
 
       let statusPalavra = 'Perdido';
       if (ehCarrosselMenu) statusPalavra = 'Carrossel no Passeio';
@@ -25447,7 +25549,7 @@ let meioAmbienteLayer = null;
           <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
           ` : ''}
 
-          ${ehResgatado ? `
+          ${(ehResgatado && !ehResgatadoMausTratosMenu) ? `
           <button type="button" class="btn-fullscreen-menu-item" onclick="window.__origemMenuPetId=${petId}; fecharMenuPetCard(); abrirModalReivindicarTutor(${petId});">
             <div class="menu-icon-wrap">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
@@ -26775,12 +26877,12 @@ let meioAmbienteLayer = null;
         corPincelClr1 = '#FEE2E2'; corPincelClr2 = '#FECACA'; corTxtPincel = '#7F1D1D';
         frasePincel = 'Adote com amor pelo app!';
       } else if (ehResgate || ehAvistado) {
-        statusLabel = 'RESGATADO';
-        headerTop = 'PET RESGATADO!';
+        statusLabel = 'ENCONTRADO';
+        headerTop = 'ANIMAL ENCONTRADO!';
         subDireita = 'PROCURANDO O TUTOR';
-        tituloB1 = 'Quando viu:';
-        tituloB2 = 'Onde viu:';
-        tituloB3 = 'Conhece o tutor?';
+        tituloB1 = 'Encontrado em:';
+        tituloB2 = 'Local:';
+        tituloB3 = 'Reconhece este pet?';
         subB3 = 'Avise no app Voz dos Pets';
         bgFundoTop = '#FFFBEB'; bgFundoBot = '#FEF3C7';
         corTopo1 = '#F59E0B'; corTopo2 = '#EA580C';
@@ -27559,7 +27661,7 @@ let meioAmbienteLayer = null;
         return `PARA ADOÇÃO: ${nome} (${localSufixo}).\nAjude este animal a encontrar um lar responsável.\n\n${chamadaLink}`;
       }
       if (ehResgate) {
-        return `RESGATADO: ${nome} (${localSufixo}).\nProcurando o tutor com urgência.\n\n${chamadaLink}`;
+        return `ANIMAL ENCONTRADO: ${nome} (${localSufixo}).\nEncontrado na rua! Procurando o tutor com urgência.\n\n${chamadaLink}`;
       }
       return `PERDIDO: ${nome} (${localSufixo}).\nAjude a encontrar compartilhando este alerta.\n\n${chamadaLink}`;
     }
@@ -28862,8 +28964,10 @@ let meioAmbienteLayer = null;
       if (espSel) espSel.required = !isDoacaoEquip && !isCarrossel;
 
       if (wrapPrenha) wrapPrenha.style.display = isResgate ? 'block' : 'none';
-      const wrapTermoResg = document.getElementById('wrap-resgate-termo-legal');
-      if (wrapTermoResg) wrapTermoResg.style.display = isResgate ? 'block' : 'none';
+      const boIn = document.getElementById('pet-resgate-bo');
+      if (boIn) boIn.value = '';
+      if (typeof selecionarOrigemResgatePet === 'function') selecionarOrigemResgatePet('rua');
+      if (typeof atualizarUiResgateOrigemPorContexto === 'function') atualizarUiResgateOrigemPorContexto();
       const chkArt169 = document.getElementById('chk-resgate-art169');
       if (chkArt169) chkArt169.checked = false;
       if (wrapInfrator) wrapInfrator.style.display = isMaustratos ? 'block' : 'none';
@@ -29329,18 +29433,38 @@ let meioAmbienteLayer = null;
       const cor = ehDoacaoEquipEnv ? '' : (fichaPub.cor || (document.getElementById('pet-cor')?.value || '').trim());
       let descComDetalhes = descricao;
       let aceiteArt169Env = false;
+      let resgateOrigemEnv = 'rua';
+      let mausTratosBoEnv = '';
       if (tipo === 'pet_resgatado') {
-        const chk169El = document.getElementById('chk-resgate-art169');
-        if (!chk169El || !chk169El.checked) {
-          mostrarAlertaCentral(
-            'Para publicar um animal encontrado na rua, confirme a ciência do Compromisso Legal (Art. 169 CP) e do prazo mínimo de 15 dias buscando o tutor.',
-            'aviso',
-            'Compromisso Legal Obrigatório'
-          );
-          if (chk169El) chk169El.focus();
-          return;
+        const ctxTipoAt = (typeof obterContextoPaginaAtivo === 'function') ? String(obterContextoPaginaAtivo().entidade_tipo || '') : '';
+        const origSel = (document.getElementById('pet-resgate-origem')?.value || 'rua').trim().toLowerCase();
+        resgateOrigemEnv = (ctxTipoAt === 'ong' && origSel === 'maus_tratos') ? 'maus_tratos' : 'rua';
+        if (resgateOrigemEnv === 'maus_tratos') {
+          mausTratosBoEnv = (document.getElementById('pet-resgate-bo')?.value || '').trim();
+          if (mausTratosBoEnv.length < 3) {
+            mostrarAlertaCentral(
+              'Informe o número do Boletim de Ocorrência (B.O.) ou o órgão oficial da apreensão (ex.: Polícia Ambiental, GM, DEPEA).',
+              'aviso',
+              'Registro Oficial Obrigatório'
+            );
+            const boEl = document.getElementById('pet-resgate-bo');
+            if (boEl) boEl.focus();
+            return;
+          }
+          descComDetalhes = descComDetalhes ? `[Resgate Oficial Maus-Tratos • ${mausTratosBoEnv}] ${descComDetalhes}` : `[Resgate Oficial Maus-Tratos • ${mausTratosBoEnv}]`;
+        } else {
+          const chk169El = document.getElementById('chk-resgate-art169');
+          if (!chk169El || !chk169El.checked) {
+            mostrarAlertaCentral(
+              'Para publicar um animal encontrado na rua, confirme a ciência do Compromisso Legal (Art. 169 CP) e do prazo mínimo de 15 dias buscando o tutor.',
+              'aviso',
+              'Compromisso Legal Obrigatório'
+            );
+            if (chk169El) chk169El.focus();
+            return;
+          }
+          aceiteArt169Env = true;
         }
-        aceiteArt169Env = true;
         const prenhaCheck = Boolean(document.getElementById('pet-resgate-prenha')?.checked);
         const prenhaObs = (document.getElementById('pet-resgate-prenha-obs')?.value || '').trim();
         if (prenhaCheck) {
@@ -29478,6 +29602,8 @@ let meioAmbienteLayer = null;
               sexo,
               sigiloso,
               aceite_art_169: aceiteArt169Env,
+              resgate_origem: resgateOrigemEnv,
+              maus_tratos_bo: mausTratosBoEnv,
               orgao_destino: sigiloso ? 'mesa_central_alerta_pet' : '',
               autor_nome: (sigiloso && !lgpd) ? '' : ((state.perfil && state.perfil.nome) ? state.perfil.nome : ''),
               denunciante_nome: (sigiloso && !lgpd) ? '' : ((state.perfil && state.perfil.nome) ? state.perfil.nome : ''),
@@ -30000,6 +30126,10 @@ let meioAmbienteLayer = null;
       if (!verificarUsuarioLogado("avisar que este animal é seu")) return;
       const pet = (state.alertas || []).find(a => Number(a.id) === Number(petId));
       if (!pet) return;
+      if (typeof _ehResgateMausTratos === 'function' && _ehResgateMausTratos(pet)) {
+        mostrarAlertaCentral('Animal sob custódia oficial de maus-tratos. Pedidos de devolução ficam bloqueados por segurança.', 'aviso', 'Custódia Oficial');
+        return;
+      }
 
       reivFotoUploadUrl = '';
       const idEl = document.getElementById('reiv-pet-id');
@@ -34167,6 +34297,59 @@ let meioAmbienteLayer = null;
 
     window.__transicaoAdocaoCtx = { origemTipo: 'alerta', alvoId: 0, fotoAtualUrl: '' };
 
+    function _ehResgateMausTratos(item) {
+      return Boolean(item && String(item.resgate_origem || 'rua').trim().toLowerCase() === 'maus_tratos');
+    }
+
+    function _ehMausTratosValidado(item) {
+      return _ehResgateMausTratos(item) && Number(item.maus_tratos_validado || 0) === 1;
+    }
+
+    window.selecionarOrigemResgatePet = function(orig) {
+      const val = (orig === 'maus_tratos') ? 'maus_tratos' : 'rua';
+      const inp = document.getElementById('pet-resgate-origem');
+      if (inp) inp.value = val;
+      const bRua = document.getElementById('btn-resgate-orig-rua');
+      const bMt = document.getElementById('btn-resgate-orig-maustratos');
+      const wrapBo = document.getElementById('wrap-resgate-bo-maustratos');
+      if (bRua) {
+        bRua.style.background = (val === 'rua') ? '#15803D' : '#FFFFFF';
+        bRua.style.color = (val === 'rua') ? '#FFFFFF' : '#0F172A';
+        bRua.style.border = (val === 'rua') ? 'none' : '1px solid #CBD5E1';
+        bRua.style.fontWeight = (val === 'rua') ? '900' : '800';
+      }
+      if (bMt) {
+        bMt.style.background = (val === 'maus_tratos') ? '#B45309' : '#FFFFFF';
+        bMt.style.color = (val === 'maus_tratos') ? '#FFFFFF' : '#0F172A';
+        bMt.style.border = (val === 'maus_tratos') ? 'none' : '1px solid #CBD5E1';
+        bMt.style.fontWeight = (val === 'maus_tratos') ? '900' : '800';
+      }
+      if (wrapBo) wrapBo.style.display = (val === 'maus_tratos') ? 'block' : 'none';
+      if (typeof atualizarUiResgateOrigemPorContexto === 'function') atualizarUiResgateOrigemPorContexto();
+    };
+
+    window.atualizarUiResgateOrigemPorContexto = function() {
+      const tipoPub = (document.getElementById('pet-tipo-input')?.value || '').trim();
+      const wrapOrig = document.getElementById('wrap-resgate-origem-ong');
+      const wrapTermo = document.getElementById('wrap-resgate-termo-legal');
+      if (tipoPub !== 'pet_resgatado') {
+        if (wrapOrig) wrapOrig.style.display = 'none';
+        if (wrapTermo) wrapTermo.style.display = 'none';
+        return;
+      }
+      const ctxTipo = (typeof obterContextoPaginaAtivo === 'function') ? String(obterContextoPaginaAtivo().entidade_tipo || '') : '';
+      const ehOngCtx = (ctxTipo === 'ong');
+      if (wrapOrig) wrapOrig.style.display = ehOngCtx ? 'block' : 'none';
+      if (!ehOngCtx) {
+        const inp = document.getElementById('pet-resgate-origem');
+        if (inp) inp.value = 'rua';
+        const wrapBo = document.getElementById('wrap-resgate-bo-maustratos');
+        if (wrapBo) wrapBo.style.display = 'none';
+      }
+      const origAt = (document.getElementById('pet-resgate-origem')?.value || 'rua').trim().toLowerCase();
+      if (wrapTermo) wrapTermo.style.display = (ehOngCtx && origAt === 'maus_tratos') ? 'none' : 'block';
+    };
+
     function _calcularStatusQuarentenaResgate(item, minDias = 15) {
       const lim = Math.max(1, Number(minDias) || 15);
       if (!item) return { liberado: false, diasPassados: 0, diasRestantes: lim, minimoDias: lim };
@@ -34194,14 +34377,25 @@ let meioAmbienteLayer = null;
         )
       );
       if (ehOrigemResg) {
-        const qInfo = _calcularStatusQuarentenaResgate(item, 15);
-        if (!qInfo.liberado) {
-          mostrarAlertaCentral(
-            `Prazo legal de busca pelo tutor ativo: faltam ${qInfo.diasRestantes} dia(s). Para evitar apropriação de animal com dono (Art. 169 CP), todo resgate precisa cumprir no mínimo 15 dias em divulgação antes de ir para Adoção.`,
-            'aviso',
-            'Busca Prioritária pelo Tutor'
-          );
-          return;
+        if (_ehResgateMausTratos(item)) {
+          if (!_ehMausTratosValidado(item)) {
+            mostrarAlertaCentral(
+              'Este resgate de maus-tratos está aguardando a conferência do B.O./órgão na Mesa Operacional antes de ser liberado para Adoção.',
+              'aviso',
+              'Aguardando Validação do B.O.'
+            );
+            return;
+          }
+        } else {
+          const qInfo = _calcularStatusQuarentenaResgate(item, 15);
+          if (!qInfo.liberado) {
+            mostrarAlertaCentral(
+              `Prazo legal de busca pelo tutor ativo: faltam ${qInfo.diasRestantes} dia(s). Para evitar apropriação de animal com dono (Art. 169 CP), todo resgate precisa cumprir no mínimo 15 dias em divulgação antes de ir para Adoção.`,
+              'aviso',
+              'Busca Prioritária pelo Tutor'
+            );
+            return;
+          }
         }
       }
       window.__transicaoAdocaoCtx = { origemTipo, alvoId: Number(alvoId), fotoAtualUrl: '' };
@@ -36627,24 +36821,104 @@ let meioAmbienteLayer = null;
     }
 
     function limparFormularioCadastroEmpresaRede() {
-      ['emp-cad-nome', 'emp-cad-responsavel', 'emp-cad-whatsapp', 'emp-cad-bairro', 'emp-cad-mensagem'].forEach(id => {
+      ['emp-cad-nome', 'emp-cad-responsavel', 'emp-cad-whatsapp', 'emp-cad-bairro', 'emp-cad-mensagem', 'emp-cad-ong-codigo'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
       const segEl = document.getElementById('emp-cad-segmento');
       if (segEl) segEl.selectedIndex = 0;
+      const plEl = document.getElementById('emp-cad-plano');
+      if (plEl) plEl.value = 'semestral';
+      const selOng = document.getElementById('emp-cad-ong-id');
+      if (selOng) selOng.value = '';
       const cidAtiva = (typeof obterCidadeUsuarioAtiva === 'function' ? obterCidadeUsuarioAtiva() : null) || { cidade: 'Cascavel', uf: 'PR' };
       const cidEl = document.getElementById('emp-cad-cidade');
       const ufEl = document.getElementById('emp-cad-estado');
       if (cidEl) cidEl.value = cidAtiva.cidade || 'Cascavel';
       if (ufEl) ufEl.value = cidAtiva.uf || 'PR';
+      selecionarModoParceiroEmpresa('causa_cidade');
       const scEmp = document.querySelector('#modal-cadastro-empresa-rede .fs-content');
       if (scEmp) scEmp.scrollTop = 0;
     }
 
-    function abrirCadastroEmpresaRedeModal(origem) {
+    window.selecionarModoParceiroEmpresa = function(modo) {
+      const m = (modo === 'ong_especifica') ? 'ong_especifica' : 'causa_cidade';
+      const hid = document.getElementById('emp-cad-modo');
+      if (hid) hid.value = m;
+      const btnOng = document.getElementById('btn-emp-modo-ong');
+      const btnCausa = document.getElementById('btn-emp-modo-causa');
+      const wrapOng = document.getElementById('wrap-emp-cad-ong');
+      const hint = document.getElementById('emp-cad-modo-hint');
+      if (btnOng) {
+        btnOng.style.background = (m === 'ong_especifica') ? '#15803D' : '#F8FAFC';
+        btnOng.style.color = (m === 'ong_especifica') ? '#FFFFFF' : '#0F172A';
+        btnOng.style.border = (m === 'ong_especifica') ? 'none' : '1px solid #CBD5E1';
+        btnOng.style.fontWeight = (m === 'ong_especifica') ? '900' : '800';
+      }
+      if (btnCausa) {
+        btnCausa.style.background = (m === 'causa_cidade') ? '#15803D' : '#F8FAFC';
+        btnCausa.style.color = (m === 'causa_cidade') ? '#FFFFFF' : '#0F172A';
+        btnCausa.style.border = (m === 'causa_cidade') ? 'none' : '1px solid #CBD5E1';
+        btnCausa.style.fontWeight = (m === 'causa_cidade') ? '900' : '800';
+      }
+      if (wrapOng) wrapOng.style.display = (m === 'ong_especifica') ? 'block' : 'none';
+      if (hint) {
+        hint.textContent = (m === 'ong_especifica')
+          ? 'Sua empresa patrocina diretamente a ONG escolhida (aparece na página pública da ONG e no app pela Cota 70/30).'
+          : 'Cota compartilhada para apoiar a Causa Animal da cidade (distribuída entre as ONGs homologadas).';
+      }
+    };
+
+    window.aoMudarSelectOngParceiro = function() {
+      const sel = document.getElementById('emp-cad-ong-id');
+      const opt = sel && sel.selectedOptions ? sel.selectedOptions[0] : null;
+      const codEl = document.getElementById('emp-cad-ong-codigo');
+      if (opt && codEl && opt.getAttribute('data-codigo')) {
+        codEl.value = opt.getAttribute('data-codigo');
+      }
+    };
+
+    async function carregarSelectOngsParceiroEmpresa(optsPre = {}) {
+      const sel = document.getElementById('emp-cad-ong-id');
+      if (!sel) return;
+      try {
+        const r = await fetch(`/api/ongs?_t=${Date.now()}`, { cache: 'no-store' });
+        const d = await r.json().catch(() => ({}));
+        const lista = Array.isArray(d.ongs) ? d.ongs : [];
+        window.__ongsPublicasCache = lista;
+        sel.innerHTML = '<option value="">Selecione uma ONG homologada...</option>' + lista.map(o => {
+          const cod = o.codigo_registro || `ONG-${(o.estado || 'PR').toUpperCase()}-${String(o.id).padStart(4, '0')}`;
+          return `<option value="${Number(o.id)}" data-codigo="${escapeAttr(cod)}">${escapeHtml(o.nome)} (${escapeHtml(o.cidade || 'Cascavel')}/${escapeHtml(o.estado || 'PR')}) • ${escapeHtml(cod)}</option>`;
+        }).join('');
+        if (optsPre.ongId) {
+          sel.value = String(optsPre.ongId);
+        } else if (optsPre.ongCodigo) {
+          const alvoCod = String(optsPre.ongCodigo).trim().toUpperCase();
+          const match = lista.find(o => {
+            const cod = (o.codigo_registro || `ONG-${(o.estado || 'PR').toUpperCase()}-${String(o.id).padStart(4, '0')}`).toUpperCase();
+            return cod === alvoCod || String(o.codigo_convite || '').toUpperCase() === alvoCod;
+          });
+          if (match) sel.value = String(match.id);
+        }
+      } catch (_) {
+        sel.innerHTML = '<option value="">Informe o código oficial da ONG abaixo</option>';
+      }
+    }
+
+    function abrirCadastroEmpresaRedeModal(origem, opts = {}) {
       window.__origemCadastroEmpresaRede = origem || '';
+      window.__origemLinkParceiroOng = (opts && opts.ongCodigo) ? 'link_ong' : '';
       limparFormularioCadastroEmpresaRede();
+      if (opts && (opts.ongCodigo || opts.ongId)) {
+        selecionarModoParceiroEmpresa('ong_especifica');
+        const codEl = document.getElementById('emp-cad-ong-codigo');
+        if (codEl && opts.ongCodigo) codEl.value = String(opts.ongCodigo).trim().toUpperCase();
+      }
+      if (opts && opts.plano) {
+        const plEl = document.getElementById('emp-cad-plano');
+        if (plEl) plEl.value = opts.plano;
+      }
+      carregarSelectOngsParceiroEmpresa(opts || {});
       const m = document.getElementById('modal-cadastro-empresa-rede');
       if (m) {
         m.style.display = 'flex';
@@ -36653,13 +36927,27 @@ let meioAmbienteLayer = null;
       }
     }
 
+    window.abrirPatrocinadorEsteiraOng = function(patId) {
+      const cacheMap = window.__patrocinadoresOngCache || {};
+      const pat = cacheMap[String(patId)];
+      if (pat) {
+        state.patrocinadores = Array.isArray(state.patrocinadores) ? state.patrocinadores : [];
+        if (!state.patrocinadores.some(x => Number(x.id) === Number(pat.id))) {
+          state.patrocinadores.push(pat);
+        }
+      }
+      if (typeof abrirDetalhePatrocinador === 'function') {
+        abrirDetalhePatrocinador(patId, 'pagina_ong');
+      }
+    };
+
     function fecharCadastroEmpresaRedeModal() {
       const origEmp = window.__origemCadastroEmpresaRede || '';
       window.__origemCadastroEmpresaRede = '';
       fecharModal('modal-cadastro-empresa-rede');
       if (origEmp === 'rede_inline') {
         if (typeof abrirSeletorIncluirRede === 'function') abrirSeletorIncluirRede(true);
-      } else if (origEmp) {
+      } else if (origEmp && origEmp !== 'deeplink') {
         const elOrig = document.getElementById(origEmp);
         if (elOrig) {
           elOrig.style.display = 'flex';
@@ -36669,6 +36957,10 @@ let meioAmbienteLayer = null;
     }
 
     async function enviarSolicitacaoEmpresaRede() {
+      const apadrinhamento_modo = (document.getElementById('emp-cad-modo')?.value || 'causa_cidade').trim();
+      const ong_id = Number(document.getElementById('emp-cad-ong-id')?.value || 0) || 0;
+      const ong_codigo = (document.getElementById('emp-cad-ong-codigo')?.value || '').trim().toUpperCase();
+      const plano_tipo = (document.getElementById('emp-cad-plano')?.value || 'semestral').trim();
       const nome_empresa = (document.getElementById('emp-cad-nome')?.value || '').trim();
       const segmento = (document.getElementById('emp-cad-segmento')?.value || 'Pet Shop').trim();
       const responsavel = (document.getElementById('emp-cad-responsavel')?.value || '').trim();
@@ -36678,6 +36970,10 @@ let meioAmbienteLayer = null;
       let estado = (document.getElementById('emp-cad-estado')?.value || 'PR').trim().toUpperCase();
       const obs = (document.getElementById('emp-cad-mensagem')?.value || '').trim();
 
+      if (apadrinhamento_modo === 'ong_especifica' && !ong_id && !ong_codigo) {
+        mostrarAlertaCentral('Escolha uma ONG homologada ou informe o código oficial da ONG que deseja apadrinhar.', 'aviso', 'Selecione a ONG');
+        return;
+      }
       if (!nome_empresa || whatsapp.replace(/\D/g, '').length < 10) {
         mostrarAlertaCentral('Informe o nome da empresa e um WhatsApp comercial válido com DDD.', 'aviso', 'Campos Obrigatórios');
         return;
@@ -36706,7 +37002,13 @@ let meioAmbienteLayer = null;
             whatsapp,
             segmento,
             cidade: cidadeFinal,
-            mensagem
+            mensagem,
+            apadrinhamento_modo,
+            ong_id,
+            ong_codigo,
+            plano_tipo,
+            origem_indicacao: window.__origemLinkParceiroOng || 'app_direto',
+            autor_token: state.autorToken || ''
           })
         });
         const j = await r.json().catch(() => ({}));
@@ -36715,7 +37017,7 @@ let meioAmbienteLayer = null;
           return;
         }
         limparFormularioCadastroEmpresaRede();
-        mostrarAlertaCentral('Solicitação de parceria registrada com sucesso! Nossa equipe comercial entrará em contato pelo WhatsApp para conversar sobre o credenciamento oficial.', 'sucesso', 'Solicitação Recebida', {
+        mostrarAlertaCentral('Solicitação de parceria registrada com sucesso! Nossa equipe comercial entrará em contato pelo WhatsApp para formalizar o plano mensal (Semestral/Anual) e liberar a exposição na Cota 70/30.', 'sucesso', 'Solicitação Recebida', {
           onClose: () => { if (typeof fecharCadastroEmpresaRedeModal === 'function') fecharCadastroEmpresaRedeModal(); }
         });
       } catch (_) {
@@ -37098,10 +37400,41 @@ let meioAmbienteLayer = null;
                     <button type="button" onclick="renovarCodigoConviteOng()" style="flex:1; height:36px; background:#DCFCE7; color:#15803D; border:none; border-radius:8px; font-weight:900; font-size:11.5px; cursor:pointer;">Renovar Código</button>
                   </div>
                 </div>
-                <div style="font-size:11px; color:#15803D; line-height:1.45; font-weight:600;">
+                <div style="font-size:11px; color:#15803D; line-height:1.45; font-weight:600; margin-bottom:10px;">
                   Este painel guarda seu código permanentemente. Envie o <strong>Código de Convite da Equipe</strong> aos seus protetores. Suporte oficial ou recuperação de acesso: <strong>ongs@vozdospets.com.br</strong>.
                 </div>
+                <div id="painel-ong-parceiros-box" style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; padding:12px; margin-top:6px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                    <div style="font-size:12px; font-weight:900; color:#0F172A;">Parceiros &amp; Apoiadores (Cota 70/30)</div>
+                    <span style="font-size:10px; font-weight:900; background:#F0FDF4; color:#15803D; padding:2px 8px; border-radius:999px;">70% ONG</span>
+                  </div>
+                  <div style="font-size:11px; color:#475569; line-height:1.4; margin-bottom:8px;">
+                    Envie seu <strong>Link Exclusivo</strong> para empresas preencherem a proposta ou faça uma pré-indicação rápida ao Comercial abaixo:
+                  </div>
+                  <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+                    <button type="button" onclick="copiarLinkParceiroOng('${escapeAttr(codReg)}')" style="flex:1; min-width:160px; height:36px; background:#15803D; color:#FFFFFF; border:none; border-radius:8px; font-weight:900; font-size:11.5px; cursor:pointer;">Copiar Link de Parceiro da ONG</button>
+                    <button type="button" onclick="alternarFormPreIndicacaoOng()" style="height:36px; padding:0 12px; background:#F0FDF4; color:#15803D; border:1px solid #CBD5E1; border-radius:8px; font-weight:900; font-size:11.5px; cursor:pointer;">+ Pré-indicar Empresa</button>
+                  </div>
+                  <div id="form-ong-preindicar-wrap" style="display:none; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px; margin-bottom:10px;">
+                    <div style="font-size:11px; font-weight:900; color:#0F172A; margin-bottom:6px;">Pré-indicar Empresa ao Comercial</div>
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                      <input type="text" id="ong-ind-empresa" placeholder="Nome da empresa *" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px;">
+                      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                        <input type="text" id="ong-ind-responsavel" placeholder="Responsável" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px;">
+                        <input type="tel" id="ong-ind-whatsapp" placeholder="WhatsApp *" oninput="formatarZapDinamico(this, event)" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px;">
+                      </div>
+                      <select id="ong-ind-plano" style="height:36px; padding:0 8px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px; font-weight:700;">
+                        <option value="semestral">Plano Semestral (6 meses • mensal)</option>
+                        <option value="anual">Plano Anual (12 meses • mensal)</option>
+                      </select>
+                      <input type="text" id="ong-ind-obs" placeholder="Observação rápida (opcional)" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px;">
+                      <button type="button" onclick="enviarPreIndicacaoParceiroOng()" style="height:38px; border-radius:8px; background:#15803D; color:#FFFFFF; border:none; font-size:12px; font-weight:900; cursor:pointer;">Enviar Indicação ao Comercial</button>
+                    </div>
+                  </div>
+                  <div id="painel-ong-meus-parceiros-lista" style="font-size:11px; color:#475569;">Carregando parceiros e indicações...</div>
+                </div>
               `;
+              if (typeof carregarMeusParceirosOngPainel === 'function') carregarMeusParceirosOngPainel();
             } else {
               // EM ANÁLISE NA MESA: NÃO libera código antes da homologação + botão para cancelar solicitação!
               codBox.innerHTML = `
@@ -37164,6 +37497,96 @@ let meioAmbienteLayer = null;
         }
       } catch (_) {}
     }
+
+    window.copiarLinkParceiroOng = function(codReg) {
+      const cod = String(codReg || '').trim().toUpperCase();
+      const baseUrl = (typeof URL_WEB_OFICIAL === 'string' && URL_WEB_OFICIAL) ? URL_WEB_OFICIAL : location.origin;
+      const url = `${baseUrl}/?parceiro_ong=${encodeURIComponent(cod)}`;
+      try { navigator.clipboard.writeText(url); } catch (_) {}
+      mostrarToast(`Link de parceiro copiado! (${cod})`);
+    };
+
+    window.alternarFormPreIndicacaoOng = function() {
+      const el = document.getElementById('form-ong-preindicar-wrap');
+      if (!el) return;
+      el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none';
+    };
+
+    window.carregarMeusParceirosOngPainel = async function() {
+      const box = document.getElementById('painel-ong-meus-parceiros-lista');
+      if (!box || !state.autorToken) return;
+      try {
+        const r = await fetch(`/api/ong/meus-parceiros?autor_token=${encodeURIComponent(state.autorToken)}&_t=${Date.now()}`, { cache: 'no-store' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) return;
+        const ativos = Array.isArray(d.apoiadores_ativos) ? d.apoiadores_ativos : [];
+        const inds = Array.isArray(d.indicacoes) ? d.indicacoes : [];
+        let html = '';
+        if (ativos.length) {
+          html += `<div style="font-size:11px; font-weight:900; color:#15803D; margin-bottom:4px;">Apoiadores Ativos (${ativos.length})</div>` + ativos.map(a => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#F0FDF4; border-radius:8px; padding:7px 9px; margin-bottom:4px;">
+              <div style="min-width:0;">
+                <div style="font-weight:900; color:#0F172A; font-size:11.5px;">${escapeHtml(a.nome)}</div>
+                <div style="font-size:10px; color:#475569;">${a.plano_tipo === 'anual' ? 'Anual (12m)' : 'Semestral (6m)'}${a.data_vencimento ? ` • Até ${escapeHtml(a.data_vencimento)}` : ''}</div>
+              </div>
+              <span style="font-size:9.5px; font-weight:900; color:#FFFFFF; background:${Number(a.ativo) === 1 ? '#15803D' : '#64748B'}; padding:2px 7px; border-radius:999px;">${Number(a.ativo) === 1 ? 'ATIVO' : 'PAUSADO'}</span>
+            </div>
+          `).join('');
+        }
+        if (inds.length) {
+          const mapSt = { novo: 'Em fila', em_contato: 'Em negociação', aprovado: 'Fechado', arquivado: 'Arquivado' };
+          html += `<div style="font-size:11px; font-weight:900; color:#334155; margin:${ativos.length ? '8px' : '0'} 0 4px;">Indicações e Links (${inds.length})</div>` + inds.map(i => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:6px 8px; margin-bottom:4px;">
+              <div style="min-width:0;">
+                <div style="font-weight:800; color:#0F172A; font-size:11.5px;">${escapeHtml(i.nome_empresa)}</div>
+                <div style="font-size:10px; color:#64748B;">${i.plano_tipo === 'anual' ? 'Anual (12m)' : 'Semestral (6m)'} • ${i.origem_indicacao === 'ong_painel' ? 'Pré-indicada' : 'Link da ONG'}</div>
+              </div>
+              <span style="font-size:9.5px; font-weight:900; color:#1E293B; background:#E2E8F0; padding:2px 7px; border-radius:999px;">${escapeHtml(mapSt[i.status] || i.status)}</span>
+            </div>
+          `).join('');
+        }
+        if (!html) {
+          html = '<div style="font-size:11px; color:#64748B;">Nenhum parceiro vinculado ainda. Copie seu link exclusivo ou pré-indique uma empresa acima.</div>';
+        }
+        box.innerHTML = html;
+      } catch (_) {}
+    };
+
+    window.enviarPreIndicacaoParceiroOng = async function() {
+      const nome_empresa = (document.getElementById('ong-ind-empresa')?.value || '').trim();
+      const responsavel = (document.getElementById('ong-ind-responsavel')?.value || '').trim();
+      const whatsapp = (document.getElementById('ong-ind-whatsapp')?.value || '').trim();
+      const plano_tipo = (document.getElementById('ong-ind-plano')?.value || 'semestral').trim();
+      const mensagem = (document.getElementById('ong-ind-obs')?.value || '').trim();
+      if (!nome_empresa || whatsapp.replace(/\D/g, '').length < 10) {
+        mostrarAlertaCentral('Informe o nome da empresa e um WhatsApp válido com DDD.', 'aviso', 'Campos Obrigatórios');
+        return;
+      }
+      try {
+        const r = await fetch('/api/ong/indicar-parceiro', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: state.autorToken || '',
+            nome_empresa, responsavel, whatsapp, plano_tipo, mensagem
+          })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          mostrarAlertaCentral(j.error || 'Não foi possível enviar a indicação.', 'erro');
+          return;
+        }
+        ['ong-ind-empresa', 'ong-ind-responsavel', 'ong-ind-whatsapp', 'ong-ind-obs'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.value = '';
+        });
+        const wrap = document.getElementById('form-ong-preindicar-wrap');
+        if (wrap) wrap.style.display = 'none';
+        mostrarToast(j.mensagem || 'Pré-indicação enviada!');
+        carregarMeusParceirosOngPainel();
+      } catch (_) {
+        mostrarToast('Erro de conexão ao enviar indicação.');
+      }
+    };
 
     async function cancelarSolicitacaoOng(ongId) {
       const ok = await pedirConfirmacaoApp({
@@ -38271,6 +38694,20 @@ let meioAmbienteLayer = null;
         }
       } catch (_) {}
 
+      // Captura Deep Link Exclusivo de Parceiro da ONG (?parceiro_ong=CODIGO ou ?seja_parceiro=1)
+      try {
+        const parcOngUrl = (urlParams.get('parceiro_ong') || '').trim().toUpperCase();
+        const sejaParceiroUrl = urlParams.get('seja_parceiro');
+        if (parcOngUrl || sejaParceiroUrl) {
+          setTimeout(() => {
+            if (typeof abrirCadastroEmpresaRedeModal === 'function') {
+              abrirCadastroEmpresaRedeModal('deeplink', parcOngUrl ? { ongCodigo: parcOngUrl } : {});
+              if (parcOngUrl) mostrarToast(`Parceria vinculada à ONG ${parcOngUrl}!`);
+            }
+          }, 700);
+        }
+      } catch (_) {}
+
       // Hidrata o perfil local/nativo ANTES de decidir se é 1º acesso (evita abrir Perfil à toa em conta já ativa)
       carregarPerfilUsuario();
 
@@ -38283,7 +38720,8 @@ let meioAmbienteLayer = null;
         }
         const jaTemCadastroOuCidade = Boolean((pBoot && pBoot.cadastrado === true) || localStorage.getItem('au_onboarding_cidade_ok') === '1');
         const temDeepLinkPet = Boolean(urlParams.get('ref_pet') || urlParams.get('pet') || urlParams.get('compartilhado'));
-        if (!jaTemCadastroOuCidade && !urlParams.get('ong_codigo') && !urlParams.get('no_onboarding') && !temDeepLinkPet) {
+        const temDeepLinkParc = Boolean(urlParams.get('parceiro_ong') || urlParams.get('seja_parceiro'));
+        if (!jaTemCadastroOuCidade && !urlParams.get('ong_codigo') && !urlParams.get('no_onboarding') && !temDeepLinkPet && !temDeepLinkParc) {
           window.__onboardingPrimeiroAcesso = true;
           abrirPerfil(true);
           try { history.pushState({ modal: 'perfil_onboarding' }, ''); } catch (_) {}
