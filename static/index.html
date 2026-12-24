@@ -26456,6 +26456,86 @@ let meioAmbienteLayer = null;
       ctx.restore();
     }
 
+    function _extrairAreaUtilSemTarjasCanvas(imgObj) {
+      if (!imgObj || !imgObj.width || !imgObj.height) return null;
+      const w = imgObj.naturalWidth || imgObj.width;
+      const h = imgObj.naturalHeight || imgObj.height;
+      if (w < 16 || h < 16) return null;
+      try {
+        const sc = Math.min(1, 320 / Math.max(w, h));
+        const sw = Math.max(16, Math.round(w * sc));
+        const sh = Math.max(16, Math.round(h * sc));
+        const probe = document.createElement('canvas');
+        probe.width = sw;
+        probe.height = sh;
+        const pctx = probe.getContext('2d', { willReadFrequently: true });
+        pctx.drawImage(imgObj, 0, 0, sw, sh);
+        const data = pctx.getImageData(0, 0, sw, sh).data;
+
+        const isBarPixel = (r, g, b, mode) => (mode === 'dark')
+          ? (Math.max(r, g, b) <= 28)
+          : (Math.min(r, g, b) >= 242);
+
+        const colIsBar = (x, y0, y1, mode) => {
+          let hits = 0;
+          const tot = Math.max(1, y1 - y0);
+          for (let y = y0; y < y1; y++) {
+            const idx = (y * sw + x) * 4;
+            if (isBarPixel(data[idx], data[idx + 1], data[idx + 2], mode)) hits++;
+          }
+          return (hits / tot) >= 0.88;
+        };
+
+        const rowIsBar = (y, x0, x1, mode) => {
+          let hits = 0;
+          const tot = Math.max(1, x1 - x0);
+          for (let x = x0; x < x1; x++) {
+            const idx = (y * sw + x) * 4;
+            if (isBarPixel(data[idx], data[idx + 1], data[idx + 2], mode)) hits++;
+          }
+          return (hits / tot) >= 0.88;
+        };
+
+        const detectTrim = (mode) => {
+          let l = 0, r = sw - 1, t = 0, b = sh - 1;
+          const maxSideX = Math.floor(sw * 0.42);
+          const maxSideY = Math.floor(sh * 0.36);
+          while (l < maxSideX && colIsBar(l, 0, sh, mode)) l++;
+          while (r > sw - 1 - maxSideX && colIsBar(r, 0, sh, mode)) r--;
+          while (t < maxSideY && rowIsBar(t, l, r + 1, mode)) t++;
+          while (b > sh - 1 - maxSideY && rowIsBar(b, l, r + 1, mode)) b--;
+          return { l, r, t, b };
+        };
+
+        const dDark = detectTrim('dark');
+        const darkAreaSaved = (dDark.l + (sw - 1 - dDark.r)) / sw + (dDark.t + (sh - 1 - dDark.b)) / sh;
+        let chosen = dDark;
+        if (darkAreaSaved < 0.04) {
+          const dLight = detectTrim('light');
+          const lightAreaSaved = (dLight.l + (sw - 1 - dLight.r)) / sw + (dLight.t + (sh - 1 - dLight.b)) / sh;
+          if (lightAreaSaved >= 0.08) chosen = dLight;
+        }
+
+        const sx = Math.round(chosen.l / sc);
+        const sy = Math.round(chosen.t / sc);
+        const ex = Math.min(w, Math.round((chosen.r + 1) / sc));
+        const ey = Math.min(h, Math.round((chosen.b + 1) / sc));
+        const cw = ex - sx;
+        const ch = ey - sy;
+        if (cw >= Math.max(40, w * 0.20) && ch >= Math.max(40, h * 0.25) && (sx > 2 || sy > 2 || ex < w - 2 || ey < h - 2)) {
+          const clean = document.createElement('canvas');
+          clean.width = cw;
+          clean.height = ch;
+          const cctx = clean.getContext('2d');
+          cctx.imageSmoothingEnabled = true;
+          cctx.imageSmoothingQuality = 'high';
+          cctx.drawImage(imgObj, sx, sy, cw, ch, 0, 0, cw, ch);
+          return clean;
+        }
+      } catch (_) {}
+      return imgObj;
+    }
+
     function renderizarFolderCompartilhamento(pet, opts) {
       const canvas = document.getElementById('canvas-folder-compartilhar');
       if (!canvas || !pet) return Promise.resolve();
@@ -26691,13 +26771,16 @@ let meioAmbienteLayer = null;
         ctaB2 = 'Acompanhe o cuidado pelo app';
       } else if (ehResgate || ehAvistado) {
         ctaB1 = 'Ajude este animalzinho a voltar para casa!';
-        ctaB2 = 'Avise ou solicite a adoção no app';
+        ctaB2 = 'Avise o tutor pelo mapa do app';
       }
 
       const COR_OURO = '#FFD600';
 
-      const desenharLayout = (imgObj) => {
+      const desenharLayout = (imgRawObj) => {
         if (mySeq !== folderRenderSeq) return;
+        const imgObj = imgRawObj ? (_extrairAreaUtilSemTarjasCanvas(imgRawObj) || imgRawObj) : null;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
 
         // Fundo em degrade luminoso sutil da propria paleta
         const gFundo = ctx.createLinearGradient(0, 0, 0, H);
@@ -26785,48 +26868,96 @@ let meioAmbienteLayer = null;
         const ufLoc = (pet.estado || pet.uf || state.perfil?.estado || state.perfil?.uf || 'PR').toUpperCase();
         const rodapeY = H - 156;
         const forcarHoriz = Boolean(opts && opts.forcarModo === 'horizontal');
-        const fotoPaisagem = !!(imgObj && imgObj.width > imgObj.height * 1.12);
+        const fotoPaisagem = !!(imgObj && imgObj.width > imgObj.height * 1.15);
 
         if (!fotoPaisagem && !forcarHoriz) {
-          // ==================== MODO A: FOTO VERTICAL/QUADRADA (PATAS E ORELHAS 100% LIVRES!) ====================
+          // ==================== MODO A: FOTO VERTICAL/QUADRADA (ÁREA VISÍVEL EXATA ACIMA DO NOME — ZERO CORTE!) ====================
           const photoTopY = 170;
-          const photoW = 580;
+          const photoW = 556;
+          const photoVisH = 772; // y = 170..942 (exatamente acima do pincel y=956, evitando cortar patas/corpo!)
           const photoH = rodapeY - photoTopY;
 
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(0, photoTopY);
-          ctx.lineTo(photoW * 0.94, photoTopY);
-          ctx.bezierCurveTo(photoW * 0.99, photoTopY + photoH * 0.28, photoW * 0.90, photoTopY + photoH * 0.65, photoW * 0.96, rodapeY + 16);
+          ctx.lineTo(photoW * 0.96, photoTopY);
+          ctx.bezierCurveTo(photoW * 1.01, photoTopY + photoH * 0.28, photoW * 0.93, photoTopY + photoH * 0.65, photoW * 0.98, rodapeY + 16);
           ctx.lineTo(0, rodapeY + 16);
           ctx.closePath();
           ctx.clip();
 
           if (imgObj && imgObj.width > 0) {
-            const scale = Math.max((photoW * 1.04) / imgObj.width, photoH / imgObj.height);
-            const nw = imgObj.width * scale;
-            const nh = imgObj.height * scale;
-            const nx = (photoW - nw) * 0.28;
-            const ny = photoTopY + Math.min(0, (photoH - nh) * 0.08);
-            ctx.drawImage(imgObj, nx, ny, nw, nh);
+            const scaleBgA = Math.max((photoW * 1.08) / imgObj.width, photoH / imgObj.height) * 1.06;
+            const bwA = imgObj.width * scaleBgA;
+            const bhA = imgObj.height * scaleBgA;
+            ctx.save();
+            ctx.filter = 'blur(26px) brightness(0.80) saturate(1.12)';
+            ctx.drawImage(imgObj, (photoW - bwA) * 0.5, photoTopY + (photoH - bhA) * 0.22, bwA, bhA);
+            ctx.restore();
+
+            const scaleCovA = Math.max((photoW * 1.01) / imgObj.width, photoVisH / imgObj.height);
+            const nwCovA = imgObj.width * scaleCovA;
+            const nhCovA = imgObj.height * scaleCovA;
+            const perdaWA = 1 - (photoW / nwCovA);
+            const perdaHA = 1 - (photoVisH / nhCovA);
+
+            if (perdaWA <= 0.16 && perdaHA <= 0.18) {
+              const nxA = (photoW - nwCovA) * 0.5;
+              const nyA = photoTopY + Math.min(0, (photoVisH - nhCovA) * 0.16);
+              ctx.drawImage(imgObj, nxA, nyA, nwCovA, nhCovA);
+            } else {
+              // Fotos quadradas (1:1) ou retratos muito estreitos (< 0.56): encaixe 100% inteiro com fusão suave nas bordas (zero retângulo duro!)
+              const scaleFgA = Math.min((photoW - 14) / imgObj.width, (photoVisH - 12) / imgObj.height);
+              const nwFgA = imgObj.width * scaleFgA;
+              const nhFgA = imgObj.height * scaleFgA;
+              const nxFgA = (photoW - nwFgA) * 0.5;
+              const nyFgA = photoTopY + (photoVisH - nhFgA) * 0.44;
+              const fgCv = document.createElement('canvas');
+              fgCv.width = Math.max(10, Math.round(nwFgA));
+              fgCv.height = Math.max(10, Math.round(nhFgA));
+              const fctx = fgCv.getContext('2d');
+              fctx.imageSmoothingEnabled = true;
+              fctx.imageSmoothingQuality = 'high';
+              fctx.drawImage(imgObj, 0, 0, fgCv.width, fgCv.height);
+              fctx.globalCompositeOperation = 'destination-in';
+              const fEdgeX = Math.min(34, Math.round(fgCv.width * 0.10));
+              const fEdgeY = Math.min(38, Math.round(fgCv.height * 0.10));
+              const gMX = fctx.createLinearGradient(0, 0, fgCv.width, 0);
+              gMX.addColorStop(0, 'rgba(0,0,0,0)');
+              gMX.addColorStop(fEdgeX / fgCv.width, 'rgba(0,0,0,1)');
+              gMX.addColorStop(1 - fEdgeX / fgCv.width, 'rgba(0,0,0,1)');
+              gMX.addColorStop(1, 'rgba(0,0,0,0)');
+              fctx.fillStyle = gMX;
+              fctx.fillRect(0, 0, fgCv.width, fgCv.height);
+              fctx.globalCompositeOperation = 'destination-in';
+              const gMY = fctx.createLinearGradient(0, 0, 0, fgCv.height);
+              gMY.addColorStop(0, 'rgba(0,0,0,0)');
+              gMY.addColorStop(fEdgeY / fgCv.height, 'rgba(0,0,0,1)');
+              gMY.addColorStop(1 - fEdgeY / fgCv.height, 'rgba(0,0,0,1)');
+              gMY.addColorStop(1, 'rgba(0,0,0,0)');
+              fctx.fillStyle = gMY;
+              fctx.fillRect(0, 0, fgCv.width, fgCv.height);
+              ctx.drawImage(fgCv, nxFgA, nyFgA, nwFgA, nhFgA);
+            }
           } else {
             ctx.fillStyle = corPincelClr1;
             ctx.fillRect(0, photoTopY, photoW, photoH);
             desenharPataOficialCanvas(ctx, photoW * 0.48, photoTopY + photoH * 0.38, 175, 0, corTopo1, 0.28);
           }
 
-          // Vinheta na base da foto com a cor profunda da propria paleta
-          const gDark = ctx.createLinearGradient(0, photoTopY + photoH * 0.60, 0, rodapeY);
+          // Vinheta suave apenas na base abaixo de y=885 para destacar o pincel/nome sem escurecer o pet
+          const gDark = ctx.createLinearGradient(0, photoTopY + photoVisH * 0.80, 0, rodapeY);
           gDark.addColorStop(0, 'rgba(30, 27, 75, 0)');
+          gDark.addColorStop(0.32, corTintBase.replace(/[\d.]+\)$/, '0.68)'));
           gDark.addColorStop(1, corTintBase);
           ctx.fillStyle = gDark;
-          ctx.fillRect(0, photoTopY + photoH * 0.60, photoW, photoH * 0.40);
+          ctx.fillRect(0, photoTopY + photoVisH * 0.80, photoW, rodapeY - (photoTopY + photoVisH * 0.80) + 16);
 
-          const gSide = ctx.createLinearGradient(photoW * 0.85, 0, photoW * 0.98, 0);
+          const gSide = ctx.createLinearGradient(photoW * 0.88, 0, photoW * 1.0, 0);
           gSide.addColorStop(0, 'rgba(245, 243, 255, 0)');
           gSide.addColorStop(1, bgFundoTop);
           ctx.fillStyle = gSide;
-          ctx.fillRect(photoW * 0.85, photoTopY, photoW * 0.15, photoH + 16);
+          ctx.fillRect(photoW * 0.88, photoTopY, photoW * 0.14, photoH + 16);
           ctx.restore();
 
           // Estilização SOMENTE nas extremidades/cantos da foto (centro do pet 100% livre!) — corações coloridos + patinhas extras + patinha amarela destaque sozinha!
@@ -26980,78 +27111,82 @@ let meioAmbienteLayer = null;
           ctx.fillText(passo2V, colCenterX, b3Y + 174);
           ctx.textAlign = 'left';
         } else {
-          // ==================== MODO B: LAYOUT ROXO-AZULADO HORIZONTAL (NOME NO TOPO + ADAPTÁVEL A FOTO PAISAGEM OU VERTICAL SEM CORTES!) ====================
+          // ==================== MODO B: LAYOUT HORIZONTAL (MEDE PROPORÇÃO REAL — ZERO CORTE DE CABEÇA/PATAS!) ====================
           const photoTopY = 170;
-          const photoH = 420;
+          const photoH = 476;
           const photoBotY = photoTopY + photoH;
           ctx.save();
           ctx.beginPath();
           ctx.rect(0, photoTopY, W, photoH);
           ctx.clip();
 
-          if (imgObj && imgObj.width > 0 && imgObj.width >= imgObj.height * 1.05) {
-            // Foto horizontal padrão: cobre toda a faixa preservando o topo da cabeça/orelhas
-            const scale = Math.max(W / imgObj.width, photoH / imgObj.height);
-            const nw = imgObj.width * scale;
-            const nh = imgObj.height * scale;
-            const nx = (W - nw) / 2;
-            const ny = photoTopY + (photoH - nh) * 0.14;
-            ctx.drawImage(imgObj, nx, ny, nw, nh);
-          } else if (imgObj && imgObj.width > 0) {
-            // Foto VERTICAL ou quadrada dentro do layout horizontal: fundo desfocado nas abas + pet 100% inteiro no centro (zero cortes!)
-            const scaleBg = Math.max(W / imgObj.width, photoH / imgObj.height) * 1.12;
-            const bw = imgObj.width * scaleBg;
-            const bh = imgObj.height * scaleBg;
-            const bx = (W - bw) / 2;
-            const by = photoTopY + (photoH - bh) * 0.25;
-            ctx.save();
-            ctx.filter = 'blur(26px) brightness(0.76) saturate(1.12)';
-            ctx.drawImage(imgObj, bx, by, bw, bh);
-            ctx.restore();
-            ctx.fillStyle = 'rgba(30, 27, 75, 0.26)';
-            ctx.fillRect(0, photoTopY, W, photoH);
+          if (imgObj && imgObj.width > 0) {
+            const scaleCovH = Math.max(W / imgObj.width, photoH / imgObj.height);
+            const nwCovH = imgObj.width * scaleCovH;
+            const nhCovH = imgObj.height * scaleCovH;
+            const perdaVertH = 1 - (photoH / nhCovH);
+            const perdaHorizH = 1 - (W / nwCovH);
 
-            const scaleFg = Math.min((W * 0.62) / imgObj.width, photoH / imgObj.height);
-            const nw = imgObj.width * scaleFg;
-            const nh = imgObj.height * scaleFg;
-            const nx = (W - nw) / 2;
-            const ny = photoTopY + (photoH - nh) * 0.5;
-            ctx.save();
-            ctx.shadowColor = 'rgba(15, 10, 40, 0.58)';
-            ctx.shadowBlur = 28;
-            ctx.drawImage(imgObj, nx, ny, nw, nh);
-            ctx.restore();
+            if (imgObj.width >= imgObj.height * 1.15 && perdaVertH <= 0.16 && perdaHorizH <= 0.16) {
+              // Panorâmica natural (ex: 16:9 / 2:1) cabe sem cortar o animal!
+              const nxH = (W - nwCovH) * 0.5;
+              const nyH = photoTopY + (photoH - nhCovH) * 0.20;
+              ctx.drawImage(imgObj, nxH, nyH, nwCovH, nhCovH);
+            } else {
+              // Fotos 4:3, 3:2, 1:1 ou verticais: fundo desfocado nas abas + pet 100% INTEIRO no centro (zero cortes!)
+              const scaleBg = Math.max(W / imgObj.width, photoH / imgObj.height) * 1.12;
+              const bw = imgObj.width * scaleBg;
+              const bh = imgObj.height * scaleBg;
+              const bx = (W - bw) / 2;
+              const by = photoTopY + (photoH - bh) * 0.25;
+              ctx.save();
+              ctx.filter = 'blur(26px) brightness(0.78) saturate(1.12)';
+              ctx.drawImage(imgObj, bx, by, bw, bh);
+              ctx.restore();
+              ctx.fillStyle = 'rgba(30, 27, 75, 0.22)';
+              ctx.fillRect(0, photoTopY, W, photoH);
 
-            // Fusao suave nas duas laterais da foto vertical (zero recorte seco!)
-            const feather = 22;
-            const gFL = ctx.createLinearGradient(nx, 0, nx + feather, 0);
-            gFL.addColorStop(0, 'rgba(30, 27, 75, 0.45)');
-            gFL.addColorStop(1, 'rgba(30, 27, 75, 0)');
-            ctx.fillStyle = gFL;
-            ctx.fillRect(nx, photoTopY, feather, photoH);
-
-            const gFR = ctx.createLinearGradient(nx + nw - feather, 0, nx + nw, 0);
-            gFR.addColorStop(0, 'rgba(30, 27, 75, 0)');
-            gFR.addColorStop(1, 'rgba(30, 27, 75, 0.45)');
-            ctx.fillStyle = gFR;
-            ctx.fillRect(nx + nw - feather, photoTopY, feather, photoH);
+              const maxFgW = (imgObj.width >= imgObj.height) ? W * 0.88 : W * 0.64;
+              const scaleFg = Math.min(maxFgW / imgObj.width, photoH / imgObj.height);
+              const nw = imgObj.width * scaleFg;
+              const nh = imgObj.height * scaleFg;
+              const nx = (W - nw) / 2;
+              const ny = photoTopY + (photoH - nh) * 0.5;
+              const fgCvH = document.createElement('canvas');
+              fgCvH.width = Math.max(10, Math.round(nw));
+              fgCvH.height = Math.max(10, Math.round(nh));
+              const fctxH = fgCvH.getContext('2d');
+              fctxH.imageSmoothingEnabled = true;
+              fctxH.imageSmoothingQuality = 'high';
+              fctxH.drawImage(imgObj, 0, 0, fgCvH.width, fgCvH.height);
+              fctxH.globalCompositeOperation = 'destination-in';
+              const fSideH = Math.min(48, Math.round(fgCvH.width * 0.12));
+              const gXH = fctxH.createLinearGradient(0, 0, fgCvH.width, 0);
+              gXH.addColorStop(0, 'rgba(0,0,0,0)');
+              gXH.addColorStop(fSideH / fgCvH.width, 'rgba(0,0,0,1)');
+              gXH.addColorStop(1 - fSideH / fgCvH.width, 'rgba(0,0,0,1)');
+              gXH.addColorStop(1, 'rgba(0,0,0,0)');
+              fctxH.fillStyle = gXH;
+              fctxH.fillRect(0, 0, fgCvH.width, fgCvH.height);
+              ctx.drawImage(fgCvH, nx, ny, nw, nh);
+            }
           } else {
             ctx.fillStyle = corPincelClr1;
             ctx.fillRect(0, photoTopY, W, photoH);
             desenharPataOficialCanvas(ctx, W / 2, photoTopY + photoH * 0.45, 165, 0, corTopo1, 0.28);
           }
 
-          const gTopH = ctx.createLinearGradient(0, photoTopY, 0, photoTopY + photoH * 0.44);
-          gTopH.addColorStop(0, 'rgba(22, 16, 56, 0.56)');
+          const gTopH = ctx.createLinearGradient(0, photoTopY, 0, photoTopY + photoH * 0.34);
+          gTopH.addColorStop(0, 'rgba(22, 16, 56, 0.48)');
           gTopH.addColorStop(1, 'rgba(22, 16, 56, 0)');
           ctx.fillStyle = gTopH;
-          ctx.fillRect(0, photoTopY, W, photoH * 0.44);
+          ctx.fillRect(0, photoTopY, W, photoH * 0.34);
 
-          const gDarkH = ctx.createLinearGradient(0, photoBotY - photoH * 0.34, 0, photoBotY);
+          const gDarkH = ctx.createLinearGradient(0, photoBotY - photoH * 0.24, 0, photoBotY);
           gDarkH.addColorStop(0, 'rgba(30, 27, 75, 0)');
           gDarkH.addColorStop(1, corTintBase);
           ctx.fillStyle = gDarkH;
-          ctx.fillRect(0, photoBotY - photoH * 0.34, W, photoH * 0.34);
+          ctx.fillRect(0, photoBotY - photoH * 0.24, W, photoH * 0.24);
           ctx.restore();
 
           // Nome colorido vibrante NO TOPO ESQUERDO + traço fino abaixo (padrão horizontal validado!)
@@ -27087,39 +27222,39 @@ let meioAmbienteLayer = null;
           // Patinha amarela MAIOR na ponta inferior direita (sozinha em destaque)
           desenharPataOficialCanvas(ctx, W - 72, photoBotY - 42, 66, 12, COR_OURO, 1);
 
-          let yB = photoBotY + 46;
+          let yB = photoBotY + 42;
           ctx.textAlign = 'left';
           ctx.fillStyle = corTituloDestaque;
-          ctx.font = '800 40px ' + FONTE_MARCA;
+          ctx.font = '800 38px ' + FONTE_MARCA;
           ctx.fillText(subDireita, padX, yB);
           _desenharCoracaoCanvas(ctx, padX + Math.min(ctx.measureText(subDireita).width + 32, W - 140), yB - 12, 32, corCoracaoCheio, 2.2, true, 12);
-          _desenharSorrisinhoCanvas(ctx, padX, yB + 12, 470, 18, corSorriso1, corSorriso2);
+          _desenharSorrisinhoCanvas(ctx, padX, yB + 11, 470, 17, corSorriso1, corSorriso2);
 
-          yB += 58;
+          yB += 52;
           const chipsLinhaTxt = chips.join(' • ');
-          let chipsSz = 24.5;
+          let chipsSz = 24;
           ctx.fillStyle = corTextoDestaque;
           ctx.font = `800 ${chipsSz}px ${FONTE_MARCA}`;
-          while (ctx.measureText(chipsLinhaTxt).width > W - padX * 2 && chipsSz > 18.5) {
+          while (ctx.measureText(chipsLinhaTxt).width > W - padX * 2 && chipsSz > 18) {
             chipsSz -= 0.5;
             ctx.font = `800 ${chipsSz}px ${FONTE_MARCA}`;
           }
           ctx.fillText(quebrarLinhasCanvas(ctx, chipsLinhaTxt, W - padX * 2, 1)[0] || '', padX, yB);
 
-          let descSzH = 20;
+          let descSzH = 19.5;
           ctx.fillStyle = corSubDestaque;
           ctx.font = `700 ${descSzH}px ${FONTE_MARCA}`;
-          while (ctx.measureText(descLimpa).width > W - padX * 2 && descSzH > 16) {
+          while (ctx.measureText(descLimpa).width > W - padX * 2 && descSzH > 15.5) {
             descSzH -= 0.5;
             ctx.font = `700 ${descSzH}px ${FONTE_MARCA}`;
           }
           const linDH = quebrarLinhasCanvas(ctx, descLimpa, W - padX * 2, 1);
-          ctx.fillText(linDH[0] || '', padX, yB + 32);
+          ctx.fillText(linDH[0] || '', padX, yB + 30);
 
-          const yCols = yB + 54;
+          const yCols = yB + 48;
           const colLW = 492;
           const colRW2 = W - padX * 2 - colLW - 22;
-          const colBotAvail = rodapeY - yCols - 28;
+          const colBotAvail = rodapeY - yCols - 22;
           const hLeft1 = Math.round((colBotAvail - 16) * 0.50);
           const hLeft2 = colBotAvail - 16 - hLeft1;
           const maxTxtL = colLW - 40;
