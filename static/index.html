@@ -25579,6 +25579,7 @@ let meioAmbienteLayer = null;
 
     function abrirModalDenunciaPet(petId) {
       fecharMenuPetCard();
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('registrar uma denúncia')) return;
       const inputId = document.getElementById('denuncia-pet-id');
       if (inputId) inputId.value = petId;
       const inputMotivo = document.getElementById('denuncia-motivo-texto');
@@ -25591,6 +25592,7 @@ let meioAmbienteLayer = null;
     }
 
     async function enviarDenunciaPet() {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('registrar uma denúncia')) return;
       const inputId = document.getElementById('denuncia-pet-id');
       const inputMotivo = document.getElementById('denuncia-motivo-texto');
       const petId = inputId ? inputId.value : null;
@@ -25602,7 +25604,7 @@ let meioAmbienteLayer = null;
 
       const itemDen = petId ? _obterAlertaPorIdLocal(Number(petId)) : null;
       const ehCarrosselDen = Boolean(itemDen && (itemDen.tipo === 'carrossel_passeio' || itemDen.status_pet === 'carrossel'));
-      const usuarioAtual = (state.usuarioLogado && state.usuarioLogado.nome) ? state.usuarioLogado.nome : 'Comunidade';
+      const usuarioAtual = (state.perfil && state.perfil.nome) ? state.perfil.nome : ((state.usuarioLogado && state.usuarioLogado.nome) ? state.usuarioLogado.nome : 'Comunidade');
 
       // Fecha o modal IMEDIATAMENTE (Diretriz Estrita Rigo)
       fecharModal('modal-denunciar-pet');
@@ -36555,6 +36557,7 @@ let meioAmbienteLayer = null;
     }
 
     function abrirCadastroOngModal(origem) {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('solicitar credenciamento de ONG')) return;
       window.__origemCadastroOng = origem || '';
       limparFormularioCadastroOng();
       const m = document.getElementById('modal-cadastro-ong');
@@ -36581,6 +36584,7 @@ let meioAmbienteLayer = null;
     }
 
     async function enviarSolicitacaoOng() {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('solicitar credenciamento de ONG')) return;
       const nome = (document.getElementById('ong-cad-nome')?.value || '').trim();
       const cnpj = (document.getElementById('ong-cad-cnpj')?.value || '').trim();
       const whatsapp = (document.getElementById('ong-cad-whatsapp')?.value || '').trim();
@@ -39076,6 +39080,7 @@ let meioAmbienteLayer = null;
     };
 
     window.abrirEtapa2Urbano = function(cat) {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('publicar alerta urbano')) return;
       const inp = document.getElementById('com-input-categoria');
       if (inp) inp.value = cat;
       const subInp = document.getElementById('com-input-subtipo');
@@ -39647,6 +39652,7 @@ let meioAmbienteLayer = null;
     };
 
     window.enviarAlertaComunidade = async function() {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('publicar alerta urbano')) return;
       const cat = (document.getElementById('com-input-categoria')?.value || 'falta_luz').trim();
       const subtipo = (document.getElementById('com-input-subtipo')?.value || '').trim();
       if (!subtipo) {
@@ -39700,6 +39706,7 @@ let meioAmbienteLayer = null;
     };
 
     window.confirmarAlertaComunidade = async function(id) {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('confirmar ocorrência urbana')) return;
       try {
         const autorToken = (typeof obterTokenAutor === 'function') ? obterTokenAutor() : (localStorage.getItem('au_autor_token') || '');
         const resp = await fetch(`/api/comunidade/alertas/${id}/confirmar`, {
@@ -39719,6 +39726,7 @@ let meioAmbienteLayer = null;
 
     let __normAlertaIdPendente = null;
     window.resolverAlertaComunidade = function(id) {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('encerrar ocorrência urbana')) return;
       __normAlertaIdPendente = id;
       const item = (state.comunidadeAlertas || []).find(x => Number(x.id) === Number(id));
       const autorToken = (typeof obterTokenAutor === 'function') ? obterTokenAutor() : (localStorage.getItem('au_autor_token') || '');
@@ -39744,6 +39752,7 @@ let meioAmbienteLayer = null;
     };
 
     window.executarResolverAlertaComunidade = async function() {
+      if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('encerrar ocorrência urbana')) return;
       const id = __normAlertaIdPendente;
       fecharModalConfirmarNormalizou();
       if (!id) return;
