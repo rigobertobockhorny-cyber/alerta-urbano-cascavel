@@ -12719,10 +12719,8 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <button type="button" id="btn-emp-modo-ong" onclick="selecionarModoParceiroEmpresa('ong_especifica')" style="padding:10px 8px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer; line-height:1.25;">Apadrinhar uma ONG</button>
             <button type="button" id="btn-emp-modo-causa" onclick="selecionarModoParceiroEmpresa('causa_cidade')" style="padding:10px 8px; border-radius:11px; border:none; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer; line-height:1.25;">Padrinho da Causa Cidade</button>
-            <button type="button" id="btn-emp-modo-mantenedor" onclick="selecionarModoParceiroEmpresa('mantenedor_ong')" style="padding:10px 8px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer; line-height:1.25;">Mantenedor Externo de ONG</button>
-            <button type="button" id="btn-emp-modo-master" onclick="selecionarModoParceiroEmpresa('patrocinador_master')" style="padding:10px 8px; border-radius:11px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer; line-height:1.25;">Patrocinador Master</button>
           </div>
-          <div id="emp-cad-modo-hint" style="font-size:11px; color:#475569; margin-top:6px; line-height:1.45;">Cota compartilhada para apoiar a Causa Animal da cidade (distribuída entre as ONGs homologadas pela Cota de Causa Maior 70/30).</div>
+          <div id="emp-cad-modo-hint" style="font-size:11px; color:#475569; margin-top:6px; line-height:1.45;">Sua empresa apoia a Causa Animal da cidade junto às ONGs homologadas. Nossa equipe comercial apresenta as opções pelo WhatsApp.</div>
         </div>
 
         <div id="wrap-emp-cad-ong" style="display:none; background:#F0FDF4; border-radius:12px; padding:11px; margin-bottom:12px;">
@@ -12738,22 +12736,13 @@
           </div>
         </div>
 
-        <div id="wrap-emp-cad-mantenedor" style="display:none; background:#FEF3C7; border-radius:12px; padding:11px; margin-bottom:12px; border:1px solid #FDE68A;">
-          <div style="font-size:11.5px; font-weight:900; color:#92400E; margin-bottom:4px;">Vitrine Mantenedor da ONG • Teto operacional R$ 150/mês</div>
-          <div style="font-size:11px; color:#78350F; line-height:1.4; margin-bottom:8px;">Para empresas que já doam regularmente fora do app (a partir de R$ 1.000/mês direto para uma ONG). A plataforma não cobra 70/30 nem comissão sobre a doação externa.</div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label" style="color:#92400E;">Referência / comprovação do apoio externo à ONG</label>
-            <input type="text" class="form-input" id="emp-cad-comprovante" placeholder="Ex: Termo de Doação, PIX recorrente ou ofício da ONG" style="background:#FFFFFF; border:1px solid #CBD5E1; font-weight:700;">
-          </div>
-        </div>
-
         <div class="form-group" style="margin-bottom:12px;">
-          <label class="form-label" id="emp-cad-plano-label">Plano de Parceria (Cota de Causa Maior 70/30) *</label>
+          <label class="form-label" id="emp-cad-plano-label">Preferência de Parceria *</label>
           <select class="form-select" id="emp-cad-plano" style="width:100%; height:42px; padding:6px 10px; font-size:12.5px; border-radius:10px; background:#FFFFFF; border:1px solid #CBD5E1; color:#0F172A; font-weight:800; box-sizing:border-box;">
-            <option value="semestral" selected>Semestral — 6 meses (pagamento mês a mês)</option>
-            <option value="anual">Anual — 12 meses (pagamento mês a mês)</option>
+            <option value="semestral" selected>Semestral — 6 meses</option>
+            <option value="anual">Anual — 12 meses</option>
           </select>
-          <div id="emp-cad-plano-helper" style="font-size:10.5px; color:#64748B; margin-top:4px; line-height:1.35;">Contrato semestral ou anual com cobrança mensal enviada por boleto/Pix ou link pelo Comercial. 70% vai para a Causa Animal e 30% mantém a operação.</div>
+          <div id="emp-cad-plano-helper" style="font-size:10.5px; color:#64748B; margin-top:4px; line-height:1.35;">Sem compromisso automático: nossa equipe comercial entra em contato pelo WhatsApp para alinhar os detalhes da divulgação.</div>
         </div>
 
         <div class="form-group" style="margin-bottom:10px;">
@@ -36819,6 +36808,12 @@ let meioAmbienteLayer = null;
       if (feedPetsWrap) feedPetsWrap.style.display = 'none';
 
       window.__credenciarRedeInlineAberto = true;
+      const empSubEl = document.querySelector('#btn-incluir-rede-empresa > div:nth-child(2) > div:nth-child(2)');
+      if (empSubEl) {
+        empSubEl.textContent = _usuarioEstaEmContaOng()
+          ? 'Exclusivo para empresas • Como ONG, indique parceiros ou mantenedores em Perfil > Minhas Páginas'
+          : 'Comercial para clínicas 24h, pet shops, agropecuárias e marcas parceiras';
+      }
       if (corpo.parentElement !== hostPets) {
         hostPets.appendChild(corpo);
       }
@@ -36836,8 +36831,17 @@ let meioAmbienteLayer = null;
       }
     }
 
+    function _usuarioEstaEmContaOng() {
+      const pf = state.perfil || {};
+      const tipo = String(pf.tipo_perfil || '').trim().toLowerCase();
+      const ongId = Number(pf.ong_id || 0);
+      const ongVerif = Number(pf.verificado_ong || 0) === 1;
+      const redeOng = window.__minhaOngRedeCache && Number(window.__minhaOngRedeCache.id || 0) > 0 && window.__minhaOngRedeCache.status === 'aprovada';
+      return Boolean((ongId > 0 && (tipo === 'ong' || ongVerif)) || redeOng);
+    }
+
     function limparFormularioCadastroEmpresaRede() {
-      ['emp-cad-nome', 'emp-cad-responsavel', 'emp-cad-whatsapp', 'emp-cad-bairro', 'emp-cad-mensagem', 'emp-cad-ong-codigo', 'emp-cad-comprovante'].forEach(id => {
+      ['emp-cad-nome', 'emp-cad-responsavel', 'emp-cad-whatsapp', 'emp-cad-bairro', 'emp-cad-mensagem', 'emp-cad-ong-codigo'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
@@ -36858,60 +36862,30 @@ let meioAmbienteLayer = null;
     }
 
     window.selecionarModoParceiroEmpresa = function(modo) {
-      const modosValidos = ['ong_especifica', 'causa_cidade', 'mantenedor_ong', 'patrocinador_master'];
-      const m = modosValidos.includes(modo) ? modo : 'causa_cidade';
+      const m = (modo === 'ong_especifica') ? 'ong_especifica' : 'causa_cidade';
       const hid = document.getElementById('emp-cad-modo');
       if (hid) hid.value = m;
-      const mapaBtns = {
-        ong_especifica: { id: 'btn-emp-modo-ong', bg: '#15803D', fg: '#FFFFFF' },
-        causa_cidade: { id: 'btn-emp-modo-causa', bg: '#15803D', fg: '#FFFFFF' },
-        mantenedor_ong: { id: 'btn-emp-modo-mantenedor', bg: '#B45309', fg: '#FFFFFF' },
-        patrocinador_master: { id: 'btn-emp-modo-master', bg: '#0F172A', fg: '#FBBF24' },
-      };
-      Object.entries(mapaBtns).forEach(([k, cfg]) => {
-        const el = document.getElementById(cfg.id);
-        if (!el) return;
-        const ativo = k === m;
-        el.style.background = ativo ? cfg.bg : '#F8FAFC';
-        el.style.color = ativo ? cfg.fg : '#0F172A';
-        el.style.border = ativo ? 'none' : '1px solid #CBD5E1';
-        el.style.fontWeight = ativo ? '900' : '800';
-      });
+      const btnOng = document.getElementById('btn-emp-modo-ong');
+      const btnCausa = document.getElementById('btn-emp-modo-causa');
+      if (btnOng) {
+        btnOng.style.background = (m === 'ong_especifica') ? '#15803D' : '#F8FAFC';
+        btnOng.style.color = (m === 'ong_especifica') ? '#FFFFFF' : '#0F172A';
+        btnOng.style.border = (m === 'ong_especifica') ? 'none' : '1px solid #CBD5E1';
+        btnOng.style.fontWeight = (m === 'ong_especifica') ? '900' : '800';
+      }
+      if (btnCausa) {
+        btnCausa.style.background = (m === 'causa_cidade') ? '#15803D' : '#F8FAFC';
+        btnCausa.style.color = (m === 'causa_cidade') ? '#FFFFFF' : '#0F172A';
+        btnCausa.style.border = (m === 'causa_cidade') ? 'none' : '1px solid #CBD5E1';
+        btnCausa.style.fontWeight = (m === 'causa_cidade') ? '900' : '800';
+      }
       const wrapOng = document.getElementById('wrap-emp-cad-ong');
-      const wrapMant = document.getElementById('wrap-emp-cad-mantenedor');
       const hint = document.getElementById('emp-cad-modo-hint');
-      const plLabel = document.getElementById('emp-cad-plano-label');
-      const plHelper = document.getElementById('emp-cad-plano-helper');
-      if (wrapOng) wrapOng.style.display = (m === 'ong_especifica' || m === 'mantenedor_ong') ? 'block' : 'none';
-      if (wrapMant) wrapMant.style.display = (m === 'mantenedor_ong') ? 'block' : 'none';
+      if (wrapOng) wrapOng.style.display = (m === 'ong_especifica') ? 'block' : 'none';
       if (hint) {
-        if (m === 'ong_especifica') {
-          hint.textContent = 'Cota de Causa Maior 70/30: 70% apoia diretamente a ONG escolhida e sua marca aparece na vitrine oficial da ONG e do app.';
-        } else if (m === 'mantenedor_ong') {
-          hint.textContent = 'Vitrine Mantenedor da ONG (Teto operacional R$ 150/mês): 0% comissão sobre a sua doação externa (>= R$ 1.000/mês) entregue fora do app.';
-        } else if (m === 'patrocinador_master') {
-          hint.textContent = 'Mídia Oficial Regional/Nacional (100% Voz dos Pets Brasil): exposição no app sem vínculo com ONG local e sem selo 70/30.';
-        } else {
-          hint.textContent = 'Cota compartilhada para apoiar a Causa Animal da cidade (distribuída entre as ONGs homologadas pela Cota de Causa Maior 70/30).';
-        }
-      }
-      if (plLabel) {
-        if (m === 'mantenedor_ong') {
-          plLabel.textContent = 'Período de Exposição na Vitrine (Teto R$ 150/mês) *';
-        } else if (m === 'patrocinador_master') {
-          plLabel.textContent = 'Plano de Mídia Oficial Master (100% Plataforma) *';
-        } else {
-          plLabel.textContent = 'Plano de Parceria (Cota de Causa Maior 70/30) *';
-        }
-      }
-      if (plHelper) {
-        if (m === 'mantenedor_ong') {
-          plHelper.textContent = 'Taxa fixa operacional de até R$ 150/mês para custeio da vitrine. Sujeito à conferência comercial da doação externa direta para a ONG.';
-        } else if (m === 'patrocinador_master') {
-          plHelper.textContent = 'Contrato semestral ou anual de Mídia Oficial regional/nacional negociado diretamente com a Voz dos Pets Brasil.';
-        } else {
-          plHelper.textContent = 'Contrato semestral ou anual com cobrança mensal enviada por boleto/Pix ou link pelo Comercial. 70% vai para a Causa Animal e 30% mantém a operação.';
-        }
+        hint.textContent = (m === 'ong_especifica')
+          ? 'Sua empresa escolhe apoiar diretamente uma ONG homologada da cidade e recebe o selo de Parceiro da Causa.'
+          : 'Sua empresa apoia a Causa Animal da cidade junto às ONGs homologadas. Nossa equipe comercial apresenta as opções pelo WhatsApp.';
       }
     };
 
@@ -36952,6 +36926,23 @@ let meioAmbienteLayer = null;
     }
 
     function abrirCadastroEmpresaRedeModal(origem, opts = {}) {
+      if (origem !== 'deeplink' && !(opts && opts.ignorarTravaOng) && _usuarioEstaEmContaOng()) {
+        const pf = state.perfil || {};
+        const nomeOng = pf.ong_nome || (window.__minhaOngRedeCache && window.__minhaOngRedeCache.nome) || 'homologada';
+        mostrarAlertaCentral(
+          `Sua conta está vinculada à ONG ${nomeOng}. Para indicar uma empresa parceira ou mantenedor externo sem misturar perfis, use seu Painel da ONG (Perfil > Minhas Páginas) ou envie para ongs@vozdospets.com.br.`,
+          'aviso',
+          'Área Exclusiva para Empresas',
+          {
+            onClose: () => {
+              if (origem === 'rede_inline' && typeof abrirSubtelaPerfil === 'function') {
+                abrirSubtelaPerfil('ongs');
+              }
+            }
+          }
+        );
+        return;
+      }
       window.__origemCadastroEmpresaRede = origem || '';
       window.__origemLinkParceiroOng = (opts && opts.ongCodigo) ? 'link_ong' : '';
       limparFormularioCadastroEmpresaRede();
@@ -37003,10 +36994,11 @@ let meioAmbienteLayer = null;
     }
 
     async function enviarSolicitacaoEmpresaRede() {
-      const apadrinhamento_modo = (document.getElementById('emp-cad-modo')?.value || 'causa_cidade').trim();
+      const apadrinhamento_modo = (document.getElementById('emp-cad-modo')?.value || 'causa_cidade') === 'ong_especifica'
+        ? 'ong_especifica'
+        : 'causa_cidade';
       const ong_id = Number(document.getElementById('emp-cad-ong-id')?.value || 0) || 0;
       const ong_codigo = (document.getElementById('emp-cad-ong-codigo')?.value || '').trim().toUpperCase();
-      const comprovante_mantenedor = (document.getElementById('emp-cad-comprovante')?.value || '').trim();
       const plano_tipo = (document.getElementById('emp-cad-plano')?.value || 'semestral').trim();
       const nome_empresa = (document.getElementById('emp-cad-nome')?.value || '').trim();
       const segmento = (document.getElementById('emp-cad-segmento')?.value || 'Pet Shop').trim();
@@ -37017,7 +37009,7 @@ let meioAmbienteLayer = null;
       let estado = (document.getElementById('emp-cad-estado')?.value || 'PR').trim().toUpperCase();
       const obs = (document.getElementById('emp-cad-mensagem')?.value || '').trim();
 
-      if ((apadrinhamento_modo === 'ong_especifica' || apadrinhamento_modo === 'mantenedor_ong') && !ong_id && !ong_codigo) {
+      if (apadrinhamento_modo === 'ong_especifica' && !ong_id && !ong_codigo) {
         mostrarAlertaCentral('Escolha uma ONG homologada ou informe o código oficial da ONG vinculada.', 'aviso', 'Selecione a ONG');
         return;
       }
@@ -37051,9 +37043,8 @@ let meioAmbienteLayer = null;
             cidade: cidadeFinal,
             mensagem,
             apadrinhamento_modo,
-            ong_id: apadrinhamento_modo === 'patrocinador_master' ? 0 : ong_id,
-            ong_codigo: apadrinhamento_modo === 'patrocinador_master' ? '' : ong_codigo,
-            comprovante_mantenedor: apadrinhamento_modo === 'mantenedor_ong' ? comprovante_mantenedor : '',
+            ong_id,
+            ong_codigo,
             plano_tipo,
             origem_indicacao: window.__origemLinkParceiroOng || 'app_direto',
             autor_token: state.autorToken || ''
@@ -37065,14 +37056,14 @@ let meioAmbienteLayer = null;
           return;
         }
         limparFormularioCadastroEmpresaRede();
-        const msgOk = apadrinhamento_modo === 'mantenedor_ong'
-          ? 'Solicitação registrada! Nossa equipe conferirá o vínculo externo com a ONG para liberar o selo Mantenedor da ONG (teto operacional R$ 150/mês, 0% comissão sobre a doação).'
-          : (apadrinhamento_modo === 'patrocinador_master'
-              ? 'Solicitação de Patrocinador Master registrada! Nossa equipe comercial entrará em contato pelo WhatsApp para apresentar os pacotes de Mídia Oficial da Voz dos Pets Brasil.'
-              : 'Solicitação de parceria registrada com sucesso! Nossa equipe comercial entrará em contato pelo WhatsApp para formalizar o plano mensal (Semestral/Anual) e liberar a exposição na Cota de Causa Maior 70/30.');
-        mostrarAlertaCentral(msgOk, 'sucesso', 'Solicitação Recebida', {
-          onClose: () => { if (typeof fecharCadastroEmpresaRedeModal === 'function') fecharCadastroEmpresaRedeModal(); }
-        });
+        mostrarAlertaCentral(
+          'Solicitação de parceria registrada com sucesso! Nossa equipe comercial entrará em contato pelo WhatsApp para alinhar os detalhes da divulgação.',
+          'sucesso',
+          'Solicitação Recebida',
+          {
+            onClose: () => { if (typeof fecharCadastroEmpresaRedeModal === 'function') fecharCadastroEmpresaRedeModal(); }
+          }
+        );
       } catch (_) {
         mostrarAlertaCentral('Falha de conexão ao enviar solicitação de parceria.', 'erro');
       }
@@ -37458,11 +37449,11 @@ let meioAmbienteLayer = null;
                 </div>
                 <div id="painel-ong-parceiros-box" style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; padding:12px; margin-top:6px;">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-                    <div style="font-size:12px; font-weight:900; color:#0F172A;">Parceiros &amp; Apoiadores (Cota 70/30)</div>
-                    <span style="font-size:10px; font-weight:900; background:#F0FDF4; color:#15803D; padding:2px 8px; border-radius:999px;">70% ONG</span>
+                    <div style="font-size:12px; font-weight:900; color:#0F172A;">Parceiros &amp; Apoiadores da ONG</div>
+                    <span style="font-size:10px; font-weight:900; background:#F0FDF4; color:#15803D; padding:2px 8px; border-radius:999px;">Apoio à ONG</span>
                   </div>
                   <div style="font-size:11px; color:#475569; line-height:1.4; margin-bottom:8px;">
-                    Envie seu <strong>Link Exclusivo</strong> para empresas preencherem a proposta ou faça uma pré-indicação rápida ao Comercial abaixo:
+                    Envie seu <strong>Link Exclusivo</strong> para empresas locais ou pré-indique abaixo. Para grandes apoiadores/mantenedores externos, envie também para <strong>ongs@vozdospets.com.br</strong>.
                   </div>
                   <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
                     <button type="button" onclick="copiarLinkParceiroOng('${escapeAttr(codReg)}')" style="flex:1; min-width:160px; height:36px; background:#15803D; color:#FFFFFF; border:none; border-radius:8px; font-weight:900; font-size:11.5px; cursor:pointer;">Copiar Link de Parceiro da ONG</button>
@@ -37471,14 +37462,18 @@ let meioAmbienteLayer = null;
                   <div id="form-ong-preindicar-wrap" style="display:none; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px; margin-bottom:10px;">
                     <div style="font-size:11px; font-weight:900; color:#0F172A; margin-bottom:6px;">Pré-indicar Empresa ao Comercial</div>
                     <div style="display:flex; flex-direction:column; gap:6px;">
+                      <select id="ong-ind-modo" style="height:36px; padding:0 8px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px; font-weight:700;">
+                        <option value="ong_especifica">Parceiro da Causa (Empresa local)</option>
+                        <option value="mantenedor_ong">Mantenedor Externo (Já apoia a ONG por fora)</option>
+                      </select>
                       <input type="text" id="ong-ind-empresa" placeholder="Nome da empresa *" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px;">
                       <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
                         <input type="text" id="ong-ind-responsavel" placeholder="Responsável" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px;">
                         <input type="tel" id="ong-ind-whatsapp" placeholder="WhatsApp *" oninput="formatarZapDinamico(this, event)" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px;">
                       </div>
                       <select id="ong-ind-plano" style="height:36px; padding:0 8px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px; font-weight:700;">
-                        <option value="semestral">Plano Semestral (6 meses • mensal)</option>
-                        <option value="anual">Plano Anual (12 meses • mensal)</option>
+                        <option value="semestral">Preferência Semestral (6 meses)</option>
+                        <option value="anual">Preferência Anual (12 meses)</option>
                       </select>
                       <input type="text" id="ong-ind-obs" placeholder="Observação rápida (opcional)" style="height:36px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; font-size:12px;">
                       <button type="button" onclick="enviarPreIndicacaoParceiroOng()" style="height:38px; border-radius:8px; background:#15803D; color:#FFFFFF; border:none; font-size:12px; font-weight:900; cursor:pointer;">Enviar Indicação ao Comercial</button>
@@ -37579,8 +37574,8 @@ let meioAmbienteLayer = null;
           html += `<div style="font-size:11px; font-weight:900; color:#15803D; margin-bottom:4px;">Apoiadores Ativos (${ativos.length})</div>` + ativos.map(a => {
             const scAt = _obterSeloCategoriaPatrocinador(a);
             const catLinha = a.apadrinhamento_modo === 'mantenedor_ong'
-              ? `Vitrine Mantenedor (Teto R$ ${Number(a.teto_mensal_rs || 150).toFixed(0)}/mês)`
-              : 'Cota Causa Maior 70/30';
+              ? 'Mantenedor Externo'
+              : 'Parceiro da Causa';
             return `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#F0FDF4; border-radius:8px; padding:7px 9px; margin-bottom:4px;">
               <div style="min-width:0;">
@@ -37601,7 +37596,7 @@ let meioAmbienteLayer = null;
             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:6px 8px; margin-bottom:4px;">
               <div style="min-width:0;">
                 <div style="font-weight:800; color:#0F172A; font-size:11.5px;">${escapeHtml(i.nome_empresa)}</div>
-                <div style="font-size:10px; color:#64748B;">${i.plano_tipo === 'anual' ? 'Anual (12m)' : 'Semestral (6m)'} • ${i.origem_indicacao === 'ong_painel' ? 'Pré-indicada' : 'Link da ONG'}</div>
+                <div style="font-size:10px; color:#64748B;">${i.apadrinhamento_modo === 'mantenedor_ong' ? 'Mantenedor Externo • ' : ''}${i.plano_tipo === 'anual' ? 'Anual (12m)' : 'Semestral (6m)'} • ${i.origem_indicacao === 'ong_painel' ? 'Pré-indicada' : 'Link da ONG'}</div>
               </div>
               <span style="font-size:9.5px; font-weight:900; color:#1E293B; background:#E2E8F0; padding:2px 7px; border-radius:999px;">${escapeHtml(mapSt[i.status] || i.status)}</span>
             </div>
@@ -37619,6 +37614,7 @@ let meioAmbienteLayer = null;
       const responsavel = (document.getElementById('ong-ind-responsavel')?.value || '').trim();
       const whatsapp = (document.getElementById('ong-ind-whatsapp')?.value || '').trim();
       const plano_tipo = (document.getElementById('ong-ind-plano')?.value || 'semestral').trim();
+      const apadrinhamento_modo = (document.getElementById('ong-ind-modo')?.value || 'ong_especifica').trim();
       const mensagem = (document.getElementById('ong-ind-obs')?.value || '').trim();
       if (!nome_empresa || whatsapp.replace(/\D/g, '').length < 10) {
         mostrarAlertaCentral('Informe o nome da empresa e um WhatsApp válido com DDD.', 'aviso', 'Campos Obrigatórios');
@@ -37630,7 +37626,7 @@ let meioAmbienteLayer = null;
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             autor_token: state.autorToken || '',
-            nome_empresa, responsavel, whatsapp, plano_tipo, mensagem
+            nome_empresa, responsavel, whatsapp, plano_tipo, apadrinhamento_modo, mensagem
           })
         });
         const j = await r.json().catch(() => ({}));
@@ -37641,6 +37637,8 @@ let meioAmbienteLayer = null;
         ['ong-ind-empresa', 'ong-ind-responsavel', 'ong-ind-whatsapp', 'ong-ind-obs'].forEach(id => {
           const el = document.getElementById(id); if (el) el.value = '';
         });
+        const elModoInd = document.getElementById('ong-ind-modo');
+        if (elModoInd) elModoInd.value = 'ong_especifica';
         const wrap = document.getElementById('form-ong-preindicar-wrap');
         if (wrap) wrap.style.display = 'none';
         mostrarToast(j.mensagem || 'Pré-indicação enviada!');

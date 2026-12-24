@@ -5237,34 +5237,31 @@ def registrar_lead_parceiro():
     _ensure_leads_parceiros_table(cur)
 
     if modo_req == "patrocinador_master":
-        ong_row = None
+        conn.close()
+        return jsonify({"error": "Patrocinador Master é atendido exclusivamente por reunião e e-mail comercial (comercial@vozdospets.com.br)."}), 400
+    if modo_req == "mantenedor_ong":
+        conn.close()
+        return jsonify({"error": "Mantenedor Externo da ONG deve ser indicado pela própria ONG ou pelo e-mail ongs@vozdospets.com.br."}), 400
+
+    ong_row = _resolver_ong_indicadora(cur, ong_id_raw, ong_cod_raw)
+    if ong_cod_raw and not ong_row:
+        conn.close()
+        return jsonify({"error": f"Código de ONG '{ong_cod_raw}' não encontrado ou instituição ainda não homologada."}), 400
+
+    if ong_row:
+        ong_id_fin = int(ong_row["id"])
+        ong_nome_fin = ong_row["nome"]
+        apadrinhamento_fin = "causa_cidade" if modo_req == "causa_cidade" else "ong_especifica"
+        origem_fin = (data.get("origem_indicacao") or ("link_ong" if ong_cod_raw else "app_direto_ong")).strip()[:30]
+    else:
         ong_id_fin = 0
         ong_nome_fin = ""
-        apadrinhamento_fin = "patrocinador_master"
-        origem_fin = (data.get("origem_indicacao") or "app_master").strip()[:30]
-    else:
-        ong_row = _resolver_ong_indicadora(cur, ong_id_raw, ong_cod_raw)
-        if ong_cod_raw and not ong_row:
-            conn.close()
-            return jsonify({"error": f"Código de ONG '{ong_cod_raw}' não encontrado ou instituição ainda não homologada."}), 400
+        apadrinhamento_fin = "ong_especifica" if modo_req == "ong_especifica" else "causa_cidade"
+        origem_fin = (data.get("origem_indicacao") or "direto").strip()[:30]
 
-        if ong_row:
-            ong_id_fin = int(ong_row["id"])
-            ong_nome_fin = ong_row["nome"]
-            if modo_req in ("causa_cidade", "mantenedor_ong", "ong_especifica"):
-                apadrinhamento_fin = modo_req
-            else:
-                apadrinhamento_fin = "ong_especifica"
-            origem_fin = (data.get("origem_indicacao") or ("link_ong" if ong_cod_raw else "app_direto_ong")).strip()[:30]
-        else:
-            ong_id_fin = 0
-            ong_nome_fin = ""
-            apadrinhamento_fin = modo_req if modo_req in _MODOS_APADRINHAMENTO else "causa_cidade"
-            origem_fin = (data.get("origem_indicacao") or "direto").strip()[:30]
-
-        if apadrinhamento_fin in ("ong_especifica", "mantenedor_ong") and not ong_id_fin:
-            conn.close()
-            return jsonify({"error": "Escolha uma ONG homologada ou selecione 'Padrinho da Causa Animal da Cidade'."}), 400
+    if apadrinhamento_fin == "ong_especifica" and not ong_id_fin:
+        conn.close()
+        return jsonify({"error": "Escolha uma ONG homologada ou selecione 'Padrinho da Causa Animal da Cidade'."}), 400
 
     cur.execute("""
         INSERT INTO leads_parceiros (
@@ -5320,6 +5317,9 @@ def api_ong_indicar_parceiro():
     whatsapp = normalizar_telefone(data.get("whatsapp") or "")
     segmento = (data.get("segmento") or "Comércio / Serviços").strip()[:50]
     plano_tipo, _ = _normalizar_plano_parceiro(data.get("plano_tipo"))
+    modo_ind = (data.get("apadrinhamento_modo") or "ong_especifica").strip().lower()
+    if modo_ind not in ("ong_especifica", "mantenedor_ong"):
+        modo_ind = "ong_especifica"
     obs = (data.get("mensagem") or "").strip()[:450]
 
     if not autor_token:
@@ -5344,10 +5344,10 @@ def api_ong_indicar_parceiro():
             nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem, status,
             ong_id, ong_nome, origem_indicacao, plano_tipo, apadrinhamento_modo, indicado_por_token
         )
-        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, 'ong_painel', ?, 'ong_especifica', ?)
+        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, 'ong_painel', ?, ?, ?)
     """, (
         nome_empresa, segmento, responsavel, whatsapp, cidade_uf, obs,
-        int(ong["id"]), ong["nome"], plano_tipo, autor_token,
+        int(ong["id"]), ong["nome"], plano_tipo, modo_ind, autor_token,
     ))
     lead_id = cur.lastrowid
     conn.commit()
