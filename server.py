@@ -3083,6 +3083,8 @@ def _ensure_patrocinadores_table(cur):
             vigencia_meses INTEGER DEFAULT 6,
             data_vencimento TEXT DEFAULT '',
             apadrinhamento_modo TEXT DEFAULT 'causa_cidade',
+            comprovante_mantenedor TEXT DEFAULT '',
+            teto_mensal_rs REAL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
@@ -3096,6 +3098,8 @@ def _ensure_patrocinadores_table(cur):
         ("vigencia_meses", "INTEGER DEFAULT 6"),
         ("data_vencimento", "TEXT DEFAULT ''"),
         ("apadrinhamento_modo", "TEXT DEFAULT 'causa_cidade'"),
+        ("comprovante_mantenedor", "TEXT DEFAULT ''"),
+        ("teto_mensal_rs", "REAL DEFAULT 0"),
     ]:
         if pat_col not in cols_pat:
             cur.execute(f"ALTER TABLE patrocinadores_campanhas ADD COLUMN {pat_col} {pat_def}")
@@ -5102,6 +5106,7 @@ def _ensure_leads_parceiros_table(cur):
             origem_indicacao TEXT DEFAULT 'direto',
             plano_tipo TEXT DEFAULT 'semestral',
             apadrinhamento_modo TEXT DEFAULT 'causa_cidade',
+            comprovante_mantenedor TEXT DEFAULT '',
             indicado_por_token TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
@@ -5114,6 +5119,7 @@ def _ensure_leads_parceiros_table(cur):
         ("origem_indicacao", "TEXT DEFAULT 'direto'"),
         ("plano_tipo", "TEXT DEFAULT 'semestral'"),
         ("apadrinhamento_modo", "TEXT DEFAULT 'causa_cidade'"),
+        ("comprovante_mantenedor", "TEXT DEFAULT ''"),
         ("indicado_por_token", "TEXT DEFAULT ''"),
     ]:
         if col_name not in cols_lp:
@@ -5171,11 +5177,43 @@ def _calcular_data_vencimento_plano(vigencia_meses=6, data_raw=""):
         return ""
 
 
+_MODOS_APADRINHAMENTO = ("ong_especifica", "causa_cidade", "mantenedor_ong", "patrocinador_master")
+
+
+def _padronizar_categoria_e_selo_parceiro(modo_raw, tag_raw="", ong_id=0, teto_raw=0):
+    """Separa formalmente Cota de Causa Maior (70/30), Vitrine Mantenedor (Teto R$ 150) e Patrocinador Master (100% Plataforma)."""
+    m = str(modo_raw or "").strip().lower()
+    if m not in _MODOS_APADRINHAMENTO:
+        m = "ong_especifica" if int(ong_id or 0) > 0 else "causa_cidade"
+    tag = str(tag_raw or "").strip()[:40]
+    t_up = tag.upper()
+    try:
+        teto = max(0.0, float(teto_raw or 0))
+    except (TypeError, ValueError):
+        teto = 0.0
+
+    if m == "patrocinador_master":
+        # Regra anti-confusao: Master (100% Plataforma) NUNCA exibe selo de Cota Causa Maior
+        if not tag or t_up in ("PATROCINADOR", "PARCEIRO DA CAUSA", "MANTENEDOR DA ONG") or "CAUSA MAIOR" in t_up:
+            tag = "PATROCINADOR MASTER"
+        return m, tag, 0.0
+    if m == "mantenedor_ong":
+        if not tag or t_up in ("PATROCINADOR", "PATROCINADOR MASTER", "MÍDIA OFICIAL"):
+            tag = "MANTENEDOR DA ONG"
+        if teto <= 0:
+            teto = 150.0
+        return m, tag, round(teto, 2)
+    # Cota de Causa Maior 70/30 (ong_especifica ou causa_cidade)
+    if not tag or t_up in ("PATROCINADOR", "PATROCINADOR MASTER", "MÍDIA OFICIAL", "MANTENEDOR DA ONG"):
+        tag = "PARCEIRO DA CAUSA"
+    return m, tag, 0.0
+
+
 @app.route("/api/parceiros/anunciar", methods=["POST"])
 def registrar_lead_parceiro():
     """
     Registra interesse de empresas parceiras para anunciar na plataforma Voz dos Pets Brasil,
-    com suporte a link exclusivo de ONG, codigo de indicacao, modalidade ONG x Causa Cidade e plano 6m/12m.
+    com suporte a link exclusivo de ONG, codigo de indicacao, modalidades Causa Maior / Mantenedor / Master e plano 6m/12m.
     """
     data = request.json or {}
     nome_empresa = (data.get("nome_empresa") or "").strip()[:100]
@@ -5185,6 +5223,7 @@ def registrar_lead_parceiro():
     cidade = (data.get("cidade") or "Cascavel").strip()[:60]
     mensagem = (data.get("mensagem") or "").strip()[:500]
     modo_req = (data.get("apadrinhamento_modo") or "").strip().lower()
+    comprovante_mant = (data.get("comprovante_mantenedor") or "").strip()[:180]
     plano_tipo, _ = _normalizar_plano_parceiro(data.get("plano_tipo"))
     ong_id_raw = data.get("ong_id") or 0
     ong_cod_raw = (data.get("ong_codigo") or "").strip().upper()
@@ -5197,35 +5236,47 @@ def registrar_lead_parceiro():
     cur = conn.cursor()
     _ensure_leads_parceiros_table(cur)
 
-    ong_row = _resolver_ong_indicadora(cur, ong_id_raw, ong_cod_raw)
-    if ong_cod_raw and not ong_row:
-        conn.close()
-        return jsonify({"error": f"Código de ONG '{ong_cod_raw}' não encontrado ou instituição ainda não homologada."}), 400
-
-    if ong_row:
-        ong_id_fin = int(ong_row["id"])
-        ong_nome_fin = ong_row["nome"]
-        apadrinhamento_fin = "causa_cidade" if modo_req == "causa_cidade" else "ong_especifica"
-        origem_fin = (data.get("origem_indicacao") or ("link_ong" if ong_cod_raw else "app_direto_ong")).strip()[:30]
-    else:
+    if modo_req == "patrocinador_master":
+        ong_row = None
         ong_id_fin = 0
         ong_nome_fin = ""
-        apadrinhamento_fin = "causa_cidade"
-        origem_fin = (data.get("origem_indicacao") or "direto").strip()[:30]
+        apadrinhamento_fin = "patrocinador_master"
+        origem_fin = (data.get("origem_indicacao") or "app_master").strip()[:30]
+    else:
+        ong_row = _resolver_ong_indicadora(cur, ong_id_raw, ong_cod_raw)
+        if ong_cod_raw and not ong_row:
+            conn.close()
+            return jsonify({"error": f"Código de ONG '{ong_cod_raw}' não encontrado ou instituição ainda não homologada."}), 400
 
-    if apadrinhamento_fin == "ong_especifica" and not ong_id_fin:
-        conn.close()
-        return jsonify({"error": "Escolha uma ONG homologada para apadrinhar ou selecione 'Padrinho da Causa Animal da Cidade'."}), 400
+        if ong_row:
+            ong_id_fin = int(ong_row["id"])
+            ong_nome_fin = ong_row["nome"]
+            if modo_req in ("causa_cidade", "mantenedor_ong", "ong_especifica"):
+                apadrinhamento_fin = modo_req
+            else:
+                apadrinhamento_fin = "ong_especifica"
+            origem_fin = (data.get("origem_indicacao") or ("link_ong" if ong_cod_raw else "app_direto_ong")).strip()[:30]
+        else:
+            ong_id_fin = 0
+            ong_nome_fin = ""
+            apadrinhamento_fin = modo_req if modo_req in _MODOS_APADRINHAMENTO else "causa_cidade"
+            origem_fin = (data.get("origem_indicacao") or "direto").strip()[:30]
+
+        if apadrinhamento_fin in ("ong_especifica", "mantenedor_ong") and not ong_id_fin:
+            conn.close()
+            return jsonify({"error": "Escolha uma ONG homologada ou selecione 'Padrinho da Causa Animal da Cidade'."}), 400
 
     cur.execute("""
         INSERT INTO leads_parceiros (
             nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem, status,
-            ong_id, ong_nome, origem_indicacao, plano_tipo, apadrinhamento_modo, indicado_por_token
+            ong_id, ong_nome, origem_indicacao, plano_tipo, apadrinhamento_modo,
+            comprovante_mantenedor, indicado_por_token
         )
-        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, ?, ?, ?, ?, ?)
     """, (
         nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem,
-        ong_id_fin, ong_nome_fin, origem_fin, plano_tipo, apadrinhamento_fin, indicado_por_token,
+        ong_id_fin, ong_nome_fin, origem_fin, plano_tipo, apadrinhamento_fin,
+        comprovante_mant, indicado_por_token,
     ))
     lead_id = cur.lastrowid
 
@@ -5337,6 +5388,7 @@ def api_ong_meus_parceiros():
                COALESCE(origem_indicacao, 'direto') AS origem_indicacao,
                COALESCE(plano_tipo, 'semestral') AS plano_tipo,
                COALESCE(apadrinhamento_modo, 'ong_especifica') AS apadrinhamento_modo,
+               COALESCE(comprovante_mantenedor, '') AS comprovante_mantenedor,
                created_at
         FROM leads_parceiros
         WHERE ong_id = ?
@@ -5344,7 +5396,10 @@ def api_ong_meus_parceiros():
     """, (int(ong["id"]),)).fetchall()]
     apoiadores = [dict(r) for r in cur.execute("""
         SELECT id, nome, segmento, cidade, estado, tag_selo, plano_tipo, vigencia_meses,
-               data_vencimento, apadrinhamento_modo, ativo, visualizacoes, cliques, logo_data
+               data_vencimento, apadrinhamento_modo,
+               COALESCE(teto_mensal_rs, 0) AS teto_mensal_rs,
+               COALESCE(comprovante_mantenedor, '') AS comprovante_mantenedor,
+               ativo, visualizacoes, cliques, logo_data
         FROM patrocinadores_campanhas
         WHERE ong_id = ?
         ORDER BY ativo DESC, id DESC LIMIT 100
@@ -5377,6 +5432,7 @@ def api_mesa_comercial_leads():
                COALESCE(origem_indicacao, 'direto') as origem_indicacao,
                COALESCE(plano_tipo, 'semestral') as plano_tipo,
                COALESCE(apadrinhamento_modo, 'causa_cidade') as apadrinhamento_modo,
+               COALESCE(comprovante_mantenedor, '') as comprovante_mantenedor,
                created_at
         FROM leads_parceiros
         ORDER BY CASE WHEN COALESCE(status, 'novo') = 'novo' THEN 0 ELSE 1 END, id DESC
@@ -5632,7 +5688,8 @@ def api_patrocinadores_ativos():
                COALESCE(plano_tipo, 'semestral') AS plano_tipo,
                COALESCE(vigencia_meses, 6) AS vigencia_meses,
                COALESCE(data_vencimento, '') AS data_vencimento,
-               COALESCE(apadrinhamento_modo, 'causa_cidade') AS apadrinhamento_modo
+               COALESCE(apadrinhamento_modo, 'causa_cidade') AS apadrinhamento_modo,
+               COALESCE(teto_mensal_rs, 0) AS teto_mensal_rs
         FROM patrocinadores_campanhas
         WHERE ativo = 1
         ORDER BY ordem ASC, id DESC
@@ -5860,18 +5917,33 @@ def api_mesa_patrocinadores():
             vigencia_meses_p = vig_padrao_p
         ong_nome_p = ""
         ong_admin_tok_p = ""
-        apadrinhamento_p = (data.get("apadrinhamento_modo") or "").strip().lower()
-        if ong_id_p > 0:
+        modo_req_p = (data.get("apadrinhamento_modo") or "").strip().lower()
+        comp_mant_p = (data.get("comprovante_mantenedor") or "").strip()[:220]
+        if modo_req_p in ("patrocinador_master", "causa_cidade"):
+            ong_id_p = 0
+        elif ong_id_p > 0:
             ong_r = cur.execute("SELECT id, nome, admin_token FROM ongs WHERE id = ?", (ong_id_p,)).fetchone()
             if ong_r:
                 ong_nome_p = ong_r["nome"]
                 ong_admin_tok_p = (ong_r["admin_token"] or "").strip()
-                if apadrinhamento_p != "causa_cidade":
-                    apadrinhamento_p = "ong_especifica"
             else:
                 ong_id_p = 0
-        if apadrinhamento_p not in ("ong_especifica", "causa_cidade"):
-            apadrinhamento_p = "ong_especifica" if ong_id_p > 0 else "causa_cidade"
+        apadrinhamento_p, tag_selo, teto_mensal_p = _padronizar_categoria_e_selo_parceiro(
+            modo_req_p, tag_selo, ong_id_p, data.get("teto_mensal_rs")
+        )
+        if apadrinhamento_p == "mantenedor_ong":
+            if ong_id_p <= 0:
+                conn.close()
+                return jsonify({"ok": False, "error": "Vitrine Mantenedor exige selecionar uma ONG homologada vinculada."}), 400
+            if len(comp_mant_p) < 3:
+                conn.close()
+                return jsonify({
+                    "ok": False,
+                    "error": "Trava anti-jeitinho: informe a comprovação/referência do apoio externo (>= R$ 1.000/mês) para liberar a Vitrine Mantenedor (Teto R$ 150/mês)."
+                }), 400
+        elif apadrinhamento_p == "ong_especifica" and ong_id_p <= 0:
+            conn.close()
+            return jsonify({"ok": False, "error": "Selecione a ONG homologada para a modalidade Apadrinhar ONG (70/30)."}), 400
         data_venc_p = _calcular_data_vencimento_plano(vigencia_meses_p, data.get("data_vencimento"))
 
         if pat_id and str(pat_id).isdigit():
@@ -5881,7 +5953,8 @@ def api_mesa_patrocinadores():
                     titulo_campanha=?, descricao=?, tag_selo=?, logo_data=?, banner_data=?,
                     mostrar_minicards=?, mostrar_ocorrencias=?, intervalo_ocorrencias=?,
                     intervalo_minicards=?, ativo=?, ordem=?, lat=?, lng=?,
-                    ong_id=?, ong_nome=?, plano_tipo=?, vigencia_meses=?, data_vencimento=?, apadrinhamento_modo=?,
+                    ong_id=?, ong_nome=?, plano_tipo=?, vigencia_meses=?, data_vencimento=?,
+                    apadrinhamento_modo=?, comprovante_mantenedor=?, teto_mensal_rs=?,
                     updated_at=CURRENT_TIMESTAMP
                 WHERE id=?
             """, (
@@ -5889,7 +5962,8 @@ def api_mesa_patrocinadores():
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                 intervalo_minicards, ativo, ordem, lat, lng,
-                ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p, apadrinhamento_p,
+                ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p,
+                apadrinhamento_p, comp_mant_p, teto_mensal_p,
                 int(pat_id)
             ))
             novo_id = int(pat_id)
@@ -5900,14 +5974,16 @@ def api_mesa_patrocinadores():
                     titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                     mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                     intervalo_minicards, ativo, ordem, lat, lng,
-                    ong_id, ong_nome, plano_tipo, vigencia_meses, data_vencimento, apadrinhamento_modo
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ong_id, ong_nome, plano_tipo, vigencia_meses, data_vencimento,
+                    apadrinhamento_modo, comprovante_mantenedor, teto_mensal_rs
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                 intervalo_minicards, ativo, ordem, lat, lng,
-                ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p, apadrinhamento_p
+                ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p,
+                apadrinhamento_p, comp_mant_p, teto_mensal_p
             ))
             novo_id = cur.lastrowid
 
@@ -17496,9 +17572,10 @@ def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
             _ensure_patrocinadores_table(cur)
             pats_ong = cur.execute("""
                 SELECT id, nome, segmento, cidade, estado, tag_selo, titulo_campanha, descricao,
-                       logo_data, banner_data, whatsapp, site_url, plano_tipo, apadrinhamento_modo
+                       logo_data, banner_data, whatsapp, site_url, plano_tipo, apadrinhamento_modo,
+                       COALESCE(teto_mensal_rs, 0) AS teto_mensal_rs
                 FROM patrocinadores_campanhas
-                WHERE ativo = 1 AND ong_id = ?
+                WHERE ativo = 1 AND ong_id = ? AND COALESCE(apadrinhamento_modo, 'ong_especifica') != 'patrocinador_master'
                 ORDER BY ordem ASC, id DESC
             """, (int(entidade_id),)).fetchall()
             ent["patrocinadores"] = [dict(pr) for pr in pats_ong]
