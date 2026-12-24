@@ -1956,13 +1956,14 @@
         </div>
       </div>
 
-      <!-- Modal Administrativo: Cadastrar / Homologar ONG Diretamente pela Mesa -->
+      <!-- Modal Administrativo: Cadastrar / Editar / Homologar ONG Diretamente pela Mesa -->
       <div id="modal-mesa-criar-ong" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.55); align-items:center; justify-content:center; padding:16px;">
-        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; max-width:500px; width:100%; padding:18px 20px; box-shadow:0 20px 50px rgba(0,0,0,0.25); max-height:90vh; overflow-y:auto;">
+        <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; max-width:540px; width:100%; padding:18px 20px; box-shadow:0 20px 50px rgba(0,0,0,0.25); max-height:92vh; overflow-y:auto;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h4 style="margin:0; font-size:14px; font-weight:900; color:#15803D;">CADASTRAR E HOMOLOGAR ONG PELA MESA</h4>
+            <h4 id="mesa-criar-ong-titulo" style="margin:0; font-size:14px; font-weight:900; color:#15803D;">CADASTRAR E HOMOLOGAR ONG PELA MESA</h4>
             <button type="button" onclick="fecharModalCriarOngMesa()" style="border:none; background:#F1F5F9; color:#334155; width:28px; height:28px; border-radius:6px; font-weight:900; cursor:pointer;">✕</button>
           </div>
+          <input type="hidden" id="mesa-criar-ong-edit-id" value="">
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
             <div style="grid-column:span 2;">
               <label style="display:block; font-size:11px; font-weight:800; margin-bottom:3px;">NOME DA ONG / ASSOCIAÇÃO *</label>
@@ -1973,7 +1974,7 @@
               <input type="text" id="mesa-criar-ong-resp" class="form-input" style="width:100%;" placeholder="Nome do presidente">
             </div>
             <div>
-              <label style="display:block; font-size:11px; font-weight:800; margin-bottom:3px;">CNPJ (OPCIONAL)</label>
+              <label style="display:block; font-size:11px; font-weight:800; margin-bottom:3px;">CNPJ OU CPF (OPCIONAL)</label>
               <input type="text" id="mesa-criar-ong-cnpj" class="form-input" style="width:100%;" placeholder="00.000.000/0001-00">
             </div>
             <div>
@@ -1993,16 +1994,39 @@
               <input type="text" id="mesa-criar-ong-zap" class="form-input" style="width:100%;" placeholder="45999990000">
             </div>
             <div style="grid-column:span 2;">
+              <label style="display:block; font-size:11px; font-weight:800; margin-bottom:3px;">ENDEREÇO / RUA, NÚMERO OU REFERÊNCIA (PARA O MAPA)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="mesa-criar-ong-endereco" class="form-input" style="flex:1;" placeholder="Ex.: Rua Paraná, 2450">
+                <button type="button" class="btn-excel-tool" onclick="buscarEnderecoOngMesa()" style="white-space:nowrap;">Buscar Pino no Mapa</button>
+              </div>
+            </div>
+            <div style="grid-column:span 2; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; padding:8px;">
+              <div id="mesa-criar-ong-mapa" style="width:100%; height:170px; border-radius:6px; border:1px solid #CBD5E1; background:#ECE8DF; margin-bottom:6px;"></div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; align-items:center;">
+                <input type="text" id="mesa-criar-ong-lat" class="form-input" style="font-size:11px;" placeholder="Latitude (ex.: -24.9555)" oninput="atualizarPinManualOngMesa()">
+                <input type="text" id="mesa-criar-ong-lng" class="form-input" style="font-size:11px;" placeholder="Longitude (ex.: -53.4552)" oninput="atualizarPinManualOngMesa()">
+              </div>
+              <div id="mesa-criar-ong-coords-txt" style="font-size:10.5px; color:#15803D; font-weight:700; margin-top:4px;">Clique ou arraste o alfinete no mapa para cravar o local exato da ONG.</div>
+            </div>
+            <div id="wrap-mesa-criar-ong-email-app" style="grid-column:span 2;">
               <label style="display:block; font-size:11px; font-weight:800; margin-bottom:3px;">E-MAIL GOOGLE DO PRESIDENTE NO APP (PARA LIBERAR PÁGINA AUTOMATICAMENTE)</label>
               <input type="email" id="mesa-criar-ong-email-app" class="form-input" style="width:100%;" placeholder="ex.: presidente@gmail.com">
             </div>
+            <div style="grid-column:span 2;">
+              <label style="display:block; font-size:11px; font-weight:800; margin-bottom:3px;">E-MAIL PÚBLICO DE CONTATO DA ONG (OPCIONAL)</label>
+              <input type="email" id="mesa-criar-ong-email" class="form-input" style="width:100%;" placeholder="ex.: contato@ong.org">
+            </div>
+            <div style="grid-column:span 2;">
+              <label style="display:block; font-size:11px; font-weight:800; margin-bottom:3px;">SOBRE A ONG (BIO / ATUAÇÃO)</label>
+              <textarea id="mesa-criar-ong-bio" class="form-input" rows="2" style="width:100%;" placeholder="Resumo das atividades, resgates e atendimento na cidade..."></textarea>
+            </div>
           </div>
-          <label style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:#15803D; font-weight:800; margin:10px 0 14px; cursor:pointer;">
+          <label id="wrap-mesa-criar-ong-aprovar" style="display:flex; align-items:center; gap:8px; font-size:11.5px; color:#15803D; font-weight:800; margin:10px 0 14px; cursor:pointer;">
             <input type="checkbox" id="mesa-criar-ong-aprovar" checked> Aprovar e ativar imediatamente no aplicativo
           </label>
           <div style="display:flex; gap:8px; justify-content:flex-end;">
             <button type="button" class="btn-excel-tool" onclick="fecharModalCriarOngMesa()">Cancelar</button>
-            <button type="button" class="btn-excel-tool primary" onclick="confirmarCriarOngMesa()">Salvar &amp; Gerar Código</button>
+            <button type="button" id="mesa-criar-ong-btn-salvar" class="btn-excel-tool primary" onclick="confirmarCriarOngMesa()">Salvar &amp; Gerar Código</button>
           </div>
         </div>
       </div>
@@ -5238,15 +5262,138 @@
       }
     };
 
+    let _mesaOngMiniMap = null;
+    let _mesaOngMiniPin = null;
+
+    function _setMesaOngCoords(lat, lng, texto) {
+      const fLat = document.getElementById('mesa-criar-ong-lat');
+      const fLng = document.getElementById('mesa-criar-ong-lng');
+      const lbl = document.getElementById('mesa-criar-ong-coords-txt');
+      const nLat = Number(lat);
+      const nLng = Number(lng);
+      const valido = Boolean(nLat && nLng && !isNaN(nLat) && !isNaN(nLng) && nLat !== 0);
+      if (fLat) fLat.value = valido ? nLat.toFixed(6) : '';
+      if (fLng) fLng.value = valido ? nLng.toFixed(6) : '';
+      if (lbl) {
+        lbl.textContent = valido
+          ? `${texto || 'Pino fixado'}: ${nLat.toFixed(5)}, ${nLng.toFixed(5)}`
+          : 'Clique ou arraste o alfinete no mapa para cravar o local exato da ONG.';
+      }
+    }
+
+    function _initMesaOngMapa(latIni, lngIni) {
+      const cont = document.getElementById('mesa-criar-ong-mapa');
+      if (!cont || typeof L === 'undefined') return;
+      const latN = Number(latIni);
+      const lngN = Number(lngIni);
+      const valido = Boolean(latN && lngN && !isNaN(latN) && !isNaN(lngN) && latN !== 0);
+      const cLat = valido ? latN : -24.9555;
+      const cLng = valido ? lngN : -53.4552;
+      if (!_mesaOngMiniMap) {
+        _mesaOngMiniMap = L.map('mesa-criar-ong-mapa', { zoomControl: true, attributionControl: false }).setView([cLat, cLng], 15);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(_mesaOngMiniMap);
+        _mesaOngMiniPin = L.marker([cLat, cLng], { draggable: true }).addTo(_mesaOngMiniMap);
+        _mesaOngMiniPin.on('dragend', () => {
+          const p = _mesaOngMiniPin.getLatLng();
+          _setMesaOngCoords(p.lat, p.lng, 'Alfinete ajustado');
+        });
+        _mesaOngMiniMap.on('click', ev => {
+          _mesaOngMiniPin.setLatLng(ev.latlng);
+          _setMesaOngCoords(ev.latlng.lat, ev.latlng.lng, 'Alfinete fixado');
+        });
+      } else {
+        _mesaOngMiniMap.setView([cLat, cLng], 15);
+        if (_mesaOngMiniPin) _mesaOngMiniPin.setLatLng([cLat, cLng]);
+      }
+      if (valido) _setMesaOngCoords(cLat, cLng, 'Localização atual');
+      [60, 180, 350].forEach(ms => setTimeout(() => { if (_mesaOngMiniMap) _mesaOngMiniMap.invalidateSize(); }, ms));
+    }
+
+    window.atualizarPinManualOngMesa = function() {
+      const lat = parseFloat((document.getElementById('mesa-criar-ong-lat')?.value || '').replace(',', '.'));
+      const lng = parseFloat((document.getElementById('mesa-criar-ong-lng')?.value || '').replace(',', '.'));
+      if (!isNaN(lat) && !isNaN(lng) && lat !== 0 && _mesaOngMiniMap && _mesaOngMiniPin) {
+        _mesaOngMiniPin.setLatLng([lat, lng]);
+        _mesaOngMiniMap.setView([lat, lng], 16);
+      }
+    };
+
+    window.buscarEnderecoOngMesa = async function() {
+      const end = (document.getElementById('mesa-criar-ong-endereco')?.value || '').trim();
+      const bai = (document.getElementById('mesa-criar-ong-bairro')?.value || '').trim();
+      const cid = (document.getElementById('mesa-criar-ong-cidade')?.value || 'Cascavel').trim();
+      const uf = (document.getElementById('mesa-criar-ong-uf')?.value || 'PR').trim().toUpperCase();
+      const q = [end, bai, cid, uf, 'Brasil'].filter(Boolean).join(', ');
+      if (!q) return;
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=br&limit=3&q=${encodeURIComponent(q)}`);
+        const arr = r.ok ? await r.json() : [];
+        if (!Array.isArray(arr) || !arr.length) {
+          alert('Endereço não encontrado automaticamente. Clique no mapa ou ajuste a latitude/longitude.');
+          return;
+        }
+        const lat = parseFloat(arr[0].lat);
+        const lng = parseFloat(arr[0].lon);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          if (_mesaOngMiniMap && _mesaOngMiniPin) {
+            _mesaOngMiniPin.setLatLng([lat, lng]);
+            _mesaOngMiniMap.setView([lat, lng], 16);
+          }
+          _setMesaOngCoords(lat, lng, 'Endereço localizado');
+        }
+      } catch (_) {
+        alert('Erro ao consultar endereço no mapa.');
+      }
+    };
+
     window.abrirModalCriarOngMesa = function() {
       const m = document.getElementById('modal-mesa-criar-ong');
+      document.getElementById('mesa-criar-ong-edit-id').value = '';
+      document.getElementById('mesa-criar-ong-titulo').textContent = 'CADASTRAR E HOMOLOGAR ONG PELA MESA';
+      document.getElementById('mesa-criar-ong-btn-salvar').textContent = 'Salvar & Gerar Código';
+      document.getElementById('wrap-mesa-criar-ong-email-app').style.display = 'block';
+      document.getElementById('wrap-mesa-criar-ong-aprovar').style.display = 'flex';
+      ['mesa-criar-ong-nome', 'mesa-criar-ong-resp', 'mesa-criar-ong-cnpj', 'mesa-criar-ong-zap', 'mesa-criar-ong-endereco', 'mesa-criar-ong-email-app', 'mesa-criar-ong-email', 'mesa-criar-ong-bio'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      document.getElementById('mesa-criar-ong-cidade').value = 'Cascavel';
+      document.getElementById('mesa-criar-ong-uf').value = 'PR';
+      document.getElementById('mesa-criar-ong-bairro').value = 'Centro';
+      _setMesaOngCoords('', '');
       if (m) m.style.display = 'flex';
+      setTimeout(() => _initMesaOngMapa(0, 0), 80);
     };
+
+    window.abrirModalEditarOngMesa = function(ongId) {
+      const ong = (window.__opOngsAtivasCache || []).find(x => Number(x.id) === Number(ongId));
+      if (!ong) return;
+      const m = document.getElementById('modal-mesa-criar-ong');
+      document.getElementById('mesa-criar-ong-edit-id').value = String(ong.id);
+      document.getElementById('mesa-criar-ong-titulo').textContent = `EDITAR ONG • ${ong.nome || ''}`;
+      document.getElementById('mesa-criar-ong-btn-salvar').textContent = 'Salvar Alterações da ONG';
+      document.getElementById('wrap-mesa-criar-ong-email-app').style.display = 'none';
+      document.getElementById('wrap-mesa-criar-ong-aprovar').style.display = 'none';
+      document.getElementById('mesa-criar-ong-nome').value = ong.nome || '';
+      document.getElementById('mesa-criar-ong-resp').value = ong.responsavel_nome || '';
+      document.getElementById('mesa-criar-ong-cnpj').value = ong.cnpj || '';
+      document.getElementById('mesa-criar-ong-cidade').value = ong.cidade || 'Cascavel';
+      document.getElementById('mesa-criar-ong-uf').value = (ong.estado || 'PR').toUpperCase();
+      document.getElementById('mesa-criar-ong-bairro').value = ong.bairro || 'Centro';
+      document.getElementById('mesa-criar-ong-zap').value = ong.whatsapp || '';
+      document.getElementById('mesa-criar-ong-endereco').value = ong.endereco || '';
+      document.getElementById('mesa-criar-ong-email').value = ong.email || '';
+      document.getElementById('mesa-criar-ong-bio').value = ong.bio || '';
+      _setMesaOngCoords(ong.lat || 0, ong.lng || 0, ong.lat ? 'Localização atual' : '');
+      if (m) m.style.display = 'flex';
+      setTimeout(() => _initMesaOngMapa(ong.lat || 0, ong.lng || 0), 80);
+    };
+
     window.fecharModalCriarOngMesa = function() {
       const m = document.getElementById('modal-mesa-criar-ong');
       if (m) m.style.display = 'none';
     };
     window.confirmarCriarOngMesa = async function() {
+      const editId = Number(document.getElementById('mesa-criar-ong-edit-id')?.value || 0);
       const nome = (document.getElementById('mesa-criar-ong-nome')?.value || '').trim();
       const responsavel_nome = (document.getElementById('mesa-criar-ong-resp')?.value || '').trim();
       const cnpj = (document.getElementById('mesa-criar-ong-cnpj')?.value || '').trim();
@@ -5254,19 +5401,37 @@
       const estado = (document.getElementById('mesa-criar-ong-uf')?.value || 'PR').trim().toUpperCase();
       const bairro = (document.getElementById('mesa-criar-ong-bairro')?.value || 'Centro').trim();
       const whatsapp = (document.getElementById('mesa-criar-ong-zap')?.value || '').trim();
+      const endereco = (document.getElementById('mesa-criar-ong-endereco')?.value || '').trim();
+      const lat = parseFloat((document.getElementById('mesa-criar-ong-lat')?.value || '0').replace(',', '.')) || 0;
+      const lng = parseFloat((document.getElementById('mesa-criar-ong-lng')?.value || '0').replace(',', '.')) || 0;
       const email_presidente_app = (document.getElementById('mesa-criar-ong-email-app')?.value || '').trim();
+      const email = (document.getElementById('mesa-criar-ong-email')?.value || '').trim();
+      const bio = (document.getElementById('mesa-criar-ong-bio')?.value || '').trim();
       const aprovar_agora = Boolean(document.getElementById('mesa-criar-ong-aprovar')?.checked);
       if (!nome) { alert('Informe o nome da ONG.'); return; }
       try {
+        if (editId > 0) {
+          const rEd = await fetch(`/api/admin/ongs/${editId}/atualizar`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, responsavel_nome, cnpj, cidade, estado, bairro, whatsapp, endereco, lat, lng, email, bio })
+          });
+          const jEd = await rEd.json().catch(() => ({}));
+          if (!rEd.ok || !jEd.ok) { alert(jEd.error || 'Erro ao atualizar ONG.'); return; }
+          fecharModalCriarOngMesa();
+          alert(jEd.mensagem || 'ONG atualizada com sucesso!');
+          if (typeof carregarOperacaoRealMesa === 'function') await carregarOperacaoRealMesa();
+          return;
+        }
         const r = await fetch('/api/admin/ongs/criar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome, responsavel_nome, cnpj, cidade, estado, bairro, whatsapp, email_presidente_app, aprovar_agora })
+          body: JSON.stringify({ nome, responsavel_nome, cnpj, cidade, estado, bairro, whatsapp, endereco, lat, lng, email_presidente_app, email, bio, aprovar_agora })
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) { alert(j.error || 'Erro ao cadastrar ONG.'); return; }
         fecharModalCriarOngMesa();
-        ['mesa-criar-ong-nome', 'mesa-criar-ong-resp', 'mesa-criar-ong-cnpj', 'mesa-criar-ong-zap', 'mesa-criar-ong-email-app'].forEach(id => {
+        ['mesa-criar-ong-nome', 'mesa-criar-ong-resp', 'mesa-criar-ong-cnpj', 'mesa-criar-ong-zap', 'mesa-criar-ong-endereco', 'mesa-criar-ong-lat', 'mesa-criar-ong-lng', 'mesa-criar-ong-email-app', 'mesa-criar-ong-email', 'mesa-criar-ong-bio'].forEach(id => {
           const el = document.getElementById(id); if (el) el.value = '';
         });
         alert(j.mensagem || 'ONG cadastrada com sucesso!');
@@ -5274,7 +5439,7 @@
         if (typeof carregarOperacaoRealMesa === 'function') await carregarOperacaoRealMesa();
         if (typeof carregarOngsPendentesMesa === 'function') carregarOngsPendentesMesa();
       } catch (_) {
-        alert('Falha de conexão ao cadastrar ONG.');
+        alert('Falha de conexão ao salvar ONG.');
       }
     };
 
@@ -9639,6 +9804,7 @@
           <td><code>${_escMesa(o.codigo_convite || '-')}</code></td>
           <td style="text-align:center; font-weight:800;">${o.total_verificados || 0}</td>
           <td style="white-space:nowrap;">
+            <button type="button" class="btn-excel-tool primary" style="font-size:11px; padding:4px 8px; margin-right:3px;" onclick="abrirModalEditarOngMesa(${o.id})">Editar / Mapa</button>
             <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 8px; margin-right:3px;" onclick="abrirModalTransferenciaMesa(${o.id})">Presidência</button>
             <button type="button" class="btn-excel-tool" style="font-size:11px; padding:4px 8px; color:#DC2626;" onclick="excluirOngDefinitivoMesa(${o.id}, '${_escMesa((o.nome || 'ONG').replace(/'/g, ''))}')">Excluir ONG</button>
           </td>

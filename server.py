@@ -1769,14 +1769,17 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
-    try:
-        cur.execute("ALTER TABLE ongs ADD COLUMN logo_url TEXT DEFAULT ''")
-    except Exception:
-        pass
-    try:
-        cur.execute("ALTER TABLE ongs ADD COLUMN codigo_registro TEXT DEFAULT ''")
-    except Exception:
-        pass
+    for col_sql in (
+        "ALTER TABLE ongs ADD COLUMN logo_url TEXT DEFAULT ''",
+        "ALTER TABLE ongs ADD COLUMN codigo_registro TEXT DEFAULT ''",
+        "ALTER TABLE ongs ADD COLUMN endereco TEXT DEFAULT ''",
+        "ALTER TABLE ongs ADD COLUMN lat REAL DEFAULT 0",
+        "ALTER TABLE ongs ADD COLUMN lng REAL DEFAULT 0",
+    ):
+        try:
+            cur.execute(col_sql)
+        except Exception:
+            pass
     # Garante Registro Oficial permanente (Modelo B: ONG-UF-0000) em todas as ONGs existentes
     try:
         sem_reg = cur.execute("SELECT id, estado FROM ongs WHERE COALESCE(codigo_registro, '') = ''").fetchall()
@@ -10895,7 +10898,9 @@ def editar_alerta_usuario(alerta_id):
 
 
 # ==================== REDE DE PROTEÇÃO ANIMAL: ONGs, CÓDIGOS E PROTETORES ====================
-ADMIN_EMAIL_ONGS = "rigoberto.bocorni@gmail.com"
+EMAIL_SUPORTE_ONGS = os.environ.get("EMAIL_ONGS_SUPORTE", "ongs@vozdospets.com.br").strip() or "ongs@vozdospets.com.br"
+EMAIL_CONTATO_GERAL = os.environ.get("EMAIL_CONTATO_GERAL", "contato@vozdospets.com.br").strip() or "contato@vozdospets.com.br"
+ADMIN_EMAIL_ONGS = os.environ.get("ADMIN_EMAIL_ONGS", "").strip() or f"{EMAIL_SUPORTE_ONGS}, rigoberto.bocorni@gmail.com"
 
 
 def _gerar_codigo_ong(nome):
@@ -10905,41 +10910,126 @@ def _gerar_codigo_ong(nome):
     return f"{base}-{suf}"
 
 
-def _notificar_email_nova_ong(ong_dict, link_aprovar):
-    """Envia e-mail de aprovação para rigoberto.bocorni@gmail.com se SMTP estiver configurado."""
+def _parse_float_coord(val, minimo, maximo):
+    try:
+        num = float(str(val).replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return 0.0
+    if num == 0.0 or num < minimo or num > maximo:
+        return 0.0
+    return num
+
+
+def _geocodificar_endereco_ong(endereco, bairro, cidade, estado):
+    """Geocodifica endereço/bairro de ONG garantindo correspondência com a cidade/UF."""
+    import urllib.request, urllib.parse, ssl
+    cid = (cidade or "Cascavel").strip()
+    uf = (estado or "PR").strip().upper()[:2]
+    cid_norm = _norm_cidade_rede(cid)
+    consultas = []
+    if (endereco or "").strip():
+        consultas.append(", ".join([p for p in [endereco.strip(), (bairro or "").strip(), cid, uf, "Brasil"] if p]))
+        consultas.append(", ".join([p for p in [endereco.strip(), cid, uf, "Brasil"] if p]))
+    if (bairro or "").strip():
+        consultas.append(", ".join([p for p in [bairro.strip(), cid, uf, "Brasil"] if p]))
+
+    ctx = ssl.create_default_context()
+    for q in consultas:
+        try:
+            url = (
+                "https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=3&q="
+                + urllib.parse.quote(q)
+            )
+            req = urllib.request.Request(url, headers={"User-Agent": "VozDosPetsBrasil/3.14 (contato@vozdospets.com.br)"})
+            with urllib.request.urlopen(req, context=ctx, timeout=4) as resp:
+                arr = json.loads(resp.read().decode("utf-8"))
+            for item in (arr or []):
+                disp = _norm_cidade_rede(item.get("display_name") or "")
+                addr = item.get("address") or {}
+                cid_item = _norm_cidade_rede(addr.get("city") or addr.get("town") or addr.get("municipality") or addr.get("village") or "")
+                if (cid_norm and cid_norm in disp) or (cid_item and cid_item == cid_norm):
+                    lat_f = _parse_float_coord(item.get("lat"), -90.0, 90.0)
+                    lng_f = _parse_float_coord(item.get("lon"), -180.0, 180.0)
+                    if lat_f and lng_f:
+                        return lat_f, lng_f
+        except Exception as e_geo:
+            print(f"[ONG-GEO] Falha ao geocodificar '{q}': {e_geo}")
+    return geocodificar_cidade_nominatim(cid, uf)
+
+
+def _resolver_coords_ong(lat_raw, lng_raw, endereco, bairro, cidade, estado):
+    lat_f = _parse_float_coord(lat_raw, -90.0, 90.0)
+    lng_f = _parse_float_coord(lng_raw, -180.0, 180.0)
+    if lat_f and lng_f:
+        return lat_f, lng_f
+    return _geocodificar_endereco_ong(endereco, bairro, cidade, estado)
+
+
+def _enviar_email_smtp(destinatarios, assunto, corpo, reply_to=None):
+    """Helper unificado de disparo SMTP com suporte a 587/STARTTLS e 465/SSL."""
+    if isinstance(destinatarios, str):
+        lista_bruta = [x.strip() for x in destinatarios.split(",")]
+    else:
+        lista_bruta = [str(x or "").strip() for x in (destinatarios or [])]
+    vistos = set()
+    lista_dest = []
+    for d in lista_bruta:
+        if d and "@" in d and d.lower() not in vistos:
+            vistos.add(d.lower())
+            lista_dest.append(d)
+    if not lista_dest:
+        return False, "sem_destinatario"
+
     smtp_host = os.environ.get("SMTP_HOST", "").strip()
     smtp_user = os.environ.get("SMTP_USER", "").strip()
     smtp_pass = os.environ.get("SMTP_PASS", "").strip()
     smtp_port = int(os.environ.get("SMTP_PORT", "587") or 587)
+    smtp_from = os.environ.get("SMTP_FROM", "").strip() or (f"Voz dos Pets Brasil <{smtp_user}>" if smtp_user else "")
     if not (smtp_host and smtp_user and smtp_pass):
-        print(f"[ONG-APROVACAO] Nova ONG '{ong_dict['nome']}' pendente. Aprovar em: {link_aprovar}")
-        return False
+        return False, "sem_smtp_configurado"
+
     try:
         import smtplib
         from email.mime.text import MIMEText
-        corpo = (
-            f"Nova solicitação de cadastro de ONG no Alerta Pet Brasil:\n\n"
-            f"ONG: {ong_dict['nome']}\n"
-            f"CNPJ: {ong_dict.get('cnpj') or '-'}\n"
-            f"Responsável: {ong_dict.get('responsavel_nome') or '-'}\n"
-            f"WhatsApp: {ong_dict.get('whatsapp') or '-'}\n"
-            f"Cidade/UF: {ong_dict.get('cidade')}/{ong_dict.get('estado')}\n"
-            f"Código reservado: {ong_dict['codigo_convite']}\n\n"
-            f"Para APROVAR esta ONG e liberar o código para os protetores, clique no link:\n"
-            f"{link_aprovar}\n"
-        )
         msg = MIMEText(corpo, "plain", "utf-8")
-        msg["Subject"] = f"[Alerta Pet Brasil] Aprovar ONG: {ong_dict['nome']}"
-        msg["From"] = smtp_user
-        msg["To"] = ADMIN_EMAIL_ONGS
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as s:
-            s.starttls()
-            s.login(smtp_user, smtp_pass)
-            s.sendmail(smtp_user, [ADMIN_EMAIL_ONGS], msg.as_string())
-        return True
+        msg["Subject"] = assunto
+        msg["From"] = smtp_from
+        msg["To"] = ", ".join(lista_dest)
+        msg["Reply-To"] = (reply_to or EMAIL_SUPORTE_ONGS).strip()
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=10) as s:
+                s.login(smtp_user, smtp_pass)
+                s.sendmail(smtp_user, lista_dest, msg.as_string())
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as s:
+                s.starttls()
+                s.login(smtp_user, smtp_pass)
+                s.sendmail(smtp_user, lista_dest, msg.as_string())
+        return True, "enviado"
     except Exception as e:
-        print(f"[ONG-EMAIL] Falha ao enviar SMTP: {e}")
-        return False
+        print(f"[ONG-EMAIL] Falha SMTP: {e}")
+        return False, str(e)
+
+
+def _notificar_email_nova_ong(ong_dict, link_aprovar):
+    """Envia e-mail de aprovação para a administração se SMTP estiver configurado."""
+    corpo = (
+        f"Nova solicitação de cadastro de ONG no Voz dos Pets Brasil:\n\n"
+        f"ONG: {ong_dict['nome']}\n"
+        f"CNPJ: {ong_dict.get('cnpj') or '-'}\n"
+        f"Responsável: {ong_dict.get('responsavel_nome') or '-'}\n"
+        f"WhatsApp: {ong_dict.get('whatsapp') or '-'}\n"
+        f"E-mail: {ong_dict.get('email') or '-'}\n"
+        f"Endereço: {ong_dict.get('endereco') or '-'} • {ong_dict.get('bairro') or '-'}\n"
+        f"Cidade/UF: {ong_dict.get('cidade')}/{ong_dict.get('estado')}\n"
+        f"Código reservado: {ong_dict['codigo_convite']}\n\n"
+        f"Para APROVAR esta ONG e liberar o código para os protetores, clique no link:\n"
+        f"{link_aprovar}\n"
+    )
+    ok, motivo = _enviar_email_smtp(ADMIN_EMAIL_ONGS, f"[Voz dos Pets] Aprovar ONG: {ong_dict['nome']}", corpo)
+    if not ok and motivo == "sem_smtp_configurado":
+        print(f"[ONG-APROVACAO] Nova ONG '{ong_dict['nome']}' pendente. Aprovar em: {link_aprovar}")
+    return ok
 
 
 def _notificar_email_solicitante_ong(ong_dict, link_convite):
@@ -10947,76 +11037,118 @@ def _notificar_email_solicitante_ong(ong_dict, link_convite):
     email_dest = (ong_dict.get("email") or "").strip()
     if not email_dest:
         return False
-    smtp_host = os.environ.get("SMTP_HOST", "").strip()
-    smtp_user = os.environ.get("SMTP_USER", "").strip()
-    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
-    smtp_port = int(os.environ.get("SMTP_PORT", "587") or 587)
-    if not (smtp_host and smtp_user and smtp_pass):
+    corpo = (
+        f"Olá, {ong_dict.get('responsavel_nome') or 'Presidente'}!\n\n"
+        f"Sua solicitação de cadastro da instituição '{ong_dict['nome']}' foi recebida com sucesso no Voz dos Pets Brasil.\n\n"
+        f"Status Atual: Em Análise na Mesa Operacional\n"
+        f"Código Reservado: {ong_dict.get('codigo_convite')}\n\n"
+        f"Assim que a diretoria homologar a instituição, você receberá a confirmação oficial por e-mail e em Minhas Notificações no aplicativo.\n"
+        f"Dúvidas ou atualização cadastral: {EMAIL_SUPORTE_ONGS} | {EMAIL_CONTATO_GERAL}\n\n"
+        f"Equipe Diretiva • Voz dos Pets Brasil"
+    )
+    ok, motivo = _enviar_email_smtp(email_dest, f"[Voz dos Pets] Solicitação Protocolada: {ong_dict['nome']}", corpo)
+    if not ok and motivo == "sem_smtp_configurado":
         print(f"[ONG-EMAIL-SOLICITANTE] Protocolo para {email_dest} (sem SMTP configurado)")
-        return False
-    try:
-        import smtplib
-        from email.mime.text import MIMEText
-        corpo = (
-            f"Olá, {ong_dict.get('responsavel_nome') or 'Presidente'}!\n\n"
-            f"Sua solicitação de cadastro da instituição '{ong_dict['nome']}' foi recebida com sucesso no Alerta Pet Brasil.\n\n"
-            f"Status Atual: Em Análise na Mesa Operacional\n"
-            f"Código Reservado: {ong_dict.get('codigo_convite')}\n\n"
-            f"Assim que a diretoria homologar a instituição, você receberá a confirmação oficial e o link de afiliação da sua equipe:\n"
-            f"{link_convite}\n\n"
-            f"Equipe Alerta Pet Brasil"
-        )
-        msg = MIMEText(corpo, "plain", "utf-8")
-        msg["Subject"] = f"[Alerta Pet Brasil] Solicitação Protocolada: {ong_dict['nome']}"
-        msg["From"] = smtp_user
-        msg["To"] = email_dest
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as s:
-            s.starttls()
-            s.login(smtp_user, smtp_pass)
-            s.sendmail(smtp_user, [email_dest], msg.as_string())
-        return True
-    except Exception as e:
-        print(f"[ONG-EMAIL-SOLICITANTE] Falha SMTP: {e}")
-        return False
+    return ok
 
 
-def _notificar_email_ong_aprovada(ong_row, link_convite):
-    """Envia e-mail com código e link oficial para o Presidente após aprovação na Mesa."""
-    email_dest = (ong_row.get("email") or "").strip()
-    if not email_dest:
-        return False
-    smtp_host = os.environ.get("SMTP_HOST", "").strip()
-    smtp_user = os.environ.get("SMTP_USER", "").strip()
-    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
-    smtp_port = int(os.environ.get("SMTP_PORT", "587") or 587)
-    if not (smtp_host and smtp_user and smtp_pass):
-        print(f"[ONG-EMAIL-APROVADA] Homologação para {email_dest}: Código {ong_row['codigo_convite']} (sem SMTP configurado)")
-        return False
-    try:
-        import smtplib
-        from email.mime.text import MIMEText
-        corpo = (
-            f"Parabéns, {ong_row.get('responsavel_nome') or 'Presidente'}!\n\n"
-            f"A sua instituição '{ong_row['nome']}' foi OFICIALMENTE HOMOLOGADA no Alerta Pet Brasil!\n\n"
-            f"🔑 CÓDIGO OFICIAL DA EQUIPE: {ong_row['codigo_convite']}\n\n"
-            f"🔗 LINK DIRETO DE AFILIAÇÃO:\n{link_convite}\n\n"
-            f"Instruções:\n"
-            f"Envie este código e link para seus voluntários, lares temporários e protetores parceiros.\n"
-            f"Ao clicarem no link, o aplicativo abrirá diretamente com o código preenchido para que eles ingressem na equipe oficial da sua ONG com selo de verificação!\n\n"
-            f"Equipe Diretiva • Alerta Pet Brasil"
+def _notificar_email_ong_aprovada(ong_row, codigo_registro="", link_convite=""):
+    """Envia e-mail oficial com Registro, Código de Convite e canal de recuperação após homologação."""
+    email_ong = (ong_row.get("email") or "").strip()
+    uf_r = ((ong_row.get("estado") or "PR").strip().upper()[:2]) or "PR"
+    cod_reg = (codigo_registro or ong_row.get("codigo_registro") or f"ONG-{uf_r}-{int(ong_row.get('id') or 0):04d}").strip()
+    cod_conv = (ong_row.get("codigo_convite") or "").strip()
+    dests = [email_ong] if email_ong else []
+    for adm in ADMIN_EMAIL_ONGS.split(","):
+        if adm.strip():
+            dests.append(adm.strip())
+    corpo = (
+        f"Parabéns, {ong_row.get('responsavel_nome') or 'Presidente'}!\n\n"
+        f"A sua instituição '{ong_row['nome']}' foi OFICIALMENTE HOMOLOGADA no Voz dos Pets Brasil!\n\n"
+        f"Registro Oficial permanente: {cod_reg}\n"
+        f"Código de Convite da Equipe: {cod_conv}\n"
+        + (f"Link direto de afiliação:\n{link_convite}\n\n" if link_convite else "\n")
+        + "Como sua equipe usa o código:\n"
+        "• No aplicativo, o código também fica sempre visível em Perfil > Minhas Páginas > Painel de Gestão da sua ONG (com opção de renovar código quando precisar).\n"
+        "• Envie o Código de Convite da Equipe para seus protetores e voluntários digitarem em Perfil > Minhas Páginas.\n\n"
+        "Precisa de ajuda ou recuperar o código/acesso da presidência?\n"
+        f"• Canal oficial das ONGs: {EMAIL_SUPORTE_ONGS}\n"
+        f"• Contato geral: {EMAIL_CONTATO_GERAL}\n\n"
+        "Equipe Diretiva • Voz dos Pets Brasil"
+    )
+    ok, motivo = _enviar_email_smtp(dests, f"[Voz dos Pets] Homologação Oficial Concluída: {ong_row['nome']}", corpo)
+    if not ok and motivo == "sem_smtp_configurado":
+        print(f"[ONG-EMAIL-APROVADA] Homologação para {dests}: Reg={cod_reg} Código={cod_conv} (sem SMTP configurado)")
+    return ok, motivo
+
+
+def _homologar_ong_e_notificar(ong_id, base_url=""):
+    """Marca ONG como aprovada, vincula presidente, gera notificação no app, push e e-mail."""
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute("""
+        SELECT id, nome, responsavel_nome, whatsapp, email, bairro, cidade, estado,
+               COALESCE(endereco, '') as endereco, COALESCE(lat, 0) as lat, COALESCE(lng, 0) as lng,
+               codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, admin_token
+        FROM ongs WHERE id = ?
+    """, (ong_id,)).fetchone()
+    if not row:
+        conn.close()
+        return None
+    rd = dict(row)
+    uf_reg = ((rd.get("estado") or "PR").strip().upper()[:2]) or "PR"
+    codigo_registro = (rd.get("codigo_registro") or "").strip() or f"ONG-{uf_reg}-{int(rd['id']):04d}"
+
+    lat_ok, lng_ok = _resolver_coords_ong(rd.get("lat"), rd.get("lng"), rd.get("endereco"), rd.get("bairro"), rd.get("cidade"), rd.get("estado"))
+    cur.execute("UPDATE ongs SET status = 'aprovada', codigo_registro = ?, lat = ?, lng = ? WHERE id = ?", (codigo_registro, lat_ok, lng_ok, ong_id))
+    rd["codigo_registro"] = codigo_registro
+    rd["lat"] = lat_ok
+    rd["lng"] = lng_ok
+
+    pres_fcm = ""
+    if rd.get("admin_token"):
+        cur.execute("""
+            UPDATE usuarios
+            SET verificado = 1, verificado_ong = 1,
+                tipo_perfil = CASE WHEN LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'aquarista') THEN 'protetor' ELSE tipo_perfil END,
+                ong_id = ?, ong_nome = ?
+            WHERE autor_token = ?
+        """, (rd["id"], rd["nome"], rd["admin_token"]))
+        carta_msg = (
+            f"Parabéns, {rd.get('responsavel_nome') or 'Presidente'}! A instituição {rd['nome']} foi oficialmente homologada no Voz dos Pets Brasil. "
+            f"Seu Registro Oficial permanente ({codigo_registro}) identifica a ONG na plataforma. "
+            f"Compartilhe o Código de Convite da Equipe abaixo com seus protetores e voluntários.\n\n"
+            f"Este código também fica salvo sempre em Perfil > Minhas Páginas. Se precisar recuperar acesso ou falar com a diretoria: {EMAIL_SUPORTE_ONGS}"
         )
-        msg = MIMEText(corpo, "plain", "utf-8")
-        msg["Subject"] = f"[Alerta Pet Brasil] Homologação Oficial Concluída: {ong_row['nome']}"
-        msg["From"] = smtp_user
-        msg["To"] = email_dest
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as s:
-            s.starttls()
-            s.login(smtp_user, smtp_pass)
-            s.sendmail(smtp_user, [email_dest], msg.as_string())
-        return True
-    except Exception as e:
-        print(f"[ONG-EMAIL-APROVADA] Falha SMTP: {e}")
-        return False
+        cur.execute("""
+            INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
+            VALUES (?, 'ong_homologada', ?, ?, ?, ?, 0)
+        """, (
+            rd["admin_token"],
+            f"ONG Homologada • {rd['nome']}",
+            carta_msg,
+            rd.get("codigo_convite") or "",
+            codigo_registro,
+        ))
+        u_fcm = cur.execute("SELECT fcm_token FROM usuarios WHERE autor_token = ?", (rd["admin_token"],)).fetchone()
+        if u_fcm and u_fcm["fcm_token"]:
+            pres_fcm = u_fcm["fcm_token"]
+
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+
+    if pres_fcm:
+        enviar_push_firebase(
+            pres_fcm,
+            f"ONG Homologada • {rd['nome']}",
+            f"Registro Oficial {codigo_registro} liberado! Abra Minhas Notificações para copiar o código da sua equipe.",
+            {"tipo": "ong_homologada", "ong_id": rd["id"], "codigo_convite": rd.get("codigo_convite"), "codigo_registro": codigo_registro},
+        )
+
+    link_convite = f"{base_url.rstrip('/')}/?ong_codigo={rd.get('codigo_convite')}" if base_url else ""
+    email_ok, email_status = _notificar_email_ong_aprovada(rd, codigo_registro=codigo_registro, link_convite=link_convite)
+    return {"ong": rd, "codigo_registro": codigo_registro, "email_enviado": email_ok, "email_status": email_status, "link_convite": link_convite}
 
 
 @app.route("/api/ongs/<int:ong_id>/apoiar", methods=["POST"])
@@ -11034,7 +11166,9 @@ def api_listar_ongs():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, admin_token, status, created_at
+        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado,
+               COALESCE(endereco, '') as endereco, COALESCE(lat, 0) as lat, COALESCE(lng, 0) as lng,
+               bio, instagram, chave_pix, foto_url, logo_url, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, admin_token, status, created_at
         FROM ongs
         WHERE status = 'aprovada'
         ORDER BY id ASC
@@ -11074,6 +11208,7 @@ def api_solicitar_ong():
     email = (data.get("email") or "").strip()[:120]
     whatsapp = normalizar_telefone(data.get("whatsapp") or "")
     bairro = (data.get("bairro") or "Centro").strip()[:80]
+    endereco = (data.get("endereco") or "").strip()[:180]
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or "PR").strip()[:10]
     ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, estado)
@@ -11081,6 +11216,7 @@ def api_solicitar_ong():
         return jsonify({"error": err_ibge}), 400
     cidade = cid_ibge
     estado = uf_ibge
+    lat_ong, lng_ong = _resolver_coords_ong(data.get("lat"), data.get("lng"), endereco, bairro, cidade, estado)
     bio = (data.get("bio") or "").strip()[:600]
     instagram = ""
     foto_url, _fotos_cad_list, carrossel_fotos_json_ins = _normalizar_fotos_pet_payload(data, limite=4)
@@ -11107,9 +11243,9 @@ def api_solicitar_ong():
     approval_token = secrets.token_urlsafe(18)
 
     cur.execute("""
-        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?)
-    """, (nome, cnpj, responsavel, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo, approval_token))
+        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, endereco, lat, lng, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?)
+    """, (nome, cnpj, responsavel, email, whatsapp, bairro, cidade, estado, endereco, lat_ong, lng_ong, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo, approval_token))
     ong_id = cur.lastrowid
     if admin_token:
         cur.execute("""
@@ -11125,7 +11261,8 @@ def api_solicitar_ong():
     # Notificação por e-mail (se SMTP configurado)
     enviado_admin = _notificar_email_nova_ong({
         "nome": nome, "cnpj": cnpj, "responsavel_nome": responsavel,
-        "whatsapp": whatsapp, "email": email, "cidade": cidade, "estado": estado, "codigo_convite": codigo
+        "whatsapp": whatsapp, "email": email, "endereco": endereco, "bairro": bairro,
+        "cidade": cidade, "estado": estado, "codigo_convite": codigo
     }, link_aprovar)
     if email:
         _notificar_email_solicitante_ong({
@@ -11147,34 +11284,33 @@ def api_solicitar_ong():
 
 @app.route("/api/ongs/aprovar/<approval_token>", methods=["GET"])
 def api_aprovar_ong(approval_token):
-    """Aprovação com 1 clique pelo Rigo (link enviado para rigoberto.bocorni@gmail.com)."""
+    """Aprovação com 1 clique via link oficial enviado por e-mail."""
     conn = get_db()
     cur = conn.cursor()
-    row = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, codigo_convite, admin_token, status FROM ongs WHERE approval_token = ?", (approval_token,)).fetchone()
-    if not row:
-        conn.close()
-        return "<h2>Link de aprovação inválido ou expirado.</h2>", 404
-    cur.execute("UPDATE ongs SET status = 'aprovada' WHERE id = ?", (row["id"],))
-    if row["admin_token"]:
-        cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1 WHERE autor_token = ?", (row["admin_token"],))
-    conn.commit()
+    row = cur.execute("SELECT id FROM ongs WHERE approval_token = ?", (approval_token,)).fetchone()
     conn.close()
+    if not row:
+        return "<h2>Link de aprovação inválido ou expirado.</h2>", 404
     base_url = request.host_url.rstrip("/")
-    link_convite = f"{base_url}/?ong_codigo={row['codigo_convite']}"
+    res = _homologar_ong_e_notificar(row["id"], base_url=base_url)
+    if not res:
+        return "<h2>ONG não encontrada.</h2>", 404
+    ong_r = res["ong"]
+    link_convite = res["link_convite"] or f"{base_url}/?ong_codigo={ong_r['codigo_convite']}"
     return f"""
     <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>ONG Aprovada • Alerta Pet Brasil</title>
+    <title>ONG Aprovada • Voz dos Pets Brasil</title>
     <style>body{{font-family:system-ui,sans-serif;background:#EDE8DF;color:#2E2417;padding:24px;max-width:480px;margin:0 auto;}}
     .card{{background:#fff;border-radius:18px;padding:22px;box-shadow:0 8px 24px rgba(0,0,0,.08);}}
     .cod{{background:#E4D5BC;padding:12px;border-radius:12px;font-size:20px;font-weight:900;text-align:center;letter-spacing:1.5px;margin:12px 0;}}
     a.btn{{display:block;text-align:center;background:#009B3A;color:#fff;padding:12px;border-radius:12px;text-decoration:none;font-weight:800;margin-top:12px;}}</style></head>
     <body><div class="card">
       <h2 style="color:#009B3A;margin-top:0;">✓ ONG Aprovada!</h2>
-      <p><b>{row['nome']}</b> agora está ativa na aba <b>Rede</b> do Alerta Pet Brasil.</p>
-      <p>Código oficial da ONG para enviar ao responsável:</p>
-      <div class="cod">{row['codigo_convite']}</div>
-      <p style="font-size:13px;">Link de convite para os protetores:<br><b>{link_convite}</b></p>
-      <a class="btn" href="https://wa.me/55{row['whatsapp']}?text=Ol%C3%A1!%20A%20ONG%20{row['nome']}%20foi%20aprovada%20no%20Alerta%20Pet%20Brasil.%20C%C3%B3digo%20oficial:%20{row['codigo_convite']}%20Link:%20{link_convite}">Enviar código no WhatsApp da ONG</a>
+      <p><b>{ong_r['nome']}</b> ({res['codigo_registro']}) agora está ativa no Voz dos Pets Brasil.</p>
+      <p>Código oficial da ONG para enviar à equipe:</p>
+      <div class="cod">{ong_r['codigo_convite']}</div>
+      <p style="font-size:13px;">Suporte oficial das ONGs: <b>{EMAIL_SUPORTE_ONGS}</b></p>
+      <a class="btn" href="https://wa.me/55{ong_r['whatsapp']}?text=Ol%C3%A1!%20A%20ONG%20{ong_r['nome']}%20foi%20aprovada%20no%20Voz%20dos%20Pets%20Brasil.%20Registro:%20{res['codigo_registro']}%20C%C3%B3digo:%20{ong_r['codigo_convite']}">Enviar código no WhatsApp da ONG</a>
     </div></body></html>
     """
 
@@ -11186,7 +11322,9 @@ def api_admin_ongs_pendentes():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, codigo_convite, status, approval_token, created_at
+        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado,
+               COALESCE(endereco, '') as endereco, COALESCE(lat, 0) as lat, COALESCE(lng, 0) as lng,
+               bio, instagram, foto_url, logo_url, codigo_convite, status, approval_token, created_at
         FROM ongs
         WHERE status = 'pendente'
         ORDER BY id DESC
@@ -11201,81 +11339,44 @@ def api_admin_ongs_pendentes():
 
 @app.route("/api/admin/ongs/aprovar-direto", methods=["POST"])
 def api_admin_aprovar_ong_direto():
-    """Aprova a ONG diretamente da Mesa Operacional do Rigo com geração imediata de link e mensagem."""
+    """Aprova a ONG diretamente da Mesa Operacional com notificação in-app e disparo de e-mail."""
     data = request.json or {}
     ong_id = data.get("ong_id")
     if not ong_id:
         return jsonify({"error": "ID da ONG ausente."}), 400
-    conn = get_db()
-    cur = conn.cursor()
-    row = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, email, estado, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, admin_token FROM ongs WHERE id = ?", (ong_id,)).fetchone()
-    if not row:
-        conn.close()
+    base_url = request.host_url.rstrip("/")
+    res = _homologar_ong_e_notificar(ong_id, base_url=base_url)
+    if not res:
         return jsonify({"error": "ONG não encontrada."}), 404
-    uf_reg = ((row["estado"] or "PR").strip().upper()[:2]) or "PR"
-    codigo_registro = (row["codigo_registro"] or "").strip() or f"ONG-{uf_reg}-{int(row['id']):04d}"
-    cur.execute("UPDATE ongs SET status = 'aprovada', codigo_registro = ? WHERE id = ?", (codigo_registro, ong_id))
-    if row["admin_token"]:
-        cur.execute("UPDATE usuarios SET verificado = 1, verificado_ong = 1, tipo_perfil = CASE WHEN LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'aquarista') THEN 'protetor' ELSE tipo_perfil END, ong_id = ?, ong_nome = ? WHERE autor_token = ?", (row["id"], row["nome"], row["admin_token"]))
-
-    # NOTIFICAÇÃO OFICIAL NO PERFIL DO PRESIDENTE (Modelo B: Registro Oficial da ONG + Código de Convite da Equipe — SEM link .onrender)
-    pres_fcm = ""
-    if row["admin_token"]:
-        carta_msg = (
-            f"Parabéns, {row['responsavel_nome'] or 'Presidente'}! A instituição {row['nome']} foi oficialmente homologada no Alerta Pet Brasil. "
-            f"Seu Registro Oficial permanente ({codigo_registro}) identifica a ONG na plataforma. "
-            f"Compartilhe o Código de Convite da Equipe abaixo com seus protetores e voluntários para que eles se vinculem à sua instituição pelo aplicativo."
-        )
-        cur.execute("""
-            INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
-            VALUES (?, 'ong_homologada', ?, ?, ?, ?, 0)
-        """, (
-            row["admin_token"],
-            f"ONG Homologada • {row['nome']}",
-            carta_msg,
-            row["codigo_convite"] or "",
-            codigo_registro,
-        ))
-        u_fcm = cur.execute("SELECT fcm_token FROM usuarios WHERE autor_token = ?", (row["admin_token"],)).fetchone()
-        if u_fcm and u_fcm["fcm_token"]:
-            pres_fcm = u_fcm["fcm_token"]
-
-    conn.commit()
-    conn.close()
-
-    if pres_fcm:
-        enviar_push_firebase(
-            pres_fcm,
-            f"ONG Homologada • {row['nome']}",
-            f"Registro Oficial {codigo_registro} liberado! Abra Minhas Notificações para copiar o código da sua equipe.",
-            {"tipo": "ong_homologada", "ong_id": row["id"], "codigo_convite": row["codigo_convite"], "codigo_registro": codigo_registro},
-        )
-
+    row = res["ong"]
+    codigo_registro = res["codigo_registro"]
     msg_whats = (
-        f"ALERTA PET BRASIL — HOMOLOGAÇÃO OFICIAL DE ONG\n\n"
-        f"Olá, {row['responsavel_nome'] or 'Presidente'}! A sua instituição *{row['nome']}* foi oficialmente HOMOLOGADA no Alerta Pet Brasil!\n\n"
+        f"VOZ DOS PETS BRASIL — HOMOLOGAÇÃO OFICIAL DE ONG\n\n"
+        f"Olá, {row.get('responsavel_nome') or 'Presidente'}! A sua instituição *{row['nome']}* foi oficialmente HOMOLOGADA no Voz dos Pets Brasil!\n\n"
         f"Registro Oficial da ONG: {codigo_registro}\n"
         f"Código de Convite da Equipe: {row['codigo_convite']}\n\n"
-        f"Envie o Código de Convite da Equipe para seus protetores e voluntários digitarem no aplicativo Alerta Pet Brasil."
+        f"Envie o Código de Convite da Equipe para seus protetores e voluntários digitarem no aplicativo. Suporte e recuperação: {EMAIL_SUPORTE_ONGS}"
     )
-    if row["email"]:
-        _notificar_email_ong_aprovada(dict(row), codigo_registro)
-
     return jsonify({
         "status": "ok",
         "mensagem": f"ONG '{row['nome']}' homologada com sucesso!",
         "ong": {
             "id": row["id"],
             "nome": row["nome"],
-            "responsavel_nome": row["responsavel_nome"],
-            "whatsapp": row["whatsapp"],
-            "email": row["email"],
+            "responsavel_nome": row.get("responsavel_nome"),
+            "whatsapp": row.get("whatsapp"),
+            "email": row.get("email"),
+            "endereco": row.get("endereco") or "",
+            "lat": row.get("lat") or 0,
+            "lng": row.get("lng") or 0,
             "codigo_registro": codigo_registro,
-            "codigo_convite": row["codigo_convite"]
+            "codigo_convite": row["codigo_convite"],
         },
         "codigo_registro": codigo_registro,
         "codigo_convite": row["codigo_convite"],
-        "mensagem_whatsapp": msg_whats
+        "email_enviado": res["email_enviado"],
+        "email_status": res["email_status"],
+        "mensagem_whatsapp": msg_whats,
     })
 
 
@@ -11310,6 +11411,7 @@ def api_admin_criar_ong_direto():
     email_pres_app = (data.get("email_presidente_app") or "").strip().lower()[:150]
     whatsapp = normalizar_telefone(data.get("whatsapp") or "")
     bairro = (data.get("bairro") or "Centro").strip()[:80]
+    endereco = (data.get("endereco") or "").strip()[:180]
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or "PR").strip()[:10]
     bio = (data.get("bio") or "").strip()[:600]
@@ -11322,10 +11424,10 @@ def api_admin_criar_ong_direto():
     if not ok_ibge:
         return jsonify({"error": err_ibge}), 400
     cidade, estado = cid_ibge, uf_ibge
+    lat_ong, lng_ong = _resolver_coords_ong(data.get("lat"), data.get("lng"), endereco, bairro, cidade, estado)
 
     codigo = _gerar_codigo_ong(nome)
     approval_token = secrets.token_urlsafe(18)
-    status_ini = "aprovada" if aprovar_agora else "pendente"
 
     conn = get_db()
     cur = conn.cursor()
@@ -11341,49 +11443,54 @@ def api_admin_criar_ong_direto():
                 responsavel = u_row["nome"]
 
     cur.execute("""
-        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', '', ?, ?, ?, ?)
-    """, (nome, cnpj, responsavel, email or email_pres_app, whatsapp, bairro, cidade, estado, bio, instagram, admin_token, codigo, status_ini, approval_token))
+        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, endereco, lat, lng, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', '', ?, ?, 'pendente', ?)
+    """, (nome, cnpj, responsavel, email or email_pres_app, whatsapp, bairro, cidade, estado, endereco, lat_ong, lng_ong, bio, instagram, admin_token, codigo, approval_token))
     ong_id = cur.lastrowid
     codigo_registro = f"ONG-{(estado or 'PR').upper()[:2]}-{int(ong_id):04d}"
     cur.execute("UPDATE ongs SET codigo_registro = ? WHERE id = ?", (codigo_registro, ong_id))
-
-    if aprovar_agora and admin_token:
-        cur.execute("""
-            UPDATE usuarios
-            SET verificado = 1, verificado_ong = 1,
-                tipo_perfil = CASE WHEN LOWER(COALESCE(tipo_perfil, 'tutor')) IN ('tutor', 'voluntario', 'aquarista') THEN 'protetor' ELSE tipo_perfil END,
-                ong_id = ?, ong_nome = ?
-            WHERE autor_token = ?
-        """, (ong_id, nome, admin_token))
-        cur.execute("""
-            INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
-            VALUES (?, 'ong_homologada', ?, ?, ?, ?, 0)
-        """, (
-            admin_token,
-            f"ONG Homologada • {nome}",
-            f"Parabéns, {responsavel or 'Presidente'}! A instituição {nome} foi homologada pela Diretoria ({codigo_registro}). Use o código {codigo} para vincular seus protetores.",
-            codigo,
-            codigo_registro,
-        ))
-
     conn.commit()
     conn.close()
-    invalidar_cache_alertas()
+
+    email_enviado = False
+    email_status = "pendente"
+    status_final = "pendente"
+    base_url = request.host_url.rstrip("/")
+    if aprovar_agora:
+        res_hom = _homologar_ong_e_notificar(ong_id, base_url=base_url)
+        if res_hom:
+            status_final = "aprovada"
+            email_enviado = res_hom["email_enviado"]
+            email_status = res_hom["email_status"]
+            codigo_registro = res_hom["codigo_registro"]
+    else:
+        invalidar_cache_alertas()
+
+    aviso_pres = ""
+    if email_pres_app and not admin_token:
+        aviso_pres = f" • Aviso: o e-mail '{email_pres_app}' ainda não está cadastrado no app."
+    aviso_mail = " • E-mail oficial enviado" if email_enviado else (f" • E-mail não enviado ({email_status})" if (email or email_pres_app or aprovar_agora) else "")
+
     return jsonify({
         "ok": True,
+        "email_enviado": email_enviado,
+        "email_status": email_status,
         "ong": {
             "id": ong_id,
             "nome": nome,
             "responsavel_nome": responsavel,
             "cidade": cidade,
             "estado": estado,
-            "status": status_ini,
+            "bairro": bairro,
+            "endereco": endereco,
+            "lat": lat_ong,
+            "lng": lng_ong,
+            "status": status_final,
             "codigo_registro": codigo_registro,
             "codigo_convite": codigo,
             "vinculada_presidente": bool(admin_token),
         },
-        "mensagem": f"ONG '{nome}' criada ({status_ini.upper()})! Registro: {codigo_registro} • Código Equipe: {codigo}"
+        "mensagem": f"ONG '{nome}' criada ({status_final.upper()})! Registro: {codigo_registro} • Código Equipe: {codigo}{aviso_pres}{aviso_mail}"
     })
 
 
@@ -11495,7 +11602,13 @@ def api_ong_minha_rede():
         return jsonify({"ong": None, "protetores": []})
     conn = get_db()
     cur = conn.cursor()
-    ong = cur.execute("SELECT id, nome, responsavel_nome, whatsapp, email, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, status, cidade, estado FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1", (token,)).fetchone()
+    ong = cur.execute("""
+        SELECT id, nome, cnpj, responsavel_nome, whatsapp, email, bairro, cidade, estado,
+               COALESCE(endereco, '') as endereco, COALESCE(lat, 0) as lat, COALESCE(lng, 0) as lng,
+               bio, COALESCE(foto_url, '') as foto_url, COALESCE(logo_url, '') as logo_url,
+               codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, status
+        FROM ongs WHERE admin_token = ? ORDER BY id DESC LIMIT 1
+    """, (token,)).fetchone()
     if not ong:
         conn.close()
         return jsonify({"ong": None, "protetores": []})
@@ -11538,6 +11651,122 @@ def api_ong_renovar_codigo():
     conn.commit()
     conn.close()
     return jsonify({"status": "ok", "codigo_convite": novo_codigo, "mensagem": f"Novo Código de Convite da Equipe gerado: {novo_codigo}"})
+
+
+def _atualizar_dados_ong(ong_id, data, autor_token="", eh_admin=False):
+    """Helper compartilhado para atualização de Página da ONG pelo Presidente ou Mesa Operacional."""
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute("""
+        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado,
+               COALESCE(endereco, '') as endereco, COALESCE(lat, 0) as lat, COALESCE(lng, 0) as lng,
+               bio, COALESCE(foto_url, '') as foto_url, COALESCE(logo_url, '') as logo_url,
+               admin_token, codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, status
+        FROM ongs WHERE id = ?
+    """, (ong_id,)).fetchone()
+    if not row:
+        conn.close()
+        return None, ("ONG não encontrada.", 404)
+    rd = dict(row)
+    if not eh_admin:
+        if not autor_token or (rd.get("admin_token") or "") != autor_token:
+            conn.close()
+            return None, ("Apenas o Presidente responsável pela ONG pode editar esta página.", 403)
+
+    nome = (data.get("nome") if data.get("nome") is not None else rd["nome"] or "").strip()[:120]
+    if not nome:
+        conn.close()
+        return None, ("Informe o nome oficial da ONG.", 400)
+    cnpj = (data.get("cnpj") if data.get("cnpj") is not None else rd.get("cnpj") or "").strip()[:30]
+    responsavel = (data.get("responsavel_nome") if data.get("responsavel_nome") is not None else rd.get("responsavel_nome") or "").strip()[:100]
+    email = (data.get("email") if data.get("email") is not None else rd.get("email") or "").strip()[:120]
+    whatsapp_raw = data.get("whatsapp") if data.get("whatsapp") is not None else rd.get("whatsapp") or ""
+    whatsapp = normalizar_telefone(whatsapp_raw)
+    if (not eh_admin) and (not whatsapp):
+        conn.close()
+        return None, ("Informe o WhatsApp oficial da ONG.", 400)
+    bairro = (data.get("bairro") if data.get("bairro") is not None else rd.get("bairro") or "Centro").strip()[:80]
+    endereco = (data.get("endereco") if data.get("endereco") is not None else rd.get("endereco") or "").strip()[:180]
+    cidade = (data.get("cidade") if data.get("cidade") is not None else rd.get("cidade") or "Cascavel").strip()[:80]
+    estado = (data.get("estado") if data.get("estado") is not None else rd.get("estado") or "PR").strip().upper()[:10]
+    ok_ibge, cid_ibge, uf_ibge, err_ibge = validar_cidade_uf_ibge(cidade, estado)
+    if not ok_ibge:
+        conn.close()
+        return None, (err_ibge, 400)
+    cidade, estado = cid_ibge, uf_ibge
+
+    # Se coordenada explícita foi enviada (>0 / != 0), usa; caso contrário, se endereço/bairro/cidade mudaram, re-geocodifica
+    lat_in = _parse_float_coord(data.get("lat"), -90.0, 90.0)
+    lng_in = _parse_float_coord(data.get("lng"), -180.0, 180.0)
+    loc_mudou = (
+        endereco != (rd.get("endereco") or "")
+        or bairro != (rd.get("bairro") or "")
+        or cidade != (rd.get("cidade") or "")
+        or estado != (rd.get("estado") or "")
+    )
+    if lat_in and lng_in:
+        lat_ok, lng_ok = lat_in, lng_in
+    elif loc_mudou or not (_parse_float_coord(rd.get("lat"), -90.0, 90.0) and _parse_float_coord(rd.get("lng"), -180.0, 180.0)):
+        lat_ok, lng_ok = _geocodificar_endereco_ong(endereco, bairro, cidade, estado)
+    else:
+        lat_ok, lng_ok = float(rd.get("lat") or 0), float(rd.get("lng") or 0)
+
+    bio = (data.get("bio") if data.get("bio") is not None else rd.get("bio") or "").strip()[:600]
+    foto_url = rd.get("foto_url") or ""
+    if "foto_url" in data and data.get("foto_url") is not None:
+        foto_norm, _lst, _cj = _normalizar_fotos_pet_payload(data, limite=4)
+        foto_url = foto_norm
+    logo_url = rd.get("logo_url") or ""
+    if "logo_url" in data and data.get("logo_url") is not None:
+        logo_url = (data.get("logo_url") or "").strip()
+
+    cur.execute("""
+        UPDATE ongs
+        SET nome = ?, cnpj = ?, responsavel_nome = ?, email = ?, whatsapp = ?,
+            bairro = ?, cidade = ?, estado = ?, endereco = ?, lat = ?, lng = ?,
+            bio = ?, foto_url = ?, logo_url = ?, instagram = '', chave_pix = ''
+        WHERE id = ?
+    """, (nome, cnpj, responsavel, email, whatsapp, bairro, cidade, estado, endereco, lat_ok, lng_ok, bio, foto_url, logo_url, ong_id))
+    cur.execute("UPDATE usuarios SET ong_nome = ? WHERE ong_id = ?", (nome, ong_id))
+    cur.execute("UPDATE alertas SET autor_nome = ? WHERE LOWER(COALESCE(entidade_tipo, '')) = 'ong' AND entidade_id = ?", (nome, ong_id))
+    conn.commit()
+    atualizado = dict(cur.execute("""
+        SELECT id, nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado,
+               COALESCE(endereco, '') as endereco, COALESCE(lat, 0) as lat, COALESCE(lng, 0) as lng,
+               bio, COALESCE(foto_url, '') as foto_url, COALESCE(logo_url, '') as logo_url,
+               codigo_convite, COALESCE(codigo_registro, '') as codigo_registro, status
+        FROM ongs WHERE id = ?
+    """, (ong_id,)).fetchone())
+    conn.close()
+    invalidar_cache_alertas()
+    return atualizado, None
+
+
+@app.route("/api/ong/atualizar", methods=["POST"])
+def api_ong_atualizar():
+    """Permite ao Presidente da ONG atualizar capa, logotipo, nome, bio, contatos e endereço/alfinete."""
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or request.headers.get("X-User-Token") or "").strip()[:100]
+    try:
+        ong_id = int(data.get("ong_id") or 0)
+    except (TypeError, ValueError):
+        ong_id = 0
+    if not ong_id:
+        return jsonify({"error": "ID da ONG inválido."}), 400
+    atualizado, erro = _atualizar_dados_ong(ong_id, data, autor_token=autor_token, eh_admin=False)
+    if erro:
+        return jsonify({"error": erro[0]}), erro[1]
+    return jsonify({"ok": True, "ong": atualizado, "mensagem": "Página da ONG atualizada com sucesso!"})
+
+
+@app.route("/api/admin/ongs/<int:ong_id>/atualizar", methods=["POST"])
+def api_admin_atualizar_ong(ong_id):
+    """Atualiza dados, endereço e coordenadas reais de uma ONG diretamente pela Mesa Operacional."""
+    data = request.get_json(silent=True) or {}
+    atualizado, erro = _atualizar_dados_ong(ong_id, data, eh_admin=True)
+    if erro:
+        return jsonify({"error": erro[0]}), erro[1]
+    return jsonify({"ok": True, "ong": atualizado, "mensagem": f"ONG '{atualizado['nome']}' atualizada com sucesso!"})
 
 
 @app.route("/api/ong/gerenciar-protetor", methods=["POST"])
@@ -16841,13 +17070,21 @@ def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
             "autor_token": f"pagina_ong_{int(rd['id'])}",
             "admin_token": rd.get("admin_token") or "",
             "nome": rd["nome"],
+            "responsavel_nome": rd.get("responsavel_nome") or "",
             "cidade": rd.get("cidade") or "Cascavel",
             "estado": rd.get("estado") or "PR",
             "bairro": rd.get("bairro") or "",
-            "bio": rd.get("bio") or "Instituição de proteção animal homologada no Alerta Pet Brasil.",
+            "endereco": rd.get("endereco") or "",
+            "lat": rd.get("lat") or 0,
+            "lng": rd.get("lng") or 0,
+            "bio": rd.get("bio") or "Instituição de proteção animal homologada no Voz dos Pets Brasil.",
             "foto_url": rd.get("logo_url") or rd.get("foto_url") or "",
             "capa_url": rd.get("foto_url") or "/static/brand/capa_perfil_01.jpg",
+            "logo_url": rd.get("logo_url") or "",
             "whatsapp": rd.get("whatsapp") or "",
+            "email": rd.get("email") or "" if (viewer_token and rd.get("admin_token") == viewer_token) else "",
+            "cnpj": rd.get("cnpj") or "" if (viewer_token and rd.get("admin_token") == viewer_token) else "",
+            "codigo_registro": rd.get("codigo_registro") or "",
             "instagram": "",
             "verificado": 1,
             "badge_perfil": f"ONG Homologada • {rd.get('codigo_registro') or ''}".strip(" •"),
