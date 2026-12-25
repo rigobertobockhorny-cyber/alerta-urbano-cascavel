@@ -1123,6 +1123,43 @@ def gerar_link_whatsapp(tel, mensagem=""):
     return base
 
 
+def _limpar_titulo_pet_sem_raca(titulo, raca=""):
+    """Remove sufixo de raca colado ao nome (ex.: Tom (SRD (Sem raca))) e manchetes antigas de jornal."""
+    s = str(titulo or "").strip()
+    if not s:
+        return ""
+    if " • " in s:
+        s = s.split(" • ", 1)[0].strip()
+    # Remove raca explicita se veio entre parenteses no fim
+    r_clean = str(raca or "").strip()
+    if r_clean and r_clean.lower() not in ("outros", "não sei informar", "nao sei informar"):
+        suf = f"({r_clean})"
+        if s.lower().endswith(suf.lower()):
+            s = s[: -len(suf)].strip()
+    # Remove sufixos conhecidos de raca (incluindo parenteses aninhados tipo "(SRD (Sem raça))")
+    s = re.sub(r"\s*\(\s*SRD\s*(?:\([^)]*\))?\s*\)\s*$", "", s, flags=re.IGNORECASE).strip()
+    s = re.sub(
+        r"\s*\(\s*(?:Sem\s*ra[cç]a|Vira[-\s]?lata|Mesti[cç]o|Shih\s*Tzu|Poodle|Pinscher|Yorkshire|Lhasa\s*Apso|Pitbull|Golden\s*/?\s*Labrador|Labrador|Golden|Siam[eê]s|Persa|Angor[aá]|Maine\s*Coon|Bengal|Sphynx|Ragdoll)\s*(?:\([^)]*\))?\s*\)\s*$",
+        "",
+        s,
+        flags=re.IGNORECASE,
+    ).strip()
+    # Limpa manchetes antigas importadas (ex.: "Gata Zica desapareceu no bairro Maria Luiza" -> "Zica")
+    m_man = re.match(
+        r"^(cachorros?|c[aã]es?|c[aã]o|cadela|gatos?|gatas?|filhotes?|animais?|pet)\b(?:\s+(.*?))?\s+(?:desapareceu|desapareceram|sumiu|sumiram|foi\s+encontrad[oa]|f[oi]+\s+achad[oa]|est[aá]\s+desaparecid[oa])\b(?:\s+(?:no|na|em|perto|pr[oó]ximo)\b.*)?$",
+        s,
+        flags=re.IGNORECASE,
+    )
+    if m_man:
+        esp_raw = (m_man.group(1) or "").strip()
+        nome_ext = (m_man.group(2) or "").strip(" -–—:•")
+        if nome_ext and not re.match(r"^(?:que|é|foi)\b", nome_ext, flags=re.IGNORECASE):
+            s = nome_ext
+        else:
+            s = "Gato" if esp_raw.lower().startswith("gat") else "Cachorro"
+    return s or str(titulo or "").strip()
+
+
 def _sincronizar_links_whatsapp_entidades(cur):
     """Algoritmo automatico: garante WhatsApp normalizado e whatsapp_url preenchido em Propagandas, Esteticas e ONGs."""
     try:
@@ -3000,6 +3037,23 @@ def init_db():
             cur.execute(
                 "INSERT OR REPLACE INTO sistema_flags (chave, valor) VALUES ('migracao_trava1_meus_pets_discreto_v1', '1')"
             )
+    except Exception:
+        pass
+
+    # Higienizacao unica de titulos de pets no banco (remove sufixo de raca colado e manchetes antigas de jornal)
+    try:
+        if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'migracao_limpar_titulos_pet_20261225_v1'").fetchone():
+            for ar_tit in cur.execute("""
+                SELECT id, titulo, COALESCE(raca, '') AS raca
+                FROM alertas
+                WHERE pilar = 'pet'
+                  AND COALESCE(tipo, '') NOT IN ('doacao_equipamento', 'carrossel_passeio', 'pet_avistado', 'pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+            """).fetchall():
+                t_orig = (ar_tit["titulo"] or "").strip()
+                t_limpo = _limpar_titulo_pet_sem_raca(t_orig, ar_tit["raca"] or "")
+                if t_limpo and t_limpo != t_orig:
+                    cur.execute("UPDATE alertas SET titulo = ? WHERE id = ?", (t_limpo, int(ar_tit["id"])))
+            cur.execute("INSERT OR REPLACE INTO sistema_flags (chave, valor) VALUES ('migracao_limpar_titulos_pet_20261225_v1', '1')")
     except Exception:
         pass
 
@@ -9877,6 +9931,7 @@ def listar_alertas():
 
     marcacoes_al_map = {}
     carrossel_tags_map = {}
+    mediacoes_al_map = {}
     try:
         al_ids_list = [int(x["id"]) for x in rows if x.get("id")]
         if al_ids_list:
@@ -9910,13 +9965,33 @@ def listar_alertas():
                             "pet_nome": tr["pet_nome"] or "Pet",
                             "tutor_token": tr["tutor_token"] or "",
                         })
+            for mr in cur.execute(f"""
+                SELECT alerta_id, status, COALESCE(mediador_nome, '') AS mediador_nome, COALESCE(ponto_seguro_nome, '') AS ponto_seguro_nome
+                FROM mediacoes_pets
+                WHERE alerta_id IN ({ph_al}) AND status IN ('aberta', 'aceita')
+                ORDER BY id DESC
+            """, al_ids_list).fetchall():
+                aid_m = int(mr["alerta_id"])
+                if aid_m not in mediacoes_al_map:
+                    mediacoes_al_map[aid_m] = {
+                        "status": mr["status"] or "aberta",
+                        "ong_nome": mr["mediador_nome"] or "",
+                        "ponto": mr["ponto_seguro_nome"] or "",
+                    }
     except Exception:
         marcacoes_al_map = {}
         carrossel_tags_map = {}
+        mediacoes_al_map = {}
 
     conn.close()
 
     for r in rows:
+        if r.get("pilar") == "pet" and r.get("tipo") not in ("doacao_equipamento", "carrossel_passeio"):
+            r["titulo"] = _limpar_titulo_pet_sem_raca(r.get("titulo"), r.get("raca") or "")
+        med_info = mediacoes_al_map.get(r["id"])
+        r["mediacao_status"] = med_info["status"] if med_info else ""
+        r["mediacao_ong_nome"] = med_info["ong_nome"] if med_info else ""
+        r["mediacao_ponto"] = med_info["ponto"] if med_info else ""
         av_cnt = int(avistamentos_map.get(r["id"], 0) or 0)
         r["avistamentos_count"] = av_cnt
         r["qtd_avistamentos"] = av_cnt
@@ -10035,7 +10110,8 @@ def criar_alerta():
     elif tipo == "ponto_seguro": titulo_padrao = "Ponto Seguro • Policiamento Presente"
     elif tipo == "via_bloqueada": titulo_padrao = "Trânsito • Via Bloqueada"
 
-    titulo = (data.get("titulo") or titulo_padrao).strip()[:120]
+    titulo_raw_post = (data.get("titulo") or titulo_padrao).strip()[:120]
+    titulo = _limpar_titulo_pet_sem_raca(titulo_raw_post, data.get("raca") or "") if (pilar == "pet" and tipo not in ("doacao_equipamento", "carrossel_passeio", "pet_denuncia_maustratos")) else titulo_raw_post
     descricao = (data.get("descricao") or "").strip()[:600]
     rua = (data.get("rua") or "").strip()[:120]
     bairro = (data.get("bairro") or "Cascavel").strip()[:80]
@@ -16540,10 +16616,11 @@ def api_listar_comentarios_pet(alerta_id):
                fixado, created_at
         FROM comentarios_pets
         WHERE alerta_id = ? AND ativo = 1
-        ORDER BY fixado DESC, id DESC
+        ORDER BY id DESC
         LIMIT ? OFFSET ?
     """, (alerta_id, limit, offset))
     itens = [dict(r) for r in cur.fetchall()]
+    itens.reverse()
     fotos_u = {}
     nomes_u = {}
     try:
@@ -16718,7 +16795,7 @@ def analisar_moderacao_comentario(texto, textos_recentes=None):
                 True,
                 "incitacao_violencia_animal",
                 "Comentário Bloqueado",
-                "Comentário bloqueado pelas Diretrizes do Alerta Pet Brasil. Incitação, apologia ou ameaça de maus-tratos contra animais (Arts. 286, 287 e 147 do Código Penal c/c Lei Sansão nº 14.064/2020) é crime. Esta tentativa não foi publicada e o registro foi preservado para análise da moderação e eventual encaminhamento às autoridades."
+                "Comentário bloqueado pelas Diretrizes do Voz dos Pets Brasil. Incitação, apologia ou ameaça de maus-tratos contra animais (Arts. 286, 287 e 147 do Código Penal c/c Lei Sansão nº 14.064/2020) é crime. Esta tentativa não foi publicada e o registro foi preservado para análise da moderação e eventual encaminhamento às autoridades."
             )
 
     # 2. PALAVRÕES PESADOS E HOSTILIDADE CONTRA TUTORES / PROTETORES (Diretrizes da Comunidade)
@@ -16733,7 +16810,7 @@ def analisar_moderacao_comentario(texto, textos_recentes=None):
                 True,
                 "ofensa_hostilidade",
                 "Diretrizes da Comunidade",
-                "Comentário não publicado. O Alerta Pet Brasil é um espaço exclusivo de apoio, busca e proteção animal — ofensas, palavrões e ataques a tutores ou protetores violam as Diretrizes da Comunidade e podem resultar em suspensão da conta."
+                "Comentário não publicado. O Voz dos Pets Brasil é um espaço exclusivo de apoio, busca e proteção animal — ofensas, palavrões e ataques a tutores ou protetores violam as Diretrizes da Comunidade e podem resultar em suspensão da conta."
             )
 
     # 4. BLOQUEIO ANTIGOLPE NO CHAT DE TRANSPARÊNCIA (TELEFONE, PIX, LINKS DE CONTATO E RECOMPENSA)
@@ -16742,8 +16819,8 @@ def analisar_moderacao_comentario(texto, textos_recentes=None):
         return (
             True,
             "antigolpe_contato_pix",
-            "Chat de Transparência • Proteção Antigolpe",
-            "Para proteger sua família contra golpes e emboscadas, não é permitido enviar números de telefone, WhatsApp, e-mail, @perfil, chaves Pix ou recompensa/dinheiro no Chat de Transparência. Combine usando a Mediação por ONG / Protetor e Ponto Seguro Parceiro."
+            "Proteção Antigolpe",
+            "Para proteger sua família contra golpes e emboscadas, não é permitido enviar números de telefone, WhatsApp, e-mail, @perfil, chaves Pix ou recompensa/dinheiro no Chat de Transparência. Combine usando a Mediação por ONG."
         )
 
     return (False, "", "", "")
@@ -16968,16 +17045,12 @@ def api_excluir_comentario_pet(comentario_id):
         conn.close()
         return jsonify({"ok": False, "error": "Comentário não encontrado."}), 404
 
-    cur.execute("SELECT autor_token FROM alertas WHERE id = ?", (com["alerta_id"],))
-    alerta = cur.fetchone()
-
     eh_autor_com = bool(com["autor_token"] and com["autor_token"] == autor_token)
-    eh_dono_post = bool(alerta and alerta["autor_token"] and alerta["autor_token"] == autor_token)
     eh_admin = autor_token in ("token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g", "tutor_rodrigo", "alerta_pet_brasil_oficial")
 
-    if not (eh_autor_com or eh_dono_post or eh_admin):
+    if not (eh_autor_com or eh_admin):
         conn.close()
-        return jsonify({"ok": False, "error": "Sem permissão para excluir este comentário."}), 403
+        return jsonify({"ok": False, "error": "Apenas quem enviou esta mensagem ou a moderação pode excluí-la."}), 403
 
     cur.execute("UPDATE comentarios_pets SET ativo = 0, fixado = 0 WHERE id = ?", (comentario_id,))
     cur.execute("SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1", (com["alerta_id"],))
@@ -17020,14 +17093,14 @@ def api_solicitar_mediacao_pet():
 
     conn = get_db()
     cur = conn.cursor()
-    pet = cur.execute("SELECT id, titulo, cidade, bairro, autor_token FROM alertas WHERE id = ? AND ativo = 1", (alerta_id,)).fetchone()
+    pet = cur.execute("SELECT id, titulo, raca, cidade, bairro, autor_token FROM alertas WHERE id = ? AND ativo = 1", (alerta_id,)).fetchone()
     if not pet:
         conn.close()
         return jsonify({"ok": False, "error": "Ocorrência não encontrada ou já encerrada."}), 404
 
     ja_aberta = cur.execute(
-        "SELECT id, status, mediador_nome FROM mediacoes_pets WHERE alerta_id = ? AND solicitante_token = ? AND status IN ('aberta', 'aceita') ORDER BY id DESC LIMIT 1",
-        (alerta_id, solicitante_token),
+        "SELECT id, status, mediador_nome FROM mediacoes_pets WHERE alerta_id = ? AND status IN ('aberta', 'aceita') ORDER BY id DESC LIMIT 1",
+        (alerta_id,),
     ).fetchone()
     if ja_aberta:
         conn.close()
@@ -17036,6 +17109,7 @@ def api_solicitar_mediacao_pet():
             "error": "Já existe uma solicitação de mediação ativa para este animal."
         }), 409
 
+    nome_pet_limpo = _limpar_titulo_pet_sem_raca(pet["titulo"], pet["raca"] or "") or "Pet"
     cidade_pet = (pet["cidade"] or "Cascavel").strip() or "Cascavel"
     papel_sol = "tutor" if (pet["autor_token"] == solicitante_token) else "usuario"
     agora_m = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -17063,10 +17137,10 @@ def api_solicitar_mediacao_pet():
         if _norm_cidade_rede(r_u["cidade"] or "Cascavel") == cid_norm and r_u["autor_token"] != solicitante_token:
             dests.add(r_u["autor_token"])
 
-    tit_notif = f"Mediação Solicitada • {pet['titulo'] or 'Pet'}"
+    tit_notif = f"Mediação Solicitada: {nome_pet_limpo}"
     msg_notif = (
-        f"{solicitante_nome} solicitou apoio presencial de ONG/Protetor para entrega segura de {pet['titulo'] or 'um pet'} em {cidade_pet}. "
-        f"Ponto Seguro sugerido: {ponto_seguro_nome}."
+        f"{solicitante_nome} solicitou mediação presencial de ONG/Protetor para entrega segura de {nome_pet_limpo} em {cidade_pet}. "
+        f"Local indicado: {ponto_seguro_nome}."
     )
     notificados = 0
     for tok_d in dests:
@@ -17080,20 +17154,21 @@ def api_solicitar_mediacao_pet():
             pass
 
     # Registra mensagem publica oficial no Chat de Transparencia sem expor telefone/Pix
-    txt_chat = f"[ESTEIRA DE MEDIAÇÃO #{med_id}] Pedido de acompanhamento presencial enviado para ONGs/Protetores de {cidade_pet}. Local seguro indicado: {ponto_seguro_nome}."
+    txt_chat = f"Mediação presencial solicitada às ONGs de {cidade_pet}. Local indicado: {ponto_seguro_nome}."
     cur.execute("""
         INSERT INTO comentarios_pets (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, ativo)
-        VALUES (?, ?, 'Esteira de Mediação Oficial', '', 'ong', ?, 0, 1)
+        VALUES (?, ?, 'Mediação por ONG', '', 'ong', ?, 0, 1)
     """, (alerta_id, solicitante_token, txt_chat[:390]))
     cur.execute("UPDATE alertas SET total_comentarios = (SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1) WHERE id = ?", (alerta_id, alerta_id))
 
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     return jsonify({
         "ok": True,
         "mediacao_id": med_id,
         "notificados": notificados,
-        "mensagem": f"Solicitação enviada na Esteira de Mediação de {cidade_pet}! {notificados} ONG(s)/Protetor(es) notificado(s)."
+        "mensagem": f"Solicitação enviada na mediação de {cidade_pet}! {notificados} ONG(s)/Protetor(es) notificado(s)."
     }), 201
 
 
@@ -17101,6 +17176,10 @@ def api_solicitar_mediacao_pet():
 def api_listar_mediacoes_pendentes():
     autor_token = (request.args.get("autor_token") or "").strip()[:120]
     cidade = (request.args.get("cidade") or "").strip()
+    try:
+        alerta_id_filtro = int(request.args.get("alerta_id") or 0)
+    except (TypeError, ValueError):
+        alerta_id_filtro = 0
     cid_norm = _norm_cidade_rede(cidade) if cidade else ""
 
     conn = get_db()
@@ -17117,7 +17196,7 @@ def api_listar_mediacoes_pendentes():
         eh_mediador = bool(eh_ong or eh_usr)
 
     rows = cur.execute("""
-        SELECT m.*, COALESCE(a.titulo, '') AS pet_titulo, COALESCE(a.foto_url, '') AS pet_foto_url
+        SELECT m.*, COALESCE(a.titulo, '') AS pet_titulo, COALESCE(a.raca, '') AS pet_raca, COALESCE(a.foto_url, '') AS pet_foto_url
         FROM mediacoes_pets m
         LEFT JOIN alertas a ON a.id = m.alerta_id
         WHERE m.status IN ('aberta', 'aceita')
@@ -17130,8 +17209,12 @@ def api_listar_mediacoes_pendentes():
         d = dict(r)
         if cid_norm and _norm_cidade_rede(d.get("cidade") or "") != cid_norm:
             continue
+        d["pet_titulo"] = _limpar_titulo_pet_sem_raca(d.get("pet_titulo"), d.get("pet_raca") or "")
         eh_dono_sol = bool(autor_token and (d.get("solicitante_token") == autor_token or d.get("mediador_token") == autor_token))
-        if eh_mediador or eh_dono_sol:
+        if alerta_id_filtro > 0 and int(d.get("alerta_id") or 0) != alerta_id_filtro and not eh_mediador:
+            continue
+        d["pode_aceitar"] = bool(eh_mediador and d.get("status") == "aberta" and d.get("solicitante_token") != autor_token)
+        if eh_mediador or eh_dono_sol or (alerta_id_filtro > 0 and int(d.get("alerta_id") or 0) == alerta_id_filtro):
             itens.append(d)
     return jsonify({"ok": True, "eh_mediador": eh_mediador, "mediacoes": itens})
 
@@ -17163,6 +17246,9 @@ def api_aceitar_mediacao_pet(med_id):
     if not med or med["status"] != "aberta":
         conn.close()
         return jsonify({"ok": False, "error": "Mediação já assumida ou encerrada."}), 409
+    if med["solicitante_token"] and med["solicitante_token"] == autor_token:
+        conn.close()
+        return jsonify({"ok": False, "error": "Você não pode assumir a mediação de um pedido aberto pela sua própria conta."}), 403
 
     agora_a = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     cur.execute("""
@@ -17178,7 +17264,7 @@ def api_aceitar_mediacao_pet(med_id):
                 VALUES (?, 'mediacao_aceita', ?, ?, ?, ?, 0, ?)
             """, (
                 med["solicitante_token"],
-                f"Mediação Assumida • {med_nome}",
+                f"Mediação Assumida: {med_nome}",
                 f"{med_nome} aceitou acompanhar sua entrega segura no local: {med['ponto_seguro_nome']}. Acesse o Chat de Transparência no card do animal.",
                 f"mediacao_ok:{med_id}",
                 str(med["alerta_id"]),
@@ -17187,7 +17273,7 @@ def api_aceitar_mediacao_pet(med_id):
         except Exception:
             pass
 
-    txt_ok = f"[MEDIAÇÃO #{med_id} ASSUMIDA] {med_nome} ({'ONG Oficial' if med_tipo == 'ong' else 'Protetor Verificado'}) aceitou acompanhar presencialmente em: {med['ponto_seguro_nome']}."
+    txt_ok = f"{med_nome} ({'ONG Oficial' if med_tipo == 'ong' else 'Protetor Verificado'}) aceitou acompanhar presencialmente a entrega em: {med['ponto_seguro_nome']}."
     cur.execute("""
         INSERT INTO comentarios_pets (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, ativo)
         VALUES (?, ?, ?, '', ?, ?, 0, 1)
@@ -17196,6 +17282,7 @@ def api_aceitar_mediacao_pet(med_id):
 
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     return jsonify({"ok": True, "mediacao_id": med_id, "mediador_nome": med_nome, "mediador_tipo": med_tipo})
 
 
@@ -17216,6 +17303,7 @@ def api_concluir_mediacao_pet(med_id):
     cur.execute("UPDATE mediacoes_pets SET status = 'concluida', concluded_at = ? WHERE id = ?", (agora_c, med_id))
     conn.commit()
     conn.close()
+    invalidar_cache_alertas()
     return jsonify({"ok": True, "mediacao_id": med_id})
 
 
