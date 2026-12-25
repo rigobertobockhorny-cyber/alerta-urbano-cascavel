@@ -11257,20 +11257,21 @@
       </div>
 
       <div id="av-modal-desc" style="font-size:12px; color:#334155; line-height:1.45; margin-bottom:14px; font-weight:600; background:#F8FAFC; padding:10px 12px; border-radius:12px; border:1px solid #CBD5E1;">
-        O ponto indicado será marcado na trilha do mapa e o tutor será notificado. Nenhum número de WhatsApp será exposto sem autorização.
+        Segurança Anti-Emboscada: a marcação usa exclusivamente seu GPS real no local e câmera ao vivo (1 registro por pessoa a cada 24h neste animal).
       </div>
 
       <input type="hidden" id="av-pet-id" value="">
       <input type="hidden" id="av-subtipo" value="avistamento">
 
-      <!-- Bloco de Foto: Tirar Foto OU Escolher da Galeria (Bloco Cinzinha com 2 Botões Bege/Cinza Uniformes) -->
+      <!-- Bloco de Foto: Exclusivo Câmera Ao Vivo (Galeria bloqueada contra fotos de IA/manipuladas) -->
       <div class="form-group" style="margin-bottom:14px;">
-        <label style="display:block; font-size:12px; font-weight:800; color:#1C1917; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;" id="av-foto-label">Foto do Animal (Opcional)</label>
+        <label style="display:block; font-size:12px; font-weight:800; color:#1C1917; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;" id="av-foto-label">Foto do Animal (Câmera Ao Vivo • Opcional)</label>
         
         <div style="background:#F8FAFC; border:1.5px dashed #CBD5E1; border-radius:14px; padding:14px; text-align:center;">
           <!-- Preview da imagem caso anexada -->
           <div id="av-foto-preview-wrap" style="display:none; margin-bottom:10px;">
             <img id="av-foto-preview" src="" alt="Foto" style="max-width:100%; max-height:200px; border-radius:10px; border:2px solid #000000; object-fit:contain; background:#FFFFFF;">
+            <div id="av-foto-meta-status" style="display:none; font-size:11px; font-weight:800; margin-top:7px; padding:6px 10px; border-radius:8px; line-height:1.35;"></div>
             <div style="margin-top:6px;">
               <button type="button" onclick="limparFotoAvistamento()" style="background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; border-radius:8px; padding:6px 14px; font-size:11px; font-weight:800; cursor:pointer;">Remover Foto</button>
             </div>
@@ -11278,57 +11279,36 @@
 
           <!-- Mensagem indicativa -->
           <div id="av-photo-hint" style="font-size:12px; color:#57534E; font-weight:700; margin-bottom:10px;">
-            Toque para tirar foto na hora ou escolher da galeria:
+            Tire uma foto real pela câmera agora (galeria desativada contra fotos de IA):
           </div>
 
-          <!-- 2 Botões de Ação para Fotos com margem cinza suave padronizada (#CBD5E1) -->
+          <!-- Botão único Câmera Ao Vivo (sem Galeria) -->
           <div style="display:flex; gap:8px; justify-content:center;">
-            <button type="button" onclick="acionarFotoAvistamento('camera')" style="flex:1; background:#FFFFFF; color:#15803D; border:1.5px solid #CBD5E1; border-radius:10px; padding:11px 6px; font-size:12.5px; font-weight:900; cursor:pointer;">
-              Tirar Foto
-            </button>
-            <button type="button" onclick="acionarFotoAvistamento('galeria')" style="flex:1; background:#FFFFFF; color:#15803D; border:1.5px solid #CBD5E1; border-radius:10px; padding:11px 6px; font-size:12.5px; font-weight:900; cursor:pointer;">
-              Escolher da Galeria
+            <button type="button" onclick="acionarFotoAvistamento('camera')" style="flex:1; background:#FFFFFF; color:#15803D; border:1.5px solid #CBD5E1; border-radius:10px; padding:12px 10px; font-size:13px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+              <span>Tirar Foto com a Câmera</span>
             </button>
           </div>
         </div>
 
         <input type="file" id="av-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="previewFotoAvistamento(this)">
-        <input type="file" id="av-foto-galeria" accept="image/*" style="display:none" onchange="previewFotoAvistamento(this)">
       </div>
 
-      <!-- Seleção de Modo de Localização: GPS, Alfinete no Mapa ou Digitar Endereço -->
+      <!-- Localização Exclusiva por GPS Real (Sem Alfinete Manual nem Digitação para evitar Emboscadas) -->
       <div class="form-group" style="margin-bottom:14px;">
-        <label style="display:block; font-size:12px; font-weight:800; color:#1C1917; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Onde você viu o animal?</label>
-        <div style="display:flex; gap:6px; margin-bottom:10px;">
-          <button type="button" class="btn-tab-loc" id="av-loc-tipo-gps" onclick="trocarModoLocAvistamento('gps')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:none; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; cursor:pointer; transition:all 0.2s; box-shadow:0 2px 6px rgba(21, 128, 61,0.22);">
-            Meu GPS
-          </button>
-          <button type="button" class="btn-tab-loc" id="av-loc-tipo-mapa" onclick="trocarModoLocAvistamento('mapa')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; cursor:pointer; transition:all 0.2s;">
-            Alfinete no Mapa
-          </button>
-          <button type="button" class="btn-tab-loc" id="av-loc-tipo-end" onclick="trocarModoLocAvistamento('endereco')" style="flex:1; padding:9px 4px; font-size:11.5px; font-weight:800; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; cursor:pointer; transition:all 0.2s;">
-            Digitar Endereço
-          </button>
-        </div>
-
-        <!-- Painel 1: GPS -->
+        <label style="display:block; font-size:12px; font-weight:800; color:#1C1917; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Localização Verificada pelo GPS Real</label>
         <div id="av-painel-loc-gps" style="display:block; font-size:12px; color:#0F172A; background:#F8FAFC; padding:12px 14px; border-radius:12px; border:1px solid #CBD5E1;">
-          <div style="font-weight:800; margin-bottom:2px;">Localização pelo seu GPS</div>
-          <div style="font-size:11px; color:#475569;">O ponto exato será capturado automaticamente ao confirmar.</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+            <span style="font-weight:900; color:#15803D;">GPS Real Ativo no Local</span>
+            <button type="button" id="av-loc-tipo-gps" onclick="capturarGpsAvistamentoAoVivo(true)" style="background:#FFFFFF; color:#15803D; border:1.5px solid #CBD5E1; border-radius:8px; padding:5px 10px; font-size:11px; font-weight:800; cursor:pointer;">Atualizar GPS</button>
+          </div>
+          <div id="av-gps-status-txt" style="font-size:11.5px; color:#334155; line-height:1.4; font-weight:600;">Capturando sua posição real pelo aparelho. Pontos manuais ficam bloqueados contra emboscadas.</div>
         </div>
+      </div>
 
-        <!-- Painel 2: Mapa com Alfinete Arrastável -->
-        <div id="av-painel-loc-mapa" style="display:none;">
-          <div style="font-size:11.5px; color:#44403C; margin-bottom:6px; font-weight:700;">Toque no mapa ou arraste o alfinete até onde viu o pet:</div>
-          <div id="av-mini-mapa" style="width:100%; height:220px; border-radius:14px; overflow:hidden; border:1.5px solid #CBD5E1; box-shadow:0 3px 10px rgba(0,0,0,0.08); margin-bottom:6px; background:#F8FAFC;"></div>
-          <div style="font-size:11.5px; font-weight:800; color:#15803D; background:#F8FAFC; padding:8px 12px; border-radius:10px; border:1px solid #CBD5E1;" id="av-mapa-coords-txt">Alfinete pronto no mapa de Cascavel</div>
-        </div>
-
-        <!-- Painel 3: Digitar Endereço -->
-        <div id="av-painel-loc-endereco" style="display:none;">
-          <label style="display:block; font-size:11px; font-weight:700; color:#44403C; margin-bottom:4px;">Digite a rua ou cruzamento:</label>
-          <input type="text" class="form-input" id="av-input-endereco" placeholder="Nome da rua e número aproximado" style="background:#FFFFFF; color:#0F172A; border:1.5px solid #CBD5E1; border-radius:10px; padding:10px 12px; width:100%; font-size:13px; box-sizing:border-box;">
-        </div>
+      <!-- Regra Física Definitiva Anti-Emboscada -->
+      <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:11.5px; color:#92400E; line-height:1.45; font-weight:700;">
+        <strong>Regra Anti-Emboscada:</strong> nunca marque ou aceite encontros em endereços isolados. Toda devolução deve ir para <strong>Ponto Seguro Parceiro (Clínica/Pet)</strong>, <strong>ONG</strong> ou local público movimentado durante o dia.
       </div>
 
       <!-- Observação -->
@@ -12015,7 +11995,7 @@
       <div style="background:#FFFFFF; border:none; box-shadow:0 2px 8px rgba(15,23,42,0.04); border-radius:14px; padding:13px 14px; margin-bottom:14px;">
         <div style="font-size:11px; font-weight:900; letter-spacing:0.8px; color:#15803D; text-transform:uppercase; margin-bottom:4px;">ESCUDO ANTIGOLPE • ALERTA PET</div>
         <div style="font-size:12px; font-weight:700; color:#15803D; line-height:1.45;">
-          O Alerta Pet Brasil não aconselha nem intermedia pagamentos por devolução de animais. Caso você tenha combinado alguma gratificação por conta própria, nunca faça Pix ou transferência antecipada antes de ver o animal pessoalmente. Combine entregas em local público movimentado ou com apoio de um Protetor/ONG. Qualquer cobrança ou chantagem é crime — use <strong>Denunciar Golpe</strong> e acione a Polícia (190).
+          O Voz dos Pets Brasil promove devolução 100% solidária (Zero Recompensa e Zero Pix). Nunca faça transferência por devolução de animal. Mesmo recebendo foto, <strong>NUNCA vá até local isolado ou endereço desconhecido indicado por estranhos</strong> — entregue sempre em <strong>Ponto Seguro Parceiro (Clínica/Pet)</strong>, <strong>ONG</strong> ou local público movimentado de dia. Chantagem é crime: use <strong>Denunciar Golpe</strong> e ligue <strong>190</strong>.
         </div>
       </div>
 
@@ -12049,9 +12029,9 @@
       <div style="text-align:center; font-size:12px; font-weight:900; letter-spacing:1.1px; color:#15803D; text-transform:uppercase; margin-bottom:6px;">ESCUDO ANTIGOLPE • ALERTA PET</div>
       <div style="text-align:center; font-size:16px; font-weight:900; color:#15803D; margin-bottom:12px;">Orientações de Entrega Segura</div>
       <div style="background:#DCFCE7; border:none; border-radius:14px; padding:14px; font-size:12.5px; color:#15803D; line-height:1.5; margin-bottom:14px; font-weight:600;">
-        <div style="margin-bottom:8px;"><strong>1. Não aconselhamos nem intermediamos pagamentos:</strong> o Alerta Pet é 100% gratuito. Caso você tenha combinado alguma gratificação por conta própria, jamais faça Pix ou transferência antecipada antes de ver seu animal pessoalmente.</div>
-        <div style="margin-bottom:8px;"><strong>2. Encontro em local público:</strong> marque sempre durante o dia em praça movimentada, clínica veterinária, mercado ou acompanhado de um Protetor/ONG.</div>
-        <div><strong>3. Chantagem é crime (Art. 158 CP):</strong> se exigirem dinheiro para devolver seu pet, interrompa o contato, clique em <strong>Denunciar Golpe</strong> e ligue para a Polícia (190).</div>
+        <div style="margin-bottom:8px;"><strong>1. Zero Recompensa e Zero Pix:</strong> o reencontro é solidário e gratuito. Jamais envie Pix ou aceite cobrança por devolução, mesmo diante de fotos enviadas.</div>
+        <div style="margin-bottom:8px;"><strong>2. Regra Física Anti-Emboscada:</strong> mesmo com foto do animal, <strong>nunca vá até local isolado ou endereço indicado por estranho</strong>. Marque sempre durante o dia em <strong>Ponto Seguro Parceiro</strong> (clínica veterinária / pet shop), base de <strong>ONG</strong> ou local público movimentado.</div>
+        <div><strong>3. Chantagem é crime (Art. 158 CP):</strong> se pedirem dinheiro para devolver seu pet, interrompa o contato, clique em <strong>Denunciar Golpe</strong> e ligue para a Polícia (190).</div>
       </div>
       <div style="display:flex; gap:8px;">
         <button type="button" onclick="fecharEscudoAntigolpe()" style="flex:1; height:44px; border-radius:12px; background:#DCFCE7; color:#15803D; border:none; font-size:13px; font-weight:800; cursor:pointer;">Cancelar</button>
@@ -29669,68 +29649,111 @@ let meioAmbienteLayer = null;
     let avSelectedLat = null;
     let avSelectedLng = null;
     let avModoLoc = 'gps';
+    window.__avFotoMetaCliente = null;
+    window.__avFotoDhash = '';
+
+    async function _lerMetadadosFotoPreCompressao(fileRaw) {
+      const meta = {
+        origem_captura: 'camera_ao_vivo',
+        tem_exif_camera: false,
+        camera_make: '',
+        camera_model: '',
+        data_original: '',
+        c2pa: false,
+        softwares_ia: [],
+        idade_arquivo_seg: 0,
+        nome_arquivo: String((fileRaw && fileRaw.name) || '').slice(0, 80),
+        mime: String((fileRaw && fileRaw.type) || '').slice(0, 40)
+      };
+      if (!fileRaw) return meta;
+      try {
+        if (fileRaw.lastModified) {
+          meta.idade_arquivo_seg = Math.max(0, Math.round((Date.now() - Number(fileRaw.lastModified)) / 1000));
+        }
+        const slice = fileRaw.slice(0, 131072);
+        const buf = await slice.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let txt = '';
+        for (let i = 0; i < bytes.length; i++) {
+          const b = bytes[i];
+          txt += (b >= 32 && b <= 126) ? String.fromCharCode(b) : ' ';
+        }
+        const low = txt.toLowerCase();
+        if (txt.includes('Exif') && (low.includes('make') || low.includes('apple') || low.includes('samsung') || low.includes('xiaomi') || low.includes('motorola') || low.includes('realme') || low.includes('lg') || low.includes('asus') || /\b20\d{2}:\d{2}:\d{2}\s+\d{2}:\d{2}:\d{2}/.test(txt))) {
+          meta.tem_exif_camera = true;
+        }
+        const marcas = ['Samsung', 'Apple', 'iPhone', 'Xiaomi', 'Redmi', 'POCO', 'Motorola', 'Google', 'Realme', 'OPPO', 'vivo', 'ASUS'];
+        for (const mk of marcas) {
+          if (txt.includes(mk)) {
+            meta.camera_make = mk;
+            meta.tem_exif_camera = true;
+            break;
+          }
+        }
+        const mDt = txt.match(/\b(20\d{2}:\d{2}:\d{2}\s+\d{2}:\d{2}:\d{2})\b/);
+        if (mDt) {
+          meta.data_original = mDt[1];
+          meta.tem_exif_camera = true;
+        }
+        if (low.includes('c2pa') || low.includes('jumb') || low.includes('trainedalgorithmicmedia')) {
+          meta.c2pa = true;
+        }
+        const termosIa = ['c2pa', 'gemini', 'imagen', 'openai', 'chatgpt', 'dall-e', 'midjourney', 'stable diffusion', 'firefly', 'photoshop', 'canva', 'picsart', 'snapseed', 'remini', 'facetune', 'nano banana'];
+        for (const t of termosIa) {
+          if (low.includes(t) && !meta.softwares_ia.includes(t)) {
+            meta.softwares_ia.push(t);
+          }
+        }
+      } catch (_) {}
+      return meta;
+    }
+
+    function capturarGpsAvistamentoAoVivo(exibirFeedback = false) {
+      avModoLoc = 'gps';
+      const stTxt = document.getElementById('av-gps-status-txt');
+      if (window.AndroidAlerta && typeof window.AndroidAlerta.obterUltimaLocalizacao === 'function') {
+        try {
+          const rawLoc = window.AndroidAlerta.obterUltimaLocalizacao();
+          if (rawLoc) {
+            const locObj = JSON.parse(rawLoc);
+            if (locObj && typeof locObj.lat === 'number' && typeof locObj.lng === 'number' && locObj.lat !== 0 && locObj.lng !== 0) {
+              state.userLat = locObj.lat;
+              state.userLng = locObj.lng;
+            }
+          }
+        } catch (_) {}
+      }
+      if (state.userLat && state.userLng) {
+        if (stTxt) stTxt.textContent = `GPS real conectado (${Number(state.userLat).toFixed(4)}, ${Number(state.userLng).toFixed(4)}). Pontos manuais bloqueados contra emboscadas.`;
+        if (exibirFeedback) mostrarToast('GPS real atualizado no local.');
+        return;
+      }
+      if (stTxt) stTxt.textContent = 'Solicitando GPS real ao aparelho... Mantenha a localização ligada.';
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            if (pos && pos.coords) {
+              state.userLat = pos.coords.latitude;
+              state.userLng = pos.coords.longitude;
+              if (stTxt) stTxt.textContent = `GPS real conectado (${Number(state.userLat).toFixed(4)}, ${Number(state.userLng).toFixed(4)}). Pontos manuais bloqueados contra emboscadas.`;
+              if (exibirFeedback) mostrarToast('GPS real capturado!');
+            }
+          },
+          () => {
+            if (stTxt) stTxt.textContent = 'Ative o GPS do celular para confirmar sua posição real neste ponto.';
+          },
+          { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
+        );
+      }
+    }
 
     function trocarModoLocAvistamento(modo) {
-      avModoLoc = modo;
-      const bGps = document.getElementById('av-loc-tipo-gps');
-      const bMapa = document.getElementById('av-loc-tipo-mapa');
-      const bEnd = document.getElementById('av-loc-tipo-end');
-      const pGps = document.getElementById('av-painel-loc-gps');
-      const pMapa = document.getElementById('av-painel-loc-mapa');
-      const pEnd = document.getElementById('av-painel-loc-endereco');
-
-      // Todos os botões não selecionados ficam brancos com margem cinza suave (#CBD5E1)
-      [bGps, bMapa, bEnd].forEach(b => {
-        if (!b) return;
-        b.style.background = '#FFFFFF';
-        b.style.color = '#0F172A';
-        b.style.border = '1.5px solid #CBD5E1';
-        b.style.boxShadow = 'none';
-      });
-
-      // O botão selecionado recebe degradê institucional verde com borda definida
-      if (modo === 'gps') {
-        if (bGps) {
-          bGps.style.background = 'linear-gradient(135deg, #16A34A 0%, #15803D 100%)';
-          bGps.style.color = '#FFFFFF';
-          bGps.style.border = 'none';
-          bGps.style.boxShadow = '0 2px 6px rgba(21, 128, 61, 0.22)';
-        }
-        if (pGps) pGps.style.display = 'block';
-        if (pMapa) pMapa.style.display = 'none';
-        if (pEnd) pEnd.style.display = 'none';
-      } else if (modo === 'mapa') {
-        if (bMapa) {
-          bMapa.style.background = 'linear-gradient(135deg, #16A34A 0%, #15803D 100%)';
-          bMapa.style.color = '#FFFFFF';
-          bMapa.style.border = 'none';
-          bMapa.style.boxShadow = '0 2px 6px rgba(21, 128, 61, 0.22)';
-        }
-        if (pGps) pGps.style.display = 'none';
-        if (pMapa) pMapa.style.display = 'block';
-        if (pEnd) pEnd.style.display = 'none';
-        initMiniMapAvistamento();
-      } else if (modo === 'endereco') {
-        if (bEnd) {
-          bEnd.style.background = 'linear-gradient(135deg, #16A34A 0%, #15803D 100%)';
-          bEnd.style.color = '#FFFFFF';
-          bEnd.style.border = 'none';
-          bEnd.style.boxShadow = '0 2px 6px rgba(21, 128, 61, 0.22)';
-        }
-        if (pGps) pGps.style.display = 'none';
-        if (pMapa) pMapa.style.display = 'none';
-        if (pEnd) pEnd.style.display = 'block';
-      }
+      capturarGpsAvistamentoAoVivo(false);
     }
 
     function acionarFotoAvistamento(tipo) {
       const cam = document.getElementById('av-foto-camera');
-      const gal = document.getElementById('av-foto-galeria');
-      if (tipo === 'camera' && cam) {
-        cam.click();
-      } else if (gal) {
-        gal.click();
-      }
+      if (cam) cam.click();
     }
 
     function initMiniMapAvistamento() {
@@ -29856,18 +29879,9 @@ let meioAmbienteLayer = null;
 
       document.getElementById('av-modal-title').textContent = 'Marcar Onde Vi';
       document.getElementById('av-modal-desc').innerHTML = ehResg
-        ? 'Tire uma foto do animal que você resgatou. Somente o tutor receberá a foto em Minhas Notificações para confirmar se é o pet dele e combinar a entrega segura. No mapa público exibimos apenas uma área aproximada de 200 m (sem endereço residencial).'
-        : 'O ponto exato indicado será marcado na trilha do mapa e o tutor será notificado dentro do aplicativo. Nenhum número de WhatsApp será coletado ou exposto.';
-      const bAvEnd = document.getElementById('av-loc-tipo-end');
-      const pAvEnd = document.getElementById('av-painel-loc-endereco');
-      if (ehResg) {
-        if (bAvEnd) bAvEnd.style.display = 'none';
-        if (pAvEnd) pAvEnd.style.display = 'none';
-        if (avModoLoc === 'endereco') trocarModoLocAvistamento('gps');
-      } else {
-        if (bAvEnd) bAvEnd.style.display = 'flex';
-      }
-      document.getElementById('av-foto-label').textContent = ehResg ? 'Foto do Animal Resgatado (Obrigatória)' : 'Foto do Animal (Opcional)';
+        ? 'Tire uma foto ao vivo do animal que você resgatou. O envio usa GPS real no local, sem galeria. Na conversa/entrega, jamais marque endereço isolado: use Ponto Seguro Parceiro (Clínica/Pet), ONG ou local público de dia.'
+        : 'O ponto usa seu GPS real no local (trava de 24h por conta neste animal) com câmera ao vivo para evitar trilhas falsas e emboscadas.';
+      document.getElementById('av-foto-label').textContent = ehResg ? 'Foto do Animal Resgatado (Câmera Ao Vivo • Obrigatória)' : 'Foto do Animal (Câmera Ao Vivo • Opcional)';
 
       const chkWa = document.getElementById('av-permitir-wa');
       const lblChkWa = document.getElementById('av-permitir-wa-label');
@@ -29895,16 +29909,18 @@ let meioAmbienteLayer = null;
 
     function limparFotoAvistamento() {
       avFotoUploadUrl = '';
+      window.__avFotoMetaCliente = null;
+      window.__avFotoDhash = '';
       const cam = document.getElementById('av-foto-camera');
       if (cam) cam.value = '';
-      const gal = document.getElementById('av-foto-galeria');
-      if (gal) gal.value = '';
       const prevWrap = document.getElementById('av-foto-preview-wrap');
       if (prevWrap) prevWrap.style.display = 'none';
+      const metaEl = document.getElementById('av-foto-meta-status');
+      if (metaEl) { metaEl.style.display = 'none'; metaEl.textContent = ''; }
       const prevImg = document.getElementById('av-foto-preview');
       if (prevImg) prevImg.src = '';
       const hint = document.getElementById('av-photo-hint');
-      if (hint) hint.textContent = 'Toque para tirar foto na hora ou escolher da galeria:';
+      if (hint) hint.textContent = 'Tire uma foto real pela câmera agora (galeria desativada contra fotos de IA):';
     }
 
     async function previewFotoAvistamento(input) {
@@ -29912,9 +29928,34 @@ let meioAmbienteLayer = null;
       if (!fileRaw) return;
       const prevWrap = document.getElementById('av-foto-preview-wrap');
       const preview = document.getElementById('av-foto-preview');
+      const metaEl = document.getElementById('av-foto-meta-status');
       preview.src = URL.createObjectURL(fileRaw);
       if (prevWrap) prevWrap.style.display = 'block';
       const hint = document.getElementById('av-photo-hint');
+      if (hint) hint.textContent = 'Verificando metadados originais da câmera...';
+
+      // Leitura pré-compressão de metadados (EXIF/C2PA/IA) ANTES do resize/WebP apagar os headers
+      const metaPre = await _lerMetadadosFotoPreCompressao(fileRaw);
+      window.__avFotoMetaCliente = metaPre;
+      if (metaEl) {
+        if (metaPre.c2pa || (metaPre.softwares_ia && metaPre.softwares_ia.length)) {
+          metaEl.style.display = 'block';
+          metaEl.style.background = '#FEF2F2';
+          metaEl.style.color = '#991B1B';
+          metaEl.textContent = 'Atenção: os metadados deste arquivo indicam edição ou IA. O tutor receberá alerta preventivo.';
+        } else if (metaPre.tem_exif_camera) {
+          metaEl.style.display = 'block';
+          metaEl.style.background = '#F0FDF4';
+          metaEl.style.color = '#15803D';
+          metaEl.textContent = `Câmera ao vivo verificada${metaPre.camera_make ? ' (' + metaPre.camera_make + ')' : ''}.`;
+        } else {
+          metaEl.style.display = 'block';
+          metaEl.style.background = '#FFFBEB';
+          metaEl.style.color = '#92400E';
+          metaEl.textContent = 'Foto sem assinatura EXIF da câmera: enviada com marcação preventiva ao tutor.';
+        }
+      }
+
       if (hint) hint.textContent = 'Otimizando foto no celular...';
 
       // DIRETRIZ RIGO FASE 2: Comprime no celular antes do envio
@@ -29928,6 +29969,7 @@ let meioAmbienteLayer = null;
         const data = await resp.json();
         if (resp.ok && data.url) {
           avFotoUploadUrl = data.url;
+          window.__avFotoDhash = data.dhash || '';
           if (hint) hint.textContent = 'Foto pronta para enviar ao tutor';
         } else {
           mostrarToast(data.error || 'Erro ao enviar foto');
@@ -29982,18 +30024,18 @@ let meioAmbienteLayer = null;
       }
 
       const _petAvModal = _obterAlertaPorIdLocal(petId);
+      const _ehDemoAv = Boolean(_petAvModal && _petAvModal.fonte_tipo === 'demo_testador');
+      if (!_ehDemoAv && (!state.userLat || !state.userLng) && navigator.geolocation) {
+        try {
+          const posGps = await new Promise((resGps, rejGps) => navigator.geolocation.getCurrentPosition(resGps, rejGps, { enableHighAccuracy: true, timeout: 4500, maximumAge: 15000 }));
+          if (posGps && posGps.coords) {
+            state.userLat = posGps.coords.latitude;
+            state.userLng = posGps.coords.longitude;
+          }
+        } catch (_) {}
+      }
       let latFinal = state.userLat || (_petAvModal && _petAvModal.fonte_tipo === 'demo_testador' && _petAvModal.lat ? Number(_petAvModal.lat) + 0.0012 : CASCAVEL_CENTER[0]);
       let lngFinal = state.userLng || (_petAvModal && _petAvModal.fonte_tipo === 'demo_testador' && _petAvModal.lng ? Number(_petAvModal.lng) + 0.0012 : CASCAVEL_CENTER[1]);
-
-      if (avModoLoc === 'mapa' && avSelectedLat && avSelectedLng) {
-        latFinal = avSelectedLat;
-        lngFinal = avSelectedLng;
-      } else if (subtipo !== 'resgatado' && avModoLoc === 'endereco') {
-        const endTxt = (document.getElementById('av-input-endereco')?.value || '').trim();
-        if (endTxt) {
-          obs = `[Endereço: ${endTxt}] ${obs}`;
-        }
-      }
 
       const btn = document.getElementById('btn-confirmar-av');
       btn.disabled = true;
@@ -30020,6 +30062,10 @@ let meioAmbienteLayer = null;
             subtipo_evento: subtipo || 'avistamento',
             precisao_local: (subtipo === 'resgatado') ? 'aproximada_200m' : 'exata',
             foto_url: fotoUrl || '',
+            foto_dhash: window.__avFotoDhash || '',
+            origem_captura: 'camera_ao_vivo',
+            origem_localizacao: 'gps_real',
+            foto_meta_cliente: window.__avFotoMetaCliente || {},
             autor_token: state.autorToken,
             permitir_contato_tutor: !!permitirContato,
             contato_avistador: permitirContato ? waAvistador : '',
@@ -30748,6 +30794,13 @@ let meioAmbienteLayer = null;
         const avisoDistanteHtml = pendenteValidacao
           ? `<div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:#FFFBEB; border:1px solid #F59E0B; color:#92400E; font-size:12px; font-weight:800; line-height:1.4;">Ponto a ${escapeHtml(distOrigemTxt)} do local inicial. O Mapa do Rastro só move para essa região se você confirmar abaixo.</div>`
           : '';
+        const riscoFoto = String(av.foto_risco_nivel || 'normal').toLowerCase();
+        const avisoFotoRiscoHtml = (av.foto_url && (riscoFoto === 'atencao' || riscoFoto === 'alto'))
+          ? `<div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:${riscoFoto === 'alto' ? '#FEF2F2' : '#FFFBEB'}; border:1px solid ${riscoFoto === 'alto' ? '#EF4444' : '#F59E0B'}; color:${riscoFoto === 'alto' ? '#991B1B' : '#92400E'}; font-size:12px; font-weight:800; line-height:1.45;">ALERTA PREVENTIVO DA FOTO (${riscoFoto === 'alto' ? 'RISCO ALTO' : 'ATENÇÃO'}): esta imagem não possui assinatura original completa de câmera ao vivo ou apresentou sinal de edição nos metadados. Exija conferência presencial apenas em Ponto Seguro Parceiro ou ONG.</div>`
+          : '';
+        const regraAntiEmboscadaHtml = (!ehInteresseAdocao)
+          ? `<div style="margin-top:10px; padding:10px 12px; border-radius:12px; background:#FFFFFF; border:1px solid #CBD5E1; color:#0F172A; font-size:11.5px; font-weight:700; line-height:1.4;"><strong>Regra Anti-Emboscada:</strong> mesmo com foto, nunca vá sozinho a endereço isolado indicado por estranho. A entrega deve ir para <strong>Ponto Seguro Parceiro (Clínica/Pet)</strong>, <strong>ONG</strong> ou local público diurno (Zero Recompensa / Zero Pix).</div>`
+          : '';
         const acoesResgate = (ehResg || ehReivTutor || ehInteresseAdocao)
           ? `<div style="display:flex; gap:8px; margin-top:12px;">
                <button type="button" style="flex:1; padding:11px 10px; border-radius:11px; background:#15803D; color:#FFFFFF; border:none; font-size:12.5px; font-weight:900; cursor:pointer;" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); encerrarMeuPet(${av.pet_pai_id})">${ehInteresseAdocao ? 'Confirmar Adoção' : (ehReivTutor ? 'Confirmar Entrega' : 'Sim, é meu Pet')}</button>
@@ -30771,7 +30824,9 @@ let meioAmbienteLayer = null;
           <div style="background:#DCFCE7; border:none; border-radius:18px; padding:18px 16px;">
             <div style="font-size:17px; font-weight:900; color:#15803D; line-height:1.3;">${escapeHtml(av.pet_titulo)}</div>
             ${fotoHtml}
+            ${avisoFotoRiscoHtml}
             ${avisoDistanteHtml}
+            ${regraAntiEmboscadaHtml}
             <div style="font-size:13.5px; color:#15803D; line-height:1.55; margin-top:10px; font-weight:600;">${escapeHtml(av.descricao || '')}</div>
             ${av.bairro ? `<div style="font-size:12px; color:#15803D; font-weight:700; margin-top:6px;">Região: ${escapeHtml(av.bairro)}</div>` : ''}
             <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; align-items:center;">

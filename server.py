@@ -1405,6 +1405,9 @@ def init_db():
         ("resgate_origem", "TEXT DEFAULT 'rua'"),
         ("maus_tratos_bo", "TEXT DEFAULT ''"),
         ("maus_tratos_validado", "INTEGER DEFAULT 0"),
+        ("foto_hash_dhash", "TEXT DEFAULT ''"),
+        ("foto_meta_json", "TEXT DEFAULT ''"),
+        ("foto_risco_nivel", "TEXT DEFAULT 'normal'"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -3467,6 +3470,295 @@ def api_falar():
     return jsonify({"error": "Audio oficial indisponivel"}), 404
 
 
+_TERMOS_IA_EDICAO_FOTO = (
+    "c2pa", "jumbf", "gemini", "imagen", "openai", "chatgpt", "dall-e",
+    "midjourney", "stable diffusion", "firefly", "photoshop", "canva",
+    "picsart", "snapseed", "remini", "facetune", "nano banana",
+)
+
+
+def _calcular_dhash_de_imagem_pil(im):
+    """Calcula dHash perceptual (64 bits / 16 hex) em Pillow puro para barrar cópias/recortes."""
+    try:
+        from PIL import Image
+        g = im.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+        px = g.tobytes()
+        bits = 0
+        for y in range(8):
+            row_off = y * 9
+            for x in range(8):
+                bits = (bits << 1) | (1 if px[row_off + x] > px[row_off + x + 1] else 0)
+        return f"{bits:016x}"
+    except Exception:
+        return ""
+
+
+def _distancia_hamming_dhash(h1, h2):
+    try:
+        a = int(str(h1 or "").strip(), 16)
+        b = int(str(h2 or "").strip(), 16)
+        return (a ^ b).bit_count()
+    except Exception:
+        return 64
+
+
+def _ler_bytes_foto_local_ou_b64(foto_val):
+    s = str(foto_val or "").strip()
+    if not s:
+        return b""
+    if s.startswith("data:image/") and "," in s:
+        try:
+            import base64 as _b64
+            return _b64.b64decode(s.split(",", 1)[1], validate=False)
+        except Exception:
+            return b""
+    if s.startswith("/static/uploads/"):
+        fname = os.path.basename(s.split("?", 1)[0])
+        fpath = os.path.join(app.config["UPLOAD_FOLDER"], fname)
+        if os.path.isfile(fpath):
+            try:
+                with open(fpath, "rb") as f:
+                    return f.read(6 * 1024 * 1024)
+            except Exception:
+                return b""
+    if s.startswith("/static/"):
+        rel = s.split("?", 1)[0].lstrip("/").replace("/", os.sep)
+        fpath = os.path.join(BASE_DIR, rel)
+        if os.path.isfile(fpath):
+            try:
+                with open(fpath, "rb") as f:
+                    return f.read(6 * 1024 * 1024)
+            except Exception:
+                return b""
+    return b""
+
+
+def _resolver_dhash_foto(foto_val):
+    raw = _ler_bytes_foto_local_ou_b64(foto_val)
+    if not raw:
+        return ""
+    try:
+        import io as _io
+        from PIL import Image
+        im = Image.open(_io.BytesIO(raw))
+        return _calcular_dhash_de_imagem_pil(im)
+    except Exception:
+        return ""
+
+
+def _extrair_metadados_imagem_bytes(raw_bytes):
+    """Lê EXIF/XMP e assinaturas C2PA ou de software IA nos bytes originais antes de qualquer conversão."""
+    meta = {
+        "tem_exif_camera": False,
+        "camera_make": "",
+        "camera_model": "",
+        "data_original": "",
+        "softwares_ia": [],
+        "c2pa": False,
+    }
+    if not raw_bytes:
+        return meta
+    try:
+        import io as _io
+        from PIL import Image
+        im = Image.open(_io.BytesIO(raw_bytes))
+        exif = im.getexif() if hasattr(im, "getexif") else None
+        if exif:
+            make = str(exif.get(271) or "").strip()[:60]
+            model = str(exif.get(272) or "").strip()[:60]
+            sw = str(exif.get(305) or "").strip()[:80]
+            dt_orig = str(exif.get(36867) or exif.get(306) or "").strip()[:40]
+            meta["camera_make"] = make
+            meta["camera_model"] = model
+            meta["data_original"] = dt_orig
+            if make or model or dt_orig:
+                meta["tem_exif_camera"] = True
+            if sw:
+                sw_low = sw.lower()
+                for t_ia in _TERMOS_IA_EDICAO_FOTO:
+                    if t_ia in sw_low and t_ia not in meta["softwares_ia"]:
+                        meta["softwares_ia"].append(t_ia)
+    except Exception:
+        pass
+    try:
+        chunk_low = raw_bytes[:262144].decode("latin-1", errors="ignore").lower()
+        if "c2pa" in chunk_low or "jumb" in chunk_low or "trainedalgorithmicmedia" in chunk_low:
+            meta["c2pa"] = True
+        for t_ia in _TERMOS_IA_EDICAO_FOTO:
+            if t_ia in chunk_low and t_ia not in meta["softwares_ia"]:
+                meta["softwares_ia"].append(t_ia)
+    except Exception:
+        pass
+    return meta
+
+
+def _avaliar_risco_foto_avistamento(foto_val, origem_captura="", meta_cliente=None):
+    """Combina metadados pré-compressão do celular + metadados no servidor para classificar risco sem custo."""
+    mc = meta_cliente if isinstance(meta_cliente, dict) else {}
+    motivos = []
+    nivel = "normal"
+
+    if not str(foto_val or "").strip():
+        return "normal", {"motivos_risco": [], "sem_foto": True}
+
+    softwares = []
+    for item in (mc.get("softwares_ia") or []):
+        s = str(item or "").strip().lower()[:40]
+        if s and s not in softwares:
+            softwares.append(s)
+
+    srv_bytes = _ler_bytes_foto_local_ou_b64(foto_val)
+    srv_meta = _extrair_metadados_imagem_bytes(srv_bytes)
+    for s in (srv_meta.get("softwares_ia") or []):
+        if s not in softwares:
+            softwares.append(s)
+
+    c2pa_det = bool(mc.get("c2pa") or srv_meta.get("c2pa"))
+    tem_exif = bool(mc.get("tem_exif_camera") or srv_meta.get("tem_exif_camera"))
+    camera_make = str(mc.get("camera_make") or srv_meta.get("camera_make") or "").strip()[:60]
+    camera_model = str(mc.get("camera_model") or srv_meta.get("camera_model") or "").strip()[:60]
+    data_orig = str(mc.get("data_original") or srv_meta.get("data_original") or "").strip()[:40]
+
+    try:
+        idade_seg = float(mc.get("idade_arquivo_seg") or 0)
+    except (TypeError, ValueError):
+        idade_seg = 0.0
+
+    if c2pa_det:
+        motivos.append("assinatura_c2pa_ia_ou_editor")
+        nivel = "alto"
+    if softwares:
+        motivos.append("software_edicao_ou_ia:" + ",".join(softwares[:3]))
+        nivel = "alto"
+    if origem_captura and origem_captura != "camera_ao_vivo":
+        motivos.append("origem_fora_camera_ao_vivo")
+        nivel = "alto"
+    if idade_seg > 1800:
+        motivos.append("arquivo_antigo_acima_30min")
+        if nivel == "normal":
+            nivel = "atencao"
+    if not tem_exif:
+        motivos.append("sem_exif_original_camera")
+        if nivel == "normal":
+            nivel = "atencao"
+
+    return nivel, {
+        "origem_captura": origem_captura or "nao_informada",
+        "tem_exif_camera": tem_exif,
+        "camera_make": camera_make,
+        "camera_model": camera_model,
+        "data_original": data_orig,
+        "c2pa": c2pa_det,
+        "softwares_ia": softwares[:5],
+        "idade_arquivo_seg": int(idade_seg) if idade_seg > 0 else 0,
+        "motivos_risco": motivos,
+        "risco_nivel": nivel,
+    }
+
+
+def _verificar_foto_copiada_anuncio(cur, pet_pai, foto_val, av_dhash):
+    """Detecta cópia exata ou perceptual (dHash <= 6) de qualquer foto de anúncio do pet ou da base."""
+    foto_s = str(foto_val or "").strip()
+    if not foto_s:
+        return False, ""
+
+    pai_urls = [str(pet_pai["foto_url"] or "").strip()]
+    try:
+        raw_c = pet_pai["carrossel_fotos_json"] if "carrossel_fotos_json" in pet_pai.keys() else ""
+        if raw_c:
+            arr_c = json.loads(raw_c)
+            if isinstance(arr_c, list):
+                pai_urls.extend(str(x or "").strip() for x in arr_c if str(x or "").strip())
+    except Exception:
+        pass
+    pai_urls = [u for u in pai_urls if u]
+
+    if foto_s in pai_urls:
+        return True, "Foto idêntica à publicada originalmente no anúncio do animal."
+
+    hashes_pai = []
+    pai_dh_db = str(pet_pai["foto_hash_dhash"] if "foto_hash_dhash" in pet_pai.keys() else "").strip()
+    if pai_dh_db:
+        hashes_pai.append(pai_dh_db)
+    for pu in pai_urls[:4]:
+        hp = _resolver_dhash_foto(pu)
+        if hp and hp not in hashes_pai:
+            hashes_pai.append(hp)
+            if pu == pai_urls[0] and not pai_dh_db:
+                try:
+                    cur.execute("UPDATE alertas SET foto_hash_dhash = ? WHERE id = ?", (hp, int(pet_pai["id"])))
+                except Exception:
+                    pass
+
+    if av_dhash:
+        for hp in hashes_pai:
+            if _distancia_hamming_dhash(av_dhash, hp) <= 6:
+                return True, "Imagem copiada ou derivada da foto do anúncio original."
+
+        # Também checa cópias de QUALQUER outro anúncio ativo cadastrado na plataforma (anti-reuso de fotos)
+        outros = cur.execute(
+            """
+            SELECT id, foto_url, foto_hash_dhash
+            FROM alertas
+            WHERE ativo = 1 AND id != ?
+              AND (COALESCE(foto_hash_dhash, '') != '' OR COALESCE(foto_url, '') = ?)
+            ORDER BY id DESC LIMIT 250
+            """,
+            (int(pet_pai["id"]), foto_s),
+        ).fetchall()
+        for o in outros:
+            if o["foto_url"] and str(o["foto_url"]).strip() == foto_s:
+                return True, "Esta imagem já pertence a outro anúncio na plataforma."
+            if o["foto_hash_dhash"] and _distancia_hamming_dhash(av_dhash, o["foto_hash_dhash"]) <= 4:
+                return True, "Esta imagem já está em uso em outro anúncio da plataforma."
+
+    return False, ""
+
+
+def _auditar_foto_risco_gemini(img_bytes, foto_pai_bytes=b""):
+    """
+    Arquitetura futura sob demanda (só executada quando foto estiver marcada como risco
+    e ENABLE_GEMINI_FOTO_AUDIT=1 + GEMINI_API_KEY estiver configurada no Render).
+    """
+    ativo_fut = os.environ.get("ENABLE_GEMINI_FOTO_AUDIT", "0").strip() == "1"
+    api_key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    if not ativo_fut or not api_key or not img_bytes:
+        return None
+    import base64 as _b64
+
+    try:
+        parts = [
+            {
+                "text": (
+                    "Você é auditor antifraude de proteção animal. Analise se a primeira imagem apresenta sinais de "
+                    "imagem gerada ou manipulada por IA, foto tirada da tela de outro celular/monitor ou divergência visual "
+                    "grave em relação à segunda imagem (quando enviada). Responda SOMENTE um JSON válido: "
+                    '{"suspeita_ia": true|false, "foto_de_tela": true|false, "mesmo_animal_provavel": true|false|null, '
+                    '"risco_nivel": "baixo|atencao|alto", "alerta_tutor": "frase curta preventiva em portugues"}.'
+                )
+            },
+            {"inline_data": {"mime_type": "image/jpeg", "data": _b64.b64encode(img_bytes).decode("ascii")}},
+        ]
+        if foto_pai_bytes:
+            parts.append({"inline_data": {"mime_type": "image/jpeg", "data": _b64.b64encode(foto_pai_bytes).decode("ascii")}})
+        payload = {
+            "contents": [{"parts": parts}],
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 240},
+        }
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        resp = requests.post(url, json=payload, timeout=8)
+        if resp.status_code != 200:
+            return None
+        cand_txt = resp.json().get("candidates", [{}])[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+        m = re.search(r"\{.*\}", cand_txt, re.S)
+        if not m:
+            return None
+        parsed = json.loads(m.group(0))
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
+
+
 @app.route("/api/upload", methods=["POST"])
 def upload_foto():
     # Blindagem Anti-Bot / Anti-Flood em uploads
@@ -3515,15 +3807,21 @@ def upload_foto():
         filename = f"upload_{int(time.time())}_{base_sem_ext}{ext_final}"
         filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
 
+        dhash_upload = ""
+        meta_upload = {}
+        file.stream.seek(0)
+        raw_upload_bytes = file.stream.read(6 * 1024 * 1024 + 1)
+        meta_upload = _extrair_metadados_imagem_bytes(raw_upload_bytes)
         try:
+            import io as _io
             from PIL import Image
-            im = Image.open(file.stream)
+            im = Image.open(_io.BytesIO(raw_upload_bytes))
             w, h = im.size
             max_dim = 1080
             if max(w, h) > max_dim:
                 scale = max_dim / max(w, h)
                 im = im.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
-            
+            dhash_upload = _calcular_dhash_de_imagem_pil(im)
             if ext_final == ".webp":
                 im.save(filepath, "WEBP", quality=78, method=4)
             elif ext_orig in [".jpg", ".jpeg"]:
@@ -3536,7 +3834,12 @@ def upload_foto():
             file.stream.seek(0)
             file.save(filepath)
 
-        return jsonify({"ok": True, "url": f"/static/uploads/{filename}"}), 201
+        return jsonify({
+            "ok": True,
+            "url": f"/static/uploads/{filename}",
+            "dhash": dhash_upload,
+            "meta_server": meta_upload,
+        }), 201
     return jsonify({"error": "Formato de arquivo não suportado (use PNG, JPG, JPEG ou WEBP)"}), 400
 
 
@@ -9713,20 +10016,21 @@ def criar_alerta():
 
     prec_local_ins = _resolver_precisao_local(tipo, status_pet, "", data.get("precisao_local"))
     rua_ins_al = "" if (prec_local_ins == "aproximada_200m" and not eh_denuncia_sigilosa) else rua
+    foto_dhash_ins = _resolver_dhash_foto(foto_url) if foto_url else ""
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
-            peso, foto_url, carrossel_fotos_json, contato, recompensa, link_noticia, autor_token, autor_nome,
+            peso, foto_url, carrossel_fotos_json, foto_hash_dhash, contato, recompensa, link_noticia, autor_token, autor_nome,
             fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
             infrator_nome, status_denuncia, ficha_pet_json, entidade_tipo, entidade_id, precisao_local,
             resgate_origem, maus_tratos_bo, maus_tratos_validado, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua_ins_al, bairro, float(lat), float(lng),
-        foto_url, carrossel_fotos_json_ins, contato, recompensa, link_noticia, autor_token, autor_nome_req,
+        foto_url, carrossel_fotos_json_ins, foto_dhash_ins, contato, recompensa, link_noticia, autor_token, autor_nome_req,
         fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
         sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
@@ -9968,6 +10272,8 @@ def listar_meus_avistamentos():
             av.contato_avistador, av.avistador_nome,
             COALESCE(NULLIF(av.subtipo_evento, ''), 'avistamento') AS subtipo_evento,
             COALESCE(av.pendente_validacao_rastro, 0) AS pendente_validacao_rastro,
+            COALESCE(NULLIF(av.foto_risco_nivel, ''), 'normal') AS foto_risco_nivel,
+            COALESCE(av.foto_meta_json, '') AS foto_meta_json,
             pai.lat AS pet_pai_lat, pai.lng AS pet_pai_lng,
             av.created_at
         FROM alertas av
@@ -10058,6 +10364,11 @@ def listar_meus_avistamentos():
             )
         item_av["pendente_validacao_rastro"] = int(item_av.get("pendente_validacao_rastro") or 0)
         item_av["dist_origem_km"] = dist_km_i
+        raw_fm = item_av.pop("foto_meta_json", "") or ""
+        try:
+            item_av["foto_meta"] = json.loads(raw_fm) if raw_fm else {}
+        except Exception:
+            item_av["foto_meta"] = {}
         item_av["lida"] = 0
         resultado.append(item_av)
     return jsonify(resultado)
@@ -10535,8 +10846,8 @@ def registrar_avistamento_pet(pet_id):
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
-        SELECT id, titulo, bairro, cidade, especie, porte, foto_url, autor_token, lat, lng,
-               COALESCE(fonte_tipo, '') AS fonte_tipo
+        SELECT id, titulo, bairro, cidade, especie, porte, foto_url, carrossel_fotos_json, foto_hash_dhash,
+               autor_token, lat, lng, COALESCE(fonte_tipo, '') AS fonte_tipo
         FROM alertas
         WHERE id = ? AND pilar = 'pet' AND ativo = 1
     """, (pet_id,))
@@ -10565,10 +10876,45 @@ def registrar_avistamento_pet(pet_id):
         "Possível resgate: usuário segurou o animal e enviou foto para confirmação do tutor."
         if eh_resgate else "Pet avistado neste local por um usuário do Alerta Urbano."
     )).strip()[:400]
-    foto_avistamento = (data.get("foto_url") or ("" if eh_resgate else (pet_pai["foto_url"] or ""))).strip()
+    foto_req = (data.get("foto_url") or "").strip()
+    origem_captura = (data.get("origem_captura") or "").strip().lower()[:30]
+    origem_localizacao = (data.get("origem_localizacao") or "").strip().lower()[:30]
+    foto_meta_cli = data.get("foto_meta_cliente") if isinstance(data.get("foto_meta_cliente"), dict) else {}
+
+    if not eh_demo_pai:
+        if origem_localizacao in ("mapa", "mapa_manual", "endereco", "manual"):
+            conn.close()
+            return jsonify({
+                "error": "Para proteger os tutores contra pontos falsos e emboscadas, o Mapa do Rastro exige GPS real ativado no local (alfinete manual e digitação de endereço desativados)."
+            }), 400
+        if abs(lat) < 0.0001 and abs(lng) < 0.0001:
+            conn.close()
+            return jsonify({"error": "Coordenadas de GPS real são obrigatórias para registrar este ponto."}), 400
+        if foto_req and origem_captura == "galeria":
+            conn.close()
+            return jsonify({
+                "error": "Envio pela galeria bloqueado contra fotos manipuladas ou geradas por IA. Use a câmera ao vivo no local."
+            }), 400
+
+    foto_avistamento = foto_req
+    av_dhash = _resolver_dhash_foto(foto_avistamento) if foto_avistamento else (str(data.get("foto_dhash") or "").strip()[:16])
+    if not eh_demo_pai and foto_avistamento:
+        copiada, motivo_copia = _verificar_foto_copiada_anuncio(cur, pet_pai, foto_avistamento, av_dhash)
+        if copiada:
+            conn.close()
+            return jsonify({
+                "error": f"Foto recusada (Trava Anti-Cópia): {motivo_copia} Tire uma foto real e inédita com a câmera agora."
+            }), 400
+
+    risco_nivel, foto_meta_eval = _avaliar_risco_foto_avistamento(
+        foto_avistamento,
+        origem_captura=origem_captura,
+        meta_cliente=foto_meta_cli,
+    )
+    foto_meta_json_ins = json.dumps(foto_meta_eval, ensure_ascii=False)
     bairro = (data.get("bairro") or pet_pai["bairro"] or "Cascavel").strip()
 
-    # 3. Trava de Cooldown e Anti-Spam por usuário no mesmo pet (Diretriz Suprema Rigo)
+    # 3. Trava Rígida Anti-Emboscada de 24h por usuário no mesmo pet (e teto diário anti-flood)
     # Em pets fictícios de teste (demo_testador), permite testar livremente o Mapa do Rastro
     if autor_token and not eh_demo_pai:
         cur.execute("""
@@ -10581,25 +10927,36 @@ def registrar_avistamento_pet(pet_id):
         if ultimo_av:
             try:
                 dt_ult = datetime.strptime(ultimo_av["created_at"], "%Y-%m-%d %H:%M:%S")
-                minutos_passados = (datetime.now() - dt_ult).total_seconds() / 60.0
+                horas_passadas = (datetime.now() - dt_ult).total_seconds() / 3600.0
             except Exception:
-                minutos_passados = 999.0
+                horas_passadas = 999.0
 
-            dist_ponto_ant_m = haversine_m(lat, lng, ultimo_av["lat"], ultimo_av["lng"])
-
-            # Se for o mesmo local exato (<60m) em menos de 30 minutos:
-            if dist_ponto_ant_m < 60.0 and minutos_passados < 30.0:
+            if horas_passadas < 24.0:
+                faltam_h = max(1, int(round((24.0 - horas_passadas) + 0.499)))
                 conn.close()
                 return jsonify({
-                    "error": "Você já registrou este mesmo local recentemente. O tutor já recebeu seu ponto no mapa!"
+                    "error": f"Trava de segurança de 24 horas ativa: cada pessoa pode registrar apenas 1 avistamento a cada 24h neste animal (tente novamente em ~{faltam_h}h). Isso evita manipulação de trilha e risco de emboscada.",
+                    "cooldown_24h": True,
+                    "horas_restantes": faltam_h,
                 }), 429
 
-            # Se enviar outro ponto em menos de 10 minutos SEM foto comprovatória:
-            if minutos_passados < 10.0 and not foto_avistamento:
-                conn.close()
-                return jsonify({
-                    "error": "Você já enviou um avistamento recentemente. Para atualizar a localização com tanta rapidez, é obrigatório anexar uma foto real para verificação."
-                }), 429
+        from datetime import timedelta as _td
+        limite_24h = (datetime.now() - _td(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+        qtd_dia = cur.execute(
+            """
+            SELECT COUNT(*) FROM alertas
+            WHERE autor_token = ? AND tipo = 'pet_avistado' AND ativo = 1
+              AND COALESCE(fonte_tipo, '') != 'demo_testador'
+              AND created_at >= ?
+            """,
+            (autor_token, limite_24h),
+        ).fetchone()[0]
+        if int(qtd_dia or 0) >= 8:
+            conn.close()
+            return jsonify({
+                "error": "Limite diário de segurança atingido para marcações de avistamento (8 em 24h).",
+                "cooldown_24h": True,
+            }), 429
 
     # 4. Checagem de Sanidade de Distância (Regra Rigo 4 km: até 4 km move trilha na hora; > 4 km aguarda tutor; > 25 km exige foto)
     dist_do_pet_m = haversine_m(lat, lng, pet_pai["lat"], pet_pai["lng"]) if (pet_pai["lat"] is not None and pet_pai["lng"] is not None) else 0.0
@@ -10630,10 +10987,10 @@ def registrar_avistamento_pet(pet_id):
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, titulo, descricao, rua, bairro, lat, lng,
-            peso, foto_url, autor_token, fonte_tipo, fonte_nome,
+            peso, foto_url, foto_hash_dhash, foto_meta_json, foto_risco_nivel, autor_token, fonte_tipo, fonte_nome,
             especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome, subtipo_evento, precisao_local, created_at
         )
-        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, ?, ?, ?, ?, 'avistado', ?, ?, ?, ?, ?, ?)
+        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 2, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'avistado', ?, ?, ?, ?, ?, ?)
     """, (
         cid_av_pai,
         normalizar_cidade_busca(cid_av_pai),
@@ -10644,6 +11001,9 @@ def registrar_avistamento_pet(pet_id):
         float(lat),
         float(lng),
         foto_avistamento,
+        av_dhash,
+        foto_meta_json_ins,
+        risco_nivel,
         autor_token,
         fonte_tipo_av,
         fonte_nome_av,
@@ -10714,8 +11074,102 @@ def registrar_avistamento_pet(pet_id):
         "subtipo_evento": subtipo,
         "pendente_validacao_rastro": bool(pendente_rastro),
         "dist_origem_km": round(dist_do_pet_km, 2),
+        "foto_risco_nivel": risco_nivel,
+        "foto_meta": foto_meta_eval,
         "push_enviado": push_enviado,
     }), 201
+
+
+@app.route("/api/avistamentos/<int:av_id>/auditar-ia", methods=["POST"])
+def auditar_foto_avistamento_ia_sob_demanda(av_id):
+    """
+    Camada extra de auditoria visual sob demanda (estrutura preparada para futuro uso com GEMINI_API_KEY):
+    roda somente quando foto de resgate/avistamento estiver marcada como risco (atencao/alto) ou force=True.
+    """
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or "").strip()[:120]
+    forcar = bool(data.get("force"))
+
+    conn = get_db()
+    cur = conn.cursor()
+    row = cur.execute("""
+        SELECT av.id, av.pet_pai_id, av.foto_url, av.foto_risco_nivel, av.foto_meta_json,
+               pai.autor_token AS tutor_token, pai.foto_url AS pai_foto_url
+        FROM alertas av
+        JOIN alertas pai ON pai.id = av.pet_pai_id
+        WHERE av.id = ? AND av.ativo = 1
+    """, (av_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"error": "Registro não encontrado."}), 404
+
+    if row["tutor_token"] and not _autorizado_gestao_tutor_pet(cur, {"autor_token": row["tutor_token"]}, autor_token):
+        conn.close()
+        return jsonify({"error": "Sem permissão para auditar este aviso."}), 403
+
+    risco_atual = (row["foto_risco_nivel"] or "normal").strip().lower()
+    try:
+        meta_obj = json.loads(row["foto_meta_json"] or "{}") if row["foto_meta_json"] else {}
+    except Exception:
+        meta_obj = {}
+
+    if risco_atual == "normal" and not forcar:
+        conn.close()
+        return jsonify({
+            "ok": True,
+            "executada": False,
+            "risco_nivel": "normal",
+            "motivo": "foto_sem_marcacao_de_risco",
+            "alerta_preventivo": "",
+        })
+
+    if isinstance(meta_obj.get("gemini_auditoria"), dict):
+        conn.close()
+        ga = meta_obj["gemini_auditoria"]
+        return jsonify({
+            "ok": True,
+            "executada": True,
+            "cache": True,
+            "risco_nivel": risco_atual,
+            "gemini_auditoria": ga,
+            "alerta_preventivo": ga.get("alerta_tutor") or "",
+        })
+
+    img_bytes = _ler_bytes_foto_local_ou_b64(row["foto_url"] or "")
+    pai_bytes = _ler_bytes_foto_local_ou_b64(row["pai_foto_url"] or "")
+    res_gem = _auditar_foto_risco_gemini(img_bytes, pai_bytes)
+    if not res_gem:
+        conn.close()
+        return jsonify({
+            "ok": True,
+            "executada": False,
+            "auditoria_ativa": False,
+            "risco_nivel": risco_atual,
+            "motivos_risco": meta_obj.get("motivos_risco") or [],
+            "alerta_preventivo": (
+                "Foto marcada como atenção/risco pelos metadados. Confira o animal somente em Ponto Seguro Parceiro "
+                "(clínica, pet shop, ONG ou local público diurno) e jamais vá a endereço isolado."
+            ),
+        })
+
+    meta_obj["gemini_auditoria"] = res_gem
+    novo_risco = risco_atual
+    if res_gem.get("suspeita_ia") or res_gem.get("foto_de_tela") or res_gem.get("risco_nivel") == "alto":
+        novo_risco = "alto"
+    cur.execute(
+        "UPDATE alertas SET foto_meta_json = ?, foto_risco_nivel = ? WHERE id = ?",
+        (json.dumps(meta_obj, ensure_ascii=False), novo_risco, av_id),
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "executada": True,
+        "auditoria_ativa": True,
+        "risco_nivel": novo_risco,
+        "gemini_auditoria": res_gem,
+        "alerta_preventivo": res_gem.get("alerta_tutor") or "",
+    })
 
 
 @app.route("/api/pets/<int:pet_id>/reivindicar-tutor", methods=["POST"])
