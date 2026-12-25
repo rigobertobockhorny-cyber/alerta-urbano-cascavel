@@ -1089,14 +1089,64 @@ def allowed_file(filename):
 
 
 def normalizar_telefone(tel):
+    """Normaliza telefones brasileiros (com ou sem DDI 55, DDD 55, 0 inicial, mascara ou link wa.me) para 55+DDD+numero."""
     if not tel:
         return ""
-    digits = re.sub(r"\D+", "", str(tel))
+    raw = str(tel).strip()
+    m_wa = re.search(r"(?:wa\.me/|phone=)(\d{10,15})", raw)
+    if m_wa:
+        digits = m_wa.group(1)
+    else:
+        raw_sem_query = raw.split("?", 1)[0]
+        digits = re.sub(r"\D+", "", raw_sem_query)
+    if digits.startswith("0") and len(digits) in (11, 12):
+        digits = digits[1:]
     if len(digits) < 10 or len(digits) > 13:
         return ""
-    if len(digits) in (10, 11) and not digits.startswith("55"):
+    if len(digits) in (10, 11):
         digits = "55" + digits
+    elif not digits.startswith("55"):
+        return ""
     return digits
+
+
+def gerar_link_whatsapp(tel, mensagem=""):
+    """Gera automaticamente link oficial https://wa.me/55... a partir do celular informado."""
+    digs = normalizar_telefone(tel)
+    if not digs:
+        return ""
+    base = f"https://wa.me/{digs}"
+    msg = str(mensagem or "").strip()
+    if msg:
+        import urllib.parse as _up
+        return f"{base}?text={_up.quote(msg)}"
+    return base
+
+
+def _sincronizar_links_whatsapp_entidades(cur):
+    """Algoritmo automatico: garante WhatsApp normalizado e whatsapp_url preenchido em Propagandas, Esteticas e ONGs."""
+    try:
+        for tbl, col_fone, msg_tpl in (
+            ("ongs", "whatsapp", "Olá! Gostaria de falar com a ONG {nome} no Voz dos Pets Brasil."),
+            ("esteticas_pet", "whatsapp", "Olá! Vi a Estética {nome} no Voz dos Pets Brasil."),
+            ("parceiros", "telefone_whatsapp", "Olá! Vi sua empresa ({nome}) no Voz dos Pets Brasil."),
+            ("patrocinadores_campanhas", "whatsapp", "Olá! Vi sua empresa ({nome}) no Voz dos Pets Brasil."),
+        ):
+            cols_t = {r[1] for r in cur.execute(f"PRAGMA table_info({tbl})").fetchall()}
+            if "whatsapp_url" not in cols_t:
+                continue
+            rows_t = cur.execute(f"SELECT id, nome, {col_fone} AS fone, COALESCE(whatsapp_url, '') AS wurl FROM {tbl}").fetchall()
+            for r in rows_t:
+                f_raw = str(r["fone"] or "").strip()
+                f_norm = normalizar_telefone(f_raw) if f_raw else ""
+                w_auto = gerar_link_whatsapp(f_norm, msg_tpl.format(nome=(r["nome"] or "").strip())) if f_norm else ""
+                if (f_norm and f_norm != f_raw) or (w_auto != str(r["wurl"] or "")):
+                    if f_norm:
+                        cur.execute(f"UPDATE {tbl} SET {col_fone} = ?, whatsapp_url = ? WHERE id = ?", (f_norm, w_auto, int(r["id"])))
+                    else:
+                        cur.execute(f"UPDATE {tbl} SET whatsapp_url = '' WHERE id = ?", (int(r["id"]),))
+    except Exception:
+        pass
 
 
 def inferir_pilar(tipo):
@@ -1435,7 +1485,7 @@ def init_db():
     cur.execute("CREATE INDEX IF NOT EXISTS idx_alertas_ativo_pilar ON alertas (ativo, pilar, cidade);")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_alertas_ativo_pilar_cidnorm ON alertas (ativo, pilar, cidade_norm, created_at DESC);")
 
-    # Tabela Escalável de Comentários nos Animais (Rede Social de Busca e Proteção Animal • Diretriz Rigo)
+    # Tabela Escalável de Chat de Transparência / Comentários nos Animais (Rede Social de Busca e Proteção Animal • Diretriz Rigo)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS comentarios_pets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1445,6 +1495,10 @@ def init_db():
             autor_foto TEXT DEFAULT '',
             autor_papel TEXT DEFAULT 'usuario',
             texto TEXT NOT NULL,
+            foto_url TEXT DEFAULT '',
+            foto_risco_nivel TEXT DEFAULT 'normal',
+            foto_risco_motivo TEXT DEFAULT '',
+            foto_meta_json TEXT DEFAULT '',
             fixado INTEGER DEFAULT 0,
             denunciado INTEGER DEFAULT 0,
             motivo_denuncia TEXT DEFAULT '',
@@ -1452,8 +1506,42 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    for _c_col, _c_def in [
+        ("foto_url", "TEXT DEFAULT ''"),
+        ("foto_risco_nivel", "TEXT DEFAULT 'normal'"),
+        ("foto_risco_motivo", "TEXT DEFAULT ''"),
+        ("foto_meta_json", "TEXT DEFAULT ''"),
+    ]:
+        try:
+            cur.execute(f"ALTER TABLE comentarios_pets ADD COLUMN {_c_col} {_c_def}")
+        except Exception:
+            pass
     cur.execute("CREATE INDEX IF NOT EXISTS idx_comentarios_alerta_ordem ON comentarios_pets (alerta_id, ativo, fixado DESC, id DESC);")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_comentarios_autor_tempo ON comentarios_pets (autor_token, created_at DESC);")
+
+    # Tabela da Esteira de Mediação Presencial (ONG / Protetor + Ponto Seguro Parceiro)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS mediacoes_pets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            alerta_id INTEGER NOT NULL,
+            solicitante_token TEXT NOT NULL,
+            solicitante_nome TEXT DEFAULT '',
+            solicitante_papel TEXT DEFAULT 'tutor',
+            cidade TEXT DEFAULT 'Cascavel',
+            tipo_mediacao TEXT DEFAULT 'entrega_segura',
+            ponto_seguro_nome TEXT DEFAULT '',
+            observacao TEXT DEFAULT '',
+            status TEXT DEFAULT 'aberta',
+            mediador_token TEXT DEFAULT '',
+            mediador_nome TEXT DEFAULT '',
+            mediador_tipo TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            accepted_at TIMESTAMP DEFAULT NULL,
+            concluded_at TIMESTAMP DEFAULT NULL
+        )
+    """)
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_mediacoes_cidade_status ON mediacoes_pets (cidade, status, id DESC);")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_mediacoes_alerta ON mediacoes_pets (alerta_id, status);")
     
     # Tabela de Apoios a Pets na Rede de Busca
     cur.execute('''
@@ -1769,6 +1857,7 @@ def init_db():
         "ALTER TABLE ongs ADD COLUMN endereco TEXT DEFAULT ''",
         "ALTER TABLE ongs ADD COLUMN lat REAL DEFAULT 0",
         "ALTER TABLE ongs ADD COLUMN lng REAL DEFAULT 0",
+        "ALTER TABLE ongs ADD COLUMN whatsapp_url TEXT DEFAULT ''",
     ):
         try:
             cur.execute(col_sql)
@@ -1861,7 +1950,7 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
-    for _col_p in ("email", "site_url"):
+    for _col_p in ("email", "site_url", "whatsapp_url"):
         try:
             cur.execute(f"ALTER TABLE parceiros ADD COLUMN {_col_p} TEXT DEFAULT ''")
         except Exception:
@@ -2262,25 +2351,25 @@ def init_db():
         return bool(digs and any(digs.endswith(s) for s in _WHITELIST_FONE_SUFIXOS))
 
     try:
+        # Remove apenas telefones explicitamente ficticios de sementes antigas sem apagar cadastros reais de empresas/patrocinadores
+        _FONES_FICTICIOS = ("98013456", "999887766", "99801", "99900", "999332144", "998227711", "999558833")
+        def _eh_fone_ficticio(val):
+            digs = re.sub(r"\D", "", str(val or ""))
+            return bool(digs and any(pat in digs for pat in _FONES_FICTICIOS))
+
         for pid_row in cur.execute("SELECT id, telefone_whatsapp FROM parceiros WHERE COALESCE(telefone_whatsapp, '') != ''").fetchall():
-            if not _eh_fone_whitelist(pid_row["telefone_whatsapp"]):
-                cur.execute("UPDATE parceiros SET telefone_whatsapp = '' WHERE id = ?", (pid_row["id"],))
+            if _eh_fone_ficticio(pid_row["telefone_whatsapp"]):
+                cur.execute("UPDATE parceiros SET telefone_whatsapp = '', whatsapp_url = '' WHERE id = ?", (pid_row["id"],))
 
         for pat_row in cur.execute("SELECT id, whatsapp FROM patrocinadores_campanhas WHERE COALESCE(whatsapp, '') != ''").fetchall():
-            if not _eh_fone_whitelist(pat_row["whatsapp"]):
-                cur.execute("UPDATE patrocinadores_campanhas SET whatsapp = '' WHERE id = ?", (pat_row["id"],))
+            if _eh_fone_ficticio(pat_row["whatsapp"]):
+                cur.execute("UPDATE patrocinadores_campanhas SET whatsapp = '', whatsapp_url = '' WHERE id = ?", (pat_row["id"],))
 
         for ong_row in cur.execute("SELECT id, whatsapp, admin_token FROM ongs WHERE COALESCE(whatsapp, '') != ''").fetchall():
             tok_o = str(ong_row["admin_token"] or "")
             digs_o = re.sub(r"\D", "", str(ong_row["whatsapp"] or ""))
-            if (not _eh_fone_whitelist(digs_o)) and (
-                not tok_o.startswith("usr_")
-                or "98013456" in digs_o
-                or "999887766" in digs_o
-                or "99801" in digs_o
-                or "99900" in digs_o
-            ):
-                cur.execute("UPDATE ongs SET whatsapp = '' WHERE id = ?", (ong_row["id"],))
+            if (not _eh_fone_whitelist(digs_o)) and (not tok_o.startswith("usr_") or _eh_fone_ficticio(digs_o)):
+                cur.execute("UPDATE ongs SET whatsapp = '', whatsapp_url = '' WHERE id = ?", (ong_row["id"],))
 
         for u_row in cur.execute("SELECT id, autor_token, whatsapp, chave_pix FROM usuarios WHERE COALESCE(whatsapp, '') != '' OR COALESCE(chave_pix, '') != ''").fetchall():
             tok_u = str(u_row["autor_token"] or "")
@@ -2972,8 +3061,14 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    try:
+        cur.execute("ALTER TABLE esteticas_pet ADD COLUMN whatsapp_url TEXT DEFAULT ''")
+    except Exception:
+        pass
     cur.execute("CREATE INDEX IF NOT EXISTS idx_esteticas_status ON esteticas_pet(status, cidade)")
     cur.execute("CREATE INDEX IF NOT EXISTS idx_esteticas_admin ON esteticas_pet(admin_token)")
+
+    _sincronizar_links_whatsapp_entidades(cur)
 
     cur.execute("""
         CREATE TABLE IF NOT EXISTS estetica_membros (
@@ -3103,6 +3198,7 @@ def _ensure_patrocinadores_table(cur):
         ("apadrinhamento_modo", "TEXT DEFAULT 'causa_cidade'"),
         ("comprovante_mantenedor", "TEXT DEFAULT ''"),
         ("teto_mensal_rs", "REAL DEFAULT 0"),
+        ("whatsapp_url", "TEXT DEFAULT ''"),
     ]:
         if pat_col not in cols_pat:
             cur.execute(f"ALTER TABLE patrocinadores_campanhas ADD COLUMN {pat_col} {pat_def}")
@@ -3624,6 +3720,15 @@ def _avaliar_risco_foto_avistamento(foto_val, origem_captura="", meta_cliente=No
     except (TypeError, ValueError):
         idade_seg = 0.0
 
+    tela_meta = _analisar_foto_tela_ou_estatica_pil(srv_bytes)
+    sinais_tela_cli = list(mc.get("tela_sinais") or [])
+    sinais_tela_srv = list(tela_meta.get("sinais_tela") or [])
+    sinais_tela = []
+    for st_i in sinais_tela_cli + sinais_tela_srv:
+        s_txt = str(st_i or "").strip()[:45]
+        if s_txt and s_txt not in sinais_tela:
+            sinais_tela.append(s_txt)
+
     if c2pa_det:
         motivos.append("assinatura_c2pa_ia_ou_editor")
         nivel = "alto"
@@ -3633,6 +3738,13 @@ def _avaliar_risco_foto_avistamento(foto_val, origem_captura="", meta_cliente=No
     if origem_captura and origem_captura != "camera_ao_vivo":
         motivos.append("origem_fora_camera_ao_vivo")
         nivel = "alto"
+    if len(sinais_tela) >= 2:
+        motivos.append("suspeita_foto_de_tela_ou_imagem_estatica")
+        nivel = "alto"
+    elif len(sinais_tela) == 1:
+        motivos.append("indicio_imagem_estatica:" + sinais_tela[0])
+        if nivel == "normal":
+            nivel = "atencao"
     if idade_seg > 1800:
         motivos.append("arquivo_antigo_acima_30min")
         if nivel == "normal":
@@ -3650,10 +3762,82 @@ def _avaliar_risco_foto_avistamento(foto_val, origem_captura="", meta_cliente=No
         "data_original": data_orig,
         "c2pa": c2pa_det,
         "softwares_ia": softwares[:5],
+        "sinais_tela": sinais_tela[:4],
+        "tela_metricas": tela_meta.get("metricas") or {},
         "idade_arquivo_seg": int(idade_seg) if idade_seg > 0 else 0,
         "motivos_risco": motivos,
         "risco_nivel": nivel,
     }
+
+
+def _analisar_foto_tela_ou_estatica_pil(raw_bytes):
+    """
+    Heuristicas rapidas R$ 0 em Pillow para sinalizar foto tirada de outra tela (celular/PC) ou impressao estatica:
+    1) Moldura/borda abrupta uniforme em volta de area interna mais clara;
+    2) Oscilacao periodica de subpixels RGB (efeito moire) no centro;
+    3) Placas planas de brilho especular de vidro.
+    """
+    res = {"sinais_tela": [], "metricas": {}}
+    if not raw_bytes:
+        return res
+    try:
+        import io as _io
+        from PIL import Image, ImageOps
+        im = ImageOps.exif_transpose(Image.open(_io.BytesIO(raw_bytes))).convert("RGB")
+        im_sm = im.resize((160, 160), Image.Resampling.BILINEAR)
+        px = im_sm.load()
+
+        # 1. Analise borda externa (10px) vs miolo central (80px)
+        borda_vals, centro_vals = [], []
+        glare_cnt = 0
+        for y in range(160):
+            for x in range(160):
+                r, g, b = px[x, y]
+                lum = (r * 0.299 + g * 0.587 + b * 0.114)
+                if x < 10 or x >= 150 or y < 10 or y >= 150:
+                    borda_vals.append(lum)
+                elif 40 <= x < 120 and 40 <= y < 120:
+                    centro_vals.append(lum)
+                    if r > 246 and g > 246 and b > 246:
+                        glare_cnt += 1
+
+        borda_med = sum(borda_vals) / max(len(borda_vals), 1)
+        centro_med = sum(centro_vals) / max(len(centro_vals), 1)
+        borda_var = sum((v - borda_med) ** 2 for v in borda_vals) / max(len(borda_vals), 1)
+        glare_ratio = glare_cnt / max(len(centro_vals), 1)
+
+        if borda_var < 220 and (centro_med - borda_med) > 48:
+            res["sinais_tela"].append("moldura_escura_retangular")
+
+        # 2. Oscilacao RGB alternada horizontal/vertical (moire de grade LCD/OLED)
+        inversoes_rgb = 0
+        amostras_osc = 0
+        for y in range(36, 124, 4):
+            prev_diff = 0
+            for x in range(36, 124):
+                r1, g1, b1 = px[x - 1, y]
+                r2, g2, b2 = px[x, y]
+                diff = (r2 - g2) - (r1 - g1)
+                if abs(diff) >= 8 and abs(prev_diff) >= 8 and ((diff > 0 > prev_diff) or (diff < 0 < prev_diff)):
+                    inversoes_rgb += 1
+                prev_diff = diff
+                amostras_osc += 1
+        taxa_moire = inversoes_rgb / max(amostras_osc, 1)
+        if taxa_moire >= 0.24:
+            res["sinais_tela"].append("grade_moire_subpixel")
+
+        if 0.04 <= glare_ratio <= 0.35 and taxa_moire >= 0.14:
+            res["sinais_tela"].append("reflexo_especular_tela")
+
+        res["metricas"] = {
+            "borda_var": round(borda_var, 1),
+            "contraste_centro_borda": round(centro_med - borda_med, 1),
+            "taxa_moire": round(taxa_moire, 3),
+            "glare_ratio": round(glare_ratio, 3),
+        }
+    except Exception:
+        pass
+    return res
 
 
 def _verificar_foto_copiada_anuncio(cur, pet_pai, foto_val, av_dhash):
@@ -3812,6 +3996,10 @@ def upload_foto():
         file.stream.seek(0)
         raw_upload_bytes = file.stream.read(6 * 1024 * 1024 + 1)
         meta_upload = _extrair_metadados_imagem_bytes(raw_upload_bytes)
+        tela_upload = _analisar_foto_tela_ou_estatica_pil(raw_upload_bytes)
+        if tela_upload.get("sinais_tela"):
+            meta_upload["tela_sinais"] = tela_upload["sinais_tela"]
+            meta_upload["tela_metricas"] = tela_upload.get("metricas") or {}
         try:
             import io as _io
             from PIL import Image
@@ -5818,10 +6006,14 @@ def listar_parceiros():
         prods = [dict(pr) for pr in cur.fetchall()]
 
         p_dict = dict(r)
-        # Garantia extra em runtime: nunca retornar telefone de terceiro/mock em parceiros comerciais
-        _tel_p_digs = re.sub(r"\D", "", str(p_dict.get("telefone_whatsapp") or ""))
-        if _tel_p_digs and not any(_tel_p_digs.endswith(s) for s in ("99985280", "98143263")):
+        # Normaliza e garante automaticamente o link de WhatsApp da empresa parceira
+        _tel_norm_p = normalizar_telefone(p_dict.get("telefone_whatsapp") or "")
+        if _tel_norm_p:
+            p_dict["telefone_whatsapp"] = _tel_norm_p
+            p_dict["whatsapp_url"] = gerar_link_whatsapp(_tel_norm_p, f"Olá! Vi sua empresa ({p_dict.get('nome') or ''}) no Voz dos Pets Brasil.")
+        else:
             p_dict["telefone_whatsapp"] = ""
+            p_dict["whatsapp_url"] = ""
         p_dict["produtos"] = prods
         parceiros.append(p_dict)
 
@@ -5848,7 +6040,9 @@ def salvar_parceiro():
     cidade = (data.get("cidade") or "Cascavel").strip()
     lat = float(data.get("lat") or -24.9555)
     lng = float(data.get("lng") or -53.4550)
-    telefone = (data.get("telefone_whatsapp") or data.get("telefone") or "").strip()
+    telefone_raw = (data.get("telefone_whatsapp") or data.get("whatsapp") or data.get("telefone") or "").strip()
+    telefone = normalizar_telefone(telefone_raw) or re.sub(r"\D", "", telefone_raw)[:15]
+    whatsapp_url = gerar_link_whatsapp(telefone, f"Olá! Vi sua empresa ({nome}) no Voz dos Pets Brasil.") if telefone else ""
     logo_url = (data.get("logo_url") or "").strip()
     foto_capa = (data.get("foto_capa") or data.get("banner_url") or "").strip()
     selo_tipo = (data.get("selo_tipo") or "oficial").strip()
@@ -5863,16 +6057,16 @@ def salvar_parceiro():
         cur.execute("""
             UPDATE parceiros
             SET nome=?, categoria=?, subtitulo=?, descricao=?, bairro=?, endereco=?, cidade=?,
-                lat=?, lng=?, telefone_whatsapp=?, logo_url=?, foto_capa=?, selo_tipo=?, destaque_esteira=?, ativo=1
+                lat=?, lng=?, telefone_whatsapp=?, whatsapp_url=?, logo_url=?, foto_capa=?, selo_tipo=?, destaque_esteira=?, ativo=1
             WHERE id=?
-        """, (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone, logo_url, foto_capa, selo_tipo, destaque_esteira, int(parceiro_id)))
+        """, (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira, int(parceiro_id)))
         pid = int(parceiro_id)
         cur.execute("DELETE FROM parceiro_produtos WHERE parceiro_id=?", (pid,))
     else:
         cur.execute("""
-            INSERT INTO parceiros (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone_whatsapp, logo_url, foto_capa, selo_tipo, destaque_esteira, ativo, ordem)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)
-        """, (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone, logo_url, foto_capa, selo_tipo, destaque_esteira))
+            INSERT INTO parceiros (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone_whatsapp, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira, ativo, ordem)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)
+        """, (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira))
         pid = cur.lastrowid
 
     # Salva produtos promocionais
@@ -6004,6 +6198,12 @@ def api_patrocinadores_ativos():
         cid_item = _norm_cidade_rede(d.get("cidade") or "Cascavel")
         if cidade_norm and cid_item not in ("todas", "") and cid_item != cidade_norm:
             continue
+        wa_norm_p = normalizar_telefone(d.get("whatsapp") or "")
+        if wa_norm_p:
+            d["whatsapp"] = wa_norm_p
+            d["whatsapp_url"] = gerar_link_whatsapp(wa_norm_p, f"Olá! Vi sua empresa ({d.get('nome') or ''}) no Voz dos Pets Brasil.")
+        else:
+            d["whatsapp_url"] = d.get("whatsapp_url") or ""
         itens.append(d)
     return jsonify({"ok": True, "patrocinadores": itens})
 
@@ -6190,7 +6390,9 @@ def api_mesa_patrocinadores():
         estado = (data.get("estado") or "PR").strip().upper()[:2] or "PR"
         bairro = (data.get("bairro") or "").strip()[:80]
         endereco = (data.get("endereco") or "").strip()[:220]
-        whatsapp = re.sub(r"\D", "", (data.get("whatsapp") or "").strip())[:15]
+        wa_bruto = (data.get("whatsapp") or "").strip()
+        whatsapp = normalizar_telefone(wa_bruto) or re.sub(r"\D", "", wa_bruto)[:15]
+        whatsapp_url = gerar_link_whatsapp(whatsapp, f"Olá! Vi sua empresa ({nome}) no Voz dos Pets Brasil.") if whatsapp else ""
         site_url = (data.get("site_url") or "").strip()[:300]
         titulo_campanha = (data.get("titulo_campanha") or "").strip()[:140]
         descricao = (data.get("descricao") or "").strip()[:320]
@@ -6252,7 +6454,7 @@ def api_mesa_patrocinadores():
         if pat_id and str(pat_id).isdigit():
             cur.execute("""
                 UPDATE patrocinadores_campanhas
-                SET nome=?, segmento=?, cidade=?, estado=?, bairro=?, endereco=?, whatsapp=?, site_url=?,
+                SET nome=?, segmento=?, cidade=?, estado=?, bairro=?, endereco=?, whatsapp=?, whatsapp_url=?, site_url=?,
                     titulo_campanha=?, descricao=?, tag_selo=?, logo_data=?, banner_data=?,
                     mostrar_minicards=?, mostrar_ocorrencias=?, intervalo_ocorrencias=?,
                     intervalo_minicards=?, ativo=?, ordem=?, lat=?, lng=?,
@@ -6261,7 +6463,7 @@ def api_mesa_patrocinadores():
                     updated_at=CURRENT_TIMESTAMP
                 WHERE id=?
             """, (
-                nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
+                nome, segmento, cidade, estado, bairro, endereco, whatsapp, whatsapp_url, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                 intervalo_minicards, ativo, ordem, lat, lng,
@@ -6273,15 +6475,15 @@ def api_mesa_patrocinadores():
         else:
             cur.execute("""
                 INSERT INTO patrocinadores_campanhas (
-                    nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
+                    nome, segmento, cidade, estado, bairro, endereco, whatsapp, whatsapp_url, site_url,
                     titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                     mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                     intervalo_minicards, ativo, ordem, lat, lng,
                     ong_id, ong_nome, plano_tipo, vigencia_meses, data_vencimento,
                     apadrinhamento_modo, comprovante_mantenedor, teto_mensal_rs
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                nome, segmento, cidade, estado, bairro, endereco, whatsapp, site_url,
+                nome, segmento, cidade, estado, bairro, endereco, whatsapp, whatsapp_url, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                 intervalo_minicards, ativo, ordem, lat, lng,
@@ -12036,6 +12238,9 @@ def api_listar_ongs():
     for o in ongs:
         o["instagram"] = ""
         o["chave_pix"] = ""
+        _wa_ong = normalizar_telefone(o.get("whatsapp") or "")
+        o["whatsapp"] = _wa_ong
+        o["whatsapp_url"] = gerar_link_whatsapp(_wa_ong, f"Olá! Gostaria de apoiar a ONG {o.get('nome') or ''} no Voz dos Pets Brasil.") if _wa_ong else ""
         if not o.get("codigo_registro"):
             uf_r = ((o.get("estado") or "PR").strip().upper()[:2]) or "PR"
             o["codigo_registro"] = f"ONG-{uf_r}-{int(o['id']):04d}"
@@ -12097,11 +12302,12 @@ def api_solicitar_ong():
 
     codigo = _gerar_codigo_ong(nome)
     approval_token = secrets.token_urlsafe(18)
+    whatsapp_url_ong = gerar_link_whatsapp(whatsapp, f"Olá! Gostaria de apoiar a ONG {nome} no Voz dos Pets Brasil.")
 
     cur.execute("""
-        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, bairro, cidade, estado, endereco, lat, lng, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?)
-    """, (nome, cnpj, responsavel, email, whatsapp, bairro, cidade, estado, endereco, lat_ong, lng_ong, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo, approval_token))
+        INSERT INTO ongs (nome, cnpj, responsavel_nome, email, whatsapp, whatsapp_url, bairro, cidade, estado, endereco, lat, lng, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo_convite, status, approval_token)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente', ?)
+    """, (nome, cnpj, responsavel, email, whatsapp, whatsapp_url_ong, bairro, cidade, estado, endereco, lat_ong, lng_ong, bio, instagram, chave_pix, foto_url, logo_url, admin_token, codigo, approval_token))
     ong_id = cur.lastrowid
     if admin_token:
         cur.execute("""
@@ -12153,6 +12359,11 @@ def api_aprovar_ong(approval_token):
         return "<h2>ONG não encontrada.</h2>", 404
     ong_r = res["ong"]
     link_convite = res["link_convite"] or f"{base_url}/?ong_codigo={ong_r['codigo_convite']}"
+    msg_wa_aprov = (
+        f"Olá! A ONG {ong_r['nome']} foi aprovada no Voz dos Pets Brasil. "
+        f"Registro: {res['codigo_registro']} Código: {ong_r['codigo_convite']}"
+    )
+    wa_aprov_href = gerar_link_whatsapp(ong_r.get("whatsapp") or "", msg_wa_aprov) or "#"
     return f"""
     <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>ONG Aprovada • Voz dos Pets Brasil</title>
@@ -12166,7 +12377,7 @@ def api_aprovar_ong(approval_token):
       <p>Código oficial da ONG para enviar à equipe:</p>
       <div class="cod">{ong_r['codigo_convite']}</div>
       <p style="font-size:13px;">Suporte oficial das ONGs: <b>{EMAIL_SUPORTE_ONGS}</b></p>
-      <a class="btn" href="https://wa.me/55{ong_r['whatsapp']}?text=Ol%C3%A1!%20A%20ONG%20{ong_r['nome']}%20foi%20aprovada%20no%20Voz%20dos%20Pets%20Brasil.%20Registro:%20{res['codigo_registro']}%20C%C3%B3digo:%20{ong_r['codigo_convite']}">Enviar código no WhatsApp da ONG</a>
+      <a class="btn" href="{wa_aprov_href}">Enviar código no WhatsApp da ONG</a>
     </div></body></html>
     """
 
@@ -12576,13 +12787,14 @@ def _atualizar_dados_ong(ong_id, data, autor_token="", eh_admin=False):
     if "logo_url" in data and data.get("logo_url") is not None:
         logo_url = (data.get("logo_url") or "").strip()
 
+    whatsapp_url_ong_ed = gerar_link_whatsapp(whatsapp, f"Olá! Gostaria de apoiar a ONG {nome} no Voz dos Pets Brasil.")
     cur.execute("""
         UPDATE ongs
-        SET nome = ?, cnpj = ?, responsavel_nome = ?, email = ?, whatsapp = ?,
+        SET nome = ?, cnpj = ?, responsavel_nome = ?, email = ?, whatsapp = ?, whatsapp_url = ?,
             bairro = ?, cidade = ?, estado = ?, endereco = ?, lat = ?, lng = ?,
             bio = ?, foto_url = ?, logo_url = ?, instagram = '', chave_pix = ''
         WHERE id = ?
-    """, (nome, cnpj, responsavel, email, whatsapp, bairro, cidade, estado, endereco, lat_ok, lng_ok, bio, foto_url, logo_url, ong_id))
+    """, (nome, cnpj, responsavel, email, whatsapp, whatsapp_url_ong_ed, bairro, cidade, estado, endereco, lat_ok, lng_ok, bio, foto_url, logo_url, ong_id))
     cur.execute("UPDATE usuarios SET ong_nome = ? WHERE ong_id = ?", (nome, ong_id))
     cur.execute("UPDATE alertas SET autor_nome = ? WHERE LOWER(COALESCE(entidade_tipo, '')) = 'ong' AND entidade_id = ?", (nome, ong_id))
     conn.commit()
@@ -16321,7 +16533,11 @@ def api_listar_comentarios_pet(alerta_id):
     total = cur.fetchone()[0]
 
     cur.execute("""
-        SELECT id, alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, created_at
+        SELECT id, alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto,
+               COALESCE(foto_url, '') AS foto_url,
+               COALESCE(foto_risco_nivel, 'normal') AS foto_risco_nivel,
+               COALESCE(foto_risco_motivo, '') AS foto_risco_motivo,
+               fixado, created_at
         FROM comentarios_pets
         WHERE alerta_id = ? AND ativo = 1
         ORDER BY fixado DESC, id DESC
@@ -16357,9 +16573,128 @@ def api_listar_comentarios_pet(alerta_id):
     })
 
 
-def analisar_moderacao_comentario(texto):
+def _normalizar_num_extenso_sequencial(texto_limpo):
     """
-    MODERAÇÃO PREVENTIVA EM 3 CAMADAS (DIRETRIZ JURÍDICA RIGO):
+    Converte sequencias de palavras numericas por extenso (inclusive 1 palavra por linha) apenas quando
+    formarem cadeia suspeita (>= 6 algarismos), preservando frases comuns como 'vi dois cachorros'.
+    """
+    mapa_dig = {
+        "zero": "0", "oh": "0",
+        "um": "1", "uma": "1", "hum": "1",
+        "dois": "2", "duas": "2",
+        "tres": "3",
+        "quatro": "4",
+        "cinco": "5",
+        "seis": "6", "meia": "6",
+        "sete": "7",
+        "oito": "8",
+        "nove": "9",
+    }
+    tokens = re.findall(r"[a-z0-9]+", texto_limpo)
+    cadeias_digitos = []
+    buf = []
+    for tk in tokens:
+        if tk in mapa_dig:
+            buf.append(mapa_dig[tk])
+        elif tk.isdigit():
+            buf.extend(list(tk))
+        elif tk in ("e", "traco", "barra", "ponto", "ddd", "zap", "whats"):
+            continue
+        else:
+            if len(buf) >= 6:
+                cadeias_digitos.append("".join(buf))
+            buf = []
+    if len(buf) >= 6:
+        cadeias_digitos.append("".join(buf))
+    return cadeias_digitos
+
+
+def _contem_contato_ou_pix(texto, textos_recentes=None):
+    """
+    Filtro equilibrado antigolpe para Chat de Transparencia:
+    - Achata quebras de linha (inclusive 1 palavra/numero por linha);
+    - Detecta sequencias >= 8 digitos juntas ou em cadeias por extenso, chaves Pix e contatos externos;
+    - Nao bloqueia horarios ('14h', '14:30'), pesos ('12 kg') nem quantidades pequenas ('2 caes', 'rua 7').
+    """
+    import unicodedata
+
+    def _norm(s):
+        n = unicodedata.normalize("NFD", str(s or "").lower())
+        n = "".join(ch for ch in n if unicodedata.category(ch) != "Mn")
+        return re.sub(r"[\r\n\t]+", " ", n).strip()
+
+    def _checar_bloco(s_raw):
+        norm = _norm(s_raw)
+        if not norm:
+            return None
+
+        # Remove horarios, datas e medidas legitimas antes de somar digitos contiguos
+        sem_leg = re.sub(r"\b\d{1,2}\s*:\s*\d{2}\b", " ", norm)
+        sem_leg = re.sub(r"\b\d{1,2}\s*(?:h|hs|hrs|hora|horas)\b", " ", sem_leg)
+        sem_leg = re.sub(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", " ", sem_leg)
+        sem_leg = re.sub(r"\b\d+(?:[.,]\d+)?\s*(?:kg|quilos?|g|km|metros?|anos?|meses?|dias?)\b", " ", sem_leg)
+
+        # 1) Sequencia de 8+ digitos separados por espacos/pontos/hifens/barras/parenteses (inclusive 1 por linha)
+        for m_sep in re.finditer(r"(?:\d[\s.\-/()*_•|]*){8,}", sem_leg):
+            so_digs = re.sub(r"\D", "", m_sep.group(0))
+            if len(so_digs) >= 8:
+                return "telefone_ou_cpf"
+
+        # 2) Numeros por extenso sequenciais (inclusive escritos em linhas separadas)
+        for cad in _normalizar_num_extenso_sequencial(sem_leg):
+            if len(cad) >= 8:
+                return "numero_por_extenso"
+
+        # 3) E-mail / arroba / mensageiros / handles externos
+        if re.search(r"[a-z0-9._%+-]+\s*@\s*[a-z0-9.-]+\.[a-z]{2,}", norm):
+            return "email_contato"
+        if re.search(r"\barroba\b.{0,28}\b(gmail|hotmail|outlook|yahoo|uol|terra|live|icloud)\b", norm):
+            return "email_disfarcado"
+        if re.search(r"\b(wa\.me|whatsapp|wpp|zapzap|zap|telegram|t\.me|instagram|insta|direct|chama\s+pv|me\s+liga)\b", norm):
+            return "canal_externo"
+        if re.search(r"(?:^|\s)@[a-z0-9._]{3,}", norm):
+            return "arroba_perfil"
+
+        # 4) Pix (5 tipos: chave aleatoria UUID, palavra pix/disfarces e pedidos financeiros)
+        if re.search(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", norm):
+            return "chave_pix_aleatoria"
+        if re.search(r"\b(p[\W_]*[i1l][\W_]*x|chave\s+pix|chave\s+aleat[oó]ria|copia\s+e\s+cola|picpay|recompensa|gratifica[cç][aã]o)\b", norm):
+            return "pix_ou_recompensa"
+        if re.search(r"r\$\s*\d{2,}|\b\d{2,}\s*(?:reais|conto)\b", norm):
+            return "valor_monetario"
+
+        return None
+
+    motivo = _checar_bloco(texto)
+    if motivo:
+        return motivo
+
+    # 5) Anti-fatiamento sequencial: soma fragmentos numericos nao-temporais entre envios recentes
+    if textos_recentes:
+        def _extrair_frag_digs(txt_frag):
+            f_n = _norm(txt_frag)
+            f_n = re.sub(r"\b\d{1,2}\s*:\s*\d{2}\b", " ", f_n)
+            f_n = re.sub(r"\b\d{1,2}\s*(?:h|hs|hrs|hora|horas)\b", " ", f_n)
+            f_n = re.sub(r"\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b", " ", f_n)
+            f_n = re.sub(r"\b\d+(?:[.,]\d+)?\s*(?:kg|quilos?|g|km|metros?|anos?|meses?|dias?)\b", " ", f_n)
+            return "".join(re.findall(r"\d+", f_n))
+
+        frag_atual = _extrair_frag_digs(texto)
+        if frag_atual:
+            frags_rec = [_extrair_frag_digs(t) for t in list(textos_recentes)[-3:]]
+            frags_rec = [f for f in frags_rec if f]
+            if frags_rec and len("".join(frags_rec + [frag_atual])) >= 9:
+                return "fatiamento_contato"
+        comb_norm = _norm(" ".join(list(textos_recentes)[-2:] + [texto]))
+        if re.search(r"[a-z0-9._%+-]+\s*@\s*[a-z0-9.-]+\.[a-z]{2,}", comb_norm):
+            return "fatiamento_email"
+
+    return None
+
+
+def analisar_moderacao_comentario(texto, textos_recentes=None):
+    """
+    MODERAÇÃO PREVENTIVA EM 4 CAMADAS (DIRETRIZ JURÍDICA RIGO):
     Analisa INTENÇÃO/CONTEXTO (não palavra solta!), evitando falsos positivos em alertas legítimos
     como 'está tendo envenenamento no bairro Lago Azul, a polícia tem que investigar'.
     Retorna: (bloqueado: bool, nivel: str, titulo: str, mensagem: str)
@@ -16401,6 +16736,16 @@ def analisar_moderacao_comentario(texto):
                 "Comentário não publicado. O Alerta Pet Brasil é um espaço exclusivo de apoio, busca e proteção animal — ofensas, palavrões e ataques a tutores ou protetores violam as Diretrizes da Comunidade e podem resultar em suspensão da conta."
             )
 
+    # 4. BLOQUEIO ANTIGOLPE NO CHAT DE TRANSPARÊNCIA (TELEFONE, PIX, LINKS DE CONTATO E RECOMPENSA)
+    motivo_contato = _contem_contato_ou_pix(texto, textos_recentes=textos_recentes)
+    if motivo_contato:
+        return (
+            True,
+            "antigolpe_contato_pix",
+            "Chat de Transparência • Proteção Antigolpe",
+            "Para proteger sua família contra golpes e emboscadas, não é permitido enviar números de telefone, WhatsApp, e-mail, @perfil, chaves Pix ou recompensa/dinheiro no Chat de Transparência. Combine usando a Mediação por ONG / Protetor e Ponto Seguro Parceiro."
+        )
+
     return (False, "", "", "")
 
 
@@ -16413,17 +16758,26 @@ def api_criar_comentario_pet(alerta_id):
     if autor_foto and not (autor_foto.startswith("data:image/") or autor_foto.startswith("/static/") or autor_foto.startswith("http")):
         autor_foto = ""
     texto = (data.get("texto") or "").strip()
+    foto_chat = (data.get("foto_url") or "").strip()[:500000]
+    if foto_chat and not (foto_chat.startswith("data:image/") or foto_chat.startswith("/static/") or foto_chat.startswith("http")):
+        foto_chat = ""
+    origem_captura = (data.get("origem_captura") or "").strip().lower()
+    if foto_chat and origem_captura and origem_captura != "camera_ao_vivo":
+        return jsonify({"ok": False, "error": "No Chat de Transparência envie apenas foto tirada na hora pela Câmera ao Vivo."}), 400
+    meta_foto_cli = data.get("meta_foto_cliente") if isinstance(data.get("meta_foto_cliente"), dict) else {}
 
     # Regra Rigo: somente usuários com cadastro preenchido podem comentar
     if not autor_token or not autor_nome or len(autor_nome) < 2:
         return jsonify({
             "ok": False,
             "code": "CADASTRO_OBRIGATORIO",
-            "error": "Complete seu cadastro no Perfil para comentar nas publicações."
+            "error": "Complete seu cadastro no Perfil para participar do Chat de Transparência."
         }), 403
 
-    if not texto:
-        return jsonify({"ok": False, "error": "Escreva um comentário antes de enviar."}), 400
+    if not texto and not foto_chat:
+        return jsonify({"ok": False, "error": "Escreva uma mensagem ou tire uma foto ao vivo antes de enviar."}), 400
+    if foto_chat and not texto:
+        texto = "Foto ao vivo enviada no Chat de Transparência."
     if len(texto) > 400:
         texto = texto[:400]
 
@@ -16435,16 +16789,25 @@ def api_criar_comentario_pet(alerta_id):
         bloq = cur.execute("SELECT motivo FROM usuarios_bloqueados WHERE token = ?", (autor_token,)).fetchone()
         if bloq:
             conn.close()
-            return jsonify({"ok": False, "error": "Sua conta está suspensa para comentários por violação das Diretrizes da Comunidade."}), 403
+            return jsonify({"ok": False, "error": "Sua conta está suspensa por violação das diretrizes de segurança."}), 403
 
-    cur.execute("SELECT id, autor_token, titulo, cidade, bairro FROM alertas WHERE id = ?", (alerta_id,))
+    cur.execute("SELECT * FROM alertas WHERE id = ?", (alerta_id,))
     alerta = cur.fetchone()
     if not alerta:
         conn.close()
         return jsonify({"ok": False, "error": "Publicação não encontrada."}), 404
 
-    # CAMADA 2 & 3 — MODERAÇÃO PREVENTIVA CONTEXTUAL ANTES DE PUBLICAR (DIRETRIZ JURÍDICA RIGO)
-    bloqueado, nivel_mod, titulo_alerta, msg_bloqueio = analisar_moderacao_comentario(texto)
+    # Busca fragmentos recentes do mesmo autor no mesmo card (ultima 10 min) contra envio em partes
+    recentes_rows = cur.execute("""
+        SELECT texto FROM comentarios_pets
+        WHERE alerta_id = ? AND autor_token = ? AND ativo = 1
+          AND created_at >= datetime('now', '-10 minutes')
+        ORDER BY id DESC LIMIT 3
+    """, (alerta_id, autor_token)).fetchall()
+    textos_rec = [r["texto"] for r in reversed(recentes_rows) if r["texto"]]
+
+    # CAMADA 1..4 — MODERAÇÃO PREVENTIVA & ANTIGOLPE CONTEXTUAL
+    bloqueado, nivel_mod, titulo_alerta, msg_bloqueio = analisar_moderacao_comentario(texto, textos_recentes=textos_rec)
     if bloqueado:
         if nivel_mod == "incitacao_violencia_animal":
             ip_req = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
@@ -16462,12 +16825,12 @@ def api_criar_comentario_pet(alerta_id):
                 VALUES ('pet_denuncia_moderacao', 'pet', ?, ?, ?, '', ?, 0, 0, 5, ?, ?, 'moderacao_automatica', 'Filtro Preventivo Alerta Pet', ?, ?, ?, 'Ministério Público / Delegacia de Proteção Animal', 1, 'nova', ?)
             """, (
                 alerta["cidade"] or "Cascavel",
-                f"MODERAÇÃO PREVENTIVA (Art. 286/287 CP): Comentário bloqueado em #{alerta_id}",
-                f"Tentativa de comentário bloqueada ANTES da publicação na ocorrência #{alerta_id} ({alerta['titulo'] or 'Pet'}).\nTexto digitado: \"{texto}\"\nAutor: {autor_nome} | E-mail Google: {email_usr or '-'} | WhatsApp: {wa_usr or '-'} | Token: {autor_token} | IP: {ip_req} | Data/Hora: {agora_mod}",
+                f"MODERAÇÃO PREVENTIVA (Art. 286/287 CP): Mensagem bloqueada em #{alerta_id}",
+                f"Tentativa bloqueada ANTES da publicação na ocorrência #{alerta_id} ({alerta['titulo'] or 'Pet'}).\nTexto digitado: \"{texto}\"\nAutor: {autor_nome} | E-mail Google: {email_usr or '-'} | Token: {autor_token} | IP: {ip_req} | Data/Hora: {agora_mod}",
                 alerta["bairro"] or "",
                 autor_token,
                 autor_nome,
-                "Moderação Automática Alerta Pet",
+                "Moderação Automática Voz dos Pets",
                 wa_usr,
                 f"{autor_nome} ({email_usr or autor_token})",
                 agora_mod,
@@ -16482,7 +16845,28 @@ def api_criar_comentario_pet(alerta_id):
             "error": msg_bloqueio
         }), 422
 
-    # Proteção anti-spam: mínimo 8 segundos entre comentários do mesmo usuário
+    # Validacao Anti-Copia e Anti-Tela / Anti-IA quando houver foto ao vivo no chat
+    risco_chat_lvl = "normal"
+    risco_chat_motivo = ""
+    meta_chat_json = ""
+    if foto_chat:
+        chat_dhash = _resolver_dhash_foto(foto_chat) or str(data.get("foto_dhash") or "").strip()[:16]
+        copiada_c, motivo_cop_c = _verificar_foto_copiada_anuncio(cur, alerta, foto_chat, chat_dhash)
+        if copiada_c:
+            conn.close()
+            return jsonify({
+                "ok": False,
+                "error": f"Foto recusada (Trava Anti-Cópia): {motivo_cop_c} Tire uma foto real pela câmera agora."
+            }), 400
+        risco_chat_lvl, meta_chat_eval = _avaliar_risco_foto_avistamento(
+            foto_chat,
+            origem_captura=origem_captura or "camera_ao_vivo",
+            meta_cliente=meta_foto_cli,
+        )
+        risco_chat_motivo = ",".join(meta_chat_eval.get("motivos_risco") or [])[:220]
+        meta_chat_json = json.dumps(meta_chat_eval, ensure_ascii=False)[:1800]
+
+    # Proteção anti-spam: mínimo 6 segundos entre mensagens do mesmo usuário
     cur.execute("""
         SELECT (strftime('%s', 'now') - strftime('%s', created_at)) AS segs
         FROM comentarios_pets
@@ -16490,9 +16874,9 @@ def api_criar_comentario_pet(alerta_id):
         ORDER BY id DESC LIMIT 1
     """, (autor_token,))
     ult = cur.fetchone()
-    if ult and ult["segs"] is not None and ult["segs"] < 8:
+    if ult and ult["segs"] is not None and ult["segs"] < 6:
         conn.close()
-        return jsonify({"ok": False, "error": "Aguarde alguns segundos antes de enviar outro comentário."}), 429
+        return jsonify({"ok": False, "error": "Aguarde alguns segundos antes de enviar outra mensagem."}), 429
 
     # Descobre papel institucional do autor (Tutor do post / ONG / Protetor / Usuário)
     autor_papel = "usuario"
@@ -16509,9 +16893,15 @@ def api_criar_comentario_pet(alerta_id):
                 autor_papel = tp
 
     cur.execute("""
-        INSERT INTO comentarios_pets (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, ativo)
-        VALUES (?, ?, ?, ?, ?, ?, 0, 1)
-    """, (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto))
+        INSERT INTO comentarios_pets (
+            alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto,
+            foto_url, foto_risco_nivel, foto_risco_motivo, foto_meta_json, fixado, ativo
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1)
+    """, (
+        alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto,
+        foto_chat, risco_chat_lvl, risco_chat_motivo, meta_chat_json
+    ))
     novo_id = cur.lastrowid
 
     cur.execute("SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1", (alerta_id,))
@@ -16519,7 +16909,11 @@ def api_criar_comentario_pet(alerta_id):
     cur.execute("UPDATE alertas SET total_comentarios = ? WHERE id = ?", (total, alerta_id))
 
     cur.execute("""
-        SELECT id, alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, created_at
+        SELECT id, alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto,
+               COALESCE(foto_url, '') AS foto_url,
+               COALESCE(foto_risco_nivel, 'normal') AS foto_risco_nivel,
+               COALESCE(foto_risco_motivo, '') AS foto_risco_motivo,
+               fixado, created_at
         FROM comentarios_pets WHERE id = ?
     """, (novo_id,))
     criado = dict(cur.fetchone())
@@ -16604,6 +16998,225 @@ def api_denunciar_comentario_pet(comentario_id):
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "id": comentario_id})
+
+
+# ==============================================================================
+# ESTEIRA DE MEDIAÇÃO PRESENCIAL (ONG / PROTETOR VERIFICADO + PONTO SEGURO PARCEIRO)
+# ==============================================================================
+
+@app.route("/api/mediacoes", methods=["POST"])
+def api_solicitar_mediacao_pet():
+    """Registra pedido de mediação presencial, notifica ONGs/Protetores da cidade e grava registro auditável no Chat."""
+    data = request.get_json(silent=True) or {}
+    alerta_id = int(data.get("alerta_id") or 0)
+    solicitante_token = (data.get("autor_token") or data.get("solicitante_token") or "").strip()[:120]
+    solicitante_nome = (data.get("solicitante_nome") or data.get("autor_nome") or "Tutor / Usuário").strip()[:80]
+    ponto_seguro_nome = (data.get("ponto_seguro_nome") or "Ponto Seguro Parceiro / Sede de ONG").strip()[:160]
+    tipo_mediacao = (data.get("tipo_mediacao") or "entrega_segura").strip()[:40]
+    observacao = (data.get("observacao") or "").strip()[:240]
+
+    if not alerta_id or not solicitante_token or len(solicitante_nome) < 2:
+        return jsonify({"ok": False, "error": "Complete seu cadastro oficial para solicitar mediação presencial."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    pet = cur.execute("SELECT id, titulo, cidade, bairro, autor_token FROM alertas WHERE id = ? AND ativo = 1", (alerta_id,)).fetchone()
+    if not pet:
+        conn.close()
+        return jsonify({"ok": False, "error": "Ocorrência não encontrada ou já encerrada."}), 404
+
+    ja_aberta = cur.execute(
+        "SELECT id, status, mediador_nome FROM mediacoes_pets WHERE alerta_id = ? AND solicitante_token = ? AND status IN ('aberta', 'aceita') ORDER BY id DESC LIMIT 1",
+        (alerta_id, solicitante_token),
+    ).fetchone()
+    if ja_aberta:
+        conn.close()
+        return jsonify({
+            "ok": False,
+            "error": "Já existe uma solicitação de mediação ativa para este animal."
+        }), 409
+
+    cidade_pet = (pet["cidade"] or "Cascavel").strip() or "Cascavel"
+    papel_sol = "tutor" if (pet["autor_token"] == solicitante_token) else "usuario"
+    agora_m = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("""
+        INSERT INTO mediacoes_pets (
+            alerta_id, solicitante_token, solicitante_nome, solicitante_papel,
+            cidade, tipo_mediacao, ponto_seguro_nome, observacao, status, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aberta', ?)
+    """, (alerta_id, solicitante_token, solicitante_nome, papel_sol, cidade_pet, tipo_mediacao, ponto_seguro_nome, observacao, agora_m))
+    med_id = cur.lastrowid
+
+    # Notifica ONGs homologadas e protetores verificados da mesma cidade
+    cid_norm = _norm_cidade_rede(cidade_pet)
+    dests = set()
+    for r_o in cur.execute("SELECT admin_token, cidade FROM ongs WHERE status = 'aprovada' AND COALESCE(admin_token, '') != ''").fetchall():
+        if _norm_cidade_rede(r_o["cidade"] or "Cascavel") == cid_norm and r_o["admin_token"] != solicitante_token:
+            dests.add(r_o["admin_token"])
+    for r_u in cur.execute("""
+        SELECT autor_token, cidade FROM usuarios
+        WHERE LOWER(COALESCE(tipo_perfil, '')) IN ('ong', 'protetor')
+          AND (COALESCE(verificado, 0) = 1 OR COALESCE(verificado_ong, 0) = 1)
+          AND COALESCE(autor_token, '') != ''
+    """).fetchall():
+        if _norm_cidade_rede(r_u["cidade"] or "Cascavel") == cid_norm and r_u["autor_token"] != solicitante_token:
+            dests.add(r_u["autor_token"])
+
+    tit_notif = f"Mediação Solicitada • {pet['titulo'] or 'Pet'}"
+    msg_notif = (
+        f"{solicitante_nome} solicitou apoio presencial de ONG/Protetor para entrega segura de {pet['titulo'] or 'um pet'} em {cidade_pet}. "
+        f"Ponto Seguro sugerido: {ponto_seguro_nome}."
+    )
+    notificados = 0
+    for tok_d in dests:
+        try:
+            cur.execute("""
+                INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                VALUES (?, 'mediacao_solicitada', ?, ?, ?, ?, 0, ?)
+            """, (tok_d, tit_notif, msg_notif, f"mediacao:{med_id}", str(alerta_id), agora_m))
+            notificados += 1
+        except Exception:
+            pass
+
+    # Registra mensagem publica oficial no Chat de Transparencia sem expor telefone/Pix
+    txt_chat = f"[ESTEIRA DE MEDIAÇÃO #{med_id}] Pedido de acompanhamento presencial enviado para ONGs/Protetores de {cidade_pet}. Local seguro indicado: {ponto_seguro_nome}."
+    cur.execute("""
+        INSERT INTO comentarios_pets (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, ativo)
+        VALUES (?, ?, 'Esteira de Mediação Oficial', '', 'ong', ?, 0, 1)
+    """, (alerta_id, solicitante_token, txt_chat[:390]))
+    cur.execute("UPDATE alertas SET total_comentarios = (SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1) WHERE id = ?", (alerta_id, alerta_id))
+
+    conn.commit()
+    conn.close()
+    return jsonify({
+        "ok": True,
+        "mediacao_id": med_id,
+        "notificados": notificados,
+        "mensagem": f"Solicitação enviada na Esteira de Mediação de {cidade_pet}! {notificados} ONG(s)/Protetor(es) notificado(s)."
+    }), 201
+
+
+@app.route("/api/mediacoes/pendentes", methods=["GET"])
+def api_listar_mediacoes_pendentes():
+    autor_token = (request.args.get("autor_token") or "").strip()[:120]
+    cidade = (request.args.get("cidade") or "").strip()
+    cid_norm = _norm_cidade_rede(cidade) if cidade else ""
+
+    conn = get_db()
+    cur = conn.cursor()
+    eh_mediador = False
+    if autor_token:
+        eh_ong = cur.execute("SELECT 1 FROM ongs WHERE admin_token = ? AND status = 'aprovada' LIMIT 1", (autor_token,)).fetchone()
+        eh_usr = cur.execute("""
+            SELECT 1 FROM usuarios
+            WHERE autor_token = ? AND LOWER(COALESCE(tipo_perfil, '')) IN ('ong', 'protetor')
+              AND (COALESCE(verificado, 0) = 1 OR COALESCE(verificado_ong, 0) = 1)
+            LIMIT 1
+        """, (autor_token,)).fetchone()
+        eh_mediador = bool(eh_ong or eh_usr)
+
+    rows = cur.execute("""
+        SELECT m.*, COALESCE(a.titulo, '') AS pet_titulo, COALESCE(a.foto_url, '') AS pet_foto_url
+        FROM mediacoes_pets m
+        LEFT JOIN alertas a ON a.id = m.alerta_id
+        WHERE m.status IN ('aberta', 'aceita')
+        ORDER BY m.id DESC LIMIT 100
+    """).fetchall()
+    conn.close()
+
+    itens = []
+    for r in rows:
+        d = dict(r)
+        if cid_norm and _norm_cidade_rede(d.get("cidade") or "") != cid_norm:
+            continue
+        eh_dono_sol = bool(autor_token and (d.get("solicitante_token") == autor_token or d.get("mediador_token") == autor_token))
+        if eh_mediador or eh_dono_sol:
+            itens.append(d)
+    return jsonify({"ok": True, "eh_mediador": eh_mediador, "mediacoes": itens})
+
+
+@app.route("/api/mediacoes/<int:med_id>/aceitar", methods=["POST"])
+def api_aceitar_mediacao_pet(med_id):
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or "").strip()[:120]
+    if not autor_token:
+        return jsonify({"ok": False, "error": "Identificação obrigatória."}), 401
+
+    conn = get_db()
+    cur = conn.cursor()
+    ong = cur.execute("SELECT nome FROM ongs WHERE admin_token = ? AND status = 'aprovada' LIMIT 1", (autor_token,)).fetchone()
+    usr = cur.execute("""
+        SELECT nome, tipo_perfil, COALESCE(verificado, 0) AS v, COALESCE(verificado_ong, 0) AS vo
+        FROM usuarios WHERE autor_token = ? LIMIT 1
+    """, (autor_token,)).fetchone()
+
+    if ong:
+        med_nome, med_tipo = ong["nome"], "ong"
+    elif usr and (usr["tipo_perfil"] or "").lower() in ("ong", "protetor") and (int(usr["v"] or 0) == 1 or int(usr["vo"] or 0) == 1):
+        med_nome, med_tipo = (usr["nome"] or "Protetor Homologado"), "protetor"
+    else:
+        conn.close()
+        return jsonify({"ok": False, "error": "Apenas ONGs homologadas ou Protetores verificados podem assumir uma mediação."}), 403
+
+    med = cur.execute("SELECT * FROM mediacoes_pets WHERE id = ?", (med_id,)).fetchone()
+    if not med or med["status"] != "aberta":
+        conn.close()
+        return jsonify({"ok": False, "error": "Mediação já assumida ou encerrada."}), 409
+
+    agora_a = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("""
+        UPDATE mediacoes_pets
+        SET status = 'aceita', mediador_token = ?, mediador_nome = ?, mediador_tipo = ?, accepted_at = ?
+        WHERE id = ?
+    """, (autor_token, med_nome, med_tipo, agora_a, med_id))
+
+    if med["solicitante_token"]:
+        try:
+            cur.execute("""
+                INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                VALUES (?, 'mediacao_aceita', ?, ?, ?, ?, 0, ?)
+            """, (
+                med["solicitante_token"],
+                f"Mediação Assumida • {med_nome}",
+                f"{med_nome} aceitou acompanhar sua entrega segura no local: {med['ponto_seguro_nome']}. Acesse o Chat de Transparência no card do animal.",
+                f"mediacao_ok:{med_id}",
+                str(med["alerta_id"]),
+                agora_a,
+            ))
+        except Exception:
+            pass
+
+    txt_ok = f"[MEDIAÇÃO #{med_id} ASSUMIDA] {med_nome} ({'ONG Oficial' if med_tipo == 'ong' else 'Protetor Verificado'}) aceitou acompanhar presencialmente em: {med['ponto_seguro_nome']}."
+    cur.execute("""
+        INSERT INTO comentarios_pets (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, ativo)
+        VALUES (?, ?, ?, '', ?, ?, 0, 1)
+    """, (int(med["alerta_id"]), autor_token, med_nome, med_tipo, txt_ok[:390]))
+    cur.execute("UPDATE alertas SET total_comentarios = (SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1) WHERE id = ?", (int(med["alerta_id"]), int(med["alerta_id"])))
+
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "mediacao_id": med_id, "mediador_nome": med_nome, "mediador_tipo": med_tipo})
+
+
+@app.route("/api/mediacoes/<int:med_id>/concluir", methods=["POST"])
+def api_concluir_mediacao_pet(med_id):
+    data = request.get_json(silent=True) or {}
+    autor_token = (data.get("autor_token") or "").strip()[:120]
+    conn = get_db()
+    cur = conn.cursor()
+    med = cur.execute("SELECT * FROM mediacoes_pets WHERE id = ?", (med_id,)).fetchone()
+    if not med:
+        conn.close()
+        return jsonify({"ok": False, "error": "Mediação não encontrada."}), 404
+    if autor_token not in (med["solicitante_token"], med["mediador_token"]):
+        conn.close()
+        return jsonify({"ok": False, "error": "Sem permissão."}), 403
+    agora_c = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    cur.execute("UPDATE mediacoes_pets SET status = 'concluida', concluded_at = ? WHERE id = ?", (agora_c, med_id))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "mediacao_id": med_id})
 
 
 _RENDER_MIRROR_CACHE = {"ts": 0.0, "data": None}
@@ -17719,13 +18332,14 @@ def api_solicitar_estetica():
         return jsonify({"error": "Limite de Páginas de Estética Animal atingido para esta conta."}), 409
 
     codigo = _gerar_codigo_estetica(nome)
+    wa_url_est = gerar_link_whatsapp(whatsapp, f"Olá! Vi a Estética {nome} no Voz dos Pets Brasil.")
     cur.execute("""
         INSERT INTO esteticas_pet (
-            nome, cnpj_mei, responsavel_nome, whatsapp, email, instagram,
+            nome, cnpj_mei, responsavel_nome, whatsapp, whatsapp_url, email, instagram,
             bairro, cidade, estado, bio, foto_url, capa_url, admin_token, codigo_convite, status
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente')
-    """, (nome, cnpj_mei, responsavel, whatsapp, email, instagram, bairro, cidade, estado, bio, foto_url, capa_url, admin_token, codigo))
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pendente')
+    """, (nome, cnpj_mei, responsavel, whatsapp, wa_url_est, email, instagram, bairro, cidade, estado, bio, foto_url, capa_url, admin_token, codigo))
     est_id = cur.lastrowid
     conn.commit()
     conn.close()
@@ -17872,7 +18486,9 @@ def api_admin_aprovar_estetica():
         return jsonify({"error": "Estética não encontrada."}), 404
     uf_r = ((est["estado"] or "PR").strip().upper()[:2]) or "PR"
     cod_reg = (est["codigo_registro"] or "").strip() or f"EST-{uf_r}-{int(est['id']):04d}"
-    cur.execute("UPDATE esteticas_pet SET status = 'aprovada', codigo_registro = ? WHERE id = ?", (cod_reg, est["id"]))
+    wa_est_norm = normalizar_telefone(est["whatsapp"] or "")
+    wa_est_url = gerar_link_whatsapp(wa_est_norm, f"Olá! Vi a Estética {est['nome']} no Voz dos Pets Brasil.") if wa_est_norm else ""
+    cur.execute("UPDATE esteticas_pet SET status = 'aprovada', codigo_registro = ?, whatsapp = COALESCE(NULLIF(?, ''), whatsapp), whatsapp_url = COALESCE(NULLIF(?, ''), whatsapp_url) WHERE id = ?", (cod_reg, wa_est_norm, wa_est_url, est["id"]))
     if est["admin_token"]:
         msg = (
             f"Parabéns, {est['responsavel_nome'] or est['nome']}! A página da Estética Animal '{est['nome']}' ({cod_reg}) foi homologada! "
@@ -18011,7 +18627,8 @@ def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
             "foto_url": rd.get("logo_url") or rd.get("foto_url") or "",
             "capa_url": rd.get("foto_url") or "/static/brand/capa_perfil_01.jpg",
             "logo_url": rd.get("logo_url") or "",
-            "whatsapp": rd.get("whatsapp") or "",
+            "whatsapp": normalizar_telefone(rd.get("whatsapp") or ""),
+            "whatsapp_url": rd.get("whatsapp_url") or gerar_link_whatsapp(rd.get("whatsapp") or "", f"Olá! Gostaria de apoiar a ONG {rd['nome']} no Voz dos Pets Brasil."),
             "email": rd.get("email") or "" if (viewer_token and rd.get("admin_token") == viewer_token) else "",
             "cnpj": rd.get("cnpj") or "" if (viewer_token and rd.get("admin_token") == viewer_token) else "",
             "codigo_registro": rd.get("codigo_registro") or "",
@@ -18054,7 +18671,8 @@ def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
             "bio": rd.get("bio") or "Estética Animal / Banho & Tosa integrante da comunidade Alerta Pet Brasil.",
             "foto_url": rd.get("foto_url") or "",
             "capa_url": rd.get("capa_url") or "/static/brand/capa_perfil_01.jpg",
-            "whatsapp": "",  # Estética gratuita não vira vitrine comercial paga
+            "whatsapp": normalizar_telefone(rd.get("whatsapp") or ""),
+            "whatsapp_url": rd.get("whatsapp_url") or gerar_link_whatsapp(rd.get("whatsapp") or "", f"Olá! Vi a Estética {rd['nome']} no Voz dos Pets Brasil."),
             "instagram": "",
             "verificado": 0,
             "badge_perfil": "Estética Animal • Banho & Tosa",
@@ -18079,7 +18697,8 @@ def api_detalhe_pagina_entidade(entidade_tipo, entidade_id):
             "bio": rd.get("descricao") or rd.get("subtitulo") or "Empresa Parceira oficial no Alerta Pet Brasil.",
             "foto_url": rd.get("logo_url") or "",
             "capa_url": rd.get("foto_capa") or "/static/brand/capa_perfil_01.jpg",
-            "whatsapp": rd.get("telefone_whatsapp") or "",
+            "whatsapp": normalizar_telefone(rd.get("telefone_whatsapp") or ""),
+            "whatsapp_url": rd.get("whatsapp_url") or gerar_link_whatsapp(rd.get("telefone_whatsapp") or "", f"Olá! Vi sua empresa ({rd['nome']}) no Voz dos Pets Brasil."),
             "instagram": "",
             "verificado": 1,
             "badge_perfil": "Empresa Parceira",
@@ -18588,6 +19207,7 @@ def api_listar_esteticas_publicas():
         rd = dict(r)
         if cidade_norm and _norm_cidade_rede(rd.get("cidade") or "Cascavel") != cidade_norm:
             continue
+        wa_est_p = normalizar_telefone(rd.get("whatsapp") or "")
         esteticas.append({
             "id": int(rd["id"]),
             "entidade_tipo": "estetica",
@@ -18599,7 +19219,8 @@ def api_listar_esteticas_publicas():
             "foto_url": rd.get("foto_url") or "",
             "capa_url": rd.get("capa_url") or "",
             "instagram": "",
-            "whatsapp": "",  # Estética gratuita não vira vitrine comercial paga
+            "whatsapp": wa_est_p,
+            "whatsapp_url": rd.get("whatsapp_url") or (gerar_link_whatsapp(wa_est_p, f"Olá! Vi a Estética {rd['nome']} no Voz dos Pets Brasil.") if wa_est_p else ""),
             "codigo_registro": rd.get("codigo_registro") or "",
             "categoria": "Banho & Tosa • Estética Animal",
         })

@@ -11107,9 +11107,9 @@
         </label>
       </div>
 
-      <!-- WhatsApp sob demanda (Cadastro Progressivo — só pedido na hora de adotar) -->
+      <!-- WhatsApp sob demanda (uso interno em protocolo de adoção, nunca exposto nos cards públicos) -->
       <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:12px; padding:11px 12px; margin-bottom:12px;">
-        <label class="form-label" for="cad-adocao-whatsapp" style="font-size:11px; font-weight:800; color:#0F172A; margin-bottom:5px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Seu WhatsApp para o Tutor/ONG falar com você</label>
+        <label class="form-label" for="cad-adocao-whatsapp" style="font-size:11px; font-weight:800; color:#0F172A; margin-bottom:5px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Seu WhatsApp (Uso sigiloso do protocolo • zero exibição no card)</label>
         <input type="tel" class="form-input" id="cad-adocao-whatsapp" placeholder="(DDD) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="width:100%; height:42px; padding:6px 12px; font-size:13.5px; border-radius:9px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; box-sizing:border-box;">
       </div>
 
@@ -12037,6 +12037,37 @@
         <button type="button" onclick="fecharEscudoAntigolpe()" style="flex:1; height:44px; border-radius:12px; background:#DCFCE7; color:#15803D; border:none; font-size:13px; font-weight:800; cursor:pointer;">Cancelar</button>
         <button type="button" onclick="confirmarEscudoAntigolpeEContatar()" style="flex:1.4; height:44px; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:13px; font-weight:900; cursor:pointer;">Li e concordo</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ESTEIRA DE MEDIAÇÃO PRESENCIAL (ONG / PROTETOR VERIFICADO + PONTO SEGURO PARCEIRO) -->
+  <div class="sheet-backdrop" id="modal-mediacao-pet" style="display:none; z-index:10600; align-items:center; justify-content:center; background:rgba(15,23,42,0.52); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);" onclick="if(event.target===this) fecharModalMediacaoPet()">
+    <div style="background:#FFFFFF; border:none; border-radius:22px; padding:20px 18px 18px; width:90vw; max-width:410px; max-height:86vh; overflow-y:auto; box-shadow:0 18px 44px rgba(17, 24, 39,0.35); text-align:left; font-family:'Plus Jakarta Sans', sans-serif;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px; font-weight:900; letter-spacing:0.9px; color:#15803D; text-transform:uppercase;">ESTEIRA DE MEDIAÇÃO • VOZ DOS PETS</div>
+          <div id="med-modal-titulo" style="font-size:16px; font-weight:900; color:#0F172A; margin-top:2px;">Entrega Segura Mediada</div>
+        </div>
+        <button type="button" onclick="fecharModalMediacaoPet()" style="width:32px; height:32px; border-radius:999px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:16px; font-weight:900; cursor:pointer;">&times;</button>
+      </div>
+      <div style="background:#F0FDF4; border-radius:12px; padding:10px 12px; font-size:12px; font-weight:600; color:#15803D; line-height:1.45; margin-bottom:12px;">
+        Nunca encontre desconhecidos em locais isolados. Solicite acompanhamento voluntário das <strong>ONGs e Protetores homologados</strong> da cidade em um <strong>Ponto Seguro Parceiro</strong> ou local público durante o dia.
+      </div>
+      <input type="hidden" id="med-alerta-id" value="">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label for="med-ponto-seguro" style="display:block; font-size:11px; font-weight:900; color:#0F172A; text-transform:uppercase; margin-bottom:5px;">Escolha o Ponto Seguro sugerido *</label>
+        <select id="med-ponto-seguro" style="width:100%; height:42px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; padding:0 10px; font-size:12.5px; font-weight:700;">
+          <option value="Ponto Seguro Parceiro (Clínica / Pet Shop)">Ponto Seguro Parceiro (Clínica / Pet Shop)</option>
+          <option value="Sede / Ponto de Apoio de ONG Homologada">Sede / Ponto de Apoio de ONG Homologada</option>
+          <option value="Local Público Movimentado (Praça Central / Shopping - Diurno)">Local Público Movimentado (Diurno)</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="med-obs" style="display:block; font-size:11px; font-weight:900; color:#0F172A; text-transform:uppercase; margin-bottom:5px;">Horário / Observação segura (Sem telefone ou Pix)</label>
+        <input type="text" id="med-obs" maxlength="200" placeholder="Ex.: Posso encontrar hoje à tarde entre 14h e 16h" style="width:100%; height:40px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; padding:0 10px; font-size:12.5px; font-weight:600; box-sizing:border-box;">
+      </div>
+      <button type="button" id="btn-enviar-mediacao-pet" onclick="enviarSolicitacaoMediacaoPet()" style="width:100%; height:44px; border-radius:12px; border:none; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; cursor:pointer;">Acionar ONG / Protetor da Cidade</button>
+      <div id="med-fila-container" style="margin-top:14px; border-top:1px solid #E2E8F0; padding-top:12px; display:none;"></div>
     </div>
   </div>
 
@@ -15221,7 +15252,8 @@
         const cardsHtml = posts.length
           ? posts.map((a, idxN) => _gerarCardItemPerfilPublicoHtml(a, pg.cidade, { nome: pg.nome, verificado: 1 }, idxN)).join('')
           : '<div style="text-align:center; padding:26px; color:#64748B; font-size:13px; background:#FFFFFF; border-radius:14px; border:1px solid #E2E8F0;">Nenhuma publicação ativa nesta página no momento.</div>';
-        const btnWa = pg.whatsapp ? `<button type="button" onclick="window.open('https://wa.me/55${String(pg.whatsapp).replace(/\\D/g,'')}','_blank')" style="flex:1; height:40px; border-radius:10px; border:none; background:#25D366; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">Chamar no WhatsApp</button>` : '';
+        const _waUrlEnt = pg.whatsapp_url || (pg.whatsapp && typeof gerarHrefWhatsappEmpresa === 'function' ? gerarHrefWhatsappEmpresa(pg.whatsapp, `Olá! Vi a página de ${pg.nome} no Voz dos Pets Brasil.`) : '');
+        const btnWa = _waUrlEnt ? `<button type="button" onclick="window.open('${escapeAttr(_waUrlEnt)}','_blank')" style="flex:1; height:40px; border-radius:10px; border:none; background:#25D366; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer;">Chamar no WhatsApp</button>` : '';
         const btnEditarOngPub = (entidadeTipo === 'ong' && pg.eh_admin)
           ? `<button type="button" onclick="abrirEditarMinhaOng(${Number(pg.id)}, 'modal-perfil-protetor')" style="flex:1; height:40px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">Editar Página</button>`
           : '';
@@ -16211,8 +16243,7 @@ let meioAmbienteLayer = null;
             iconAnchor: [20, 20]
           });
           const m = L.marker([oLat, oLng], { icon: customOngIcon });
-          const zapDigitsOng = ong.whatsapp ? String(ong.whatsapp).replace(/\D/g, '') : '';
-          const zapUrl = zapDigitsOng.length >= 10 ? `https://wa.me/${zapDigitsOng.startsWith('55') ? zapDigitsOng : '55' + zapDigitsOng}` : '';
+          const zapUrl = ong.whatsapp_url || (ong.whatsapp && typeof gerarHrefWhatsappEmpresa === 'function' ? gerarHrefWhatsappEmpresa(ong.whatsapp, `Olá! Gostaria de apoiar a ONG ${ong.nome} no Voz dos Pets Brasil.`) : '');
           const popupLocalOng = [ong.endereco, ong.bairro || ong.cidade || 'Cascavel'].filter(Boolean).join(' • ');
           const popupHtml = `
             <div style="font-family:inherit; min-width:215px; padding:2px;">
@@ -21088,14 +21119,8 @@ let meioAmbienteLayer = null;
           `;
         }
 
-        const tipoPerfPub = String(p.tipo_perfil || 'tutor').toLowerCase();
-        const ehOngOuProtVerif = (tipoPerfPub === 'ong' || tipoPerfPub === 'protetor' || Number(p.verificado) === 1);
-        const waLimpo = (!ehOficial && ehOngOuProtVerif) ? (p.whatsapp || '').replace(/\D/g, '') : '';
-        const btnWa = waLimpo
-          ? `<a href="https://wa.me/55${waLimpo}?text=Ol%C3%A1%2C%20vi%20sua%20p%C3%A1gina%20de%20protetor%20no%20Alerta%20Pet%20Brasil!" target="_blank" style="flex:1; height:42px; background:#25D366; color:#FFFFFF; text-decoration:none; border-radius:10px; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 2px 8px rgba(37,211,102,0.3);">
-               <span>Falar no WhatsApp</span>
-             </a>`
-          : '';
+        // Regra Voz dos Pets: contato/WhatsApp direto nao aparece em cards/perfis de pessoa fisica (somente Propaganda, Estetica e ONGs homologadas)
+        const btnWa = '';
 
         const btnInsta = '';
 
@@ -22434,16 +22459,31 @@ let meioAmbienteLayer = null;
                 Banho &amp; Tosa • ${p.marcacoes_estetica.length} foto(s) recente(s) vinculada(s)
               </div>` : ''}
             ${faixaComemoracaoCardHtml}
-            ${ehCarrossel ? actionButtonsHtml : ((isModal || ehDoado) ? '' : `
-              <button type="button" onclick="event.stopPropagation(); ${acaoBotaoDetalheCard}" style="width:100%; height:38px; margin-top:8px; border-radius:10px; border:1px solid #CBD5E1; background:${ehMemorial ? '#F8FAFC' : '#F0FDF4'}; color:${ehMemorial ? '#0F172A' : '#15803D'}; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
-                <span>${ehMemorial ? 'Memorial • Ler Homenagem' : ((ehEncontrado || ehAdotado) ? (ehEncontrado ? 'Animal Encontrado • Ver Detalhes' : 'Animal Adotado • Ver Detalhes') : textoBotaoDetalheCard)}</span>
+            ${ehCarrossel ? `
+              ${actionButtonsHtml}
+              <button type="button" onclick="abrirComentariosPet(${p.id}, event)" style="width:100%; height:36px; margin-top:7px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:5px; cursor:pointer;">
+                <span>Chat de Transparência (${Number(p.total_comentarios || 0)})</span>
               </button>
+            ` : ((isModal || ehDoado) ? '' : `
+              ${actionButtonsHtml}
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+                <button type="button" onclick="event.stopPropagation(); ${acaoBotaoDetalheCard}" style="width:100%; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:${ehMemorial ? '#F8FAFC' : '#F0FDF4'}; color:${ehMemorial ? '#0F172A' : '#15803D'}; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:5px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 6px;">
+                  <span>${ehMemorial ? 'Memorial • Ler' : ((ehEncontrado || ehAdotado) ? 'Ver Detalhes' : textoBotaoDetalheCard)}</span>
+                </button>
+                <button type="button" class="btn-coment-${p.id}" onclick="abrirComentariosPet(${p.id}, event)" style="width:100%; height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:5px; cursor:pointer; white-space:nowrap; padding:0 6px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                  </svg>
+                  <span>Chat de Transparência</span>
+                  <span class="coment-count coment-count-${p.id}" style="font-weight:900; font-size:11.5px;">(${Number(p.total_comentarios || 0)})</span>
+                </button>
+              </div>
             `)}
           </div>
 
-          <!-- Linha Social (3 botões oficiais — omitida em pet seguro ou arquivo de perfil sem alerta ativo) -->
+          <!-- Linha Social (2 links equilibrados abaixo dos botoes da pegada) -->
           ${ocultarDotsSocialCard ? '' : `
-          <div class="pet-card-social-row" style="position:relative; z-index:2;">
+          <div class="pet-card-social-row" style="position:relative; z-index:2; justify-content:space-around;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-${p.id} ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
                 <svg class="paw-btn-icon" width="22" height="22" viewBox="0 0 512 512" fill="${isLiked ? '#FFDF00' : 'none'}" stroke="${isLiked ? 'none' : '#000000'}" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
@@ -22455,15 +22495,6 @@ let meioAmbienteLayer = null;
                 </svg>
                 <span class="like-label" style="font-weight:800;">${_obterRotuloApoioPet(p)}</span>
                 <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_apoios || 2)}</span>
-              </button>
-            </div>
-            <div style="display:flex; justify-content:center;">
-              <button type="button" class="btn-pet-icon btn-coment-${p.id}" onclick="abrirComentariosPet(${p.id}, event)">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                </svg>
-                <span style="font-weight:800;">Comentários</span>
-                <span class="coment-count coment-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_comentarios || 0)}</span>
               </button>
             </div>
             ${podeCompartilharPet ? `
@@ -24144,22 +24175,8 @@ let meioAmbienteLayer = null;
         `;
       }
 
-      // Falar com o Tutor / Central no WhatsApp DENTRO DO CARD (se disponível ou caso CGN/Perdido público)
-      const _contatoDireto = p.contato || p.whatsapp || p.telefone;
-      const _ehImprensaCard = (p.fonte_tipo === 'imprensa' || (!p.tem_tutor_notificavel && p.link_noticia) || String(p.autor_token || '').startsWith('seed_tutor_imprensa'));
-      const temWhatsApp = Boolean(_contatoDireto || _ehImprensaCard || (ehPerdido && !ehEncontrado && !ehDono));
-      const _rotuloWhatsAppBtn = _contatoDireto ? 'Falar com o Tutor no WhatsApp' : 'Falar com a Central no WhatsApp';
+      // Contatos externos/WhatsApp proibidos em cards de animais (apenas Propaganda, Estética e ONG homologada)
       let btnWhatsAppHtml = '';
-      if (temWhatsApp && isModal) {
-        btnWhatsAppHtml = `
-          <div style="margin:0 14px 10px; position:relative; z-index:2;">
-            <button type="button" class="btn-full" style="background:#25D366; color:#ffffff; font-weight:900; border:none; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(37,211,102,0.3); cursor:pointer; width:100%; font-size:13px;" onclick="falarComTutorWhatsApp(${p.id})">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z"/></svg>
-              <span>${_rotuloWhatsAppBtn}</span>
-            </button>
-          </div>
-        `;
-      }
 
       // Gestão do dono centralizada exclusivamente em Meu Perfil -> Meus Pets, Pegadas & Doações (sem poluir o detalhe público)
       const acoesDonoHtml = '';
@@ -24327,9 +24344,18 @@ let meioAmbienteLayer = null;
           <!-- Ritmo de Busca Integrado junto às configurações no topo -->
           ${seletorRitmoHtml}
 
-          <!-- Linha Social -->
+          <!-- Linha Social + Botão Chat de Transparência -->
           ${(p._ehSeguroEmCasa || p._ehMemorialCarteiraSomente) ? '' : `
-          <div class="pet-card-social-row" style="position:relative; z-index:2;">
+          <div style="padding:4px 14px 4px; position:relative; z-index:2;">
+            <button type="button" class="btn-coment-${p.id}" onclick="abrirComentariosPet(${p.id}, event)" style="width:100%; height:40px; border-radius:11px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:12.5px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
+              <span>Chat de Transparência</span>
+              <span class="coment-count coment-count-${p.id}" style="font-weight:900; font-size:12px;">(${Number(p.total_comentarios || 0)})</span>
+            </button>
+          </div>
+          <div class="pet-card-social-row" style="position:relative; z-index:2; justify-content:space-around;">
             <div class="pet-social-left">
               <button type="button" class="btn-pet-icon btn-apoio-${p.id} ${isLiked ? 'liked' : ''}" onclick="curtirPet(${p.id}, this, event)">
                 <svg class="paw-btn-icon" width="22" height="22" viewBox="0 0 512 512" fill="${isLiked ? '#FFDF00' : 'none'}" stroke="${isLiked ? 'none' : '#000000'}" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
@@ -24341,15 +24367,6 @@ let meioAmbienteLayer = null;
                 </svg>
                 <span class="like-label" style="font-weight:800;">${_obterRotuloApoioPet(p)}</span>
                 <span class="like-count like-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_apoios || 2)}</span>
-              </button>
-            </div>
-            <div style="display:flex; justify-content:center;">
-              <button type="button" class="btn-pet-icon btn-coment-${p.id}" onclick="abrirComentariosPet(${p.id}, event)">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                </svg>
-                <span style="font-weight:800;">Comentários</span>
-                <span class="coment-count coment-count-${p.id}" style="font-weight:900; font-size:12px; margin-left:1px;">${Number(p.total_comentarios || 0)}</span>
               </button>
             </div>
             ${podeCompartilharPet ? `
@@ -24551,16 +24568,11 @@ let meioAmbienteLayer = null;
             </div>
           </div>
 
-          <!-- Botões de Ação na Paleta Areia Nobre -->
-          <div class="pet-card-action-btns" style="position:relative; z-index:2;">
+          <!-- Botão Único de Perfil Protetor (Zero WhatsApp pessoal em card individual) -->
+          <div class="pet-card-action-btns com-1-botao" style="position:relative; z-index:2;">
             ${token ? `
-            <button type="button" class="btn-pet-cta-primary" style="background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none;" onclick="abrirPerfilPublicoProtetor('${escapeHtml(token)}')">
+            <button type="button" class="btn-pet-cta-primary" style="width:100%; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none;" onclick="abrirPerfilPublicoProtetor('${escapeHtml(token)}')">
               <span>Ver Perfil Completo</span>
-            </button>
-            ` : ''}
-            ${zap ? `
-            <button type="button" class="btn-pet-cta-secondary" style="background:#DCFCE7; color:#15803D; border:none;" onclick="window.open('https://wa.me/55${zap}?text=Ol%C3%A1%2C%20vi%20seu%20perfil%20no%20Alerta%20Pet%20Cascavel', '_blank')">
-              <span>WhatsApp</span>
             </button>
             ` : ''}
           </div>
@@ -24691,8 +24703,8 @@ let meioAmbienteLayer = null;
             <button type="button" class="btn-pet-cta-primary" style="background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none;" onclick="abrirSolicitarFazerParteOng(${o.id || 0})">
               <span>Fazer Parte da Equipe</span>
             </button>
-            ${zap ? `
-            <button type="button" class="btn-pet-cta-secondary" style="background:#DCFCE7; color:#15803D; border:none;" onclick="window.open('https://wa.me/55${zap}?text=Ol%C3%A1%2C%20gostaria%20de%20apoiar%20a%20ONG%20${encodeURIComponent(nome)}', '_blank')">
+            ${(o.whatsapp_url || zap) ? `
+            <button type="button" class="btn-pet-cta-secondary" style="background:#DCFCE7; color:#15803D; border:none;" onclick="window.open('${escapeAttr(o.whatsapp_url || gerarHrefWhatsappEmpresa(o.whatsapp, 'Olá, gostaria de apoiar a ONG ' + nome + ' no Voz dos Pets Brasil.'))}', '_blank')">
               <span>WhatsApp Oficial</span>
             </button>
             ` : ''}
@@ -24863,12 +24875,10 @@ let meioAmbienteLayer = null;
           ? `<img src="${escapeAttr(logoUrl)}" alt="${escapeAttr(ong.nome || 'ONG')}" style="width:100%; height:100%; object-fit:cover;">`
           : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>`;
       }
-      const zap = ong ? String(ong.whatsapp || '').replace(/\D/g, '') : '';
+      const waHrefOngAd = ong ? (ong.whatsapp_url || (ong.whatsapp && typeof gerarHrefWhatsappEmpresa === 'function' ? gerarHrefWhatsappEmpresa(ong.whatsapp, `Olá! Gostaria de solicitar o código da equipe para fazer parte da ${ong.nome || 'ONG'} no Voz dos Pets Brasil.`) : '')) : '';
       if (waWrap && waLink) {
-        if (zap.length >= 10) {
-          const zapFmt = zap.startsWith('55') ? zap : ('55' + zap);
-          const msgZap = encodeURIComponent(`Olá! Gostaria de solicitar o código da equipe para fazer parte da ${ong && ong.nome ? ong.nome : 'ONG'} no Alerta Pet Brasil.`);
-          waLink.href = `https://wa.me/${zapFmt}?text=${msgZap}`;
+        if (waHrefOngAd) {
+          waLink.href = waHrefOngAd;
           waWrap.style.display = 'block';
         } else {
           waWrap.style.display = 'none';
@@ -27914,13 +27924,6 @@ let meioAmbienteLayer = null;
               <div style="font-size:9px; font-weight:800; color:${corSubAnamnese}; text-transform:uppercase; margin-bottom:4px;">História / Circunstâncias</div>
               <div style="font-size:12.5px; color:${corTextoAnamnese}; line-height:1.45; white-space:pre-line;">${escapeHtml(descLimpa)}</div>
             </div>
-
-            ${temWhatsApp ? `
-              <button type="button" class="btn-full" style="background:#25D366; color:#ffffff; font-weight:900; border:none; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 3px 10px rgba(37,211,102,0.3); cursor:pointer; width:100%; font-size:13px;" onclick="falarComTutorWhatsApp(${a.id})">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.099.824z"/></svg>
-                <span>${_rotuloWaDet}</span>
-              </button>
-            ` : ''}
           </div>
         `;
 
@@ -30385,8 +30388,8 @@ let meioAmbienteLayer = null;
       }
     }
 
-    function abrirEscudoAntigolpeContato(wa, petTitulo, msgCustom) {
-      _escudoContatoPendente = { wa: wa || '', petTitulo: petTitulo || 'Pet', msgCustom: msgCustom || '' };
+    function abrirEscudoAntigolpeContato(petId, petTitulo) {
+      _escudoContatoPendente = { petId: Number(petId || 0), petTitulo: petTitulo || 'Pet' };
       const m = document.getElementById('modal-escudo-antigolpe');
       if (m) m.style.display = 'flex';
     }
@@ -30400,23 +30403,154 @@ let meioAmbienteLayer = null;
     function confirmarEscudoAntigolpeEContatar() {
       const pend = _escudoContatoPendente;
       fecharEscudoAntigolpe();
-      if (!pend || !pend.wa) return;
-      const msg = pend.msgCustom
-        ? pend.msgCustom
-        : `Olá! Sou o tutor de ${pend.petTitulo} no Alerta Pet. Vi a foto e o ponto que você registrou para combinarmos a entrega segura em local público.`;
-      abrirWhatsAppUniversal(pend.wa, msg);
+      if (!pend || !pend.petId) return;
+      if (typeof fecharLeituraNotificacao === 'function') fecharLeituraNotificacao();
+      if (typeof fecharTelaMinhasNotificacoes === 'function') fecharTelaMinhasNotificacoes();
+      if (typeof fecharModal === 'function') fecharModal('modal-perfil');
+      if (typeof abrirComentariosPet === 'function') {
+        abrirComentariosPet(pend.petId);
+      }
     }
 
-    function solicitarMediacaoOngNotificacao(petTitulo) {
-      fecharTelaMinhasNotificacoes();
-      fecharModal('modal-perfil');
-      trocarAba('rede');
-      mostrarAlertaCentral(
-        `Escolha uma ONG ou Protetor Homologado da sua região na aba Rede para solicitar acompanhamento voluntário na entrega segura de ${petTitulo || 'seu animal'}.`,
-        'aviso',
-        'Apoio de Protetor / ONG'
-      );
+    function solicitarMediacaoOngNotificacao(petTitulo, petId) {
+      abrirModalMediacaoPet(Number(petId || 0), petTitulo || 'seu animal');
     }
+
+    window.abrirModalMediacaoPet = async function(petId, petTitulo) {
+      const m = document.getElementById('modal-mediacao-pet');
+      if (!m) return;
+      const pidEl = document.getElementById('med-alerta-id');
+      const titEl = document.getElementById('med-modal-titulo');
+      const selEl = document.getElementById('med-ponto-seguro');
+      const obsEl = document.getElementById('med-obs');
+      const filaBox = document.getElementById('med-fila-container');
+      if (pidEl) pidEl.value = String(Number(petId || 0));
+      if (titEl) titEl.textContent = petTitulo ? `Mediação • ${petTitulo}` : 'Entrega Segura Mediada';
+      if (obsEl) obsEl.value = '';
+      if (selEl) {
+        const optsBase = [
+          'Ponto Seguro Parceiro (Clínica / Pet Shop)',
+          'Sede / Ponto de Apoio de ONG Homologada',
+          'Local Público Movimentado (Praça / Terminal - Diurno)'
+        ];
+        const empresasLista = []
+          .concat(Array.isArray(state.parceiros) ? state.parceiros : [])
+          .concat(Array.isArray(state.patrocinadores) ? state.patrocinadores : []);
+        const vistos = new Set(optsBase);
+        empresasLista.forEach(emp => {
+          const nm = String(emp.nome || '').trim();
+          const br = String(emp.bairro || '').trim();
+          if (!nm) return;
+          const lbl = `Ponto Seguro: ${nm}${br ? ' (' + br + ')' : ''}`;
+          if (!vistos.has(lbl)) {
+            vistos.add(lbl);
+            optsBase.unshift(lbl);
+          }
+        });
+        selEl.innerHTML = optsBase.map(o => `<option value="${escapeAttr(o)}">${escapeHtml(o)}</option>`).join('');
+      }
+      m.style.display = 'flex';
+      if (filaBox && state.autorToken) {
+        try {
+          const cid = (state.perfil && state.perfil.cidade) || (state.cidadeAtual || 'Cascavel');
+          const r = await fetch(`/api/mediacoes/pendentes?autor_token=${encodeURIComponent(state.autorToken)}&cidade=${encodeURIComponent(cid)}&_t=${Date.now()}`, { cache: 'no-store' });
+          const d = await r.json().catch(() => ({}));
+          const meds = Array.isArray(d.mediacoes) ? d.mediacoes : [];
+          if (meds.length > 0) {
+            filaBox.style.display = 'block';
+            filaBox.innerHTML = `
+              <div style="font-size:11px; font-weight:900; color:#0F172A; text-transform:uppercase; margin-bottom:7px;">Mediações Ativas em ${escapeHtml(cid)} (${meds.length})</div>
+              <div style="display:flex; flex-direction:column; gap:7px; max-height:170px; overflow-y:auto;">
+                ${meds.map(md => `
+                  <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:8px 10px;">
+                    <div style="font-size:12px; font-weight:900; color:#0F172A;">${escapeHtml(md.pet_titulo || 'Pet #' + md.alerta_id)} • <span style="color:#15803D;">${md.status === 'aceita' ? 'Assumida' : 'Aguardando Mediador'}</span></div>
+                    <div style="font-size:11px; color:#475569; margin-top:2px;">Local: ${escapeHtml(md.ponto_seguro_nome || '-')}</div>
+                    ${(d.eh_mediador && md.status === 'aberta') ? `<button type="button" onclick="aceitarMediacaoPet(${Number(md.id)})" style="margin-top:6px; width:100%; height:34px; border-radius:8px; border:none; background:#15803D; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Aceitar Mediar Entrega</button>` : (md.mediador_nome ? `<div style="font-size:11px; color:#15803D; font-weight:800; margin-top:3px;">Mediador: ${escapeHtml(md.mediador_nome)}</div>` : '')}
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          } else {
+            filaBox.style.display = 'none';
+          }
+        } catch (_) {
+          filaBox.style.display = 'none';
+        }
+      }
+    };
+
+    window.fecharModalMediacaoPet = function() {
+      const m = document.getElementById('modal-mediacao-pet');
+      if (m) m.style.display = 'none';
+    };
+
+    window.enviarSolicitacaoMediacaoPet = async function() {
+      if (!verificarUsuarioLogado('solicitar mediação presencial')) return;
+      const petId = Number(document.getElementById('med-alerta-id')?.value || 0);
+      const ponto = (document.getElementById('med-ponto-seguro')?.value || '').trim();
+      const obs = (document.getElementById('med-obs')?.value || '').trim();
+      const btn = document.getElementById('btn-enviar-mediacao-pet');
+      if (!petId) {
+        fecharModalMediacaoPet();
+        trocarAba('rede');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const resp = await fetch('/api/mediacoes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            alerta_id: petId,
+            autor_token: state.autorToken || '',
+            solicitante_nome: (state.perfil && state.perfil.nome) ? state.perfil.nome : 'Tutor',
+            ponto_seguro_nome: ponto,
+            observacao: obs
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          mostrarAlertaCentral(data.error || 'Não foi possível enviar o pedido de mediação.', 'aviso', 'Esteira de Mediação');
+          return;
+        }
+        fecharModalMediacaoPet();
+        mostrarAlertaCentral(
+          data.mensagem || 'Pedido publicado na Esteira de Mediação! As ONGs e Protetores homologados da sua cidade foram notificados.',
+          'sucesso',
+          'Mediação Acionada'
+        );
+        if (window.__comentPetIdAtual === petId) carregarComentariosPet(petId, false);
+      } catch (_) {
+        mostrarToast('Sem conexão ao solicitar mediação.');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.aceitarMediacaoPet = async function(medId) {
+      if (!verificarUsuarioLogado('assumir uma mediação')) return;
+      try {
+        const resp = await fetch(`/api/mediacoes/${Number(medId)}/aceitar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ autor_token: state.autorToken || '' })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) {
+          mostrarAlertaCentral(data.error || 'Não foi possível assumir esta mediação.', 'erro', 'Esteira de Mediação');
+          return;
+        }
+        fecharModalMediacaoPet();
+        if (typeof fecharLeituraNotificacao === 'function') fecharLeituraNotificacao();
+        mostrarAlertaCentral(
+          `Você assumiu a mediação pela rede (${data.mediador_nome}). O tutor foi notificado e o registro aparece no Chat de Transparência do animal.`,
+          'sucesso',
+          'Mediação Assumida'
+        );
+      } catch (_) {
+        mostrarToast('Erro de conexão ao aceitar mediação.');
+      }
+    };
 
     async function denunciarTroteAvistamento(avId, tipoDenuncia) {
       const ehGolpe = tipoDenuncia === 'golpe_chantagem';
@@ -30507,6 +30641,12 @@ let meioAmbienteLayer = null;
       }
       if (av.subtipo_evento === 'resgate_15d_liberado') {
         return { etiqueta: '15 DIAS CONCLUÍDOS • ADOÇÃO LIBERADA', curto: 'Adoção Liberada (15d)' };
+      }
+      if (av.subtipo_evento === 'mediacao_solicitada') {
+        return { etiqueta: 'ESTEIRA DE MEDIAÇÃO • APOIO PRESENCIAL', curto: 'Mediação Solicitada' };
+      }
+      if (av.subtipo_evento === 'mediacao_aceita') {
+        return { etiqueta: 'MEDIAÇÃO CONFIRMADA • ONG / PROTETOR', curto: 'Mediação Assumida' };
       }
       if (av.subtipo_evento === 'interesse_adocao') {
         return { etiqueta: 'INTERESSE EM ADOÇÃO', curto: 'Quero Adotar' };
@@ -30683,6 +30823,24 @@ let meioAmbienteLayer = null;
             </div>
           </div>
         `;
+      } else if (av.subtipo_evento === 'mediacao_solicitada' || av.subtipo_evento === 'mediacao_aceita') {
+        const ehSolicMed = av.subtipo_evento === 'mediacao_solicitada';
+        const medIdNum = Number(String(av.codigo_extra || '').replace(/\D+/g, '') || 0);
+        const alertaIdMed = Number(av.link_extra || av.pet_pai_id || 0);
+        htmlMsg = `
+          <div style="background:#DCFCE7; border:none; border-radius:18px; padding:18px 16px;">
+            <div style="font-size:18px; font-weight:900; color:#15803D; line-height:1.3;">${escapeHtml(av.pet_titulo || 'Esteira de Mediação')}</div>
+            <div style="font-size:13.5px; color:#15803D; line-height:1.6; margin-top:12px; font-weight:600;">
+              ${escapeHtml(av.descricao || '')}
+            </div>
+            ${assinaturaEmailHtml}
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
+              ${(ehSolicMed && medIdNum > 0) ? `<button type="button" onclick="aceitarMediacaoPet(${medIdNum})" style="width:100%; height:44px; border-radius:12px; background:#15803D; color:#FFFFFF; border:none; font-size:13.5px; font-weight:900; cursor:pointer;">Aceitar Mediar Entrega</button>` : ''}
+              ${alertaIdMed > 0 ? `<button type="button" onclick="fecharLeituraNotificacao(); fecharTelaMinhasNotificacoes(); fecharModal('modal-perfil'); abrirComentariosPet(${alertaIdMed})" style="width:100%; height:42px; border-radius:12px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:13px; font-weight:900; cursor:pointer;">Abrir Chat de Transparência</button>` : ''}
+              <button type="button" onclick="excluirNotificacaoUsuario(${av.notif_id || av.id})" style="width:100%; height:40px; border-radius:12px; background:#FFFFFF; color:#64748B; border:1px solid #CBD5E1; font-size:12px; font-weight:800; cursor:pointer;">Excluir Mensagem</button>
+            </div>
+          </div>
+        `;
       } else if (av.subtipo_evento === 'ong_homologada' || av.subtipo_evento === 'sistema') {
         const codEquipe = av.codigo_extra || '';
         const regRaw = av.link_extra || '';
@@ -30770,23 +30928,15 @@ let meioAmbienteLayer = null;
         const fotoHtml = av.foto_url
           ? `<img src="${escapeAttr(av.foto_url)}" style="width:100%; max-height:280px; object-fit:cover; border-radius:14px; margin:12px 0; border:none;" alt="Foto enviada">`
           : '';
-        const msgEntrega = ehReivTutor
-          ? `Olá${av.avistador_nome ? ' ' + av.avistador_nome : ''}! Recebi no Alerta Pet Brasil sua comprovação de que o animal resgatado (${av.pet_titulo || 'Pet'}) é seu. Vamos confirmar os detalhes e combinar a entrega segura em local público?`
-          : (ehInteresseAdocao
-              ? `Olá${av.avistador_nome ? ' ' + av.avistador_nome : ''}! Recebi no Alerta Pet Brasil sua manifestação de interesse para adotar ${av.pet_titulo || 'este animalzinho'}. Vamos conversar para combinar a entrevista e a entrega segura?`
-              : (ehResg
-                  ? `Olá${av.avistador_nome ? ' ' + av.avistador_nome : ''}! Vi no Alerta Pet Brasil a foto do possível resgate de ${av.pet_titulo || 'meu pet'}. Podemos confirmar as características e combinar a entrega segura em local público?`
-                  : ''));
-        const labelBotaoWa = ehInteresseAdocao ? 'Combinar Adoção Segura' : 'Combinar Entrega Segura';
-        const permiteBotaoWa = (ehResg || ehReivTutor || ehInteresseAdocao) && Boolean(av.contato_avistador);
         const pendenteValidacao = (!ehResg && !ehReivTutor && !ehInteresseAdocao && Number(av.pendente_validacao_rastro) === 1);
-        const txtStatusWa = ehResg
-          ? 'Contato privado: apenas informações enviadas dentro do aplicativo.'
+        const txtStatusWa = (ehResg || ehReivTutor || ehInteresseAdocao)
+          ? 'Sem exposição de WhatsApp: combine pelo Chat de Transparência ou com apoio da Esteira de Mediação (ONG / Ponto Seguro).'
           : (pendenteValidacao
-              ? 'Registro de avistamento distante (sem troca de WhatsApp). Só entra na trilha se você confirmar.'
-              : 'Registro de avistamento: ponto marcado na trilha do mapa (sem troca de WhatsApp).');
-        const waBtn = permiteBotaoWa
-          ? `<button type="button" onclick="abrirEscudoAntigolpeContato('${escapeAttr(av.contato_avistador)}', '${escapeAttr(av.pet_titulo || 'Pet')}', '${escapeAttr(msgEntrega)}')" style="flex:1; min-width:140px; padding:11px 12px; border-radius:11px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:12.5px; font-weight:900; cursor:pointer; box-shadow:0 2px 8px rgba(21,128,61,0.22);">${labelBotaoWa}</button>`
+              ? 'Registro de avistamento distante. Só entra na trilha se você confirmar.'
+              : 'Registro de avistamento na trilha do mapa.');
+        const labelBotaoChatMed = ehInteresseAdocao ? 'Ir p/ Chat de Transparência' : 'Combinar no Chat de Transparência';
+        const waBtn = (av.pet_pai_id && (ehResg || ehReivTutor || ehInteresseAdocao))
+          ? `<button type="button" onclick="abrirEscudoAntigolpeContato(${Number(av.pet_pai_id)}, '${escapeAttr(av.pet_titulo || 'Pet')}')" style="flex:1; min-width:165px; padding:11px 12px; border-radius:11px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:12.5px; font-weight:900; cursor:pointer; box-shadow:0 2px 8px rgba(21,128,61,0.22);">${labelBotaoChatMed}</button>`
           : `<div style="width:100%; font-size:12px; color:#15803D; font-weight:700; margin-top:4px;">${txtStatusWa}</div>`;
         const distOrigemTxt = (av.dist_origem_km !== null && av.dist_origem_km !== undefined && av.dist_origem_km !== '')
           ? `${Number(av.dist_origem_km).toFixed(1)} km`
@@ -30831,7 +30981,7 @@ let meioAmbienteLayer = null;
             ${av.bairro ? `<div style="font-size:12px; color:#15803D; font-weight:700; margin-top:6px;">Região: ${escapeHtml(av.bairro)}</div>` : ''}
             <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; align-items:center;">
               ${botoesMapaHtml}
-              <button type="button" style="padding:9px 12px; border-radius:10px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:12px; font-weight:800; cursor:pointer;" onclick="solicitarMediacaoOngNotificacao('${escapeAttr(av.pet_titulo || 'seu animal')}')">Apoio Protetor / ONG</button>
+              <button type="button" style="padding:9px 12px; border-radius:10px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; font-size:12px; font-weight:800; cursor:pointer;" onclick="solicitarMediacaoOngNotificacao('${escapeAttr(av.pet_titulo || 'seu animal')}', ${Number(av.pet_pai_id || 0)})">Acionar Mediação (ONG / Ponto Seguro)</button>
               ${waBtn}
             </div>
             ${acoesResgate}
@@ -36553,10 +36703,10 @@ let meioAmbienteLayer = null;
                     </button>
                   </div>
 
-                  <!-- Botão de Ação Direta WhatsApp (somente se telefone real cadastrado) -->
-                  ${zap.length >= 10 ? `
+                  <!-- Botão de Ação Direta WhatsApp Automático da Empresa -->
+                  ${(parc.whatsapp_url || zap.length >= 10) ? `
                     <div style="padding:8px 12px 12px; background:#FFFFFF;">
-                      <a href="https://wa.me/${zap.startsWith('55') ? zap : '55' + zap}?text=Ol%C3%A1%2C%20vi%20a%20${encodeURIComponent(parc.nome)}%20no%20Alerta%20Pet%20Brasil!" target="_blank" style="display:flex; align-items:center; justify-content:center; height:40px; border-radius:10px; background:linear-gradient(135deg, #16A34A 0%, #16A34A 100%); color:#FFFFFF; text-decoration:none; font-size:12.5px; font-weight:900;">
+                      <a href="${escapeAttr(parc.whatsapp_url || gerarHrefWhatsappEmpresa(parc.whatsapp, 'Olá! Vi sua empresa (' + (parc.nome || '') + ') no Voz dos Pets Brasil.'))}" target="_blank" style="display:flex; align-items:center; justify-content:center; height:40px; border-radius:10px; background:linear-gradient(135deg, #16A34A 0%, #16A34A 100%); color:#FFFFFF; text-decoration:none; font-size:12.5px; font-weight:900;">
                         <span>Falar no WhatsApp da Empresa</span>
                       </a>
                     </div>
@@ -36565,13 +36715,14 @@ let meioAmbienteLayer = null;
               `);
             });
 
-            // C2. ESTÉTICAS ANIMAIS GRATUITAS (BANHO & TOSA HOMOLOGADAS — sem vitrine comercial/WhatsApp pago)
+            // C2. ESTÉTICAS ANIMAIS (BANHO & TOSA HOMOLOGADAS — mantém botão automático WhatsApp)
             esteticasRede.filter(est => {
               const hayEst = normRedeTxt(`${est.nome} estetica banho tosa ${est.bio || ''} ${est.categoria || ''}`);
               if (segNorm && segNorm !== 'servico' && !hayEst.includes(segNorm)) return false;
               return bateBusca(`${est.nome} estetica banho tosa ${est.bairro || ''} ${est.cidade || ''} ${est.bio || ''}`);
             }).forEach(est => {
               const imgEst = est.foto_url || est.capa_url || '';
+              const waHrefEst = est.whatsapp_url || (est.whatsapp ? gerarHrefWhatsappEmpresa(est.whatsapp, `Olá! Vi a Estética ${est.nome || ''} no Voz dos Pets Brasil.`) : '');
               cardsHtml.push(`
                 <div class="facebook-pet-post card-pet-moderno" style="background:#FFFFFF; border:none; border-radius:18px; overflow:hidden; box-shadow:0 3px 12px rgba(15,23,42,0.06);">
                   <div onclick="abrirPerfilPaginaEntidade('estetica', ${Number(est.id)}, event)" style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px 10px; cursor:pointer;">
@@ -36600,6 +36751,13 @@ let meioAmbienteLayer = null;
                       <span>Compartilhar</span>
                     </button>
                   </div>
+                  ${waHrefEst ? `
+                    <div style="padding:8px 12px 12px; background:#FFFFFF;">
+                      <a href="${escapeAttr(waHrefEst)}" target="_blank" style="display:flex; align-items:center; justify-content:center; height:40px; border-radius:10px; background:linear-gradient(135deg, #16A34A 0%, #16A34A 100%); color:#FFFFFF; text-decoration:none; font-size:12.5px; font-weight:900;">
+                        <span>Falar no WhatsApp (Banho &amp; Tosa)</span>
+                      </a>
+                    </div>
+                  ` : ''}
                 </div>
               `);
             });
@@ -37913,25 +38071,37 @@ let meioAmbienteLayer = null;
       }
     };
 
+    window.gerarHrefWhatsappEmpresa = function(rawTel, mensagemPadrao) {
+      if (!rawTel) return '';
+      const raw = String(rawTel).trim();
+      const mUrl = raw.match(/(?:wa\.me\/|phone=)(\d{10,15})/);
+      let digs = mUrl ? mUrl[1] : raw.split('?')[0].replace(/\D/g, '');
+      if (digs.startsWith('0') && (digs.length === 11 || digs.length === 12)) {
+        digs = digs.slice(1);
+      }
+      if (digs.length === 10 || digs.length === 11) {
+        digs = '55' + digs;
+      }
+      if (digs.length < 12 || digs.length > 14) return '';
+      const msg = String(mensagemPadrao || '').trim();
+      return msg ? `https://wa.me/${digs}?text=${encodeURIComponent(msg)}` : `https://wa.me/${digs}`;
+    };
+
     function abrirWhatsappParceiroById(id, item) {
       const p = (state.parceiros || []).find(x => String(x.id) === String(id));
       if (!p) {
         mostrarToast('Parceiro não encontrado.');
         return;
       }
-      let fone = String(p.telefone_whatsapp || p.whatsapp || p.telefone || '').replace(/\D/g, '');
-      if (fone.length < 10) {
+      let msg = `Olá! Vi a sua empresa (${p.nome}) no aplicativo Voz dos Pets Brasil.`;
+      if (item) {
+        msg = `Olá! Vi no Voz dos Pets Brasil a oferta "${item}" da ${p.nome} e gostaria de pedir mais informações!`;
+      }
+      const url = p.whatsapp_url || gerarHrefWhatsappEmpresa(p.telefone_whatsapp || p.whatsapp || p.telefone, msg);
+      if (!url) {
         mostrarToast('Esta empresa ainda não cadastrou WhatsApp oficial.');
         return;
       }
-      if (fone.length === 10 || fone.length === 11) {
-        fone = '55' + fone;
-      }
-      let msg = `Olá! Vi a sua empresa (${p.nome}) no aplicativo Alerta Pet Brasil.`;
-      if (item) {
-        msg = `Olá! Vi no Alerta Pet Brasil a oferta "${item}" da ${p.nome} e gostaria de pedir mais informações!`;
-      }
-      const url = `https://wa.me/${fone}?text=${encodeURIComponent(msg)}`;
       try {
         window.open(url, '_blank');
       } catch (_) {
@@ -39200,47 +39370,52 @@ let meioAmbienteLayer = null;
     </div>
   </div>
 
-  <!-- ==================== TELA CHEIA: COMENTÁRIOS DA PUBLICAÇÃO (BOTÃO VOLTAR PADRONIZADO • DIRETRIZ RIGO) ==================== -->
+  <!-- ==================== TELA CHEIA: CHAT DE TRANSPARÊNCIA DA PUBLICAÇÃO (DIRETRIZ RIGO ANTIGOLPE) ==================== -->
   <div class="full-screen-view coment-drawer-overlay" id="modal-comentarios-pet">
-    <div class="coment-drawer-sheet" role="dialog" aria-label="Comentários da publicação">
+    <div class="coment-drawer-sheet" role="dialog" aria-label="Chat de Transparência da publicação">
       <div class="subtela-header-areia">
         <button type="button" class="btn-subtela-voltar" onclick="fecharComentariosPet()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
           <span>Voltar</span>
         </button>
         <div style="flex:1; min-width:0; text-align:center; padding:0 6px;">
-          <div id="coment-drawer-titulo" style="font-size:15px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Comentários</div>
-          <div id="coment-drawer-subtitulo" style="font-size:11.5px; font-weight:800; color:#15803D; margin-top:1px;">Perdido • 0 comentários</div>
+          <div id="coment-drawer-titulo" style="font-size:15px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Chat de Transparência</div>
+          <div id="coment-drawer-subtitulo" style="font-size:11.5px; font-weight:800; color:#15803D; margin-top:1px;">Canal Público Auditável</div>
         </div>
         <div style="width:42px; flex-shrink:0;"></div>
       </div>
 
       <div id="coment-drawer-aviso-diretrizes" style="padding:10px 14px; background:#F0FDF4; border-bottom:1px solid #E2E8F0; font-size:11px; font-weight:700; color:#15803D; line-height:1.4; flex-shrink:0;">
-        Espaço exclusivo de apoio e busca. Ofensas a tutores ou incitação contra animais geram bloqueio imediato e preservação de registros (Art. 286 CP e Lei nº 14.064/2020).
+        <strong>Chat de Transparência (100% público e auditável):</strong> Proibido telefone, WhatsApp, Pix, áudios ou recompensa. Ofensas ou incitação contra animais geram bloqueio e registro legal (Art. 286 CP e Lei nº 14.064/2020). Nunca exponha segredos exclusivos do pet nem marque encontro em local isolado.
+        <div id="coment-drawer-mediacao-bar" style="margin-top:8px;">
+          <button type="button" onclick="abrirModalMediacaoPet(window.__comentPetIdAtual, document.getElementById('coment-drawer-titulo')?.textContent || '')" style="width:100%; height:34px; border-radius:9px; border:1px solid #15803D; background:#FFFFFF; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">Acionar Mediação Presencial (ONG / Ponto Seguro)</button>
+        </div>
       </div>
 
       <div id="coment-drawer-lista" style="flex:1; min-height:0; overflow-y:auto; padding:12px 14px; background:#FFFFFF; -webkit-overflow-scrolling:touch;">
-        <!-- Comentários carregados sob demanda via API -->
+        <!-- Mensagens carregadas sob demanda via API -->
       </div>
 
       <div id="coment-drawer-rodape" style="padding:10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px); background:#FFFFFF; border-top:1px solid #E2E8F0; flex-shrink:0;">
-        <!-- Campo de digitar (se cadastrado) ou convite para completar perfil -->
+        <!-- Campo de digitar + Câmera Ao Vivo (ZERO Galeria / ZERO Áudio) -->
       </div>
     </div>
   </div>
 
   <script>
     /* =========================================================================
-       MOTOR DE COMENTÁRIOS DOS CARDS & SUPER CARDS (REDE SOCIAL ALERTA PET)
-       - Gaveta estilo Instagram/Facebook na paleta Areia
-       - Somente usuários com cadastro preenchido comentam
-       - Comentário fixado no topo pelo Tutor/Admin
-       - Mantém aberto mesmo após Encontrado / Adotado
+       MOTOR DO CHAT DE TRANSPARÊNCIA DOS CARDS (ANTIGOLPE VOZ DOS PETS)
+       - Tudo 100% público e auditável no card
+       - Foto exclusivamente por Câmera Ao Vivo (Zero Galeria, Zero Áudio)
+       - Detecção de foto copiada / tela estática + trava equilibrada Pix/Telefone
        ========================================================================= */
     window.__comentPetIdAtual = null;
     window.__comentOffsetAtual = 0;
     window.__comentItensAtuais = [];
     window.__comentTotalAtual = 0;
+    window.__comentFotoUrl = '';
+    window.__comentFotoMetaCli = null;
+    window.__comentFotoDhash = '';
 
     function _formatarTempoComentario(isoStr) {
       if (!isoStr) return 'agora';
@@ -39274,7 +39449,7 @@ let meioAmbienteLayer = null;
 
     function atualizarContadorComentariosCards(petId, novoTotal) {
       document.querySelectorAll(`.coment-count-${petId}`).forEach(el => {
-        el.textContent = String(novoTotal);
+        el.textContent = `(${novoTotal})`;
       });
       if (window.state && Array.isArray(state.alertas)) {
         const item = state.alertas.find(a => a.id === petId);
@@ -39282,9 +39457,64 @@ let meioAmbienteLayer = null;
       }
     }
 
+    function limparFotoChatTransparencia() {
+      window.__comentFotoUrl = '';
+      window.__comentFotoMetaCli = null;
+      window.__comentFotoDhash = '';
+      const cam = document.getElementById('coment-foto-camera');
+      if (cam) cam.value = '';
+      const prevWrap = document.getElementById('coment-foto-preview-wrap');
+      const prevImg = document.getElementById('coment-foto-preview-img');
+      if (prevImg) prevImg.src = '';
+      if (prevWrap) prevWrap.style.display = 'none';
+    }
+
+    window.capturarFotoAoVivoChatTransparencia = async function(inp) {
+      const file = inp && inp.files && inp.files[0];
+      if (!file) return;
+      if (file.type && !file.type.startsWith('image/')) {
+        mostrarToast('Selecione uma fotografia válida capturada pela câmera.');
+        return;
+      }
+      try {
+        if (typeof _lerMetadadosFotoPreCompressao === 'function') {
+          window.__comentFotoMetaCli = await _lerMetadadosFotoPreCompressao(file);
+        } else {
+          window.__comentFotoMetaCli = { origem_captura: 'camera_ao_vivo', tamanho_original_bytes: file.size || 0 };
+        }
+        const b64Comp = await comprimirImagemCanvas(file, 960, 0.8);
+        // Envia como multipart WebP via blob para passar pelo servidor (dHash + anti-tela + EXIF)
+        const blob = await (await fetch(b64Comp)).blob();
+        const fd = new FormData();
+        fd.append('foto', blob, `chat_${Date.now()}.webp`);
+        const upRes = await fetch('/api/upload', { method: 'POST', body: fd });
+        const upJson = await upRes.json().catch(() => ({}));
+        if (!upRes.ok || !upJson.url) {
+          mostrarAlertaCentral((upJson && upJson.error) || 'Não foi possível processar a foto ao vivo.', 'erro', 'Foto ao Vivo');
+          limparFotoChatTransparencia();
+          return;
+        }
+        window.__comentFotoUrl = upJson.url;
+        window.__comentFotoDhash = upJson.dhash || '';
+        if (upJson.meta_server && window.__comentFotoMetaCli) {
+          if (Array.isArray(upJson.meta_server.tela_sinais) && upJson.meta_server.tela_sinais.length) {
+            window.__comentFotoMetaCli.tela_sinais = upJson.meta_server.tela_sinais;
+          }
+        }
+        const prevWrap = document.getElementById('coment-foto-preview-wrap');
+        const prevImg = document.getElementById('coment-foto-preview-img');
+        if (prevImg) prevImg.src = upJson.url;
+        if (prevWrap) prevWrap.style.display = 'flex';
+      } catch (_) {
+        mostrarToast('Erro ao preparar foto ao vivo da câmera.');
+        limparFotoChatTransparencia();
+      }
+    };
+
     function fecharComentariosPet() {
       const m = document.getElementById('modal-comentarios-pet');
       if (m) m.style.display = 'none';
+      limparFotoChatTransparencia();
       window.__comentPetIdAtual = null;
     }
 
@@ -39294,6 +39524,7 @@ let meioAmbienteLayer = null;
       window.__comentPetIdAtual = petId;
       window.__comentOffsetAtual = 0;
       window.__comentItensAtuais = [];
+      limparFotoChatTransparencia();
 
       const stRaw = String((pet && pet.status_pet) || '').toLowerCase();
       const tipoRaw = String((pet && pet.tipo) || '').toLowerCase();
@@ -39304,26 +39535,38 @@ let meioAmbienteLayer = null;
 
       const titEl = document.getElementById('coment-drawer-titulo');
       const subEl = document.getElementById('coment-drawer-subtitulo');
-      if (titEl) titEl.textContent = (pet && (pet.nome_pet || pet.titulo)) ? (pet.nome_pet || pet.titulo) : 'Comentários';
+      if (titEl) titEl.textContent = (pet && (pet.nome_pet || pet.titulo)) ? `Chat de Transparência • ${pet.nome_pet || pet.titulo}` : 'Chat de Transparência';
       if (subEl) subEl.dataset.statusPalavra = statusPalavra;
       if (subEl) subEl.textContent = `${statusPalavra} • carregando...`;
 
-      // Renderiza rodapé conforme status de cadastro (somente cadastrados comentam!)
+      // Renderiza rodape com camera ao vivo exclusiva (zero galeria, zero audio)
       const rodape = document.getElementById('coment-drawer-rodape');
       const usr = _obterDadosUsuarioCadastroComent();
       if (rodape) {
         if (usr.cadastrado) {
           rodape.innerHTML = `
-            <div style="display:flex; align-items:center; gap:8px;">
-              <input type="text" id="input-novo-comentario-pet" maxlength="400" placeholder="Escreva um comentário sobre a busca ou adoção..." onkeydown="if(event.key==='Enter'){event.preventDefault(); enviarComentarioPet();}" style="flex:1; height:42px; border-radius:12px; border:1.5px solid #CBD5E1; background:#FFFFFF; padding:0 12px; font-size:13px; color:#0F172A; outline:none; font-weight:600;" />
-              <button type="button" id="btn-enviar-comentario-pet" onclick="enviarComentarioPet()" style="height:40px; padding:0 16px; border-radius:12px; border:none; background:#15803D; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; flex-shrink:0;">Enviar</button>
+            <div id="coment-foto-preview-wrap" style="display:none; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; padding:6px 8px; background:#F0FDF4; border:1px solid #CBD5E1; border-radius:10px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <img id="coment-foto-preview-img" src="" alt="Prévia câmera ao vivo" style="width:42px; height:42px; border-radius:8px; object-fit:cover;">
+                <span style="font-size:11px; font-weight:800; color:#15803D;">Foto da câmera ao vivo pronta</span>
+              </div>
+              <button type="button" onclick="limparFotoChatTransparencia()" style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:7px; padding:4px 8px; font-size:10.5px; font-weight:800; color:#0F172A; cursor:pointer;">Remover</button>
+            </div>
+            <input type="file" id="coment-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="capturarFotoAoVivoChatTransparencia(this)">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" onclick="document.getElementById('coment-foto-camera')?.click()" title="Tirar foto ao vivo" style="height:42px; padding:0 10px; border-radius:12px; border:1px solid #CBD5E1; background:#F0FDF4; color:#15803D; font-size:11px; font-weight:900; cursor:pointer; display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                <span>Foto</span>
+              </button>
+              <input type="text" id="input-novo-comentario-pet" maxlength="400" placeholder="Escreva no Chat de Transparência..." onkeydown="if(event.key==='Enter'){event.preventDefault(); enviarComentarioPet();}" style="flex:1; min-width:0; height:42px; border-radius:12px; border:1.5px solid #CBD5E1; background:#FFFFFF; padding:0 11px; font-size:13px; color:#0F172A; outline:none; font-weight:600;" />
+              <button type="button" id="btn-enviar-comentario-pet" onclick="enviarComentarioPet()" style="height:42px; padding:0 14px; border-radius:12px; border:none; background:#15803D; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; flex-shrink:0;">Enviar</button>
             </div>
           `;
         } else {
           rodape.innerHTML = `
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
               <div style="font-size:12px; font-weight:800; color:#15803D; line-height:1.3;">
-                Apenas usuários cadastrados podem comentar.
+                Apenas usuários cadastrados participam do Chat de Transparência.
               </div>
               <button type="button" onclick="fecharComentariosPet(); if(typeof abrirPerfil==='function') abrirPerfil();" style="height:36px; padding:0 14px; border-radius:10px; border:none; background:#15803D; color:#FFFFFF; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap;">
                 Completar Perfil
@@ -39335,7 +39578,7 @@ let meioAmbienteLayer = null;
 
       const listaEl = document.getElementById('coment-drawer-lista');
       if (listaEl) {
-        listaEl.innerHTML = '<div style="text-align:center; padding:28px 12px; font-size:12.5px; font-weight:700; color:#15803D;">Carregando comentários...</div>';
+        listaEl.innerHTML = '<div style="text-align:center; padding:28px 12px; font-size:12.5px; font-weight:700; color:#15803D;">Carregando Chat de Transparência...</div>';
       }
 
       const modal = document.getElementById('modal-comentarios-pet');
@@ -39366,7 +39609,7 @@ let meioAmbienteLayer = null;
       } catch (e) {
         const listaEl = document.getElementById('coment-drawer-lista');
         if (listaEl && !anexar) {
-          listaEl.innerHTML = '<div style="text-align:center; padding:24px; font-size:12.5px; font-weight:700; color:#15803D;">Não foi possível carregar os comentários agora.</div>';
+          listaEl.innerHTML = '<div style="text-align:center; padding:24px; font-size:12.5px; font-weight:700; color:#15803D;">Não foi possível carregar o Chat de Transparência agora.</div>';
         }
       }
     }
@@ -39382,7 +39625,7 @@ let meioAmbienteLayer = null;
       if (subEl) {
         const stPal = subEl.dataset.statusPalavra || 'Perdido';
         const tot = window.__comentTotalAtual;
-        subEl.textContent = `${stPal} • ${tot} ${tot === 1 ? 'comentário' : 'comentários'}`;
+        subEl.textContent = `${stPal} • ${tot} ${tot === 1 ? 'registro' : 'registros'} • Chat Público`;
       }
 
       const listaEl = document.getElementById('coment-drawer-lista');
@@ -39392,8 +39635,8 @@ let meioAmbienteLayer = null;
       if (!itens.length) {
         listaEl.innerHTML = `
           <div style="text-align:center; padding:34px 16px; color:#15803D;">
-            <div style="font-size:14px; font-weight:900; color:#15803D; margin-bottom:4px;">Nenhum comentário ainda</div>
-            <div style="font-size:12px; font-weight:600; line-height:1.4;">Compartilhe uma pista da busca, tire dúvidas sobre adoção ou deixe uma mensagem de apoio.</div>
+            <div style="font-size:14px; font-weight:900; color:#15803D; margin-bottom:4px;">Nenhum registro no Chat de Transparência</div>
+            <div style="font-size:12px; font-weight:600; line-height:1.4;">Compartilhe pistas reais, fotos tiradas na hora pela câmera ou acione a mediação presencial por ONG/Ponto Seguro.</div>
           </div>
         `;
         return;
@@ -39405,10 +39648,17 @@ let meioAmbienteLayer = null;
         const podeFixar = ehDonoPost || ehAdmin;
         const podeExcluir = ehDonoPost || ehAdmin || (c.autor_token && usr.token && c.autor_token === usr.token);
         const tempo = _formatarTempoComentario(c.created_at);
+        const rFotoLvl = String(c.foto_risco_nivel || 'normal').toLowerCase();
+        const alertaFotoChatHtml = (c.foto_url && (rFotoLvl === 'alto' || rFotoLvl === 'atencao'))
+          ? `<div style="margin-top:6px; padding:6px 8px; border-radius:8px; background:${rFotoLvl === 'alto' ? '#FEF2F2' : '#FFFBEB'}; border:1px solid ${rFotoLvl === 'alto' ? '#EF4444' : '#F59E0B'}; color:${rFotoLvl === 'alto' ? '#991B1B' : '#92400E'}; font-size:10.5px; font-weight:800; line-height:1.35;">ALERTA PREVENTIVO (${rFotoLvl === 'alto' ? 'RISCO ALTO' : 'ATENÇÃO'}): indícios de foto de tela/imagem estática ou sem dados originais de câmera. Exija mediação presencial em Ponto Seguro ou ONG.</div>`
+          : '';
+        const imgChatHtml = c.foto_url
+          ? `<div style="margin-top:6px;"><img src="${escapeAttr(c.foto_url)}" onclick="abrirFotoZoom('${escapeAttr(c.foto_url)}', 'Foto no Chat de Transparência')" style="width:100%; max-width:240px; max-height:190px; object-fit:cover; border-radius:10px; border:1px solid #E2E8F0; cursor:pointer;" alt="Foto ao vivo"></div>`
+          : '';
 
         return `
           <div class="coment-item-card ${c.fixado ? 'fixado' : ''}">
-            ${c.fixado ? `<div style="font-size:10.5px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">${c.autor_papel === 'tutor' ? 'Comentário Fixado do Tutor' : 'Comentário Fixado'}</div>` : ''}
+            ${c.fixado ? `<div style="font-size:10.5px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">${c.autor_papel === 'tutor' ? 'Aviso Fixado do Tutor' : 'Aviso Fixado'}</div>` : ''}
             <div style="display:flex; align-items:flex-start; gap:10px;">
               <div style="width:32px; height:32px; border-radius:50%; background:#DCFCE7; color:#15803D; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; flex-shrink:0; overflow:hidden;">
                 ${c.autor_foto ? `<img src="${escapeAttr(c.autor_foto)}" style="width:100%; height:100%; object-fit:cover;" onerror="this.style.display='none'">` : inicial}
@@ -39420,6 +39670,8 @@ let meioAmbienteLayer = null;
                   <span style="font-size:10.5px; font-weight:700; color:#15803D;">${tempo}</span>
                 </div>
                 <div style="font-size:13px; font-weight:600; color:#15803D; line-height:1.45; margin-top:4px; word-break:break-word;">${escapeHtml(c.texto)}</div>
+                ${alertaFotoChatHtml}
+                ${imgChatHtml}
                 <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
                   ${podeFixar ? `<button type="button" class="coment-btn-acao" onclick="fixarComentarioPet(${c.id})">${c.fixado ? 'Desafixar' : 'Fixar no topo'}</button>` : ''}
                   ${podeExcluir ? `<button type="button" class="coment-btn-acao" onclick="excluirComentarioPet(${c.id})">Excluir</button>` : `<button type="button" class="coment-btn-acao" onclick="denunciarComentarioPet(${c.id})">Denunciar</button>`}
@@ -39434,7 +39686,7 @@ let meioAmbienteLayer = null;
         html += `
           <div style="text-align:center; padding:6px 0 12px;">
             <button type="button" onclick="carregarComentariosPet(${petId}, true)" style="background:#FFFFFF; border:1px solid #CBB596; color:#15803D; font-size:12px; font-weight:800; padding:8px 16px; border-radius:10px; cursor:pointer;">
-              Carregar comentários anteriores
+              Carregar mensagens anteriores
             </button>
           </div>
         `;
@@ -39448,13 +39700,14 @@ let meioAmbienteLayer = null;
       if (!petId) return;
       const usr = _obterDadosUsuarioCadastroComent();
       if (!usr.cadastrado) {
-        mostrarToast('Complete seu cadastro no Perfil para comentar.');
+        mostrarToast('Complete seu cadastro no Perfil para participar do Chat de Transparência.');
         return;
       }
       const inp = document.getElementById('input-novo-comentario-pet');
       const btn = document.getElementById('btn-enviar-comentario-pet');
       const texto = (inp ? inp.value : '').trim();
-      if (!texto) return;
+      const fotoChatUrl = window.__comentFotoUrl || '';
+      if (!texto && !fotoChatUrl) return;
 
       if (btn) btn.disabled = true;
       try {
@@ -39465,22 +39718,27 @@ let meioAmbienteLayer = null;
             autor_token: usr.token,
             autor_nome: usr.nome,
             autor_foto: usr.foto,
-            texto
+            texto,
+            foto_url: fotoChatUrl,
+            foto_dhash: window.__comentFotoDhash || '',
+            origem_captura: fotoChatUrl ? 'camera_ao_vivo' : '',
+            meta_foto_cliente: window.__comentFotoMetaCli || {}
           })
         });
         const data = await resp.json();
         if (!resp.ok || !data.ok) {
           if (data && data.code === 'MODERACAO_BLOQUEADA') {
-            mostrarAlertaCentral(data.error || 'Comentário bloqueado pelas Diretrizes da Comunidade.', 'aviso', data.titulo_alerta || 'Diretrizes da Comunidade');
+            mostrarAlertaCentral(data.error || 'Mensagem bloqueada pelo escudo antigolpe.', 'aviso', data.titulo_alerta || 'Chat de Transparência');
           } else {
-            mostrarToast(data.error || 'Não foi possível enviar o comentário.');
+            mostrarToast(data.error || 'Não foi possível enviar no Chat de Transparência.');
           }
           return;
         }
         if (inp) inp.value = '';
+        limparFotoChatTransparencia();
         await carregarComentariosPet(petId, false);
       } catch (_) {
-        mostrarToast('Falha de conexão ao enviar comentário.');
+        mostrarToast('Falha de conexão ao enviar mensagem.');
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -40735,9 +40993,9 @@ let meioAmbienteLayer = null;
       setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view', { acao: 'feed_view', origem: 'feed_inicio' }), 200);
       const sc = _obterSeloCategoriaPatrocinador(pat);
       const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
-      const temZap = zapDigits.length >= 10;
-      const zapFormatado = temZap ? _formatarZapPatrocinador(zapDigits) : '';
-      const waHref = temZap ? `https://wa.me/${zapDigits.startsWith('55') ? zapDigits : '55' + zapDigits}?text=${encodeURIComponent('Olá! Vi sua empresa (' + (pat.nome || '') + ') no Alerta Pet Brasil.')}` : '';
+      const waHref = pat.whatsapp_url || gerarHrefWhatsappEmpresa(pat.whatsapp, `Olá! Vi sua empresa (${pat.nome || ''}) no Voz dos Pets Brasil.`);
+      const temZap = Boolean(waHref);
+      const zapFormatado = (zapDigits.length >= 10) ? _formatarZapPatrocinador(zapDigits) : '';
       const siteHref = (pat.site_url || '').trim();
       const temCoords = Number(pat.lat || 0) !== 0 && Number(pat.lng || 0) !== 0;
       const endCompleto = _montarEnderecoPatrocinador(pat);
@@ -40808,9 +41066,9 @@ let meioAmbienteLayer = null;
       if (!modal || !box) return;
       const endCompleto = _montarEnderecoPatrocinador(pat);
       const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
-      const temZap = zapDigits.length >= 10;
-      const zapFormatado = temZap ? _formatarZapPatrocinador(zapDigits) : '';
-      const waHref = temZap ? `https://wa.me/${zapDigits.startsWith('55') ? zapDigits : '55' + zapDigits}?text=${encodeURIComponent('Olá! Vi sua empresa (' + (pat.nome || '') + ') no Alerta Pet Brasil.')}` : '';
+      const waHref = pat.whatsapp_url || gerarHrefWhatsappEmpresa(pat.whatsapp, `Olá! Vi sua empresa (${pat.nome || ''}) no Voz dos Pets Brasil.`);
+      const temZap = Boolean(waHref);
+      const zapFormatado = (zapDigits.length >= 10) ? _formatarZapPatrocinador(zapDigits) : '';
       const siteHref = (pat.site_url || '').trim();
       const nomeLow = String(pat.nome || '').trim().toLowerCase();
       const titCamp = String(pat.titulo_campanha || '').trim();

@@ -9078,8 +9078,10 @@
         };
         tb.innerHTML = leads.map(l => {
           const st = badgeSt[l.status || 'novo'] || badgeSt.novo;
-          const wa = String(l.whatsapp || '').replace(/\D/g, '');
-          const waLink = wa ? `https://api.whatsapp.com/send?phone=55${wa}` : '';
+          let wa = String(l.whatsapp || '').replace(/\D/g, '');
+          if (wa.startsWith('0') && (wa.length === 11 || wa.length === 12)) wa = wa.slice(1);
+          if (wa.length === 10 || wa.length === 11) wa = '55' + wa;
+          const waLink = wa.length >= 12 ? `https://wa.me/${wa}` : '';
           const planoLbl = (l.plano_tipo === 'anual') ? 'Anual (12m)' : 'Semestral (6m)';
           const modoLbl = mapModoLead[l.apadrinhamento_modo || (Number(l.ong_id || 0) > 0 ? 'ong_especifica' : 'causa_cidade')] || 'Causa Maior';
           const vincLbl = l.ong_nome ? `ONG: ${l.ong_nome}` : (l.apadrinhamento_modo === 'patrocinador_master' ? 'Estadual / Nacional' : 'Causa Animal da Cidade');
