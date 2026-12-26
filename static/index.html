@@ -5109,6 +5109,21 @@
       padding: 2px 6px;
       cursor: pointer;
     }
+    .coment-btn-mover-busca {
+      margin-left: auto;
+      background: #DCFCE7;
+      border: none;
+      border-radius: 8px;
+      color: #15803D;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 5px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .coment-btn-mover-busca:active {
+      transform: scale(0.97);
+    }
     /* Barra WhatsApp-style + Gaveta Emojis Contorno no Chat de Transparencia */
     .chat-transp-bar {
       display: flex;
@@ -9932,6 +9947,9 @@
             </div>
           </div>
           <div class="trail-bar-sub" id="trail-bar-sub">Carregando trajeto do animal...</div>
+          <button type="button" id="btn-trail-mover-busca" onclick="abrirModalAtualizarLocalBusca(state.petRastroId)" style="display:none; width:100%; height:34px; margin-top:7px; border-radius:10px; border:none; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:12px; font-weight:900; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 2px 6px rgba(21,128,61,0.22);">
+            Atualizar Local da Busca (Mover Pino)
+          </button>
         </div>
 
         <div class="map-tools">
@@ -11522,6 +11540,70 @@
         Enviar Aqui ao Tutor
       </button>
 
+    </div>
+  </div>
+
+  <!-- ==================== TELA COMPLETA: ATUALIZAR LOCAL DA BUSCA (EXCLUSIVO DO TUTOR) ==================== -->
+  <div class="full-screen-view subtela-perfil-fullscreen" id="modal-atualizar-local-busca" style="background:#FFFFFF !important; z-index:3460; display:none; flex-direction:column;">
+    <div class="subtela-header-areia">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharModalAtualizarLocalBusca()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
+      <div style="text-align:center;">
+        <div class="subtela-titulo-areia" id="upd-busca-titulo-header">Atualizar Local da Busca</div>
+        <div style="font-size:10.5px; font-weight:800; color:#15803D; letter-spacing:0.3px;">Exclusivo do Tutor Responsável</div>
+      </div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div class="fs-body" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 90px) 16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box;">
+      <input type="hidden" id="upd-busca-pet-id" value="">
+      <input type="hidden" id="upd-busca-lat" value="">
+      <input type="hidden" id="upd-busca-lng" value="">
+
+      <div style="background:#F0FDF4; border-radius:14px; padding:12px 14px; margin-bottom:14px; font-size:12px; color:#15803D; line-height:1.45; font-weight:700;">
+        <strong>Controle do Tutor:</strong> ao confirmar, o pino e os alertas da <strong>Patinha Atenta</strong> passam a focar a nova região escolhida por você. O <strong>Ponto 0 inicial</strong> segue salvo no Mapa do Rastro, e você pode voltar tudo a qualquer hora em <strong>Resetar Busca</strong>.
+      </div>
+
+      <div id="upd-busca-pista-box" style="display:none; background:#FFFBEB; border:1px solid #F59E0B; border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:12px; color:#92400E; line-height:1.45; font-weight:700;"></div>
+
+      <div style="display:grid; grid-template-columns:1fr 84px; gap:8px; margin-bottom:12px;">
+        <div>
+          <label style="display:block; font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; text-transform:uppercase;">Cidade</label>
+          <input type="text" class="form-input" id="upd-busca-cidade" placeholder="Cidade" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#F8FAFC; font-size:13.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; text-transform:uppercase;">UF</label>
+          <input type="text" class="form-input" id="upd-busca-uf" maxlength="2" placeholder="PR" style="width:100%; height:42px; padding:8px 10px; border-radius:10px; border:1.5px solid #CBD5E1; background:#F8FAFC; font-size:13.5px; font-weight:800; color:#0F172A; text-transform:uppercase; text-align:center; box-sizing:border-box;">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label style="display:block; font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; text-transform:uppercase;">Endereço ou Ponto de Referência *</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" class="form-input" id="upd-busca-ref" placeholder="Ex: Av. Brasil, em frente à J. Martins" style="flex:1; min-width:0; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+          <button type="button" id="btn-upd-busca-geo" onclick="buscarEnderecoAtualizarBuscaNoMapa()" style="height:42px; padding:0 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap;">Buscar no Mapa</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label style="display:block; font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; text-transform:uppercase;">Bairro *</label>
+        <input type="text" class="form-input" id="upd-busca-bairro" placeholder="Ex: Cataratas" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:13.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+      </div>
+
+      <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:14px; padding:10px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+          <span style="font-size:11.5px; font-weight:900; color:#0F172A;">Ajuste o pino no mapa (toque ou arraste):</span>
+          <button type="button" onclick="usarGpsAtualizarBuscaPet()" style="height:30px; padding:0 10px; border-radius:8px; border:1px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">Usar Meu GPS</button>
+        </div>
+        <div id="upd-busca-mini-mapa" style="width:100%; height:205px; border-radius:11px; overflow:hidden; background:#E2E8F0; border:1px solid #CBD5E1;"></div>
+        <div id="upd-busca-coords-txt" style="font-size:11px; font-weight:700; color:#334155; margin-top:7px;">Toque no mapa ou use "Buscar no Mapa" para posicionar o novo ponto da busca.</div>
+      </div>
+
+      <button type="button" id="btn-confirmar-atualizar-busca" onclick="confirmarAtualizarLocalBuscaPet()" style="width:100%; height:48px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; border-radius:12px; font-size:14.5px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(21, 128, 61,0.28); margin-bottom:24px;">
+        Confirmar Novo Local de Busca
+      </button>
     </div>
   </div>
 
@@ -26078,6 +26160,17 @@ let meioAmbienteLayer = null;
           </button>
           <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
 
+          <button type="button" class="btn-fullscreen-menu-item" onclick="window.__origemMenuPetId=${petId}; fecharMenuPetCard(); abrirModalAtualizarLocalBusca(${petId});">
+            <div class="menu-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:900; color:#15803D;">Atualizar Local da Busca</div>
+              <div style="font-size:11px; color:#15803D;">Mover busca e Patinha Atenta para outro bairro ou referência</div>
+            </div>
+          </button>
+          <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
+
           <button type="button" class="btn-fullscreen-menu-item" onclick="fecharMenuPetCard(); resetarBuscaPet(${petId});">
             <div class="menu-icon-wrap">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
@@ -28707,16 +28800,11 @@ let meioAmbienteLayer = null;
       if (bar) bar.classList.add('show');
       if (trailTitle) trailTitle.textContent = nomeLimpoRastro;
       if (trailSub) trailSub.textContent = 'Carregando trajeto do animal...';
+      const ehDonoRastro = _ehDonoPetAtivoLocal(pet || { id: petId });
       const btnTrailReset = document.getElementById('btn-trail-resetar');
-      if (btnTrailReset) {
-        const ehDonoRastro = Boolean(
-          state.autorToken && (
-            (pet && pet.autor_token && pet.autor_token === state.autorToken) ||
-            (Array.isArray(window.__meusPetsCache) && window.__meusPetsCache.some(mp => Number(mp.alerta_ativo_id) === Number(petId)))
-          )
-        );
-        btnTrailReset.style.display = ehDonoRastro ? 'inline-flex' : 'none';
-      }
+      if (btnTrailReset) btnTrailReset.style.display = ehDonoRastro ? 'inline-flex' : 'none';
+      const btnTrailMover = document.getElementById('btn-trail-mover-busca');
+      if (btnTrailMover) btnTrailMover.style.display = ehDonoRastro ? 'inline-flex' : 'none';
       if (typeof sincronizarAlturaHeader === 'function') {
         sincronizarAlturaHeader();
         setTimeout(sincronizarAlturaHeader, 80);
@@ -28800,6 +28888,7 @@ let meioAmbienteLayer = null;
               // APENAS A BOLINHA MARCADORA E A PÍLULA COM O HORÁRIO
               // =========================================================================
               const ehResgate = pt.tipo === 'resgatado';
+              const ehTutorUpd = pt.tipo === 'atualizacao_tutor';
               const ehResgateArea200m = ehResgate && (pt.precisao_local === 'aproximada_200m' || Number(pt.raio_privacidade_m) > 0);
               if (ehResgateArea200m) {
                 L.circle([lat, lng], {
@@ -28812,7 +28901,9 @@ let meioAmbienteLayer = null;
                   interactive: false
                 }).addTo(trailLayer);
               }
-              const labelAvistamento = ehResgate ? (ehResgateArea200m ? 'Resgate (200 m)' : 'Resgate') : `${pt.etapa}º Avistamento`;
+              const labelAvistamento = ehResgate
+                ? (ehResgateArea200m ? 'Resgate (200 m)' : 'Resgate')
+                : (ehTutorUpd ? 'Atualizado pelo Tutor' : `${pt.etapa}º Avistamento`);
 
               const avistamentoHtml = `
                 <div class="rastro-avistamento-container ${ehResgate ? 'resgate' : ''}" onclick="mostrarInfoPontoRastro('${pt.etapa}', '${escapeAttr(labelAvistamento)}', '${escapeAttr(dataHoraStr)}', '${escapeAttr(pt.bairro || '')}')">
@@ -28926,6 +29017,8 @@ let meioAmbienteLayer = null;
       if (bar) bar.classList.remove('show');
       const btnTrailReset = document.getElementById('btn-trail-resetar');
       if (btnTrailReset) btnTrailReset.style.display = 'none';
+      const btnTrailMover = document.getElementById('btn-trail-mover-busca');
+      if (btnTrailMover) btnTrailMover.style.display = 'none';
       const topPills = document.querySelector('.map-top-pills');
       if (topPills) topPills.style.removeProperty('display');
       const mapaSub = document.getElementById('mapa-submenu');
@@ -30782,10 +30875,277 @@ let meioAmbienteLayer = null;
             await verTrilhaPetNoMapa(Number(petId));
           }
         } else {
-          mostrarAlertaCentral(d.error || 'Não foi possível resetar a busca agora.', 'erro', 'Atenção');
+          mostrarAlertaCentral(d.error || 'Não foi possível resetar a busca.', 'erro', 'Atenção');
         }
       } catch (_) {
-        mostrarAlertaCentral('Erro de conexão ao tentar resetar a busca.', 'erro', 'Sem Conexão');
+        mostrarAlertaCentral('Falha de conexão ao resetar a busca.', 'erro', 'Sem Conexão');
+      }
+    }
+
+    function _ehPetPerdidoAtivoLocal(pet) {
+      if (!pet) return false;
+      const st = String(pet.status_pet || '').toLowerCase();
+      const tp = String(pet.tipo || '').toLowerCase();
+      const ehDoado = (st === 'doado');
+      const ehDoacaoEquip = (tp === 'doacao_equipamento') || (st === 'doacao') || ehDoado;
+      const ehComunitario = (tp === 'animal_comunitario') || (st === 'comunitario');
+      const ehAdocao = !ehDoacaoEquip && ((tp === 'pet_adocao') || (st === 'adocao'));
+      const ehResgatado = (tp === 'pet_resgatado') || (st === 'resgatado') || (tp === 'pet_avistado') || (st === 'avistado');
+      const ehEncontrado = (st === 'encontrado') || (st === 'reencontrado') || (st === 'reencontro') || (tp === 'pet_reencontro') || (tp === 'pet_encontrado');
+      const ehAdotado = (st === 'adotado') || (tp === 'pet_adotado');
+      const ehMemorial = (st === 'memorial') || (tp === 'pet_memorial');
+      const ehCarrossel = (st === 'carrossel') || (tp === 'carrossel_passeio');
+      return !ehAdocao && !ehDoacaoEquip && !ehComunitario && !ehResgatado && !ehEncontrado && !ehAdotado && !ehMemorial && !ehCarrossel && !pet.sigiloso && tp !== 'pet_denuncia_maustratos';
+    }
+
+    function _ehDonoPetAtivoLocal(pet) {
+      if (!pet) return false;
+      const tok = (window.state && state.autorToken) || localStorage.getItem('au_autor_token') || '';
+      if (!tok) return false;
+      if (pet.autor_token && pet.autor_token === tok) return true;
+      if (state.perfilUsuario && state.perfilUsuario.id && (pet.usuario_id === state.perfilUsuario.id || pet.autor_id === state.perfilUsuario.id)) return true;
+      if (Array.isArray(window.__meusPetsCache) && window.__meusPetsCache.some(mp => Number(mp.alerta_ativo_id) === Number(pet.id))) return true;
+      return false;
+    }
+
+    let updBuscaMiniMap = null;
+    let updBuscaMiniMarker = null;
+
+    function _atualizarCoordsBuscaTutorForm(lat, lng, msgExtra) {
+      const fLat = document.getElementById('upd-busca-lat');
+      const fLng = document.getElementById('upd-busca-lng');
+      const txt = document.getElementById('upd-busca-coords-txt');
+      const nLat = Number(lat);
+      const nLng = Number(lng);
+      if (fLat) fLat.value = (!isNaN(nLat) && nLat !== 0) ? nLat.toFixed(6) : '';
+      if (fLng) fLng.value = (!isNaN(nLng) && nLng !== 0) ? nLng.toFixed(6) : '';
+      if (txt) {
+        txt.textContent = (!isNaN(nLat) && !isNaN(nLng) && nLat !== 0)
+          ? `${msgExtra || 'Ponto marcado'}: ${nLat.toFixed(5)}, ${nLng.toFixed(5)}`
+          : 'Toque no mapa ou use "Buscar no Mapa" para posicionar o novo ponto da busca.';
+      }
+    }
+
+    function _initMiniMapAtualizarBuscaPet(latIni, lngIni) {
+      const container = document.getElementById('upd-busca-mini-mapa');
+      if (!container || typeof L === 'undefined') return;
+      const center = (typeof _obterCentroCidadeSelecionada === 'function' ? _obterCentroCidadeSelecionada() : null) || { lat: -24.9555, lng: -53.4552 };
+      const latNum = Number(latIni);
+      const lngNum = Number(lngIni);
+      const temPin = Boolean(latNum && lngNum && !isNaN(latNum) && !isNaN(lngNum) && latNum !== 0);
+      const cLat = temPin ? latNum : center.lat;
+      const cLng = temPin ? lngNum : center.lng;
+      if (!updBuscaMiniMap) {
+        updBuscaMiniMap = L.map('upd-busca-mini-mapa', { zoomControl: true, attributionControl: false }).setView([cLat, cLng], 15);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: 'Esri Maps'
+        }).addTo(updBuscaMiniMap);
+        const pinIcon = L.divIcon({
+          className: 'pet-pin-icon',
+          html: '<div style="background:#15803D; color:#FFFFFF; width:34px; height:34px; border-radius:50% 50% 50% 0; transform:rotate(-45deg); display:flex; align-items:center; justify-content:center; box-shadow:0 3px 10px rgba(0,0,0,0.3); border:2.5px solid #FFFFFF;"><div style="width:10px; height:10px; border-radius:50%; background:#FFFFFF; transform:rotate(45deg);"></div></div>',
+          iconSize: [34, 34],
+          iconAnchor: [17, 34]
+        });
+        updBuscaMiniMarker = L.marker([cLat, cLng], { icon: pinIcon, draggable: true }).addTo(updBuscaMiniMap);
+        updBuscaMiniMarker.on('dragend', () => {
+          const p = updBuscaMiniMarker.getLatLng();
+          _atualizarCoordsBuscaTutorForm(p.lat, p.lng, 'Alfinete ajustado');
+        });
+        updBuscaMiniMap.on('click', (ev) => {
+          updBuscaMiniMarker.setLatLng(ev.latlng);
+          _atualizarCoordsBuscaTutorForm(ev.latlng.lat, ev.latlng.lng, 'Novo ponto marcado');
+        });
+      } else {
+        updBuscaMiniMap.setView([cLat, cLng], 15);
+        if (updBuscaMiniMarker) updBuscaMiniMarker.setLatLng([cLat, cLng]);
+      }
+      if (temPin) _atualizarCoordsBuscaTutorForm(cLat, cLng, 'Local atual da busca');
+      [60, 180, 380].forEach(ms => setTimeout(() => { if (updBuscaMiniMap) updBuscaMiniMap.invalidateSize(); }, ms));
+    }
+
+    function abrirModalAtualizarLocalBusca(petId, opts) {
+      if (!petId) return;
+      if (!verificarUsuarioLogado('atualizar o local da busca')) return;
+      const pet = _obterAlertaPorIdLocal(petId);
+      if (pet && !_ehPetPerdidoAtivoLocal(pet)) {
+        mostrarAlertaCentral('A atualização manual de busca funciona apenas para animais desaparecidos ativos.', 'aviso', 'Atenção');
+        return;
+      }
+      document.getElementById('upd-busca-pet-id').value = Number(petId);
+      const cidVal = (pet && pet.cidade) || (state.perfil && state.perfil.cidade) || 'Cascavel';
+      const ufVal = ((pet && (pet.estado || pet.uf)) || (state.perfil && (state.perfil.estado || state.perfil.uf)) || 'PR').toUpperCase();
+      const baiVal = (pet && (pet.ultimo_avistamento_bairro || pet.bairro)) || '';
+      const refBox = document.getElementById('upd-busca-ref');
+      const baiBox = document.getElementById('upd-busca-bairro');
+      const cidBox = document.getElementById('upd-busca-cidade');
+      const ufBox = document.getElementById('upd-busca-uf');
+      const titEl = document.getElementById('upd-busca-titulo-header');
+      const pistaBox = document.getElementById('upd-busca-pista-box');
+
+      if (cidBox) cidBox.value = cidVal;
+      if (ufBox) ufBox.value = ufVal;
+      if (baiBox) baiBox.value = baiVal;
+      if (refBox) refBox.value = '';
+      if (titEl) {
+        const nm = pet ? limparNomePetExibicao(pet) : '';
+        titEl.textContent = nm ? `Atualizar Busca • ${nm}` : 'Atualizar Local da Busca';
+      }
+      if (pistaBox) {
+        if (opts && opts.referenciaPrefill) {
+          const autorLbl = opts.autorNome ? `${escapeHtml(opts.autorNome)} no Chat` : 'Chat de Transparência';
+          const trecho = String(opts.referenciaPrefill).trim().slice(0, 180);
+          pistaBox.style.display = 'block';
+          pistaBox.innerHTML = `<strong>Pista de ${autorLbl}:</strong> "${escapeHtml(trecho)}"<div style="font-size:11px; margin-top:4px;">Digite abaixo o endereço/referência ou toque no mapa no local indicado.</div>`;
+        } else {
+          pistaBox.style.display = 'none';
+          pistaBox.innerHTML = '';
+        }
+      }
+
+      const latIni = (pet && (Number(pet.ultimo_avistamento_lat) || Number(pet.lat))) || state.userLat || -24.9555;
+      const lngIni = (pet && (Number(pet.ultimo_avistamento_lng) || Number(pet.lng))) || state.userLng || -53.4552;
+      const modal = document.getElementById('modal-atualizar-local-busca');
+      if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('open');
+      }
+      _initMiniMapAtualizarBuscaPet(latIni, lngIni);
+    }
+
+    function abrirModalAtualizarLocalBuscaFromChat(petId, comId) {
+      const lista = Array.isArray(window.__comentItensAtuais) ? window.__comentItensAtuais : [];
+      const item = lista.find(x => Number(x && x.id) === Number(comId)) || null;
+      abrirModalAtualizarLocalBusca(petId, {
+        origemChat: true,
+        autorNome: item ? (item.autor_nome || '') : '',
+        referenciaPrefill: item ? (item.texto || '') : ''
+      });
+    }
+
+    function fecharModalAtualizarLocalBusca() {
+      const modal = document.getElementById('modal-atualizar-local-busca');
+      if (modal) {
+        modal.classList.remove('open');
+        modal.style.display = 'none';
+      }
+    }
+
+    function usarGpsAtualizarBuscaPet() {
+      const aplicar = (lat, lng) => {
+        if (updBuscaMiniMap && updBuscaMiniMarker) {
+          updBuscaMiniMarker.setLatLng([lat, lng]);
+          updBuscaMiniMap.setView([lat, lng], 16);
+        }
+        _atualizarCoordsBuscaTutorForm(lat, lng, 'GPS capturado');
+        mostrarToast('Localização GPS aplicada no pino da busca!');
+      };
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => aplicar(pos.coords.latitude, pos.coords.longitude),
+          () => {
+            if (state.userLat && state.userLng) aplicar(state.userLat, state.userLng);
+            else mostrarToast('Ative o GPS ou toque diretamente no mapa para posicionar o pino.');
+          },
+          { enableHighAccuracy: true, timeout: 7000, maximumAge: 20000 }
+        );
+      } else if (state.userLat && state.userLng) {
+        aplicar(state.userLat, state.userLng);
+      }
+    }
+
+    async function buscarEnderecoAtualizarBuscaNoMapa() {
+      const ref = (document.getElementById('upd-busca-ref')?.value || '').trim();
+      const bai = (document.getElementById('upd-busca-bairro')?.value || '').trim();
+      const cid = (document.getElementById('upd-busca-cidade')?.value || 'Cascavel').trim();
+      const uf = (document.getElementById('upd-busca-uf')?.value || 'PR').trim().toUpperCase();
+      if (!ref && !bai) {
+        mostrarToast('Digite o endereço, referência ou bairro antes de buscar no mapa.');
+        return;
+      }
+      const q = [ref, bai, cid, uf, 'Brasil'].filter(Boolean).join(', ');
+      try {
+        const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=br&limit=3&q=${encodeURIComponent(q)}`);
+        const arr = resp.ok ? await resp.json() : [];
+        const item = Array.isArray(arr) && arr.length ? arr[0] : null;
+        if (!item) {
+          mostrarToast('Endereço não encontrado automaticamente. Arraste o pino no mapa para o local exato.');
+          return;
+        }
+        const lat = parseFloat(item.lat);
+        const lng = parseFloat(item.lon);
+        if (!isNaN(lat) && !isNaN(lng)) {
+          if (updBuscaMiniMap && updBuscaMiniMarker) {
+            updBuscaMiniMarker.setLatLng([lat, lng]);
+            updBuscaMiniMap.setView([lat, lng], 16);
+          }
+          const addr = item.address || {};
+          const baiDet = (addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || '').trim();
+          const baiEl = document.getElementById('upd-busca-bairro');
+          if (baiDet && baiEl) baiEl.value = baiDet;
+          _atualizarCoordsBuscaTutorForm(lat, lng, 'Endereço localizado');
+          mostrarToast('Endereço localizado no mapa! Confira o pino antes de salvar.');
+        }
+      } catch (_) {
+        mostrarToast('Sem conexão para buscar o endereço. Toque no mapa para marcar manualmente.');
+      }
+    }
+
+    async function confirmarAtualizarLocalBuscaPet() {
+      const petId = Number(document.getElementById('upd-busca-pet-id')?.value || 0);
+      const lat = Number(document.getElementById('upd-busca-lat')?.value || 0);
+      const lng = Number(document.getElementById('upd-busca-lng')?.value || 0);
+      const bairro = (document.getElementById('upd-busca-bairro')?.value || '').trim();
+      const referencia = (document.getElementById('upd-busca-ref')?.value || '').trim();
+      const cidade = (document.getElementById('upd-busca-cidade')?.value || '').trim();
+
+      if (!petId) return;
+      if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
+        mostrarAlertaCentral('Toque no mapa ou busque o endereço para posicionar o novo ponto da busca.', 'aviso', 'Posicione no Mapa');
+        return;
+      }
+      if (!bairro) {
+        mostrarAlertaCentral('Informe o bairro da nova região de busca.', 'aviso', 'Bairro Necessário');
+        return;
+      }
+      const btn = document.getElementById('btn-confirmar-atualizar-busca');
+      if (btn) { btn.disabled = true; btn.textContent = 'Salvando novo local...'; }
+      try {
+        const resp = await fetch(`/api/pets/${petId}/atualizar-epicentro-tutor`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            autor_token: state.autorToken,
+            lat,
+            lng,
+            bairro,
+            referencia,
+            cidade
+          })
+        });
+        const d = await resp.json().catch(() => ({}));
+        if (resp.ok) {
+          fecharModalAtualizarLocalBusca();
+          mostrarAlertaCentral(d.mensagem || 'Local de busca atualizado com sucesso!', 'sucesso', 'Busca Atualizada');
+          await carregarDados();
+          const modalCom = document.getElementById('modal-comentarios-pet');
+          if (modalCom && modalCom.style.display !== 'none' && Number(window.__comentPetIdAtual) === petId && typeof carregarComentariosPet === 'function') {
+            await carregarComentariosPet(petId, false);
+          }
+          const modalMp = document.getElementById('modal-subtela-meus-pets');
+          if (modalMp && modalMp.classList.contains('open') && typeof carregarMeusPetsCarteira === 'function') {
+            await carregarMeusPetsCarteira();
+          }
+          if (state.modoRastro && Number(state.petRastroId) === petId && typeof verTrilhaPetNoMapa === 'function') {
+            await verTrilhaPetNoMapa(petId);
+          }
+        } else {
+          mostrarAlertaCentral(d.error || 'Não foi possível atualizar o local de busca agora.', 'erro', 'Atenção');
+        }
+      } catch (_) {
+        mostrarAlertaCentral('Falha de conexão ao atualizar o local de busca.', 'erro', 'Sem Conexão');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirmar Novo Local de Busca'; }
       }
     }
 
@@ -36066,7 +36426,7 @@ let meioAmbienteLayer = null;
                 <button type="button" onclick="compartilharFichaVeterinariaMeuPet(${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Compartilhar p/ Vet</button>
                 <button type="button" onclick="abrirFormMeuPet(${p.id})" style="width:100%; height:40px; border:1px solid #CBD5E1; border-radius:10px; background:#FFFFFF; color:#0F172A; font-size:11.5px; font-weight:800; cursor:pointer;">Editar / + Fotos</button>
                 <button type="button" onclick="excluirMeuPetCarteira(${p.id})" style="width:100%; height:40px; border:1px solid #E2E8F0; border-radius:10px; background:#FFFFFF; color:#B91C1C; font-size:11.5px; font-weight:800; cursor:pointer;">Excluir</button>
-                ${(s === 'perdido' && p.alerta_ativo_id) ? `<button type="button" onclick="resetarBuscaPet(${Number(p.alerta_ativo_id)})" style="width:100%; height:40px; border:1px solid #F59E0B; border-radius:10px; background:#FFFBEB; color:#92400E; font-size:11.5px; font-weight:900; cursor:pointer; grid-column:1 / -1;">Resetar Busca</button>` : ''}
+                ${(s === 'perdido' && p.alerta_ativo_id) ? `<button type="button" onclick="abrirModalAtualizarLocalBusca(${Number(p.alerta_ativo_id)})" style="width:100%; height:40px; border:none; border-radius:10px; background:#15803D; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Atualizar Busca</button><button type="button" onclick="resetarBuscaPet(${Number(p.alerta_ativo_id)})" style="width:100%; height:40px; border:1px solid #F59E0B; border-radius:10px; background:#FFFBEB; color:#92400E; font-size:11.5px; font-weight:900; cursor:pointer;">Resetar Busca</button>` : ''}
               </div>
             `;
           } else if (s === 'memorial') {
@@ -40231,7 +40591,20 @@ let meioAmbienteLayer = null;
       if (medBar) {
         const permiteMed = !['encontrado', 'reencontrado', 'reencontro', 'adotado', 'doado', 'memorial', 'comunitario'].includes(stRaw)
           && !['animal_comunitario', 'pet_memorial', 'carrossel_passeio'].includes(tipoRaw);
-        medBar.style.display = permiteMed ? 'block' : 'none';
+        const ehPerdidoChat = _ehPetPerdidoAtivoLocal(pet);
+        const ehDonoChat = _ehDonoPetAtivoLocal(pet);
+        if (permiteMed) {
+          medBar.style.display = 'block';
+          const btnAcaoRastroChat = ehPerdidoChat
+            ? (ehDonoChat
+                ? `<button type="button" id="btn-chat-mover-busca-tutor" onclick="abrirModalAtualizarLocalBusca(${Number(petId)}, { origemChat: true })" style="width:100%; height:34px; margin-bottom:6px; border-radius:9px; border:none; background:#15803D; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Atualizar Local da Busca (Mover Pino)</button>`
+                : `<button type="button" id="btn-chat-vi-agora-gps" onclick="fecharComentariosPet(); abrirModalAvistamento(${Number(petId)}, false, 'avistamento');" style="width:100%; height:34px; margin-bottom:6px; border-radius:9px; border:none; background:#15803D; color:#FFFFFF; font-size:11.5px; font-weight:900; cursor:pointer;">Vi este animal agora! Marcar GPS no Mapa</button>`)
+            : '';
+          medBar.innerHTML = `${btnAcaoRastroChat}<button type="button" id="btn-chat-mediacao-ong" onclick="abrirModalMediacaoPet(window.__comentPetIdAtual, window.__comentNomePetAtual || '')" style="width:100%; height:34px; border-radius:9px; border:1px solid #15803D; background:#FFFFFF; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">Acionar Mediação Presencial por ONG</button>`;
+        } else {
+          medBar.style.display = 'none';
+          medBar.innerHTML = '';
+        }
       }
 
       // Renderiza rodape estilo WhatsApp: Pilula branca [Carinha contorno | Mensagem | Camera contorno] + Bolinha verde Enviar (ZERO Microfone, ZERO Clipe, ZERO Galeria)
@@ -40295,7 +40668,7 @@ let meioAmbienteLayer = null;
       if (modal) modal.style.display = 'flex';
       try { history.pushState({ modal: 'comentarios_pet' }, ''); } catch (_) {}
 
-      carregarComentariosPet(petId, false);
+      return carregarComentariosPet(petId, false);
     }
 
     async function carregarComentariosPet(petId, anexar = false) {
@@ -40359,10 +40732,14 @@ let meioAmbienteLayer = null;
         </div>
       ` : '';
 
+      const petChat = _obterAlertaPorIdLocal(petId);
+      const ehPerdidoChatMsg = _ehPetPerdidoAtivoLocal(petChat);
+      const ehDonoChatMsg = _ehDonoPetAtivoLocal(petChat);
       let html = antigoBtnHtml + itens.map(c => {
         const inicial = (c.autor_nome || 'U').charAt(0).toUpperCase();
         const papelTxt = c.autor_papel === 'tutor' ? 'Tutor' : (c.autor_papel === 'ong' ? 'ONG' : (c.autor_papel === 'protetor' ? 'Protetor' : ''));
         const podeExcluir = ehAdmin || _podeExcluirComentarioAutor10Min(c, usr.token);
+        const ehPistaTerceiro = Boolean(ehPerdidoChatMsg && ehDonoChatMsg && c.autor_papel !== 'tutor' && (!usr.token || c.autor_token !== usr.token));
         const tempo = _formatarTempoComentario(c.created_at);
         const rFotoLvl = String(c.foto_risco_nivel || 'normal').toLowerCase();
         const alertaFotoChatHtml = (c.foto_url && (rFotoLvl === 'alto' || rFotoLvl === 'atencao'))
@@ -40387,8 +40764,9 @@ let meioAmbienteLayer = null;
                 <div style="font-size:13px; font-weight:600; color:#15803D; line-height:1.45; margin-top:4px; word-break:break-word; white-space:pre-wrap;">${escapeHtml(c.texto)}</div>
                 ${alertaFotoChatHtml}
                 ${imgChatHtml}
-                <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+                <div style="display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap;">
                   ${podeExcluir ? `<button type="button" class="coment-btn-acao" onclick="excluirComentarioPet(${c.id})">Excluir</button>` : `<button type="button" class="coment-btn-acao" onclick="denunciarComentarioPet(${c.id})">Denunciar</button>`}
+                  ${ehPistaTerceiro ? `<button type="button" class="coment-btn-mover-busca" onclick="abrirModalAtualizarLocalBuscaFromChat(${petId}, ${Number(c.id)})">Mover busca para este local</button>` : ''}
                 </div>
               </div>
             </div>

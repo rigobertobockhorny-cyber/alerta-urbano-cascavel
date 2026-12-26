@@ -10749,18 +10749,25 @@ def trilha_cronologica_pet(pet_id):
         coords_validas.append((float(lat_pai_pub), float(lng_pai_pub), 3.0))
 
     for idx, ev in enumerate(eventos, start=1):
-        eh_resg = ev["subtipo_evento"] == "resgatado"
-        prec_ev = _resolver_precisao_local("pet_avistado", "avistado", ev["subtipo_evento"], ev["precisao_local"])
+        sub_ev = ev["subtipo_evento"]
+        eh_resg = sub_ev == "resgatado"
+        eh_tutor_upd = sub_ev == "atualizacao_tutor"
+        prec_ev = _resolver_precisao_local("pet_avistado", "avistado", sub_ev, ev["precisao_local"])
         lat_ev_pub, lng_ev_pub = (
             _aplicar_mascara_area_200m(ev["id"], ev["lat"], ev["lng"])
             if prec_ev == "aproximada_200m"
             else (ev["lat"], ev["lng"])
         )
+        titulo_ev = (
+            "Possível Resgate (área aproximada 200 m)"
+            if eh_resg
+            else ("Atualizado pelo Tutor" if eh_tutor_upd else f"Avistamento #{idx}")
+        )
         pontos.append({
             "id": ev["id"],
             "etapa": idx,
-            "tipo": "resgatado" if eh_resg else "avistamento",
-            "titulo": "Possível Resgate (área aproximada 200 m)" if eh_resg else f"Avistamento #{idx}",
+            "tipo": "resgatado" if eh_resg else ("atualizacao_tutor" if eh_tutor_upd else "avistamento"),
+            "titulo": titulo_ev,
             "descricao": ev["descricao"] or "",
             "bairro": ev["bairro"] or pai["bairro"] or "Cascavel",
             "lat": lat_ev_pub,
@@ -10772,8 +10779,8 @@ def trilha_cronologica_pet(pet_id):
         })
         if lat_ev_pub is not None and lng_ev_pub is not None:
             dist_fuga = haversine_m(lat_pai_pub, lng_pai_pub, float(lat_ev_pub), float(lng_ev_pub)) if lat_pai_pub is not None else 0
-            if dist_fuga <= 4000:
-                peso = 4.0 if eh_resg else 1.5
+            if dist_fuga <= 4000 or eh_tutor_upd:
+                peso = 4.0 if eh_resg else (3.5 if eh_tutor_upd else 1.5)
                 coords_validas.append((float(lat_ev_pub), float(lng_ev_pub), peso))
 
     if coords_validas:
@@ -10935,6 +10942,136 @@ def resetar_busca_pet(pet_id):
         "pet_id": pet_id,
         "removidos": removidos,
         "mensagem": "Busca reiniciada para o ponto inicial (Ponto 0).",
+    })
+
+
+@app.route("/api/pets/<int:pet_id>/atualizar-epicentro-tutor", methods=["POST"])
+def atualizar_epicentro_tutor_pet(pet_id):
+    """
+    Exclusivo para o tutor responsavel (ou Co-Tutor ativo): permite mover o epicentro da busca
+    e da Patinha Atenta para outro bairro/ponto de referencia sem apagar o Ponto 0 e sem liberar
+    marcacao manual para terceiros (terceiros seguem travados em GPS real + Camera ao Vivo).
+    """
+    data = request.get_json(silent=True) or {}
+    token = (data.get("autor_token") or "").strip()
+    lat_raw = data.get("lat")
+    lng_raw = data.get("lng")
+    try:
+        lat = float(lat_raw)
+        lng = float(lng_raw)
+    except Exception:
+        return jsonify({"error": "Selecione um local válido no mapa ou busque o endereço antes de confirmar."}), 400
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0) or (abs(lat) < 0.0001 and abs(lng) < 0.0001):
+        return jsonify({"error": "Coordenadas inválidas para atualizar o local de busca."}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    pai = cur.execute("""
+        SELECT id, autor_token, titulo, cidade, bairro, especie, porte, tipo, status_pet, ativo
+        FROM alertas
+        WHERE id = ? AND pet_pai_id IS NULL AND pilar = 'pet'
+    """, (pet_id,)).fetchone()
+    if not pai or not int(pai["ativo"] or 0):
+        conn.close()
+        return jsonify({"error": "Publicação não encontrada ou já encerrada."}), 404
+    if not _autorizado_gestao_tutor_pet(cur, pai, token):
+        conn.close()
+        return jsonify({"error": "Apenas o tutor responsável (ou Co-Tutor autorizado) pode atualizar o local de busca deste animal."}), 403
+
+    tp_pai = (pai["tipo"] or "").strip().lower()
+    st_pai = (pai["status_pet"] or "").strip().lower()
+    if tp_pai != "pet_perdido" and st_pai not in ("perdido", "desaparecido"):
+        conn.close()
+        return jsonify({"error": "A atualização de local de busca se aplica apenas a animais desaparecidos ativos."}), 400
+
+    def _limpar_txt_tutor_rastro(txt, lim=220):
+        s = re.sub(r"(\+?\d{1,3}[\s.\-]*)?(\(?\d{2}\)?[\s.\-]*)?(?:\b9[\s.\-]*)?\d{4,5}[\s.\-]*\d{4}\b", " ", str(txt or ""))
+        s = re.sub(r"\b\d{10,13}\b", " ", s)
+        s = re.sub(r"\s{2,}", " ", s).strip()
+        return s[:lim]
+
+    bairro_limpo = _limpar_txt_tutor_rastro(data.get("bairro") or pai["bairro"] or "Cascavel", 80) or (pai["bairro"] or "Cascavel")
+    ref_limpa = _limpar_txt_tutor_rastro(data.get("referencia") or "", 200)
+    ult_tutor = cur.execute("""
+        SELECT created_at FROM alertas
+        WHERE pet_pai_id = ? AND subtipo_evento = 'atualizacao_tutor' AND ativo = 1
+        ORDER BY id DESC LIMIT 1
+    """, (pet_id,)).fetchone()
+    if ult_tutor and ult_tutor["created_at"]:
+        try:
+            dt_u = datetime.strptime(ult_tutor["created_at"], "%Y-%m-%d %H:%M:%S")
+            if (datetime.now() - dt_u).total_seconds() < 8.0:
+                conn.close()
+                return jsonify({"error": "Aguarde alguns segundos antes de enviar outra atualização."}), 429
+        except Exception:
+            pass
+
+    cid_pai = (data.get("cidade") or pai["cidade"] or "Cascavel").strip()[:80]
+    nome_pet_limpo = _limpar_titulo_pet_sem_raca(pai["titulo"] or "Pet")
+    obs_ev = (
+        f"Local de busca atualizado pelo tutor: {ref_limpa}"
+        if ref_limpa
+        else f"Local de busca atualizado pelo tutor para o bairro {bairro_limpo}."
+    )[:380]
+    agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    cur.execute("""
+        INSERT INTO alertas (
+            tipo, pilar, cidade, cidade_norm, titulo, descricao, rua, bairro, lat, lng,
+            peso, foto_url, autor_token, fonte_tipo, fonte_nome,
+            especie, porte, status_pet, pet_pai_id, contato_avistador, avistador_nome,
+            subtipo_evento, precisao_local, pendente_validacao_rastro, created_at
+        )
+        VALUES ('pet_avistado', 'pet', ?, ?, ?, ?, ?, ?, ?, ?, 2, '', ?, 'tutor_rastro', 'Atualização do Tutor', ?, ?, 'avistado', ?, '', '', 'atualizacao_tutor', 'exata', 0, ?)
+    """, (
+        cid_pai,
+        normalizar_cidade_busca(cid_pai),
+        f"Busca atualizada pelo tutor: {nome_pet_limpo}",
+        obs_ev,
+        ref_limpa[:120] or bairro_limpo,
+        bairro_limpo,
+        lat,
+        lng,
+        token,
+        pai["especie"] or "",
+        pai["porte"] or "",
+        pet_id,
+        agora,
+    ))
+    evento_id = cur.lastrowid
+    _recalcular_ultimo_avistamento_pai_cur(cur, pet_id)
+
+    # Grava registro publico no Chat de Transparencia avisando quem acompanha a busca
+    u_row = cur.execute("SELECT nome, foto_url FROM usuarios WHERE autor_token = ?", (token,)).fetchone()
+    nome_tut = (u_row["nome"] if u_row and u_row["nome"] else "Tutor responsável")
+    foto_tut = (u_row["foto_url"] if u_row and u_row["foto_url"] else "")
+    msg_chat = (
+        f"Local de busca atualizado pelo tutor para {bairro_limpo}"
+        + (f" ({ref_limpa})" if ref_limpa else "")
+        + ". Quem estiver pela região e vir o animal agora, toque em Marcar Onde Vi."
+    )[:580]
+    cur.execute("""
+        INSERT INTO comentarios_pets (
+            alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto,
+            foto_url, foto_risco_nivel, foto_risco_motivo, foto_meta_json, fixado, ativo, created_at
+        )
+        VALUES (?, ?, ?, ?, 'tutor', ?, '', 'normal', '', '', 0, 1, ?)
+    """, (pet_id, token, nome_tut, foto_tut, msg_chat, agora))
+    tot_com = cur.execute("SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1", (pet_id,)).fetchone()[0]
+    cur.execute("UPDATE alertas SET total_comentarios = ? WHERE id = ?", (tot_com, pet_id))
+
+    conn.commit()
+    conn.close()
+    invalidar_cache_alertas()
+    return jsonify({
+        "status": "ok",
+        "pet_id": pet_id,
+        "evento_id": evento_id,
+        "bairro": bairro_limpo,
+        "lat": round(lat, 6),
+        "lng": round(lng, 6),
+        "total_comentarios": tot_com,
+        "mensagem": f"Busca e Patinha Atenta direcionadas para {bairro_limpo}! O Ponto 0 inicial continua preservado no Mapa do Rastro.",
     })
 
 
