@@ -7346,6 +7346,31 @@ def api_listar_conexoes_perfil(target_token):
     seg_count = int(cur.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguido_token = ?", (alvo,)).fetchone()[0] or 0)
     seguindo_count = int(cur.execute("SELECT COUNT(*) FROM seguidores_perfil WHERE seguidor_token = ?", (alvo,)).fetchone()[0] or 0)
 
+    perfil_alvo_row = cur.execute(
+        "SELECT tipo_perfil, COALESCE(verificado_ong, 0) AS verificado_ong FROM usuarios WHERE autor_token = ? LIMIT 1",
+        (alvo,),
+    ).fetchone()
+    ong_alvo_row = cur.execute("SELECT 1 FROM ongs WHERE admin_token = ? AND status = 'aprovada' LIMIT 1", (alvo,)).fetchone()
+    est_alvo_row = cur.execute("SELECT 1 FROM esteticas_pet WHERE admin_token = ? AND status = 'aprovada' LIMIT 1", (alvo,)).fetchone()
+    eh_instituicao_alvo = (
+        alvo == "alerta_pet_brasil_oficial"
+        or bool(ong_alvo_row)
+        or bool(est_alvo_row)
+        or (perfil_alvo_row and str(perfil_alvo_row["tipo_perfil"] or "").strip().lower() in ("ong", "estetica"))
+    )
+    eh_dono_alvo = bool(viewer_token and viewer_token == alvo)
+    if tipo == "seguidores" and not eh_dono_alvo and not eh_instituicao_alvo:
+        conn.close()
+        return jsonify({
+            "ok": True,
+            "tipo": tipo,
+            "seguidores_count": seg_count,
+            "seguindo_count": seguindo_count,
+            "seguidores_privado": True,
+            "mensagem_privacidade": "Por privacidade (LGPD), apenas o titular visualiza quem segue este perfil pessoal.",
+            "itens": [],
+        })
+
     if tipo == "seguidores":
         rows = cur.execute(
             """
