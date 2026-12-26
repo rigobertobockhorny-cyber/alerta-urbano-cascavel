@@ -10557,6 +10557,7 @@ def listar_meus_avistamentos():
         JOIN alertas pai ON pai.id = av.pet_pai_id
         WHERE av.ativo = 1
           AND pai.autor_token = ?
+          AND COALESCE(av.subtipo_evento, '') != 'atualizacao_tutor'
         ORDER BY
             CASE WHEN av.subtipo_evento IN ('resgatado', 'reivindicacao_tutor', 'interesse_adocao') THEN 0 ELSE 1 END,
             av.created_at DESC
@@ -10701,9 +10702,10 @@ def trilha_cronologica_pet(pet_id):
     para desenhar o caminho do animal no mapa (ZERO exposição de telefones).
     Calcula também o epicentro de cluster (baricentro ponderado) e raio dinâmico com rejeição de outliers.
     """
+    autor_token_req = (request.args.get("autor_token") or "").strip()
     conn = get_db()
     pai = conn.execute("""
-        SELECT id, tipo, titulo, bairro, lat, lng, foto_url, created_at, status_pet,
+        SELECT id, autor_token, tipo, titulo, bairro, lat, lng, foto_url, created_at, status_pet,
                COALESCE(precisao_local, 'aproximada_200m') AS precisao_local
         FROM alertas
         WHERE id = ? AND pilar = 'pet'
@@ -10712,16 +10714,19 @@ def trilha_cronologica_pet(pet_id):
         conn.close()
         return jsonify({"error": "Pet não encontrado"}), 404
 
+    eh_tutor_gestor = _autorizado_gestao_tutor_pet(conn.cursor(), pai, autor_token_req) if autor_token_req else False
+
     eventos = conn.execute("""
-        SELECT id, descricao, bairro, lat, lng, foto_url,
+        SELECT id, descricao, bairro, lat, lng, foto_url, avistador_nome,
                COALESCE(NULLIF(subtipo_evento, ''), 'avistamento') AS subtipo_evento,
                COALESCE(precisao_local, '') AS precisao_local,
+               COALESCE(NULLIF(foto_risco_nivel, ''), 'normal') AS foto_risco_nivel,
                created_at
         FROM alertas
         WHERE pet_pai_id = ? AND ativo = 1
           AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
           AND COALESCE(pendente_validacao_rastro, 0) = 0
-        ORDER BY created_at ASC
+        ORDER BY created_at ASC, id ASC
     """, (pet_id,)).fetchall()
     conn.close()
 
@@ -10763,7 +10768,7 @@ def trilha_cronologica_pet(pet_id):
             if eh_resg
             else ("Atualizado pelo Tutor" if eh_tutor_upd else f"Avistamento #{idx}")
         )
-        pontos.append({
+        ponto_item = {
             "id": ev["id"],
             "etapa": idx,
             "tipo": "resgatado" if eh_resg else ("atualizacao_tutor" if eh_tutor_upd else "avistamento"),
@@ -10776,7 +10781,16 @@ def trilha_cronologica_pet(pet_id):
             "raio_privacidade_m": 200 if prec_ev == "aproximada_200m" else 0,
             "foto_url": ev["foto_url"] or "",
             "created_at": ev["created_at"],
-        })
+        }
+        if eh_tutor_gestor:
+            ponto_item["avistador_nome"] = ev["avistador_nome"] or ("Você (Tutor)" if eh_tutor_upd else "")
+            ponto_item["foto_risco_nivel"] = ev["foto_risco_nivel"] or "normal"
+            if pai["lat"] is not None and pai["lng"] is not None and ev["lat"] is not None and ev["lng"] is not None:
+                ponto_item["dist_origem_km"] = round(
+                    haversine_m(float(pai["lat"]), float(pai["lng"]), float(ev["lat"]), float(ev["lng"])) / 1000.0,
+                    2,
+                )
+        pontos.append(ponto_item)
         if lat_ev_pub is not None and lng_ev_pub is not None:
             dist_fuga = haversine_m(lat_pai_pub, lng_pai_pub, float(lat_ev_pub), float(lng_ev_pub)) if lat_pai_pub is not None else 0
             if dist_fuga <= 4000 or eh_tutor_upd:
@@ -10797,6 +10811,7 @@ def trilha_cronologica_pet(pet_id):
         "pet_titulo": pai["titulo"],
         "precisao_local": prec_pai,
         "raio_privacidade_m": 200 if prec_pai == "aproximada_200m" else 0,
+        "eh_tutor_gestor": bool(eh_tutor_gestor),
         "total_eventos": len(eventos),
         "pontos": pontos,
         "estimativa_epicentro": {
@@ -11075,10 +11090,33 @@ def atualizar_epicentro_tutor_pet(pet_id):
     })
 
 
+def _resumo_trilha_pai_cur(cur, pet_pai_id):
+    """Retorna contagem restante de pontos na trilha e último epicentro ativo do pet pai."""
+    if not pet_pai_id:
+        return {"pontos_restantes": 0, "novo_ultimo_lat": 0.0, "novo_ultimo_lng": 0.0, "novo_ultimo_bairro": ""}
+    cnt = cur.execute("""
+        SELECT COUNT(*) FROM alertas
+        WHERE pet_pai_id = ? AND ativo = 1
+          AND COALESCE(subtipo_evento, '') NOT IN ('reivindicacao_tutor', 'interesse_adocao')
+          AND COALESCE(pendente_validacao_rastro, 0) = 0
+    """, (int(pet_pai_id),)).fetchone()[0]
+    pai_info = cur.execute(
+        "SELECT COALESCE(ultimo_avistamento_lat, 0) AS lat, COALESCE(ultimo_avistamento_lng, 0) AS lng, COALESCE(ultimo_avistamento_bairro, '') AS bairro FROM alertas WHERE id = ?",
+        (int(pet_pai_id),),
+    ).fetchone()
+    return {
+        "pontos_restantes": int(cnt or 0),
+        "novo_ultimo_lat": float(pai_info["lat"] or 0) if pai_info else 0.0,
+        "novo_ultimo_lng": float(pai_info["lng"] or 0) if pai_info else 0.0,
+        "novo_ultimo_bairro": (pai_info["bairro"] or "") if pai_info else "",
+    }
+
+
 @app.route("/api/avistamentos/<int:av_id>/descartar", methods=["POST"])
 def descartar_avistamento_tutor(av_id):
     """
-    Permite EXCLUSIVAMENTE ao tutor do pet pai não confirmar / descartar um possível resgate ou avistamento ('Não é o meu pet').
+    Permite EXCLUSIVAMENTE ao tutor do pet pai não confirmar / descartar individualmente um avistamento,
+    resgate ou atualização manual, preservando todos os demais pontos da trilha e recalculando o epicentro.
     Registra a não confirmação para análise estatística de reincidência na Mesa, sem punir nem bloquear ninguém automaticamente.
     """
     data = request.json or {}
@@ -11086,7 +11124,9 @@ def descartar_avistamento_tutor(av_id):
     conn = get_db()
     cur = conn.cursor()
     row = cur.execute("""
-        SELECT av.id, av.pet_pai_id, av.autor_token AS informante_token, pai.autor_token AS tutor_token
+        SELECT av.id, av.pet_pai_id, av.autor_token AS informante_token,
+               COALESCE(av.subtipo_evento, '') AS subtipo_evento,
+               pai.autor_token AS tutor_token
         FROM alertas av
         JOIN alertas pai ON pai.id = av.pet_pai_id
         WHERE av.id = ?
@@ -11095,16 +11135,22 @@ def descartar_avistamento_tutor(av_id):
         conn.close()
         return jsonify({"error": "Evento não encontrado"}), 404
     pai_stub = {"autor_token": row["tutor_token"]}
-    if row["tutor_token"] and not _autorizado_gestao_tutor_pet(cur, pai_stub, token):
+    if not _autorizado_gestao_tutor_pet(cur, pai_stub, token):
         conn.close()
         return jsonify({"error": "Apenas o tutor pode descartar este registro."}), 403
 
     cur.execute("UPDATE alertas SET ativo = 0, contato_avistador = '' WHERE id = ?", (av_id,))
     _recalcular_ultimo_avistamento_pai_cur(cur, row["pet_pai_id"])
+    resumo = _resumo_trilha_pai_cur(cur, row["pet_pai_id"])
 
     informante_tok = (row["informante_token"] or "").strip()
     tutor_tok_row = (row["tutor_token"] or "").strip()
-    if informante_tok and informante_tok != tutor_tok_row and not _eh_conta_protegida_admin(cur, informante_tok):
+    if (
+        row["subtipo_evento"] != "atualizacao_tutor"
+        and informante_tok
+        and informante_tok != tutor_tok_row
+        and not _eh_conta_protegida_admin(cur, informante_tok)
+    ):
         ja_reg = cur.execute(
             "SELECT 1 FROM avistamentos_denuncias WHERE avistamento_id = ? LIMIT 1",
             (av_id,),
@@ -11119,7 +11165,7 @@ def descartar_avistamento_tutor(av_id):
     conn.commit()
     conn.close()
     invalidar_cache_alertas()
-    return jsonify({"status": "ok", "descartado": av_id})
+    return jsonify({"status": "ok", "descartado": av_id, "pet_pai_id": row["pet_pai_id"], **resumo})
 
 
 @app.route("/api/avistamentos/<int:av_id>/denunciar-trote", methods=["POST"])
@@ -11220,6 +11266,7 @@ def denunciar_trote_avistamento(av_id):
             agora,
         ))
 
+    resumo_trote = _resumo_trilha_pai_cur(cur, row["pet_pai_id"])
     conn.commit()
     conn.close()
     return jsonify({
@@ -11230,7 +11277,9 @@ def denunciar_trote_avistamento(av_id):
             else "Ponto removido e sinalização de informação não confirmada registrada para análise da Mesa."
         ),
         "avistamento_id": av_id,
+        "pet_pai_id": row["pet_pai_id"],
         "golpe_registrado": eh_golpe,
+        **resumo_trote,
     })
 
 

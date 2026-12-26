@@ -3603,6 +3603,54 @@
       line-height: 1.35;
       word-break: break-word;
     }
+    .rastro-ponto-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 14px;
+      padding: 12px 13px;
+      margin-bottom: 10px;
+    }
+    .rastro-ponto-card.rastro-ponto-foco {
+      background: #FFFBEB;
+      border: 1.5px solid #D97706;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.14);
+    }
+    .rastro-ponto-card.rastro-ponto-zero {
+      background: #F0FDF4;
+      border: 1px solid #86EFAC;
+    }
+    .rastro-ponto-acoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .rastro-btn-descartar {
+      flex: 1;
+      min-width: 128px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1.5px solid #D97706;
+      background: #FEF3C7;
+      color: #92400E;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .rastro-btn-trote {
+      flex: 1;
+      min-width: 128px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid #FECACA;
+      background: #FEF2F2;
+      color: #991B1B;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
 
     /* =========================================================================
        DIRETRIZ SUPREMA DO RASTRO NO MAPA (RIGO)
@@ -9947,9 +9995,14 @@
             </div>
           </div>
           <div class="trail-bar-sub" id="trail-bar-sub">Carregando trajeto do animal...</div>
-          <button type="button" id="btn-trail-mover-busca" onclick="abrirModalAtualizarLocalBusca(state.petRastroId)" style="display:none; width:100%; height:34px; margin-top:7px; border-radius:10px; border:none; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:12px; font-weight:900; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:0 2px 6px rgba(21,128,61,0.22);">
-            Atualizar Local da Busca (Mover Pino)
-          </button>
+          <div id="trail-bar-tutor-row" style="display:none; gap:6px; margin-top:7px;">
+            <button type="button" id="btn-trail-mover-busca" onclick="abrirModalAtualizarLocalBusca(state.petRastroId)" style="flex:1; min-width:0; height:34px; padding:0 8px; border-radius:10px; border:none; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:11.5px; font-weight:900; display:none; align-items:center; justify-content:center; gap:5px; cursor:pointer; box-shadow:0 2px 6px rgba(21,128,61,0.22); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              Atualizar Local
+            </button>
+            <button type="button" id="btn-trail-gerenciar-pontos" onclick="abrirGerenciarPontosRastro(state.petRastroId)" style="flex:1; min-width:0; height:34px; padding:0 8px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#15803D; font-size:11.5px; font-weight:900; display:none; align-items:center; justify-content:center; gap:5px; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              Gerenciar Pontos
+            </button>
+          </div>
         </div>
 
         <div class="map-tools">
@@ -11604,6 +11657,39 @@
       <button type="button" id="btn-confirmar-atualizar-busca" onclick="confirmarAtualizarLocalBuscaPet()" style="width:100%; height:48px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; border-radius:12px; font-size:14.5px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(21, 128, 61,0.28); margin-bottom:24px;">
         Confirmar Novo Local de Busca
       </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GERENCIAR PONTOS DO RASTRO (EXCLUSIVO DO TUTOR) ==================== -->
+  <div class="modal-backdrop fullscreen-app" id="modal-gerenciar-pontos-rastro" style="display:none; z-index:3470;">
+    <div class="fs-header" style="background:#FFFFFF; border-bottom:1px solid #E2E8F0;">
+      <button type="button" class="btn-subtela-voltar" onclick="fecharGerenciarPontosRastro()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        Voltar
+      </button>
+      <div style="text-align:center;">
+        <div class="subtela-titulo-areia" id="ger-rastro-titulo-header">Gerenciar Pontos do Rastro</div>
+        <div style="font-size:10.5px; font-weight:800; color:#15803D; letter-spacing:0.3px;">Exclusivo do Tutor • Exclusão Individual por Ponto</div>
+      </div>
+      <div style="width:70px;"></div>
+    </div>
+
+    <div class="fs-body" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px 16px calc(env(safe-area-inset-bottom, 0px) + 90px) 16px; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box;">
+      <div style="background:#F0FDF4; border-radius:14px; padding:12px 14px; margin-bottom:14px; font-size:12px; color:#15803D; line-height:1.45; font-weight:700;">
+        <strong>Mantenha só o que faz sentido:</strong> se algum avistamento isolado estiver errado ou em bairro distante sem confirmação, você pode apagar <strong>apenas aquele ponto específico</strong> sem perder os outros registros válidos da trilha. A busca e a <strong>Patinha Atenta</strong> se ajustam automaticamente para o último ponto restante.
+      </div>
+
+      <div id="ger-rastro-foco-box" style="display:none; margin-bottom:14px;"></div>
+      <div id="ger-rastro-lista-box" style="margin-bottom:14px;"></div>
+
+      <div style="border-top:1px solid #E2E8F0; padding-top:14px; display:flex; flex-direction:column; gap:8px; margin-bottom:24px;">
+        <button type="button" id="btn-ger-rastro-mover-manual" onclick="fecharGerenciarPontosRastro(); abrirModalAtualizarLocalBusca(window.__gerRastroPetId)" style="width:100%; height:44px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; border-radius:12px; font-size:13px; font-weight:900; cursor:pointer;">
+          Atualizar Local da Busca Manualmente
+        </button>
+        <button type="button" id="btn-ger-rastro-resetar-todos" onclick="fecharGerenciarPontosRastro(); resetarBuscaPet(window.__gerRastroPetId)" style="width:100%; height:42px; background:#FEF3C7; color:#92400E; border:1.5px solid #D97706; border-radius:12px; font-size:12.5px; font-weight:900; cursor:pointer;">
+          Resetar Todos os Pontos (Voltar ao Ponto 0)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -26155,7 +26241,7 @@ let meioAmbienteLayer = null;
             </div>
             <div style="flex:1;">
               <div style="font-size:13.5px; font-weight:900; color:#15803D;">Ver rastro no mapa</div>
-              <div style="font-size:11px; color:#15803D;">Visualizar histórico de deslocamento e avistamentos</div>
+              <div style="font-size:11px; color:#15803D;">Ver trajeto e excluir ou gerenciar pontos individuais</div>
             </div>
           </button>
           <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
@@ -28743,6 +28829,16 @@ let meioAmbienteLayer = null;
       mostrarToast(msg);
     }
 
+    function onClickPontoRastro(petId, pontoId, etapa, label, dataHora, bairro) {
+      const pet = _obterAlertaPorIdLocal(petId);
+      const ehDono = _ehDonoPetAtivoLocal(pet || { id: petId });
+      if (ehDono && Number(pontoId) > 0 && etapa !== 'zero') {
+        abrirGerenciarPontosRastro(Number(petId), Number(pontoId));
+        return;
+      }
+      mostrarInfoPontoRastro(etapa, label, dataHora, bairro);
+    }
+
     /* =========================================================================
        DIRETRIZ SUPREMA DO RASTRO NO MAPA (RIGO)
        - Ponto 0: Bolinha com Foto do Animal + Pílula indicando ponto zero e data/hora
@@ -28803,8 +28899,15 @@ let meioAmbienteLayer = null;
       const ehDonoRastro = _ehDonoPetAtivoLocal(pet || { id: petId });
       const btnTrailReset = document.getElementById('btn-trail-resetar');
       if (btnTrailReset) btnTrailReset.style.display = ehDonoRastro ? 'inline-flex' : 'none';
+      const tutorRow = document.getElementById('trail-bar-tutor-row');
+      if (tutorRow) tutorRow.style.display = ehDonoRastro ? 'flex' : 'none';
       const btnTrailMover = document.getElementById('btn-trail-mover-busca');
       if (btnTrailMover) btnTrailMover.style.display = ehDonoRastro ? 'inline-flex' : 'none';
+      const btnTrailGer = document.getElementById('btn-trail-gerenciar-pontos');
+      if (btnTrailGer) {
+        btnTrailGer.style.display = ehDonoRastro ? 'inline-flex' : 'none';
+        btnTrailGer.textContent = 'Gerenciar Pontos';
+      }
       if (typeof sincronizarAlturaHeader === 'function') {
         sincronizarAlturaHeader();
         setTimeout(sincronizarAlturaHeader, 80);
@@ -28815,9 +28918,12 @@ let meioAmbienteLayer = null;
       const targetLng = pet?.lng || -53.4550;
 
       try {
-        const resp = await fetch(`/api/pets/${petId}/trilha`);
+        const qsTok = state.autorToken ? `?autor_token=${encodeURIComponent(state.autorToken)}` : '';
+        const resp = await fetch(`/api/pets/${petId}/trilha${qsTok}`);
         let data = { pontos: [] };
         if (resp.ok) data = await resp.json();
+        window.__trilhaAtualPetId = Number(petId);
+        window.__trilhaAtualDados = data;
 
         setTimeout(() => {
           if (!map) return;
@@ -28906,7 +29012,7 @@ let meioAmbienteLayer = null;
                 : (ehTutorUpd ? 'Atualizado pelo Tutor' : `${pt.etapa}º Avistamento`);
 
               const avistamentoHtml = `
-                <div class="rastro-avistamento-container ${ehResgate ? 'resgate' : ''}" onclick="mostrarInfoPontoRastro('${pt.etapa}', '${escapeAttr(labelAvistamento)}', '${escapeAttr(dataHoraStr)}', '${escapeAttr(pt.bairro || '')}')">
+                <div class="rastro-avistamento-container ${ehResgate ? 'resgate' : ''}" onclick="onClickPontoRastro(${Number(petId)}, ${Number(pt.id || 0)}, '${pt.etapa}', '${escapeAttr(labelAvistamento)}', '${escapeAttr(dataHoraStr)}', '${escapeAttr(pt.bairro || '')}')">
                   <div class="rastro-avistamento-dot-wrap">
                     <div class="rastro-avistamento-dot"></div>
                   </div>
@@ -28993,6 +29099,10 @@ let meioAmbienteLayer = null;
 
           // Atualiza subtítulo limpo e legível do card do Rastro
           const avistamentosCount = Math.max(0, coords.length - 1);
+          const btnTrailGerCount = document.getElementById('btn-trail-gerenciar-pontos');
+          if (btnTrailGerCount && ehDonoRastro) {
+            btnTrailGerCount.textContent = avistamentosCount > 0 ? `Gerenciar Pontos (${avistamentosCount})` : 'Gerenciar Pontos';
+          }
           if (trailSub) {
             trailSub.textContent = avistamentosCount > 0
               ? `Ponto 0 onde desapareceu • ${avistamentosCount} avistamento${avistamentosCount > 1 ? 's' : ''} no trajeto`
@@ -29017,8 +29127,12 @@ let meioAmbienteLayer = null;
       if (bar) bar.classList.remove('show');
       const btnTrailReset = document.getElementById('btn-trail-resetar');
       if (btnTrailReset) btnTrailReset.style.display = 'none';
+      const tutorRow = document.getElementById('trail-bar-tutor-row');
+      if (tutorRow) tutorRow.style.display = 'none';
       const btnTrailMover = document.getElementById('btn-trail-mover-busca');
       if (btnTrailMover) btnTrailMover.style.display = 'none';
+      const btnTrailGer = document.getElementById('btn-trail-gerenciar-pontos');
+      if (btnTrailGer) btnTrailGer.style.display = 'none';
       const topPills = document.querySelector('.map-top-pills');
       if (topPills) topPills.style.removeProperty('display');
       const mapaSub = document.getElementById('mapa-submenu');
@@ -31156,12 +31270,258 @@ let meioAmbienteLayer = null;
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ autor_token: state.autorToken })
         });
+        const d = await resp.json().catch(() => ({}));
         if (resp.ok) {
-          mostrarToast('Registro descartado — a busca continua ativa.');
+          mostrarToast('Ponto descartado — os demais registros seguem ativos.');
           carregarMeusAvistamentosTutor();
-          carregarDados();
+          await carregarDados();
+          if (state.modoRastro && d.pet_pai_id && Number(state.petRastroId) === Number(d.pet_pai_id) && typeof verTrilhaPetNoMapa === 'function') {
+            await verTrilhaPetNoMapa(Number(d.pet_pai_id));
+          }
         }
       } catch (_) {}
+    }
+
+    window.__gerRastroPetId = null;
+    window.__gerRastroFocusId = null;
+
+    function fecharGerenciarPontosRastro() {
+      const m = document.getElementById('modal-gerenciar-pontos-rastro');
+      if (m) {
+        m.classList.remove('open');
+        m.style.display = 'none';
+      }
+    }
+
+    function _labelTipoPontoGerRastro(pt) {
+      if (!pt) return 'Ponto';
+      if (pt.etapa === 0 || pt.tipo === 'inicio') return 'Ponto 0 (Origem)';
+      if (pt.tipo === 'resgatado') return 'Possível Resgate';
+      if (pt.tipo === 'atualizacao_tutor' || pt.eh_tutor) return 'Atualizado pelo Tutor';
+      return `${pt.etapa}º Avistamento`;
+    }
+
+    function _montarCardPontoGerRastro(petId, pt, opts) {
+      const foco = Boolean(opts && opts.foco);
+      const veioDoPin = Boolean(opts && opts.veioDoPin);
+      const ehZero = (pt.etapa === 0 || pt.tipo === 'inicio');
+      const ehTutorUpd = (pt.tipo === 'atualizacao_tutor' || pt.eh_tutor);
+      const lbl = _labelTipoPontoGerRastro(pt);
+      const dataStr = formatarDataHoraRastro(pt.created_at) || 'Agora';
+      const bairroStr = pt.bairro || 'Cascavel';
+      const risk = String(pt.foto_risco_nivel || 'normal').toLowerCase();
+      const fotoHtml = (!ehZero && pt.foto_url)
+        ? `<img src="${escapeAttr(pt.foto_url)}" onclick="abrirFotoZoom('${escapeAttr(pt.foto_url)}', '${escapeAttr(lbl)}')" style="width:62px; height:62px; border-radius:10px; object-fit:cover; flex-shrink:0; border:1px solid #CBD5E1; cursor:pointer;" alt="Foto do registro" onerror="this.style.display='none'">`
+        : '';
+      const riskHtml = (!ehZero && pt.foto_url && (risk === 'atencao' || risk === 'alto'))
+        ? `<div style="margin-top:6px; padding:5px 8px; border-radius:7px; background:${risk === 'alto' ? '#FEF2F2' : '#FFFBEB'}; border:1px solid ${risk === 'alto' ? '#EF4444' : '#F59E0B'}; color:${risk === 'alto' ? '#991B1B' : '#92400E'}; font-size:10.5px; font-weight:800;">Alerta da foto: ${risk === 'alto' ? 'RISCO ALTO' : 'ATENÇÃO'} — confira presencialmente em ONG/Ponto Seguro.</div>`
+        : '';
+      const distBadge = (typeof pt.dist_origem_km === 'number' && !ehZero)
+        ? ` • ${pt.dist_origem_km.toFixed(1).replace('.', ',')} km do Ponto 0`
+        : '';
+      const autorBadge = (!ehZero && pt.avistador_nome)
+        ? `<div style="font-size:11px; color:#475569; font-weight:700; margin-top:2px;">Informado por: ${escapeHtml(pt.avistador_nome)}</div>`
+        : '';
+
+      if (ehZero) {
+        return `
+          <div class="rastro-ponto-card rastro-ponto-zero">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span style="font-size:11px; font-weight:900; color:#15803D; background:#DCFCE7; padding:3px 8px; border-radius:999px;">${escapeHtml(lbl)}</span>
+              <span style="font-size:11px; font-weight:700; color:#15803D;">${escapeHtml(dataStr)}</span>
+            </div>
+            <div style="font-size:12.5px; font-weight:900; color:#0F172A; margin-top:6px;">Bairro: ${escapeHtml(bairroStr)}</div>
+            <div style="font-size:11px; font-weight:700; color:#15803D; margin-top:3px;">Ponto base fixo do desaparecimento (preservado ao apagar pontos individuais).</div>
+          </div>
+        `;
+      }
+
+      const acoesHtml = ehTutorUpd
+        ? `
+          <div class="rastro-ponto-acoes">
+            <button type="button" class="rastro-btn-descartar" onclick="_executarRemocaoPontoRastro(${Number(petId)}, ${Number(pt.id)}, 'descartar', ${veioDoPin}, '${escapeAttr(lbl)}', '${escapeAttr(bairroStr)}')">Remover esta atualização</button>
+          </div>
+        `
+        : `
+          <div class="rastro-ponto-acoes">
+            <button type="button" class="rastro-btn-descartar" onclick="_executarRemocaoPontoRastro(${Number(petId)}, ${Number(pt.id)}, 'descartar', ${veioDoPin}, '${escapeAttr(lbl)}', '${escapeAttr(bairroStr)}')">Descartar só este ponto</button>
+            <button type="button" class="rastro-btn-trote" onclick="_executarRemocaoPontoRastro(${Number(petId)}, ${Number(pt.id)}, 'trote', ${veioDoPin}, '${escapeAttr(lbl)}', '${escapeAttr(bairroStr)}')">Informação errada / Trote</button>
+          </div>
+          <div style="margin-top:6px; text-align:right;">
+            <button type="button" onclick="_executarRemocaoPontoRastro(${Number(petId)}, ${Number(pt.id)}, 'golpe_chantagem', ${veioDoPin}, '${escapeAttr(lbl)}', '${escapeAttr(bairroStr)}')" style="background:none; border:none; padding:2px 4px; font-size:11px; font-weight:800; color:#991B1B; text-decoration:underline; cursor:pointer;">Denunciar Golpe / Chantagem</button>
+          </div>
+        `;
+
+      return `
+        <div class="rastro-ponto-card ${foco ? 'rastro-ponto-foco' : ''}" data-rastro-ponto-id="${Number(pt.id)}">
+          <div style="display:flex; gap:10px; align-items:flex-start;">
+            ${fotoHtml}
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:11px; font-weight:900; color:${foco ? '#92400E' : '#15803D'}; background:${foco ? '#FEF3C7' : '#DCFCE7'}; padding:3px 8px; border-radius:999px;">${foco ? 'PIN SELECIONADO • ' : ''}${escapeHtml(lbl)}</span>
+                <span style="font-size:11px; font-weight:700; color:#475569;">${escapeHtml(dataStr)}</span>
+              </div>
+              <div style="font-size:12.5px; font-weight:900; color:#0F172A; margin-top:5px;">Bairro: ${escapeHtml(bairroStr)}<span style="font-size:11px; font-weight:700; color:#64748B;">${escapeHtml(distBadge)}</span></div>
+              ${autorBadge}
+              ${pt.descricao ? `<div style="font-size:12px; color:#334155; font-weight:600; line-height:1.4; margin-top:4px;">${escapeHtml(pt.descricao)}</div>` : ''}
+            </div>
+          </div>
+          ${riskHtml}
+          ${acoesHtml}
+        </div>
+      `;
+    }
+
+    function _renderizarConteudoGerenciarPontosRastro(petId, data, pontoFocusId) {
+      const focoBox = document.getElementById('ger-rastro-foco-box');
+      const listaBox = document.getElementById('ger-rastro-lista-box');
+      if (!focoBox || !listaBox) return;
+
+      const pontos = Array.isArray(data && data.pontos) ? data.pontos : [];
+      const pontoZero = pontos.find(p => p.etapa === 0 || p.tipo === 'inicio');
+      const eventos = pontos.filter(p => !(p.etapa === 0 || p.tipo === 'inicio'));
+      const focoPt = pontoFocusId ? eventos.find(p => Number(p.id) === Number(pontoFocusId)) : null;
+
+      if (focoPt) {
+        focoBox.style.display = 'block';
+        focoBox.innerHTML = `
+          <div style="font-size:11px; font-weight:900; color:#92400E; text-transform:uppercase; margin-bottom:6px;">Ponto tocado no mapa (remover só este)</div>
+          ${_montarCardPontoGerRastro(petId, focoPt, { foco: true, veioDoPin: true })}
+        `;
+      } else {
+        focoBox.style.display = 'none';
+        focoBox.innerHTML = '';
+      }
+
+      const outrosEventos = focoPt ? eventos.filter(p => Number(p.id) !== Number(focoPt.id)) : eventos;
+      let htmlLista = `
+        <div style="font-size:11px; font-weight:900; color:#15803D; text-transform:uppercase; margin-bottom:8px;">
+          ${focoPt ? `Outros pontos da trilha (${outrosEventos.length})` : `Todos os pontos da trilha (${eventos.length} ocorrência${eventos.length === 1 ? '' : 's'})`}
+        </div>
+      `;
+      if (pontoZero && !focoPt) {
+        htmlLista += _montarCardPontoGerRastro(petId, pontoZero, { foco: false, veioDoPin: false });
+      }
+      if (outrosEventos.length > 0) {
+        htmlLista += outrosEventos.slice().reverse().map(ev => _montarCardPontoGerRastro(petId, ev, { foco: false, veioDoPin: false })).join('');
+      } else if (!focoPt) {
+        htmlLista += `
+          <div style="background:#FFFFFF; border:1px dashed #CBD5E1; border-radius:12px; padding:14px; text-align:center; font-size:12px; font-weight:700; color:#475569;">
+            Nenhum avistamento ativo além do Ponto 0 no momento.
+          </div>
+        `;
+      }
+      listaBox.innerHTML = htmlLista;
+    }
+
+    async function abrirGerenciarPontosRastro(petId, pontoFocusId = null) {
+      if (!petId) return;
+      if (!verificarUsuarioLogado('gerenciar os pontos da trilha')) return;
+      const pet = _obterAlertaPorIdLocal(petId);
+      if (pet && !_ehDonoPetAtivoLocal(pet)) {
+        mostrarAlertaCentral('Apenas o tutor responsável pode gerenciar ou remover pontos da trilha.', 'aviso', 'Acesso do Tutor');
+        return;
+      }
+      window.__gerRastroPetId = Number(petId);
+      window.__gerRastroFocusId = pontoFocusId ? Number(pontoFocusId) : null;
+
+      const titEl = document.getElementById('ger-rastro-titulo-header');
+      if (titEl) {
+        const nm = pet ? limparNomePetExibicao(pet) : '';
+        titEl.textContent = nm ? `Pontos do Rastro • ${nm}` : 'Gerenciar Pontos do Rastro';
+      }
+      const focoBox = document.getElementById('ger-rastro-foco-box');
+      const listaBox = document.getElementById('ger-rastro-lista-box');
+      if (focoBox) { focoBox.style.display = 'none'; focoBox.innerHTML = ''; }
+      if (listaBox) listaBox.innerHTML = '<div style="text-align:center; padding:24px; font-size:12.5px; font-weight:800; color:#15803D;">Carregando pontos da trilha...</div>';
+
+      const modal = document.getElementById('modal-gerenciar-pontos-rastro');
+      if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('open');
+      }
+
+      try {
+        const qs = `?autor_token=${encodeURIComponent(state.autorToken || '')}&_t=${Date.now()}`;
+        const resp = await fetch(`/api/pets/${Number(petId)}/trilha${qs}`, { cache: 'no-cache' });
+        const data = resp.ok ? await resp.json() : (window.__trilhaAtualDados || { pontos: [] });
+        if (resp.ok) {
+          window.__trilhaAtualPetId = Number(petId);
+          window.__trilhaAtualDados = data;
+        }
+        _renderizarConteudoGerenciarPontosRastro(Number(petId), data, pontoFocusId);
+      } catch (_) {
+        _renderizarConteudoGerenciarPontosRastro(Number(petId), window.__trilhaAtualDados || { pontos: [] }, pontoFocusId);
+      }
+    }
+
+    async function _executarRemocaoPontoRastro(petId, avId, modo, veioDoPin = false, labelPt = '', bairroPt = '') {
+      if (!avId) return;
+      const ehGolpe = modo === 'golpe_chantagem';
+      const ehTrote = modo === 'trote';
+      const descPonto = `${labelPt || 'Este ponto'}${bairroPt ? ' (' + bairroPt + ')' : ''}`;
+      const ok = await pedirConfirmacaoApp({
+        tag: ehGolpe ? 'ANTIGOLPE • EXCLUSÃO INDIVIDUAL' : (ehTrote ? 'TROTE • EXCLUSÃO INDIVIDUAL' : 'EXCLUSÃO INDIVIDUAL NO RASTRO'),
+        titulo: ehGolpe ? 'Denunciar golpe e apagar só este ponto?' : (ehTrote ? 'Sinalizar erro e apagar só este ponto?' : 'Descartar apenas este ponto?'),
+        mensagem: ehGolpe
+          ? `${descPonto} sairá imediatamente da trilha sem apagar os outros registros válidos, e o dossiê irá para a Central Antigolpe.`
+          : (ehTrote
+              ? `${descPonto} sairá imediatamente do mapa sem apagar os outros avistamentos válidos, e nossa equipe registrará a sinalização.`
+              : `Apenas ${descPonto} será removido da trilha. Todos os outros avistamentos válidos continuarão salvos e a busca voltará automaticamente para a última região válida.`),
+        textoConfirmar: ehGolpe ? 'Denunciar e Remover Ponto' : (ehTrote ? 'Sinalizar e Remover' : 'Apagar Só Este Ponto'),
+        perigoso: ehGolpe
+      });
+      if (!ok) return;
+
+      const url = (ehTrote || ehGolpe)
+        ? `/api/avistamentos/${Number(avId)}/denunciar-trote`
+        : `/api/avistamentos/${Number(avId)}/descartar`;
+      const payload = (ehTrote || ehGolpe)
+        ? {
+            autor_token: state.autorToken,
+            tipo_denuncia: ehGolpe ? 'golpe_chantagem' : 'trote',
+            motivo: ehGolpe ? 'Tentativa de golpe / extorsão em avistamento no Mapa do Rastro' : 'Informação errada / ponto isolado removido pelo tutor no Mapa do Rastro',
+            bloquear_informante: false
+          }
+        : { autor_token: state.autorToken };
+
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const d = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          mostrarAlertaCentral(d.error || 'Não foi possível remover este ponto agora.', 'erro', 'Atenção');
+          return;
+        }
+        await carregarDados();
+        try { await carregarMeusAvistamentosTutor(); } catch (_) {}
+        const modalMp = document.getElementById('modal-subtela-meus-pets');
+        if (modalMp && modalMp.classList.contains('open') && typeof carregarMeusPetsCarteira === 'function') {
+          await carregarMeusPetsCarteira();
+        }
+        if (state.modoRastro && Number(state.petRastroId) === Number(petId) && typeof verTrilhaPetNoMapa === 'function') {
+          await verTrilhaPetNoMapa(Number(petId));
+        }
+
+        const rest = Number(d.pontos_restantes || 0);
+        const novoBairro = (d.novo_ultimo_bairro || '').trim();
+        const msgStatus = rest > 0
+          ? `Apenas esse ponto foi removido! A trilha preservou os ${rest} registro(s) restante(s)${novoBairro ? ' e voltou para ' + novoBairro : ''}.`
+          : 'Ponto removido! A busca voltou para o Ponto 0 inicial.';
+
+        if (veioDoPin) {
+          fecharGerenciarPontosRastro();
+          mostrarAlertaCentral(msgStatus, 'sucesso', ehGolpe ? 'Denúncia Enviada • Ponto Removido' : 'Ponto Removido da Trilha');
+        } else {
+          mostrarToast(rest > 0 ? `Ponto removido (${rest} restante${rest > 1 ? 's' : ''}).` : 'Ponto removido — voltou ao Ponto 0.');
+          await abrirGerenciarPontosRastro(Number(petId), null);
+        }
+      } catch (_) {
+        mostrarAlertaCentral('Falha de conexão ao remover este ponto da trilha.', 'erro', 'Sem Conexão');
+      }
     }
 
     let _escudoContatoPendente = null;
