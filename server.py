@@ -14663,9 +14663,16 @@ def ver_cartaz(alerta_id):
 </html>""", 404
 
     a = dict(row)
-    titulo_raw = a.get("titulo") or "Alerta Pet"
-    bairro_raw = a.get("bairro") or "Cascavel"
-    descricao_raw = a.get("descricao") or "Sem detalhes adicionais informados."
+    def _limpar_fone_cartaz(txt):
+        s = re.sub(r"(\+?\d{1,3}[\s.\-]*)?(\(?\d{2}\)?[\s.\-]*)?(?:\b9[\s.\-]*)?\d{4,5}[\s.\-]*\d{4}\b", " ", str(txt or ""))
+        s = re.sub(r"\b\d{10,13}\b", " ", s)
+        s = re.sub(r"\b(?:whats(?:app)?|wpp|zap|fone|telefone|celular)\b\s*[:\-]?\s*", " ", s, flags=re.I)
+        s = re.sub(r"\s{2,}", " ", s).strip()
+        return re.sub(r"^[.,;:\-\s]+", "", s).strip()
+
+    titulo_raw = _limpar_fone_cartaz(a.get("titulo") or "Alerta Pet") or "Alerta Pet"
+    bairro_raw = _limpar_fone_cartaz(a.get("bairro") or "Cascavel") or "Cascavel"
+    descricao_raw = _limpar_fone_cartaz(a.get("descricao") or "") or "Sem detalhes adicionais informados."
     titulo = html.escape(titulo_raw)
     bairro = html.escape(bairro_raw)
     descricao = html.escape(descricao_raw)
@@ -14675,8 +14682,6 @@ def ver_cartaz(alerta_id):
     foto_url = foto_bruta if foto_bruta.startswith("http") else f"https://alerta-urbano-cascavel.onrender.com/{foto_bruta.lstrip('/')}"
     especie = html.escape(a.get("especie") or "")
     porte = html.escape(a.get("porte") or "")
-    contato = a.get("contato") or ""
-    eh_imprensa = (a.get("fonte_tipo") == "imprensa") or str(a.get("autor_token") or "").startswith("seed_tutor_imprensa")
 
     if status_pet == "desaparecido" or "perdido" in tipo:
         badge_bg = "#DC2626"
@@ -14723,16 +14728,13 @@ def ver_cartaz(alerta_id):
     )
     msg_wa_encoded = urllib.parse.quote(msg_whatsapp)
 
-    btn_contato_html = ""
-    num_limpo = "554598143263"
-    if not eh_imprensa and contato and any(c.isdigit() for c in contato):
-        parsed = "".join(filter(str.isdigit, contato))
-        if len(parsed) >= 8:
-            num_limpo = parsed if parsed.startswith("55") else "55" + parsed
-    wa_tutor_msg = urllib.parse.quote(f"Olá Central! Vi o cartaz oficial do pet '{titulo_raw}' (ID #{alerta_id}) no Alerta Pet Brasil e tenho informações.")
+    # Nenhum folder ou cartaz expõe número de telefone/WhatsApp: contato e avistamento 100% pelo aplicativo por segurança e transparência.
     btn_contato_html = f"""
-    <a href="https://wa.me/{num_limpo}?text={wa_tutor_msg}" target="_blank" class="btn-action btn-tutor">
-      Falar com a Central no WhatsApp
+    <div style="background:#FFFFFF; border:1.5px solid #15803D; border-radius:12px; padding:11px 12px; font-size:12px; line-height:1.45; color:#0F172A; font-weight:700; text-align:center;">
+      <strong style="color:#15803D;">Sem telefone ou WhatsApp no folder:</strong> por segurança e transparência contra golpes, todo avistamento, encontro e conversa acontece exclusivamente por dentro do aplicativo.
+    </div>
+    <a href="{web_pet_url}" class="btn-action btn-tutor">
+      Avise no Mapa ou Chat pelo Aplicativo
     </a>
     """
 
