@@ -7140,7 +7140,7 @@ def detalhe_protetor(identificador):
                 "eh_fundador": _eh_perfil_fundador(t_token, "", t_nome),
             }
             animais, tot_ani, tot_ado, tem_mais = _consultar_animais_perfil_publico(
-                cur, "(autor_token = ? OR autor_nome = ?)", (t_token, t_nome), offset_ani, limit_ani
+                cur, "(autor_token = ? OR autor_nome = ?) AND COALESCE(entidade_tipo, '') IN ('', 'protetor')", (t_token, t_nome), offset_ani, limit_ani
             )
             protetor["animais"] = animais
             protetor["total_animais"] = tot_ani
@@ -9605,13 +9605,13 @@ _FICHA_PET_STR_KEYS = (
     "orelhas", "orelhas_outro", "cauda", "cauda_outro", "olhos", "olhos_outro",
     "marcas_detalhe", "estado_reprodutivo",
     "acessorio", "acessorio_cor", "acessorio_outro",
-    "medalhinha", "medalhinha_texto", "medalhinha_outro",
+    "medalhinha", "medalhinha_texto", "medalhinha_outro", "rga_sinpatinhas",
     "castrado_status", "vacinado_status", "vacina_data", "vacina_outro",
     "teste_viral", "exame_outro", "parasitas", "parasitas_produto", "parasitas_outro",
     "tipo_sanguineo", "medicacao_detalhe",
     "clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome",
     "atende_nome", "palavra_chave", "abordagem", "abordagem_outro", "energia",
-    "alimentacao", "alimentacao_detalhe", "prova_secreta_tutor",
+    "alimentacao", "alimentacao_detalhe",
     "origem_resgate_tutor", "dias_busca_tutor", "data_transicao_adocao",
     "ocorrencia_quando", "ocorrencia_data_hora", "ocorrencia_gatilho", "gatilho_outro", "ocorrencia_direcao",
     "categoria_item", "categoria_item_outro", "estado_item", "para_especie", "tamanho_item", "tamanho_detalhe", "retirada_tipo", "marca_ou_material",
@@ -9622,7 +9622,7 @@ _FICHA_PET_LIST_KEYS = ("marcas", "vacinas_lista", "condicoes_medicas", "medos",
 _FICHA_PET_VET_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome")
 _FICHA_PET_SECRETO_KEYS = (
     "rga_sinpatinhas", "palavra_chave", "atende_nome", "medos", "rotina_habitos",
-    "alimentacao", "alimentacao_detalhe", "prova_secreta_tutor",
+    "alimentacao", "alimentacao_detalhe",
 )
 _FICHA_PET_PRIV_KEYS = ("clinica_vet_nome", "clinica_vet_tel", "pet_shop_nome", "rga_sinpatinhas") + _FICHA_PET_SECRETO_KEYS
 QUARENTENA_RESGATADO_DIAS = 15
@@ -9665,8 +9665,7 @@ def _sanitizar_ficha_pet(raw_val):
     for k in _FICHA_PET_STR_KEYS:
         val = obj.get(k)
         if val is not None:
-            lim_k = 240 if k == "prova_secreta_tutor" else 160
-            s = str(val).strip()[:lim_k]
+            s = str(val).strip()[:160]
             if s:
                 out[k] = s
     for lk in _FICHA_PET_LIST_KEYS:
@@ -9685,7 +9684,7 @@ def _sanitizar_ficha_pet(raw_val):
 
 
 def _parse_ficha_pet(raw_val, incluir_privados=False):
-    """Lê ficha_pet_json ocultando cofre antifurto/antigolpe sempre ao público e clínica salvo opt-in."""
+    """Lê ficha_pet_json ocultando dados privados do tutor sempre ao público e clínica salvo opt-in."""
     out = _sanitizar_ficha_pet(raw_val)
     if not out:
         return {}
@@ -13073,21 +13072,64 @@ def api_ong_intervencao_presidencia():
 
 @app.route("/api/perfil/minhas-postagens", methods=["GET"])
 def api_minhas_postagens():
-    """Lista todas as postagens (ativas e concluídas) criadas exclusivamente pelo usuário logado."""
+    """Lista todas as postagens (ativas e concluídas), com separação limpa entre Perfil Pessoal (CPF) e Página (CNPJ)."""
     token = (request.args.get("autor_token") or "").strip()
+    filtro_ent_tipo = (request.args.get("entidade_tipo") or "").strip().lower()
+    try:
+        filtro_ent_id = int(request.args.get("entidade_id") or 0)
+    except (TypeError, ValueError):
+        filtro_ent_id = 0
     if not token:
         return jsonify({"postagens": []})
     conn = get_db()
     _garantir_notificacoes_resgate_15d(conn, token)
     cur = conn.cursor()
-    cur.execute("""
-        SELECT id, pilar, autor_token, autor_nome, titulo, descricao, tipo, status_pet, subtipo_evento, foto_url, COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, especie, raca, cor, porte, sexo, faixa_etaria, castrado, vacinado, ficha_pet_json, bairro, rua, cidade, estado, created_at, ativo, recompensa, contato, quantidade_adocao, ninhada_itens_json, lat, lng, COALESCE(sigiloso, 0) AS sigiloso, COALESCE(resgate_origem, 'rua') AS resgate_origem, COALESCE(maus_tratos_bo, '') AS maus_tratos_bo, COALESCE(maus_tratos_validado, 0) AS maus_tratos_validado
-        FROM alertas
-        WHERE autor_token = ?
-          AND pet_pai_id IS NULL
-          AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
-        ORDER BY id DESC
-    """, (token,))
+    cols_mp = (
+        "id, pilar, autor_token, autor_nome, titulo, descricao, tipo, status_pet, subtipo_evento, foto_url, "
+        "COALESCE(carrossel_fotos_json, '') AS carrossel_fotos_json, especie, raca, cor, porte, sexo, faixa_etaria, "
+        "castrado, vacinado, ficha_pet_json, bairro, rua, cidade, estado, created_at, ativo, recompensa, contato, "
+        "quantidade_adocao, ninhada_itens_json, lat, lng, COALESCE(sigiloso, 0) AS sigiloso, "
+        "COALESCE(resgate_origem, 'rua') AS resgate_origem, COALESCE(maus_tratos_bo, '') AS maus_tratos_bo, "
+        "COALESCE(maus_tratos_validado, 0) AS maus_tratos_validado, "
+        "COALESCE(entidade_tipo, '') AS entidade_tipo, COALESCE(entidade_id, 0) AS entidade_id"
+    )
+    if filtro_ent_tipo in ("ong", "estetica", "empresa") and filtro_ent_id > 0:
+        pags_u, pends_u, _ = _listar_paginas_do_usuario(cur, token)
+        autorizado_pag = any(
+            str(pg.get("entidade_tipo") or "").lower() == filtro_ent_tipo and int(pg.get("entidade_id") or 0) == filtro_ent_id
+            for pg in (pags_u + pends_u)
+        )
+        if not autorizado_pag:
+            conn.close()
+            return jsonify({"postagens": []})
+        cur.execute(f"""
+            SELECT {cols_mp}
+            FROM alertas
+            WHERE LOWER(COALESCE(entidade_tipo, '')) = ?
+              AND COALESCE(entidade_id, 0) = ?
+              AND pet_pai_id IS NULL
+              AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+            ORDER BY id DESC
+        """, (filtro_ent_tipo, filtro_ent_id))
+    elif filtro_ent_tipo == "pessoal":
+        cur.execute(f"""
+            SELECT {cols_mp}
+            FROM alertas
+            WHERE autor_token = ?
+              AND COALESCE(entidade_tipo, '') IN ('', 'protetor')
+              AND pet_pai_id IS NULL
+              AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+            ORDER BY id DESC
+        """, (token,))
+    else:
+        cur.execute(f"""
+            SELECT {cols_mp}
+            FROM alertas
+            WHERE autor_token = ?
+              AND pet_pai_id IS NULL
+              AND COALESCE(tipo, '') NOT IN ('pet_reivindicacao_tutor', 'pet_interesse_adocao', 'pet_denuncia_golpe', 'pet_denuncia_moderacao')
+            ORDER BY id DESC
+        """, (token,))
     rows = [dict(r) for r in cur.fetchall()]
     autor_verif = 0
     try:

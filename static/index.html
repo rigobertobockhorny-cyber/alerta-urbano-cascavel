@@ -9109,6 +9109,58 @@
       font-weight: 900;
       box-shadow: 0 2px 8px rgba(21,128,61,0.22);
     }
+    .perfil-modo-switcher-wrap {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 9px 10px;
+      margin-bottom: 12px;
+    }
+    .perfil-modo-switcher-lbl {
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 7px;
+      padding-left: 2px;
+    }
+    .perfil-modo-switcher-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .perfil-modo-switcher-pill {
+      flex: 1 1 auto;
+      min-width: 130px;
+      min-height: 38px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      line-height: 1.2;
+      transition: all 0.14s ease;
+      font-family: inherit;
+    }
+    .perfil-modo-switcher-pill.active {
+      background: #15803D;
+      color: #FFFFFF;
+      border-color: transparent;
+      font-weight: 900;
+      box-shadow: 0 2px 8px rgba(21,128,61,0.22);
+    }
+    .perfil-modo-switcher-pill.active.modo-estetica {
+      background: #0F766E;
+      box-shadow: 0 2px 8px rgba(15,118,110,0.24);
+    }
     .carrossel-passeio-wrap {
       position: relative;
       z-index: 2;
@@ -11771,12 +11823,12 @@
               <div id="perfil-display-nome" class="perfil-nome-fb" style="min-width:0;">Rigoberto Bockhorny</div>
             </div>
             <div id="perfil-display-sub" class="perfil-sub-fb">Cascavel, PR</div>
-            <div class="perfil-status-badges-fb" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-              <span class="badge-status-conta">Conta ativa</span>
+            <div id="perfil-status-badges-wrap" class="perfil-status-badges-fb" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <span id="perfil-badge-status-conta" class="badge-status-conta">Conta ativa</span>
               <span id="perfil-badge-tipo-cadastro" style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; background:#F8FAFC; color:#15803D; border:1px solid #E2E8F0; font-size:11px; font-weight:900;">Tutor</span>
               <span id="perfil-badge-protetor" style="display:none;" class="badge-status-protetor">Protetor Validado</span>
             </div>
-            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:7px;">
+            <div id="perfil-conexoes-pills-wrap" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:7px;">
               <button type="button" onclick="abrirConexoesPerfil(state.autorToken, 'seguidores', state.perfil?.nome || 'Meu Perfil')" style="background:#F0FDF4; border:1px solid #BBF7D0; color:#15803D; border-radius:999px; padding:3.5px 10px; font-size:11.5px; font-weight:800; cursor:pointer; font-family:inherit;">
                 <strong id="perfil-logado-qtd-seguidores">0</strong> Seguidores
               </button>
@@ -11789,8 +11841,11 @@
 
 
 
-        <!-- 3. Botão Destaque + Atalhos CPF x Páginas + Menu Unificado do Perfil (Ordem Oficial Rigo) -->
+        <!-- 3. Seletor CPF x CNPJ no Topo + Menu Unificado do Perfil (Opção A Limpa Rigo) -->
         <div class="perfil-menu-container-fb">
+          <div id="perfil-seletor-modo-conta-host" style="display:none; margin-bottom:12px;"></div>
+
+          <div id="perfil-menu-modo-cpf">
           <div class="perfil-nav-card-fb" id="btn-perfil-ver-publico" role="button" tabindex="0" onclick="abrirPerfilPublicoProtetor(state.autorToken)" style="margin-bottom:10px; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); border:none; box-shadow:0 4px 14px rgba(21,128,61,0.24); cursor:pointer;">
             <div class="perfil-nav-item-fb">
               <div class="nav-icon-fb" style="color:#FFFFFF;">
@@ -11798,13 +11853,11 @@
               </div>
               <div class="nav-text-fb">
                 <div class="nav-title-fb" id="btn-perfil-ver-publico-titulo" style="color:#FFFFFF;">Ver meu Perfil Público</div>
-                <div class="nav-sub-fb" id="btn-perfil-ver-publico-sub" style="color:rgba(255,255,255,0.92);">Veja sua bio, seus pets e pegadas pessoais (CPF)</div>
+                <div class="nav-sub-fb" id="btn-perfil-ver-publico-sub" style="color:rgba(255,255,255,0.92);">Veja sua bio, seus pets e pegadas pessoais</div>
               </div>
               <div class="nav-arrow-fb" style="color:#FFFFFF;">›</div>
             </div>
           </div>
-
-          <div id="perfil-minhas-paginas-atalhos-host" style="display:none; margin-bottom:12px;"></div>
 
           <div class="perfil-nav-card-fb">
             <!-- Linha 0: Seguidores & Seguindo -->
@@ -11896,7 +11949,7 @@
               </div>
               <div class="nav-text-fb">
                 <div class="nav-title-fb">Editar Meus Dados Cadastrais</div>
-                <div class="nav-sub-fb">Trocar capa, foto de perfil, nome, WhatsApp, bio e bairro</div>
+                <div class="nav-sub-fb">Trocar capa, foto de perfil, nome, bio e bairro</div>
               </div>
               <div class="nav-arrow-fb">›</div>
             </div>
@@ -11956,6 +12009,9 @@
               <div class="nav-arrow-fb" style="color:#EF4444;">›</div>
             </div>
           </div>
+          </div>
+
+          <div id="perfil-menu-modo-cnpj" style="display:none;"></div>
         </div>
 
       </div>
@@ -12278,7 +12334,7 @@
   <div class="full-screen-view subtela-perfil-fullscreen" id="modal-subtela-meus-pets" style="display:none; z-index:2700; background:#F8FAFC; flex-direction:column; top:0; left:0; right:0; bottom:0;">
     <div class="fs-content" style="flex:1; overflow-y:auto; padding:0 16px calc(env(safe-area-inset-bottom, 0px) + 32px); max-width:540px; margin:0 auto; width:100%; box-sizing:border-box; -webkit-overflow-scrolling:touch;">
       <div class="subtela-banner-topo-host" data-titulo="Meus Pets, Pegadas &amp; Doações" data-voltar="fecharSubtelaPerfil()"></div>
-      <div style="background:#F0FDF4; border:none; border-radius:16px; padding:13px; margin-bottom:14px;">
+      <div id="card-carteira-resumo-meus-pets" style="background:#F0FDF4; border:none; border-radius:16px; padding:13px; margin-bottom:14px;">
         <div style="font-size:13.5px; font-weight:900; color:#15803D; margin-bottom:4px;">Carteira de Meus Pets</div>
         <div style="font-size:12px; color:#334155; line-height:1.45; margin-bottom:10px;">
           Animais marcados como <b>Com a Família</b> ficam só no seu perfil. Se sumir, ative o alerta em 1 toque. No modo <b>Memorial</b>, você escreve uma homenagem que aparece por 24h no Passeio e no Rastros de Hoje e fica guardada no seu perfil.
@@ -12301,12 +12357,12 @@
         <div id="lista-cotutores-familia" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
 
-      <div style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Meus Pets</div>
+      <div id="titulo-lista-carteira-meus-pets" style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Meus Pets</div>
       <div id="lista-carteira-meus-pets" style="display:flex; flex-direction:column; gap:12px; margin-bottom:20px;">
         <!-- Preenchido dinamicamente via JS -->
       </div>
 
-      <div style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Minhas Publicações, Resgates, Adoções &amp; Doações</div>
+      <div id="titulo-lista-carteira-postagens" style="font-size:12px; font-weight:900; color:#15803D; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Minhas Publicações, Resgates, Adoções &amp; Doações</div>
       <div id="lista-carteira-resgates-adocoes" style="display:flex; flex-direction:column; gap:10px;">
         <!-- Preenchido dinamicamente via JS -->
       </div>
@@ -12620,7 +12676,7 @@
       </div>
 
       <!-- BLOCO 3: ENTRAR EM UMA EQUIPE EXISTENTE COM CÓDIGO DE CONVITE (OPCIONAL) -->
-      <div class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
+      <div id="bloco-vincular-codigo-equipe" class="perfil-card-box" style="background:#FFFFFF; border:1.5px solid #E2E8F0; border-radius:18px; padding:18px 16px; margin-bottom:14px; box-shadow:0 2px 10px rgba(15,23,42,0.05);">
         <div style="font-size:15px; font-weight:900; color:#0F172A; margin-bottom:4px;">Entrar em uma equipe com código (Opcional)</div>
         <div style="font-size:11.5px; color:#475569; margin-bottom:12px; line-height:1.45;">
           Use apenas se o presidente da ONG (<strong>ONG-...</strong>) ou o responsável da Estética Animal (<strong>EST-...</strong>) enviou um código de convite da equipe.
@@ -14401,11 +14457,332 @@
         atualizarVisibilidadeBotaoCarrossel();
         renderizarChavinhaContexto('box-chavinha-paginas');
         renderizarChavinhaContexto('pub-chavinha-contexto-host');
+        if (typeof renderizarSeletorModoPerfilModal === 'function') renderizarSeletorModoPerfilModal();
         renderizarPainelMinhaEstetica();
         return data;
       } catch (_) {
         return null;
       }
+    };
+
+    window.__perfilModoAtivo = window.__perfilModoAtivo || { entidade_tipo: '', entidade_id: 0 };
+    window.__subtelaCarteiraEntidade = null;
+
+    window.obterModoPerfilModal = function() {
+      const m = window.__perfilModoAtivo || { entidade_tipo: '', entidade_id: 0 };
+      const tipo = String(m.entidade_tipo || '').trim().toLowerCase();
+      const id = Number(m.entidade_id || 0);
+      if (!tipo || !id) return { entidade_tipo: '', entidade_id: 0, pagina: null };
+      const cache = window.__minhasPaginasCache;
+      const pags = (cache && Array.isArray(cache.paginas)) ? cache.paginas : [];
+      const encontrada = pags.find(p => String(p.entidade_tipo || '').toLowerCase() === tipo && Number(p.entidade_id || 0) === id);
+      if (!encontrada) {
+        window.__perfilModoAtivo = { entidade_tipo: '', entidade_id: 0 };
+        return { entidade_tipo: '', entidade_id: 0, pagina: null };
+      }
+      return { entidade_tipo: tipo, entidade_id: id, pagina: encontrada };
+    };
+
+    window.selecionarModoPerfilModal = function(entTipo, entId) {
+      window.__perfilModoAtivo = {
+        entidade_tipo: String(entTipo || '').trim().toLowerCase(),
+        entidade_id: Number(entId || 0)
+      };
+      renderizarSeletorModoPerfilModal();
+    };
+
+    window.abrirSubtelaPublicacoesEntidade = function(entTipo, entId) {
+      const tp = String(entTipo || '').trim().toLowerCase();
+      const eid = Number(entId || 0);
+      window.__subtelaCarteiraEntidade = (tp && eid > 0) ? { entidade_tipo: tp, entidade_id: eid } : null;
+      ['editar-perfil', 'meus-pets', 'meus-registros', 'rede-ongs'].forEach(id => {
+        const el = document.getElementById(`modal-subtela-${id}`);
+        if (el) el.style.display = 'none';
+      });
+      const elCardResumo = document.getElementById('card-carteira-resumo-meus-pets');
+      const elCoTutor = document.getElementById('card-cotutor-familia-meus-pets');
+      const elTitMp = document.getElementById('titulo-lista-carteira-meus-pets');
+      const elListaMp = document.getElementById('lista-carteira-meus-pets');
+      const elTitPosts = document.getElementById('titulo-lista-carteira-postagens');
+      if (elCardResumo) elCardResumo.style.display = 'none';
+      if (elCoTutor) elCoTutor.style.display = 'none';
+      if (elTitMp) elTitMp.style.display = 'none';
+      if (elListaMp) elListaMp.style.display = 'none';
+      if (elTitPosts) {
+        elTitPosts.textContent = (tp === 'estetica')
+          ? 'Publicações & Carrosséis da Estética'
+          : 'Publicações & Resgates da Página';
+      }
+      const modalSub = document.getElementById('modal-subtela-meus-pets');
+      if (modalSub) {
+        if (typeof renderizarBannersSubtelasPerfil === 'function') renderizarBannersSubtelasPerfil();
+        modalSub.style.display = 'flex';
+        try { history.pushState({ modal: 'subtela_perfil', subtela: 'entidade_posts' }, ''); } catch (_) {}
+      }
+      if (typeof renderizarResgatesAdocoesCarteira === 'function') {
+        renderizarResgatesAdocoesCarteira(window.__subtelaCarteiraEntidade);
+      }
+    };
+
+    window.abrirGestaoEquipeEntidade = function(entTipo, entId) {
+      const tp = String(entTipo || '').trim().toLowerCase();
+      abrirSubtelaPerfil('ongs');
+      const boxChav = document.getElementById('box-chavinha-paginas-container');
+      const blocoCadOng = document.getElementById('bloco-destaque-cadastro-ong');
+      const blocoCadEst = document.getElementById('bloco-destaque-cadastro-estetica');
+      const blocoVinc = document.getElementById('bloco-vincular-codigo-equipe');
+      const pOng = document.getElementById('painel-gestao-minha-ong');
+      const pEst = document.getElementById('painel-gestao-minha-estetica');
+      if (boxChav) boxChav.style.display = 'none';
+      if (blocoCadOng) blocoCadOng.style.display = 'none';
+      if (blocoCadEst) blocoCadEst.style.display = 'none';
+      if (blocoVinc) blocoVinc.style.display = 'none';
+      if (tp === 'estetica') {
+        if (pOng) pOng.style.display = 'none';
+      } else if (tp === 'ong') {
+        if (pEst) pEst.style.display = 'none';
+      }
+    };
+
+    window.aplicarVisualModoPerfilModal = function() {
+      const p = state.perfil || {};
+      const modo = obterModoPerfilModal();
+      const pg = modo.pagina;
+      const emCnpj = Boolean(pg && modo.entidade_tipo);
+
+      const dispNome = document.getElementById('perfil-display-nome');
+      const dispSub = document.getElementById('perfil-display-sub');
+      const letEl = document.getElementById('perfil-avatar-letter');
+      const img = document.getElementById('perfil-avatar-img');
+      const coverImg = document.getElementById('perfil-cover-img');
+      const seloPerfInline = document.getElementById('perfil-selo-patinha-inline');
+      const badgeStatusConta = document.getElementById('perfil-badge-status-conta');
+      const badgeTipo = document.getElementById('perfil-badge-tipo-cadastro');
+      const badgeProt = document.getElementById('perfil-badge-protetor');
+      const badgePend = document.getElementById('perfil-badge-pendente');
+      const conexWrap = document.getElementById('perfil-conexoes-pills-wrap');
+      const menuCpf = document.getElementById('perfil-menu-modo-cpf');
+      const menuCnpj = document.getElementById('perfil-menu-modo-cnpj');
+
+      if (!emCnpj) {
+        const nome = p.nome || 'Cidadão Conectado';
+        const inicial = nome.charAt(0).toUpperCase() || 'U';
+        if (dispNome) dispNome.textContent = nome;
+        if (dispSub) {
+          const locParts = [];
+          if ((p.bairro || '').trim()) locParts.push(p.bairro.trim());
+          if (p.cidade) locParts.push(p.cidade);
+          if (p.estado || p.uf) locParts.push(p.estado || p.uf);
+          dispSub.textContent = locParts.length > 0 ? locParts.join(' • ') : 'Brasil';
+        }
+        _aplicarAvatarElemento(img, letEl, p.foto_url, inicial);
+        if (coverImg) {
+          const CAPA_OFICIAL_PADRAO = '/static/brand/capa_perfil_01.jpg';
+          const savedCapa = p.capa_url || localStorage.getItem('au_perfil_capa_base64');
+          const ehValida = savedCapa && typeof savedCapa === 'string' && savedCapa.length > 15 && !savedCapa.includes('unsplash.com');
+          coverImg.src = ehValida ? savedCapa : CAPA_OFICIAL_PADRAO;
+          coverImg.style.display = 'block';
+        }
+        if (seloPerfInline) {
+          const tipoPAtual = (p.tipo_perfil || '').toLowerCase();
+          const ehValPerf = Boolean(
+            Number(p.verificado) === 1 || p.verificado === true ||
+            Number(p.verificado_ong) === 1 || tipoPAtual === 'ong' ||
+            p.autor_token === 'alerta_pet_brasil_oficial' ||
+            (tipoPAtual === 'protetor' && p.ong_nome && Number(p.verificado_ong) === 1)
+          );
+          if (ehValPerf && typeof gerarSeloPatinhaValidadaHtml === 'function') {
+            seloPerfInline.innerHTML = gerarSeloPatinhaValidadaHtml('Perfil Verificado • Alerta Pet Brasil', true);
+            seloPerfInline.style.display = 'inline-flex';
+          } else {
+            seloPerfInline.innerHTML = '';
+            seloPerfInline.style.display = 'none';
+          }
+        }
+        if (badgeStatusConta) {
+          badgeStatusConta.textContent = 'Conta ativa';
+          badgeStatusConta.style.display = 'inline-flex';
+        }
+        if (badgeTipo) {
+          const cache = window.__minhasPaginasCache;
+          const temPaginas = Boolean(cache && Array.isArray(cache.paginas) && cache.paginas.some(x => x && x.entidade_tipo));
+          if (temPaginas && String(p.tipo_perfil || '').toLowerCase() === 'ong') {
+            badgeTipo.textContent = 'Conta Pessoal (CPF)';
+          } else {
+            badgeTipo.textContent = _rotularCategoriasPerfilTxt(p.categorias_perfil, p.tipo_perfil, p.ong_nome, Boolean(p.verificado_ong || p.verificado));
+          }
+          badgeTipo.style.display = 'inline-flex';
+        }
+        if (conexWrap) conexWrap.style.display = 'flex';
+        if (menuCpf) menuCpf.style.display = 'block';
+        if (menuCnpj) menuCnpj.style.display = 'none';
+        return;
+      }
+
+      const nomeEnt = pg.nome || 'Página Oficial';
+      const inicialEnt = nomeEnt.charAt(0).toUpperCase() || 'P';
+      if (dispNome) dispNome.textContent = nomeEnt;
+      if (dispSub) {
+        const locEnt = [];
+        if ((pg.bairro || '').trim()) locEnt.push(pg.bairro.trim());
+        if (pg.cidade) locEnt.push(pg.cidade);
+        if (pg.estado) locEnt.push(pg.estado);
+        dispSub.textContent = locEnt.length > 0 ? locEnt.join(' • ') : 'Brasil';
+      }
+      _aplicarAvatarElemento(img, letEl, pg.foto_url || '', inicialEnt);
+      if (coverImg) {
+        const capaEnt = String(pg.capa_url || '').trim();
+        coverImg.src = (capaEnt && capaEnt.length > 10 && !capaEnt.includes('unsplash.com'))
+          ? capaEnt
+          : '/static/brand/capa_perfil_01.jpg';
+        coverImg.style.display = 'block';
+      }
+      if (seloPerfInline) {
+        if (typeof gerarSeloPatinhaValidadaHtml === 'function') {
+          seloPerfInline.innerHTML = gerarSeloPatinhaValidadaHtml('Página Oficial Homologada', true);
+          seloPerfInline.style.display = 'inline-flex';
+        }
+      }
+      if (badgeStatusConta) {
+        badgeStatusConta.textContent = pg.entidade_tipo === 'estetica'
+          ? 'Estética Animal (CNPJ/MEI)'
+          : (pg.entidade_tipo === 'ong' ? 'ONG Homologada (CNPJ)' : 'Página Oficial');
+        badgeStatusConta.style.display = 'inline-flex';
+      }
+      if (badgeTipo) {
+        const rotPapel = [pg.papel || 'Responsável', pg.codigo_registro || ''].filter(Boolean).join(' • ');
+        badgeTipo.textContent = rotPapel;
+        badgeTipo.style.display = 'inline-flex';
+      }
+      if (badgeProt) badgeProt.style.display = 'none';
+      if (badgePend) badgePend.style.display = 'none';
+      if (conexWrap) conexWrap.style.display = 'none';
+      if (menuCpf) menuCpf.style.display = 'none';
+
+      if (menuCnpj) {
+        const tpEnt = pg.entidade_tipo === 'estetica' ? 'Estética' : (pg.entidade_tipo === 'ong' ? 'ONG' : 'Empresa');
+        const corHero = pg.entidade_tipo === 'estetica'
+          ? 'linear-gradient(135deg,#0F766E 0%,#115E59 100%)'
+          : 'linear-gradient(135deg,#16A34A 0%,#15803D 100%)';
+        const badgeNotifEl = document.getElementById('perfil-badge-notificacoes-qtd');
+        const notifBadgeHtml = (badgeNotifEl && badgeNotifEl.style.display !== 'none' && badgeNotifEl.textContent)
+          ? `<span style="background:#DC2626; color:#FFFFFF; font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:999px;">${escapeHtml(badgeNotifEl.textContent)}</span>`
+          : '';
+        const notifSubTxt = document.getElementById('perfil-resumo-notificacoes')?.textContent || 'Fotos, avistamentos e contatos recebidos';
+        const podeEditarOng = (pg.entidade_tipo === 'ong' && String(pg.papel || '').toLowerCase() === 'presidente');
+        const podeGerirEquipe = (pg.entidade_tipo === 'ong' || pg.entidade_tipo === 'estetica');
+
+        menuCnpj.innerHTML = `
+          <div class="perfil-nav-card-fb" role="button" tabindex="0" onclick="abrirPerfilPaginaEntidade('${escapeAttr(pg.entidade_tipo)}', ${Number(pg.entidade_id)}, event)" style="margin-bottom:10px; background:${corHero}; border:none; box-shadow:0 4px 14px rgba(15,23,42,0.16); cursor:pointer;">
+            <div class="perfil-nav-item-fb">
+              <div class="nav-icon-fb" style="color:#FFFFFF;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
+              </div>
+              <div class="nav-text-fb">
+                <div class="nav-title-fb" style="color:#FFFFFF;">Ver Página Pública da ${escapeHtml(tpEnt)}</div>
+                <div class="nav-sub-fb" style="color:rgba(255,255,255,0.92);">Veja publicações, WhatsApp e apoiadores como toda a cidade vê</div>
+              </div>
+              <div class="nav-arrow-fb" style="color:#FFFFFF;">›</div>
+            </div>
+          </div>
+
+          <div class="perfil-nav-card-fb">
+            <div class="perfil-nav-item-fb" id="row-cnpj-publicacoes" onclick="abrirSubtelaPublicacoesEntidade('${escapeAttr(pg.entidade_tipo)}', ${Number(pg.entidade_id)})">
+              <div class="nav-icon-fb">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/></svg>
+              </div>
+              <div class="nav-text-fb">
+                <div class="nav-title-fb">${pg.entidade_tipo === 'estetica' ? 'Publicações &amp; Carrosséis da Estética' : 'Postagens &amp; Resgates da ONG'}</div>
+                <div class="nav-sub-fb">Gerencie apenas os animais publicados em nome desta página</div>
+              </div>
+              <div class="nav-arrow-fb">›</div>
+            </div>
+
+            ${podeEditarOng ? `
+              <div class="nav-divider-fb"></div>
+              <div class="perfil-nav-item-fb" id="row-cnpj-editar-ong" onclick="abrirEditarMinhaOng(${Number(pg.entidade_id)}, 'modal-perfil')">
+                <div class="nav-icon-fb">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                </div>
+                <div class="nav-text-fb">
+                  <div class="nav-title-fb">Editar Página, Capa, Mapa &amp; WhatsApp</div>
+                  <div class="nav-sub-fb">Alterar logo, banner, endereço no mapa, bio e atendimento</div>
+                </div>
+                <div class="nav-arrow-fb">›</div>
+              </div>
+            ` : ''}
+
+            ${podeGerirEquipe ? `
+              <div class="nav-divider-fb"></div>
+              <div class="perfil-nav-item-fb" id="row-cnpj-equipe-padrinhos" onclick="abrirGestaoEquipeEntidade('${escapeAttr(pg.entidade_tipo)}', ${Number(pg.entidade_id)})">
+                <div class="nav-icon-fb">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                </div>
+                <div class="nav-text-fb">
+                  <div class="nav-title-fb">${pg.entidade_tipo === 'ong' ? 'Equipe, Código &amp; Padrinhos' : 'Equipe &amp; Código da Estética'}</div>
+                  <div class="nav-sub-fb">${pg.entidade_tipo === 'ong' ? 'Código de convite da equipe, membros e link de patrocinadores' : 'Código da equipe e tosadoras vinculadas'}</div>
+                </div>
+                <div class="nav-arrow-fb">›</div>
+              </div>
+            ` : ''}
+
+            <div class="nav-divider-fb"></div>
+            <div class="perfil-nav-item-fb" onclick="abrirTelaMinhasNotificacoes()">
+              <div class="nav-icon-fb">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              </div>
+              <div class="nav-text-fb">
+                <div class="nav-title-fb" style="display:flex; align-items:center; gap:8px;">
+                  <span>Minhas Notificações</span>
+                  ${notifBadgeHtml}
+                </div>
+                <div class="nav-sub-fb">${escapeHtml(notifSubTxt)}</div>
+              </div>
+              <div class="nav-arrow-fb">›</div>
+            </div>
+          </div>
+
+          <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:14px; padding:11px 13px; margin-top:12px; font-size:11.5px; color:#475569; line-height:1.45;">
+            Modo institucional (<b>CNPJ</b>) ativo. Para dados pessoais ou sair da conta, toque na opção pessoal (<b>CPF</b>) acima.
+          </div>
+        `;
+        menuCnpj.style.display = 'block';
+      }
+    };
+
+    window.renderizarSeletorModoPerfilModal = function() {
+      const host = document.getElementById('perfil-seletor-modo-conta-host');
+      const cache = window.__minhasPaginasCache;
+      const pags = (cache && Array.isArray(cache.paginas)) ? cache.paginas : [];
+      const pagsLimpos = pags.filter(p => Boolean(p && p.entidade_tipo));
+      const modo = obterModoPerfilModal();
+      const nomeCpfCurto = ((state.perfil && state.perfil.nome) ? state.perfil.nome.trim().split(' ')[0] : 'Meu Perfil') || 'Meu Perfil';
+
+      if (host) {
+        if (!pagsLimpos.length) {
+          host.style.display = 'none';
+          host.innerHTML = '';
+        } else {
+          const isCpfAtv = !modo.entidade_tipo;
+          const pillsEnt = pagsLimpos.map(pg => {
+            const isAtv = (modo.entidade_tipo === String(pg.entidade_tipo || '').toLowerCase()) && (modo.entidade_id === Number(pg.entidade_id || 0));
+            const clsEst = pg.entidade_tipo === 'estetica' ? 'modo-estetica' : '';
+            const prefix = pg.entidade_tipo === 'estetica' ? 'Estética' : (pg.entidade_tipo === 'ong' ? 'ONG' : 'Empresa');
+            return `<button type="button" class="perfil-modo-switcher-pill ${clsEst} ${isAtv ? 'active' : ''}" onclick="selecionarModoPerfilModal('${escapeAttr(pg.entidade_tipo)}', ${Number(pg.entidade_id)})">${escapeHtml(prefix)} • ${escapeHtml(pg.nome)} (CNPJ)</button>`;
+          }).join('');
+          host.style.display = 'block';
+          host.innerHTML = `
+            <div class="perfil-modo-switcher-wrap">
+              <div class="perfil-modo-switcher-lbl">Visualizar Perfil como:</div>
+              <div class="perfil-modo-switcher-pills">
+                <button type="button" class="perfil-modo-switcher-pill ${isCpfAtv ? 'active' : ''}" onclick="selecionarModoPerfilModal('', 0)">${escapeHtml(nomeCpfCurto)} (CPF)</button>
+                ${pillsEnt}
+              </div>
+            </div>
+          `;
+        }
+      }
+      aplicarVisualModoPerfilModal();
     };
 
     window.atualizarVisibilidadeBotaoCarrossel = function() {
@@ -14430,44 +14807,14 @@
       if (boxContainer && containerId === 'box-chavinha-paginas') {
         boxContainer.style.display = temPaginaExtra ? 'block' : 'none';
       }
-      // Atualiza também os atalhos diretos CPF vs Páginas Oficiais logo no topo do Perfil
-      const hostPerf = document.getElementById('perfil-minhas-paginas-atalhos-host');
+      // Atualiza título contextual do botão público pessoal e seletor CPF x CNPJ
       const titPriv = document.getElementById('btn-perfil-ver-publico-titulo');
       const subPriv = document.getElementById('btn-perfil-ver-publico-sub');
       if (titPriv) titPriv.textContent = temPaginaExtra ? 'Meu Perfil Público (Pessoal)' : 'Ver meu Perfil Público';
       if (subPriv) subPriv.textContent = temPaginaExtra
         ? 'Só sua bio pessoal, seus pets e o que postou no CPF'
-        : 'Veja sua bio, seus pets e pegadas pessoais (CPF)';
-      if (hostPerf) {
-        if (!temPaginaExtra) {
-          hostPerf.style.display = 'none';
-          hostPerf.innerHTML = '';
-        } else {
-          hostPerf.style.display = 'flex';
-          hostPerf.style.flexDirection = 'column';
-          hostPerf.style.gap = '8px';
-          hostPerf.innerHTML = pagsLimpos.map(pg => {
-            const tpEnt = pg.entidade_tipo === 'estetica' ? 'Estética' : (pg.entidade_tipo === 'ong' ? 'ONG' : 'Página');
-            const subPg = pg.entidade_tipo === 'ong'
-              ? 'Só as postagens da ONG, apoiadores e ficha oficial (CNPJ)'
-              : 'Só as postagens e ficha pública oficial da Página';
-            return `
-              <div class="perfil-nav-card-fb" role="button" tabindex="0" onclick="abrirPerfilPaginaEntidade('${escapeAttr(pg.entidade_tipo)}', ${Number(pg.entidade_id)}, event)" style="background:#FFFFFF; border:1px solid #CBD5E1; box-shadow:0 3px 10px rgba(21,128,61,0.10); cursor:pointer;">
-                <div class="perfil-nav-item-fb">
-                  <div class="nav-icon-fb" style="background:#F0FDF4; color:#15803D;">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
-                  </div>
-                  <div class="nav-text-fb">
-                    <div class="nav-title-fb" style="color:#15803D;">Página Pública da ${escapeHtml(tpEnt)} • ${escapeHtml(pg.nome)}</div>
-                    <div class="nav-sub-fb" style="color:#475569;">${escapeHtml(subPg)}</div>
-                  </div>
-                  <div class="nav-arrow-fb" style="color:#15803D;">›</div>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
-      }
+        : 'Veja sua bio, seus pets e pegadas pessoais';
+      if (typeof renderizarSeletorModoPerfilModal === 'function') renderizarSeletorModoPerfilModal();
 
       if (!temPaginaExtra && (containerId === 'pub-chavinha-contexto-host' || containerId === 'box-chavinha-paginas')) {
         el.innerHTML = '';
@@ -17635,6 +17982,31 @@ let meioAmbienteLayer = null;
         const titulo = host.getAttribute('data-titulo') || 'Meu Perfil';
         const voltarFn = host.getAttribute('data-voltar') || 'fecharSubtelaPerfil()';
         const ehEditavel = host.getAttribute('data-editavel') === '1';
+        const modoAtivoSub = (!ehEditavel && typeof obterModoPerfilModal === 'function') ? obterModoPerfilModal() : { entidade_tipo: '', entidade_id: 0, pagina: null };
+        const pgSub = modoAtivoSub && modoAtivoSub.pagina ? modoAtivoSub.pagina : null;
+        const nomeExib = pgSub ? (pgSub.nome || 'Página Oficial') : nome;
+        const inicialExib = nomeExib.charAt(0).toUpperCase() || 'P';
+        const fotoExib = pgSub ? String(pgSub.foto_url || '').trim() : foto;
+        const ehFotoExibValida = Boolean(fotoExib && fotoExib.length > 10 && !(fotoExib.startsWith('data:image/') && fotoExib.length <= 350));
+        const capaExibRaw = pgSub ? String(pgSub.capa_url || '').trim() : '';
+        const capaExib = (pgSub && capaExibRaw && capaExibRaw.length > 10 && !capaExibRaw.includes('unsplash.com'))
+          ? capaExibRaw
+          : (pgSub ? '/static/brand/capa_perfil_01.jpg' : capaUrl);
+        const locExib = pgSub
+          ? ([String(pgSub.bairro || '').trim(), pgSub.cidade, pgSub.estado].filter(Boolean).join(' • ') || 'Brasil')
+          : locTxt;
+        const seloExibHtml = pgSub
+          ? ((typeof gerarSeloPatinhaValidadaHtml === 'function') ? gerarSeloPatinhaValidadaHtml('Página Oficial Homologada', true) : '')
+          : seloVerifHtml;
+        const status1Exib = pgSub
+          ? (pgSub.entidade_tipo === 'estetica' ? 'Estética Animal (CNPJ/MEI)' : (pgSub.entidade_tipo === 'ong' ? 'ONG Homologada (CNPJ)' : 'Página Oficial'))
+          : 'Conta ativa';
+        const status2Exib = pgSub
+          ? ([pgSub.papel || 'Responsável', pgSub.codigo_registro || ''].filter(Boolean).join(' • '))
+          : badgeCatTxt;
+        const avatarExibInner = ehFotoExibValida
+          ? `<img src="${escapeAttr(fotoExib)}" alt="${escapeAttr(nomeExib)}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><div style="display:none; width:100%; height:100%; align-items:center; justify-content:center; background:#FFFFFF; color:#15803D; font-weight:900; font-size:34px;">${escapeHtml(inicialExib)}</div>`
+          : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#FFFFFF; color:#15803D; font-weight:900; font-size:34px;">${escapeHtml(inicialExib)}</div>`;
         const acaoId = host.getAttribute('data-acao-id') || '';
         const acaoLbl = host.getAttribute('data-acao-label') || '';
         const acaoFn = host.getAttribute('data-acao-fn') || '';
@@ -17668,7 +18040,7 @@ let meioAmbienteLayer = null;
 
         const clickAvatar = ehEditavel
           ? `onclick="document.getElementById('perfil-input-foto').click()"`
-          : (ehFotoValida ? `onclick="abrirFotoZoom('${escapeAttr(foto)}', '${escapeAttr(nome)}')"` : '');
+          : (ehFotoExibValida ? `onclick="abrirFotoZoom('${escapeAttr(fotoExib)}', '${escapeAttr(nomeExib)}')"` : '');
 
         host.innerHTML = `
           <div style="margin:0 -16px 14px -16px; background:#FFFFFF; border-radius:0 0 18px 18px; box-shadow:0 3px 12px rgba(0,0,0,0.06); border-bottom:1px solid #E2E8F0; text-align:left;">
@@ -17677,31 +18049,31 @@ let meioAmbienteLayer = null;
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
                 <span>Voltar</span>
               </button>
-              <img src="${escapeAttr(capaUrl)}" alt="Banner do Perfil" onerror="this.onerror=null; this.src='/static/brand/banner_padrao_capa.jpg';">
+              <img src="${escapeAttr(capaExib)}" alt="Banner do Perfil" onerror="this.onerror=null; this.src='/static/brand/banner_padrao_capa.jpg';">
               ${topRightHtml}
               ${btnEditarCapaHtml}
             </div>
             <div class="perfil-info-row-fb">
-              <div class="perfil-avatar-wrap-fb" ${clickAvatar} style="border:3.5px solid #FFFFFF; cursor:${(ehEditavel || ehFotoValida) ? 'pointer' : 'default'};">
+              <div class="perfil-avatar-wrap-fb" ${clickAvatar} style="border:3.5px solid #FFFFFF; cursor:${(ehEditavel || ehFotoExibValida) ? 'pointer' : 'default'};">
                 <div class="perfil-avatar-inner">
-                  ${avatarInner}
+                  ${avatarExibInner}
                 </div>
                 ${camAvatarHtml}
               </div>
               <div class="perfil-texto-fb">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:nowrap; min-width:0;">
-                  ${seloVerifHtml ? `<span style="display:inline-flex; align-items:center; flex-shrink:0;">${seloVerifHtml}</span>` : ''}
-                  <div class="perfil-nome-fb" style="min-width:0;">${escapeHtml(nome)}</div>
+                  ${seloExibHtml ? `<span style="display:inline-flex; align-items:center; flex-shrink:0;">${seloExibHtml}</span>` : ''}
+                  <div class="perfil-nome-fb" style="min-width:0;">${escapeHtml(nomeExib)}</div>
                 </div>
-                <div class="perfil-sub-fb">${escapeHtml(locTxt)}</div>
+                <div class="perfil-sub-fb">${escapeHtml(locExib)}</div>
                 <div class="perfil-status-badges-fb">
-                  <span class="badge-status-conta">Conta ativa</span>
-                  <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; background:#F8FAFC; color:#15803D; border:1px solid #E2E8F0; font-size:11px; font-weight:900;">${escapeHtml(badgeCatTxt)}</span>
+                  <span class="badge-status-conta">${escapeHtml(status1Exib)}</span>
+                  <span style="display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; background:#F8FAFC; color:#15803D; border:1px solid #E2E8F0; font-size:11px; font-weight:900;">${escapeHtml(status2Exib)}</span>
                 </div>
               </div>
             </div>
             <div style="padding:8px 16px 11px; border-top:1px solid #F1F5F9; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <div style="font-size:14.5px; font-weight:900; color:#0F172A; line-height:1.25;">${escapeHtml(titulo)}</div>
+              <div style="font-size:14.5px; font-weight:900; color:#0F172A; line-height:1.25;">${escapeHtml(pgSub ? pgSub.nome : titulo)}</div>
             </div>
           </div>
         `;
@@ -23040,7 +23412,6 @@ let meioAmbienteLayer = null;
       const st = window.__petFichaEstado[ctx] || {};
       const mapaIds = {
         raca_outro: `${ctx}-ficha-raca-outro`,
-        prova_secreta_tutor: `${ctx}-ficha-prova-secreta`,
         peso_kg: `${ctx}-ficha-peso-kg`,
         peso_outro: `${ctx}-ficha-peso-outro`,
         idade_exata: `${ctx}-ficha-idade-exata`,
@@ -23497,19 +23868,6 @@ let meioAmbienteLayer = null;
         extraTextoResumo: st.marcas_detalhe || '',
         extraInputHtml: mostraMarcasInp ? extraInp('marcas-det', st.marcas_detalhe, 'Detalhe da marca...', 120) : ''
       });
-      const mostrarCofreCard = (ctx === 'mp') || (modoEfetivo === 'meu_pet') || (modoEfetivo === 'pet_perdido') || (ctx === 'edit' && (modoEfetivo === 'pet_perdido' || modoEfetivo === 'edicao'));
-      const cardCofreHtml = mostrarCofreCard ? `
-        <div class="pet-u-card" style="background:#F0FDF4; border-color:#BBF7D0;">
-          <label class="pet-u-card-lbl" style="color:#15803D;">Cofre Privado Antifurto / Antigolpe (Só você vê)</label>
-          <div style="font-size:11px; color:#166534; font-weight:600; line-height:1.4; margin-bottom:7px;">
-            Nunca aparece no card público. Anote um detalhe escondido (ex.: mancha na barriga, cicatriz, dente faltando, sinal na orelha) para conferir quem achar e desmascarar golpistas.
-          </div>
-          <div class="pet-u-top-row">
-            ${extraInp('prova-secreta', st.prova_secreta_tutor, 'Detalhe secreto só seu (ex.: mancha na barriga, sinal atrás da orelha)', 240)}
-          </div>
-        </div>
-      ` : '';
-
       const htmlApar = `
         <div class="pet-ficha-sec">
           <div class="pet-ficha-sec-head" onclick="__alternarSecaoFichaPet('${ctx}','apar')">
@@ -23517,7 +23875,7 @@ let meioAmbienteLayer = null;
             <span class="pet-ficha-sec-badge">${secOpen('apar') ? '▲ Recolher' : '▼ Abrir'}</span>
           </div>
           <div style="display:${secOpen('apar') ? 'block' : 'none'}; margin-top:4px;">
-            ${cardRacaHtml}${cardPorteHtml}${cardAguaHtml}${cardPesoHtml}${cardSexoHtml}${cardFaseHtml}${cardIdadeHtml}${cardCorHtml}${cardPadraoHtml}${cardPelagemHtml}${cardTosaHtml}${cardOrelhasHtml}${cardCaudaHtml}${cardOlhosHtml}${cardMarcasHtml}${cardCofreHtml}
+            ${cardRacaHtml}${cardPorteHtml}${cardAguaHtml}${cardPesoHtml}${cardSexoHtml}${cardFaseHtml}${cardIdadeHtml}${cardCorHtml}${cardPadraoHtml}${cardPelagemHtml}${cardTosaHtml}${cardOrelhasHtml}${cardCaudaHtml}${cardOlhosHtml}${cardMarcasHtml}
           </div>
         </div>
       `;
@@ -24065,7 +24423,6 @@ let meioAmbienteLayer = null;
           item('Rotina & Ambiente', rotDonoTxt, true),
           item('Coleira / Medalhinha', [f.acessorio, f.acessorio_cor, f.medalhinha, f.medalhinha_texto].filter(Boolean).join(' • '), true),
           item('RGA / SinPatinhas', f.rga_sinpatinhas, true),
-          item('Prova Secreta (Cofre Antifurto)', f.prova_secreta_tutor, true),
           item('Observações', p.observacoes || p.descricao || '', true)
         ].join('');
         return `
@@ -24157,7 +24514,6 @@ let meioAmbienteLayer = null;
 
       const ehDonoAlEsp = Boolean(state.autorToken && p.autor_token && p.autor_token === state.autorToken);
       const bCofreDono = ehDonoAlEsp ? [
-        item('Prova Secreta de Propriedade', f.prova_secreta_tutor, true),
         item('RGA / Microchip', f.rga_sinpatinhas, true),
         item('Atende pelo nome', f.atende_nome, true)
       ].join('') : '';
@@ -24184,7 +24540,7 @@ let meioAmbienteLayer = null;
           ${cardSec(ehPerdidoPublicoEsp ? 'Segurança na Abordagem' : 'Comportamento & Convívio', b4)}
           ${cardSec('Bairro, Ocorrência & História', b5)}
           ${cardSec('Clínica Veterinária & Pet Shop', b6)}
-          ${cardSec('Cofre Privado do Tutor (Só você vê)', bCofreDono)}
+          ${cardSec('Identificação Privada do Tutor (Só você vê)', bCofreDono)}
         </div>
       `;
     };
@@ -32947,6 +33303,8 @@ let meioAmbienteLayer = null;
     }
 
     function abrirPerfil(forcarCadastro = false, modoInicial = '', motivoAcao = '') {
+      window.__perfilModoAtivo = { entidade_tipo: '', entidade_id: 0 };
+      window.__subtelaCarteiraEntidade = null;
       if (typeof fecharModal === 'function') {
         fecharModal('modal-detalhe');
         fecharModal('modal-perfil-protetor');
@@ -33243,9 +33601,10 @@ let meioAmbienteLayer = null;
         if (p.ong_nome) {
           resumoOng.textContent = isVerifOng ? `Membro Oficial da ${p.ong_nome}` : `Vinculado à ${p.ong_nome} (aguardando validação)`;
         } else {
-          resumoOng.textContent = 'Criar página, alternar perfil ou entrar em equipe';
+          resumoOng.textContent = 'Criar página, código de convite ou entrar em equipe';
         }
       }
+      if (typeof renderizarSeletorModoPerfilModal === 'function') renderizarSeletorModoPerfilModal();
     }
 
     function conectarGoogleAuth() {
@@ -34002,11 +34361,25 @@ let meioAmbienteLayer = null;
       if (tipo === 'editar') targetId = 'modal-subtela-editar-perfil';
       else if (tipo === 'meus-pets' || tipo === 'registros') {
         targetId = 'modal-subtela-meus-pets';
+        window.__subtelaCarteiraEntidade = null;
+        ['card-carteira-resumo-meus-pets', 'card-cotutor-familia-meus-pets', 'titulo-lista-carteira-meus-pets'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'block';
+        });
+        const elListaMp = document.getElementById('lista-carteira-meus-pets');
+        if (elListaMp) elListaMp.style.display = 'flex';
+        const elTitPosts = document.getElementById('titulo-lista-carteira-postagens');
+        if (elTitPosts) elTitPosts.textContent = 'Minhas Publicações Pessoais, Adoções & Doações';
         if (typeof carregarMeusPetsCarteira === 'function') carregarMeusPetsCarteira();
       }
       else if (tipo === 'ongs') {
         targetId = 'modal-subtela-rede-ongs';
+        ['bloco-destaque-cadastro-ong', 'bloco-destaque-cadastro-estetica', 'bloco-vincular-codigo-equipe'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = 'block';
+        });
         carregarPainelMinhaOng();
+        if (typeof renderizarPainelMinhaEstetica === 'function') renderizarPainelMinhaEstetica();
       }
 
       const modalSub = document.getElementById(targetId);
@@ -34208,6 +34581,9 @@ let meioAmbienteLayer = null;
         perigoso: true
       });
       if (ok) {
+        window.__perfilModoAtivo = { entidade_tipo: '', entidade_id: 0 };
+        window.__subtelaCarteiraEntidade = null;
+        window.__minhasPaginasCache = null;
         state.perfil = { cadastrado: false, nome: '', whatsapp: '', bairro: '', cidade: '', estado: '', foto_url: '', capa_url: '' };
         try {
           localStorage.removeItem('au_perfil');
@@ -35331,14 +35707,27 @@ let meioAmbienteLayer = null;
       return { label: 'Com a Família', bg: '#F0FDF4', border: '#E2E8F0', fg: '#15803D' };
     }
 
-    async function renderizarResgatesAdocoesCarteira() {
+    async function renderizarResgatesAdocoesCarteira(filtroEntidade = null) {
       const box = document.getElementById('lista-carteira-resgates-adocoes');
       if (!box) return;
+      const filtroEf = filtroEntidade || window.__subtelaCarteiraEntidade || null;
+      const ehModoEnt = Boolean(filtroEf && filtroEf.entidade_tipo && Number(filtroEf.entidade_id || 0) > 0);
       box.innerHTML = '<div style="padding:12px; text-align:center; color:#475569; font-weight:700; font-size:12px;">Carregando publicações e doações...</div>';
       try {
-        const r = await fetch(`/api/perfil/minhas-postagens?autor_token=${encodeURIComponent(state.autorToken || '')}`);
+        const qsFiltro = ehModoEnt
+          ? `&entidade_tipo=${encodeURIComponent(filtroEf.entidade_tipo)}&entidade_id=${Number(filtroEf.entidade_id)}`
+          : '&entidade_tipo=pessoal';
+        const r = await fetch(`/api/perfil/minhas-postagens?autor_token=${encodeURIComponent(state.autorToken || '')}${qsFiltro}`);
         const j = await r.json().catch(() => ({}));
-        const lista = (Array.isArray(j.postagens) ? j.postagens : []).filter(p => !p.sigiloso && p.tipo !== 'pet_denuncia_maustratos');
+        const lista = (Array.isArray(j.postagens) ? j.postagens : []).filter(p => {
+          if (p.sigiloso || p.tipo === 'pet_denuncia_maustratos') return false;
+          const et = String(p.entidade_tipo || '').toLowerCase();
+          const eid = Number(p.entidade_id || 0);
+          if (ehModoEnt) {
+            return et === String(filtroEf.entidade_tipo || '').toLowerCase() && eid === Number(filtroEf.entidade_id || 0);
+          }
+          return !et || et === 'protetor';
+        });
         _registrarAlertasExtraCache(lista);
         if (!lista.length) {
           box.innerHTML = '<div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:18px; text-align:center; color:#64748B; font-size:12.5px;">Nenhuma publicação, resgate, adoção ou doação ativa.</div>';
@@ -37615,7 +38004,8 @@ let meioAmbienteLayer = null;
           }
           if (typeof fecharCadastroOngModal === 'function') fecharCadastroOngModal();
           if (typeof carregarMinhasPaginas === 'function') await carregarMinhasPaginas(true);
-          if (typeof carregarPainelMinhaOng === 'function') carregarPainelMinhaOng();
+          if (typeof carregarPainelMinhaOng === 'function') await carregarPainelMinhaOng();
+          if (typeof aplicarVisualModoPerfilModal === 'function') aplicarVisualModoPerfilModal();
           if (typeof carregarDados === 'function') carregarDados(true);
           if (origAtual === 'modal-perfil-protetor' && typeof abrirPerfilPaginaEntidade === 'function') {
             abrirPerfilPaginaEntidade('ong', editOngId);
@@ -37797,7 +38187,9 @@ let meioAmbienteLayer = null;
             state.perfil.verificado_ong = 1;
             try { localStorage.setItem('au_perfil', JSON.stringify(state.perfil)); } catch(_) {}
           }
-          if (badgeTipo) {
+          if (typeof renderizarSeletorModoPerfilModal === 'function') {
+            renderizarSeletorModoPerfilModal();
+          } else if (badgeTipo) {
             badgeTipo.textContent = isAprovada
               ? `Presidente de ONG • ${j.ong.nome}`
               : `Protetor • ONG em Análise`;
