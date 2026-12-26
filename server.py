@@ -5008,6 +5008,7 @@ def api_perfil():
                 except Exception:
                     pass
             perfil_dict["eh_fundador"] = eh_fundador
+            perfil_dict["whatsapp"] = ""  # Diretriz Rigo: zero WhatsApp armazenado/exibido para cidadao comum
             perfil_dict["max_bio"] = 1200 if eh_fundador else 300
             try:
                 tok_ref = perfil_dict.get("autor_token") or token
@@ -5033,7 +5034,7 @@ def api_perfil():
         return jsonify({"error": "Perfil institucional protegido contra edição pública."}), 403
 
     nome = (data.get("nome") or "").strip()[:100]
-    whatsapp = normalizar_telefone(data.get("whatsapp") or "")
+    whatsapp = ""  # Diretriz Rigo: cidadao comum nao informa nem expoe WhatsApp (somente ONG/Estetica/Empresa)
     bairro = (data.get("bairro") or "").strip()[:80]
     cidade = (data.get("cidade") or "Cascavel").strip()[:80]
     estado = (data.get("estado") or data.get("uf") or "PR").strip()[:10]
@@ -7629,8 +7630,7 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
             u_row = cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (pet_d["autor_token"],)).fetchone()
             autor_nome = (data.get("autor_nome") or (u_row["nome"] if u_row and u_row["nome"] else "") or "Tutor")[:100]
             consent_cont = 0 if novo_status == "memorial" else (1 if data.get("consentimento_contato", True) else 0)
-            contato_bruto = (data.get("contato") or (u_row["whatsapp"] if u_row and u_row["whatsapp"] else "")).strip()
-            contato_wa = normalizar_telefone(contato_bruto) if consent_cont else ""
+            contato_wa = ""  # Diretriz Rigo: ZERO WhatsApp pessoal em alertas de pets (comunicacao no Chat de Transparencia / Mediacao)
             lat_f, lng_f = _resolver_coord_pet_ciclo(data.get("lat"), data.get("lng"), cidade_ev, estado_ev)
 
             if novo_status == "memorial":
@@ -8936,18 +8936,15 @@ def api_farejar_por_foto():
 
 @app.route("/api/meus-pets/<int:pet_id>/avisar-encontrado", methods=["POST"])
 def api_avisar_encontrado_meu_pet(pet_id):
-    """Notifica imediatamente o tutor e co-tutores quando alguém avista/encontra um pet cadastrado em Meus Pets."""
+    """Notifica imediatamente o tutor e co-tutores quando alguém avista/encontra um pet cadastrado em Meus Pets (SEM WhatsApp P2P)."""
     data = request.get_json(silent=True) or {}
     av_nome = (data.get("avistador_nome") or "Cidadão na Rede").strip()[:80]
-    av_wa = normalizar_telefone(data.get("avistador_whatsapp") or "")
     bairro = (data.get("bairro") or "").strip()[:80]
     obs = (data.get("observacao") or "").strip()[:300]
-    if not av_wa:
-        return jsonify({"error": "Informe seu WhatsApp com DDD para o tutor conseguir combinar com segurança."}), 400
 
     conn = get_db()
     cur = conn.cursor()
-    mp = cur.execute("SELECT id, autor_token, nome, cidade, bairro FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
+    mp = cur.execute("SELECT id, autor_token, nome, cidade, bairro, alerta_ativo_id FROM meus_pets WHERE id = ?", (pet_id,)).fetchone()
     if not mp:
         conn.close()
         return jsonify({"error": "Pet não encontrado."}), 404
@@ -8956,16 +8953,18 @@ def api_avisar_encontrado_meu_pet(pet_id):
     destinos = [t for t in fam_tokens if t]
     local_txt = bairro or mp["bairro"] or mp["cidade"] or "sua cidade"
     msg = (
-        f"ATENÇÃO! {av_nome} marcou 'Achei este animal!' perto de {local_txt} para o seu pet {mp['nome']}. "
-        f"WhatsApp informado: {av_wa}." + (f" Obs.: {obs}" if obs else "") + " Confira sempre em local público seguro!"
+        f"ATENÇÃO! {av_nome} marcou 'Achei este animal!' perto de {local_txt} para o seu pet {mp['nome']}."
+        + (f" Obs.: {obs}" if obs else "")
+        + " Combine sempre pelo Chat de Transparência ou com apoio da Mediação por ONG em local público seguro."
     )
+    link_alerta = str(mp["alerta_ativo_id"]) if mp["alerta_ativo_id"] else ""
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     fcm_destinos = []
     for tok_d in destinos:
         cur.execute("""
             INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
-            VALUES (?, 'achei_meu_pet', ?, ?, ?, '', 0, ?)
-        """, (tok_d, f"POSSÍVEL ENCONTRO: {mp['nome']}!", msg[:580], str(pet_id), agora))
+            VALUES (?, 'achei_meu_pet', ?, ?, ?, ?, 0, ?)
+        """, (tok_d, f"POSSÍVEL ENCONTRO: {mp['nome']}!", msg[:580], str(pet_id), link_alerta, agora))
         ur = cur.execute("SELECT fcm_token FROM usuarios WHERE autor_token = ?", (tok_d,)).fetchone()
         if ur and ur["fcm_token"]:
             fcm_destinos.append(ur["fcm_token"])
@@ -10290,7 +10289,8 @@ def criar_alerta():
             }), 400
         resgate_origem_ins = "maus_tratos"
         maus_tratos_bo_ins = maus_tratos_bo_req
-        maus_tratos_validado_ins = 0
+        # Sem validacao manual na Mesa: ONG registra B.O. sob responsabilidade propria e segue a regra geral dos 15 dias
+        maus_tratos_validado_ins = 1
 
     prec_local_ins = _resolver_precisao_local(tipo, status_pet, "", data.get("precisao_local"))
     rua_ins_al = "" if (prec_local_ins == "aproximada_200m" and not eh_denuncia_sigilosa) else rua
@@ -13161,22 +13161,13 @@ def api_alterar_status_minha_postagem():
         eh_ainda_resgate_adot = (post["tipo"] == "pet_resgatado" or str(post["status_pet"] or "").lower() == "resgatado")
         if eh_ainda_resgate_adot:
             eh_mt_ad = (str(post["resgate_origem"] or "rua").strip().lower() == "maus_tratos")
-            if eh_mt_ad:
-                conn.close()
-                mt_val_ad = int(post["maus_tratos_validado"] or 0) == 1
-                msg_mt_ad = (
-                    "Primeiro encaminhe este resgate de maus-tratos para 'Para Adoção' após o protocolo oficial, e só depois marque como Adotado."
-                    if mt_val_ad
-                    else "Aguardando conferência e validação do B.O. de maus-tratos na Mesa Operacional antes de encaminhar para Adoção."
-                )
-                return jsonify({"error": msg_mt_ad}), 403
             q_ok_ad, _, q_rest_ad = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
             conn.close()
             if not q_ok_ad:
                 return jsonify({
                     "error": (
                         f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_ad} dia(s). "
-                        f"Animal resgatado NÃO pode ser marcado como adotado durante os {QUARENTENA_RESGATADO_DIAS} dias de busca pelo tutor (Art. 169 CP). Use 'Tutor Localizado' caso o dono apareça."
+                        f"Animal resgatado{' (inclusive maus-tratos)' if eh_mt_ad else ''} NÃO pode ir para Adoção antes dos {QUARENTENA_RESGATADO_DIAS} dias (Art. 169 CP)."
                     ),
                     "quarentena_bloqueada": True,
                     "dias_restantes": q_rest_ad,
@@ -13210,46 +13201,33 @@ def api_alterar_status_minha_postagem():
         ficha_trans_json = post["ficha_pet_json"] or ""
         if eh_origem_resgate:
             eh_mt_al = (str(post["resgate_origem"] or "rua").strip().lower() == "maus_tratos")
-            mt_validado_al = int(post["maus_tratos_validado"] or 0) == 1
-            if eh_mt_al:
-                if not mt_validado_al and token != ADMIN_TOKEN:
+            # Regra unificada Rigo: quarentena de 15 dias vale para TODOS os resgates (rua e maus-tratos, inclusive ONGs) sem validacao manual da Mesa
+            if token != ADMIN_TOKEN:
+                q_ok_al, q_pass_al, q_rest_al = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
+                if not q_ok_al:
                     conn.close()
                     return jsonify({
                         "error": (
-                            "Aguardando validação do B.O./registro de apreensão oficial pela Mesa Operacional antes de liberar para Adoção "
-                            "(trava antifraude contra corte da quarentena de 15 dias)."
+                            f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_al} dia(s). "
+                            f"É obrigatório manter o animal resgatado divulgado por no mínimo {QUARENTENA_RESGATADO_DIAS} dias antes da Adoção (Art. 169 CP)."
                         ),
-                        "maus_tratos_pendente_validacao": True,
+                        "quarentena_bloqueada": True,
+                        "dias_passados": q_pass_al,
+                        "dias_restantes": q_rest_al,
+                        "minimo_dias": QUARENTENA_RESGATADO_DIAS,
                     }), 403
-                ficha_tr = _sanitizar_ficha_pet(ficha_trans_json)
-                ficha_tr["origem_maus_tratos_validado"] = "sim"
+            else:
+                _, q_pass_al, _ = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
+            ficha_tr = _sanitizar_ficha_pet(ficha_trans_json)
+            if eh_mt_al:
+                ficha_tr["origem_maus_tratos"] = "sim"
                 if post["maus_tratos_bo"]:
                     ficha_tr["maus_tratos_bo"] = str(post["maus_tratos_bo"])
-                ficha_tr["data_transicao_adocao"] = agora_iso[:10]
-                ficha_trans_json = json.dumps(ficha_tr, ensure_ascii=False)
             else:
-                # Trava de 15 dias para resgate de rua vale inclusive para ONGs e protetores verificados (Diretriz Rigo)
-                if token != ADMIN_TOKEN:
-                    q_ok_al, q_pass_al, q_rest_al = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
-                    if not q_ok_al:
-                        conn.close()
-                        return jsonify({
-                            "error": (
-                                f"Prazo legal de busca pelo tutor ativo: faltam {q_rest_al} dia(s). "
-                                f"É obrigatório manter o animal resgatado divulgado por no mínimo {QUARENTENA_RESGATADO_DIAS} dias antes da Adoção (Art. 169 CP)."
-                            ),
-                            "quarentena_bloqueada": True,
-                            "dias_passados": q_pass_al,
-                            "dias_restantes": q_rest_al,
-                            "minimo_dias": QUARENTENA_RESGATADO_DIAS,
-                        }), 403
-                else:
-                    _, q_pass_al, _ = _verificar_quarentena_resgate_dias(post["created_at"], QUARENTENA_RESGATADO_DIAS)
-                ficha_tr = _sanitizar_ficha_pet(ficha_trans_json)
                 ficha_tr["origem_resgate_tutor"] = "sim"
-                ficha_tr["dias_busca_tutor"] = str(max(QUARENTENA_RESGATADO_DIAS if token != ADMIN_TOKEN else 0, q_pass_al))
-                ficha_tr["data_transicao_adocao"] = agora_iso[:10]
-                ficha_trans_json = json.dumps(ficha_tr, ensure_ascii=False)
+            ficha_tr["dias_busca_tutor"] = str(max(QUARENTENA_RESGATADO_DIAS if token != ADMIN_TOKEN else 0, q_pass_al))
+            ficha_tr["data_transicao_adocao"] = agora_iso[:10]
+            ficha_trans_json = json.dumps(ficha_tr, ensure_ascii=False)
         fotos_exist_ado = _parse_carrossel_fotos(post["carrossel_fotos_json"], post["foto_url"], max_itens=4)
         foto_nova_ado = (data.get("foto_atual") or data.get("foto_url") or "").strip()[:350000]
         if foto_nova_ado and (foto_nova_ado.startswith("/static/") or foto_nova_ado.startswith("http") or foto_nova_ado.startswith("data:image/")):
@@ -15065,11 +15043,6 @@ def registrar_aceite_adocao(pet_id):
 
     eh_resg_prot = (pet["tipo"] == "pet_resgatado") or (str(pet["status_pet"] or "").lower() == "resgatado")
     if eh_resg_prot:
-        if str(pet["resgate_origem"] or "rua").strip().lower() == "maus_tratos":
-            conn.close()
-            return jsonify({
-                "error": "Este animal está em resgate de maus-tratos sob custódia da ONG e só receberá solicitações após ser liberado para Adoção."
-            }), 403
         q_ok_prot, _, q_rest_prot = _verificar_quarentena_resgate_dias(pet["created_at"], QUARENTENA_RESGATADO_DIAS)
         conn.close()
         if not q_ok_prot:
@@ -16613,6 +16586,8 @@ def api_listar_comentarios_pet(alerta_id):
                COALESCE(foto_url, '') AS foto_url,
                COALESCE(foto_risco_nivel, 'normal') AS foto_risco_nivel,
                COALESCE(foto_risco_motivo, '') AS foto_risco_motivo,
+               COALESCE(denunciado, 0) AS denunciado,
+               CAST((strftime('%s', 'now') - strftime('%s', created_at)) AS INTEGER) AS idade_segundos,
                fixado, created_at
         FROM comentarios_pets
         WHERE alerta_id = ? AND ativo = 1
@@ -16639,6 +16614,9 @@ def api_listar_comentarios_pet(alerta_id):
             it["autor_nome"] = nomes_u[tok_c]
         if tok_c in fotos_u:
             it["autor_foto"] = fotos_u[tok_c]
+        idade_s = int(it.get("idade_segundos") or 0)
+        den_flag = int(it.get("denunciado") or 0)
+        it["pode_excluir_tempo"] = (den_flag == 0 and idade_s <= 600)
     conn.close()
 
     return jsonify({
@@ -16855,8 +16833,8 @@ def api_criar_comentario_pet(alerta_id):
         return jsonify({"ok": False, "error": "Escreva uma mensagem ou tire uma foto ao vivo antes de enviar."}), 400
     if foto_chat and not texto:
         texto = "Foto ao vivo enviada no Chat de Transparência."
-    if len(texto) > 400:
-        texto = texto[:400]
+    if len(texto) > 600:
+        texto = texto[:600]
 
     conn = get_db()
     cur = conn.cursor()
@@ -16990,10 +16968,13 @@ def api_criar_comentario_pet(alerta_id):
                COALESCE(foto_url, '') AS foto_url,
                COALESCE(foto_risco_nivel, 'normal') AS foto_risco_nivel,
                COALESCE(foto_risco_motivo, '') AS foto_risco_motivo,
+               COALESCE(denunciado, 0) AS denunciado,
+               CAST((strftime('%s', 'now') - strftime('%s', created_at)) AS INTEGER) AS idade_segundos,
                fixado, created_at
         FROM comentarios_pets WHERE id = ?
     """, (novo_id,))
     criado = dict(cur.fetchone())
+    criado["pode_excluir_tempo"] = True
 
     conn.commit()
     conn.close()
@@ -17039,7 +17020,12 @@ def api_excluir_comentario_pet(comentario_id):
 
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("SELECT id, alerta_id, autor_token FROM comentarios_pets WHERE id = ? AND ativo = 1", (comentario_id,))
+    cur.execute("""
+        SELECT id, alerta_id, autor_token,
+               COALESCE(denunciado, 0) AS denunciado,
+               CAST((strftime('%s', 'now') - strftime('%s', created_at)) AS INTEGER) AS idade_segundos
+        FROM comentarios_pets WHERE id = ? AND ativo = 1
+    """, (comentario_id,))
     com = cur.fetchone()
     if not com:
         conn.close()
@@ -17051,6 +17037,14 @@ def api_excluir_comentario_pet(comentario_id):
     if not (eh_autor_com or eh_admin):
         conn.close()
         return jsonify({"ok": False, "error": "Apenas quem enviou esta mensagem ou a moderação pode excluí-la."}), 403
+
+    if not eh_admin:
+        if int(com["denunciado"] or 0) == 1:
+            conn.close()
+            return jsonify({"ok": False, "error": "Esta mensagem foi denunciada para análise e não pode mais ser apagada."}), 403
+        if int(com["idade_segundos"] or 0) > 600:
+            conn.close()
+            return jsonify({"ok": False, "error": "O prazo de 10 minutos para apagar esta mensagem já expirou. O registro permanece público por transparência."}), 403
 
     cur.execute("UPDATE comentarios_pets SET ativo = 0, fixado = 0 WHERE id = ?", (comentario_id,))
     cur.execute("SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1", (com["alerta_id"],))

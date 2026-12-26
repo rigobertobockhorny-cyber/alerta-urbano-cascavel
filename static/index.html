@@ -5109,6 +5109,138 @@
       padding: 2px 6px;
       cursor: pointer;
     }
+    /* Barra WhatsApp-style + Gaveta Emojis Contorno no Chat de Transparencia */
+    .chat-transp-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      width: 100%;
+    }
+    .chat-transp-pill {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      background: #FFFFFF;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 26px;
+      padding: 4px 7px 4px 6px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+      box-sizing: border-box;
+    }
+    .chat-transp-icon-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: #1E293B;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .chat-transp-icon-btn:active,
+    .chat-transp-icon-btn.active {
+      background: #F1F5F9;
+      color: #15803D;
+    }
+    .chat-transp-textarea {
+      flex: 1;
+      min-width: 0;
+      min-height: 34px;
+      max-height: 112px;
+      height: 34px;
+      border: none !important;
+      background: transparent !important;
+      padding: 7px 4px !important;
+      font-size: 14px;
+      line-height: 1.35;
+      color: #0F172A;
+      outline: none;
+      font-weight: 600;
+      font-family: inherit;
+      resize: none;
+      overflow-y: auto;
+      box-sizing: border-box;
+      box-shadow: none !important;
+    }
+    .chat-transp-textarea::placeholder {
+      color: #64748B;
+      font-weight: 600;
+    }
+    .chat-transp-send-circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: #15803D;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(21, 128, 61, 0.30);
+      padding: 0;
+      transition: transform 0.12s ease;
+    }
+    .chat-transp-send-circle:active {
+      transform: scale(0.94);
+    }
+    .chat-transp-send-circle:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .chat-transp-emoji-drawer {
+      display: none;
+      margin-bottom: 8px;
+      padding: 8px;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 16px;
+      max-height: 144px;
+      overflow-y: auto;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      box-sizing: border-box;
+    }
+    .chat-transp-emoji-drawer.open {
+      display: grid;
+    }
+    .chat-transp-emoji-item {
+      height: 36px;
+      border: none;
+      background: #FFFFFF;
+      border-radius: 10px;
+      font-size: 16px;
+      color: #0F172A;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid #E2E8F0;
+    }
+    .chat-transp-emoji-item:active {
+      background: #DCFCE7;
+      border-color: #15803D;
+    }
+    /* Cards Obrigatorios de Abertura em Letra Grande */
+    #modal-cards-abertura {
+      position: fixed;
+      inset: 0;
+      z-index: 10120;
+      background: #F8FAFC;
+      display: none;
+      flex-direction: column;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
     [data-theme="dark"] .btn-pet-icon {
       color: #E2E8F0 !important;
     }
@@ -10631,7 +10763,7 @@
             <div id="wrap-resgate-bo-maustratos" style="display:none; margin-top:10px; background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; padding:10px;">
               <label for="pet-resgate-bo" style="display:block; font-size:11px; font-weight:900; color:#B45309; margin-bottom:4px; text-transform:uppercase;">Nº do B.O. ou Órgão da Apreensão *</label>
               <input type="text" id="pet-resgate-bo" maxlength="110" placeholder="Ex: B.O. 2026/12345 • Polícia Ambiental / GM" style="width:100%; height:40px; padding:0 10px; border-radius:8px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:12.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
-              <div style="font-size:10.5px; color:#64748B; margin-top:5px; line-height:1.35;">Exclusivo de ONG homologada. A Mesa Operacional confere o B.O. para liberar para Adoção sem devolver ao agressor.</div>
+              <div style="font-size:10.5px; color:#64748B; margin-top:5px; line-height:1.35;">Exclusivo de ONG homologada. O número do B.O./órgão fica registrado sob responsabilidade legal da ONG, sem fila na Mesa (cumpre os mesmos 15 dias buscando tutor e bloqueia devolução ao agressor).</div>
             </div>
           </div>
 
@@ -11657,20 +11789,22 @@
 
 
 
-        <!-- 3. Botão Destaque + Menu Unificado do Perfil (Ordem Oficial Rigo) -->
+        <!-- 3. Botão Destaque + Atalhos CPF x Páginas + Menu Unificado do Perfil (Ordem Oficial Rigo) -->
         <div class="perfil-menu-container-fb">
-          <div class="perfil-nav-card-fb" id="btn-perfil-ver-publico" role="button" tabindex="0" onclick="abrirPerfilPublicoProtetor(state.autorToken)" style="margin-bottom:12px; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); border:none; box-shadow:0 4px 14px rgba(21,128,61,0.24); cursor:pointer;">
+          <div class="perfil-nav-card-fb" id="btn-perfil-ver-publico" role="button" tabindex="0" onclick="abrirPerfilPublicoProtetor(state.autorToken)" style="margin-bottom:10px; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); border:none; box-shadow:0 4px 14px rgba(21,128,61,0.24); cursor:pointer;">
             <div class="perfil-nav-item-fb">
               <div class="nav-icon-fb" style="color:#FFFFFF;">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
               </div>
               <div class="nav-text-fb">
-                <div class="nav-title-fb" style="color:#FFFFFF;">Ver meu Perfil Público</div>
-                <div class="nav-sub-fb" style="color:rgba(255,255,255,0.92);">Veja sua bio, seus pets e pegadas como todos veem</div>
+                <div class="nav-title-fb" id="btn-perfil-ver-publico-titulo" style="color:#FFFFFF;">Ver meu Perfil Público</div>
+                <div class="nav-sub-fb" id="btn-perfil-ver-publico-sub" style="color:rgba(255,255,255,0.92);">Veja sua bio, seus pets e pegadas pessoais (CPF)</div>
               </div>
               <div class="nav-arrow-fb" style="color:#FFFFFF;">›</div>
             </div>
           </div>
+
+          <div id="perfil-minhas-paginas-atalhos-host" style="display:none; margin-bottom:12px;"></div>
 
           <div class="perfil-nav-card-fb">
             <!-- Linha 0: Seguidores & Seguindo -->
@@ -11728,7 +11862,7 @@
               </div>
               <div class="nav-text-fb">
                 <div class="nav-title-fb">Animais na Minha Busca</div>
-                <div class="nav-sub-fb" id="perfil-resumo-minha-busca">Gerencie os pets que você está acompanhando</div>
+                <div class="nav-sub-fb" id="perfil-resumo-minha-busca">Pets de outros perfis que você marcou para acompanhar de perto</div>
               </div>
               <div class="nav-arrow-fb">›</div>
             </div>
@@ -11902,10 +12036,6 @@
         <div class="form-group" style="margin-bottom:12px;">
           <label class="form-label" for="perfil-edit-nome" style="font-size:12px; font-weight:800; color:#15803D; margin-bottom:4px; display:block;">NOME COMPLETO</label>
           <input type="text" class="form-input" id="perfil-edit-nome" placeholder="Seu nome completo" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
-        </div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label class="form-label" for="perfil-edit-whatsapp" style="font-size:12px; font-weight:800; color:#15803D; margin-bottom:4px; display:block;">WHATSAPP / TELEFONE</label>
-          <input type="tel" class="form-input" id="perfil-edit-whatsapp" placeholder="(45) 99999-9999" onkeydown="permitirBackspaceLivre(this, event)" oninput="formatarZapDinamico(this, event)" style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
         </div>
         <div style="display:grid; grid-template-columns:1fr 100px; gap:10px; margin-bottom:12px;">
           <div class="form-group">
@@ -12120,12 +12250,7 @@
         <textarea id="reiv-obs" rows="4" maxlength="1500" placeholder="Ex.: Ele atende por Thor, tem uma mancha branca na pata direita e usava coleira azul..." style="width:100%; box-sizing:border-box; min-height:112px !important; height:112px !important; border-radius:12px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; padding:11px 12px; font-size:13px; line-height:1.45; font-weight:600; font-family:inherit; resize:none !important; overflow-y:auto;"></textarea>
       </div>
 
-      <!-- Combinado sem exposição de WhatsApp -->
-      <div style="background:#F0FDF4; border:none; border-radius:14px; padding:11px 13px; margin-bottom:16px; font-size:11.5px; font-weight:700; color:#15803D; line-height:1.45;">
-        Sem exposição de WhatsApp: após enviar sua comprovação, toda a combinação da devolução acontece no Chat de Transparência ou com Mediação presencial de ONG.
-      </div>
-
-      <button type="button" id="btn-enviar-reiv-tutor" onclick="enviarReivindicacaoTutor()" style="width:100%; height:48px; border-radius:14px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 14px rgba(21, 128, 61,0.3);">
+      <button type="button" id="btn-enviar-reiv-tutor" onclick="enviarReivindicacaoTutor()" style="width:100%; height:48px; border-radius:14px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 14px rgba(21, 128, 61,0.3); margin-top:4px;">
         Enviar Aviso a Quem Resgatou
       </button>
     </div>
@@ -12981,11 +13106,13 @@
         <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">2. Elegibilidade, Cadastro Google e Recuperação de Conta</h4>
         <p style="font-size:12px; margin-bottom:8px; color:#1E293B;">O cadastro oficial destina-se a pessoas com <strong>13 (treze) anos de idade ou mais</strong> (menores entre 13 e 18 anos sob assistência e responsabilidade legal de pais ou responsáveis). Para publicar, comentar, reportar ou vincular-se a ONGs, exige-se validação por <strong>Conta Google</strong> e seleção de município/UF oficial do IBGE. Caso você reinstale o aplicativo ou troque de aparelho sem ter excluído sua conta, o app poderá consultar se há conta ativa vinculada ao seu e-mail Google no Android e <strong>perguntar explicitamente</strong> se deseja <em>"Recuperar Conta"</em> ou iniciar um <em>"Novo Cadastro"</em> do zero.</p>
 
-        <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">3. Regras de Proteção Animal, Alerta Urbano e Rede de ONGs</h4>
-        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.1. Tutor e Responsabilidade sobre Pets:</strong> Quem publica um pet perdido, resgatado ou para adoção é responsável pela veracidade das fotos e descrições, comprometendo-se a encerrar a ocorrência assim que o animal for encontrado ou adotado — momento em que seus dados de contato direto são ocultados.</p>
-        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.2. Avistamento ("Marcar Onde Vi" e "Apenas Avistei") e Segurança Viária:</strong> Qualquer usuário pode registrar o avistamento de um pet na via pública. Na opção <em>"Apenas Avistei"</em>, o telefone/WhatsApp do informante não é exigido nem exibido publicamente. Recomenda-se nunca se expor a riscos no trânsito nem invadir propriedades privadas.</p>
-        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.3. Governança Institucional de ONGs, Códigos Oficiais e Sucessão de Presidência:</strong> O cadastro homologado de uma ONG ou Associação, seu <strong>Registro Oficial permanente (formato ONG-UF-0000)</strong>, seu histórico de resgates e o vínculo de sua equipe pertencem à instituição e não à conta pessoal de um único dirigente. A gestão da equipe opera com dois códigos atrelados: o <strong>Registro Oficial da ONG</strong> (fixo) e o <strong>Código de Convite da Equipe</strong> (usado por protetores e voluntários para vinculação, renovável pelo presidente sem perda do histórico). Em caso de troca de diretoria, o presidente atual pode realizar a <strong>transferência amigável de presidência</strong> diretamente no Painel da ONG para qualquer protetor verificado da mesma equipe — passando automaticamente a atuar como protetor verificado, sem compartilhamento de senhas pessoais. Se um membro ou presidente vinculado excluir sua conta pessoal, seus cards públicos ativos ligados à ONG permanecem sob <strong>custódia institucional da ONG</strong> para não prejudicar os animais. Em hipóteses de impedimento, vacância ou determinação legal, a administração poderá transferir a titularidade mediante <strong>Ata de Eleição registrada ou Ordem Judicial</strong>.</p>
-        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.4. Alerta Urbano, Clima e Dados Informativos:</strong> As ocorrências do Alerta Urbano, os polígonos do Meio Ambiente e a previsão climática / alertas estaduais INMET têm caráter estritamente colaborativo e informativo, podendo expirar automaticamente ou ser encerrados pela comunidade.</p>
+        <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">3. Regras de Proteção Animal, Chat Auditável e Rede de ONGs</h4>
+        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.1. Tutor e Privacidade (Área de 200 m e Cuidado em Fotos):</strong> Quem publica um pet perdido, resgatado ou para adoção responde pela veracidade das fotos e descrições e deve encerrar o card assim que encontrado/adotado. Por padrão exibimos área aproximada de <strong>200 m</strong> (exceto Ponto Exato opcional em Perdidos em via pública). Ao fotografar, o usuário compromete-se a nunca exibir placas de veículos, fachadas com numeração residencial, rosto de terceiros/crianças ou documentos pessoais.</p>
+        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.2. Zero WhatsApp P2P, Chat de Transparência e Regra dos 10 Minutos:</strong> Não existe troca privada de mensagens nem exposição de WhatsApp entre pessoas comuns (apenas páginas oficiais de <strong>ONGs Homologadas</strong>, <strong>Estéticas Animal</strong> e <strong>Empresas Parceiras</strong> possuem WhatsApp comercial, e na Denúncia Sigilosa há contato opcional para autoridade). O <strong>Chat de Transparência</strong> é 100% público, bloqueia telefones/Pix/áudios, aceita somente foto tirada pela <strong>Câmera ao Vivo</strong> (com alerta anti-tela/anti-IA) e permite ao autor apagar sua própria mensagem apenas nos primeiros <strong>10 minutos</strong> após o envio (bloqueando a exclusão se houver denúncia e mantendo cópia oculta para auditoria legal).</p>
+        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.3. Governança Institucional de ONGs, Códigos Oficiais e Sucessão de Presidência:</strong> O cadastro homologado de uma ONG ou Associação, seu <strong>Registro Oficial permanente (ONG-UF-0000)</strong>, seu histórico de resgates e o vínculo de sua equipe pertencem à instituição. O presidente pode realizar transferência amigável de presidência ou renovar o Código de Convite da equipe. Se um membro ou presidente vinculado excluir sua conta pessoal, seus cards públicos ativos ligados à ONG permanecem sob custódia institucional da instituição.</p>
+        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.4. Regra de Resgate, Quarentena Legal de 15 Dias (Art. 169 CP) e Maus-Tratos:</strong> Resgatar um animal não transfere posse imediata. Para cidadãos, protetores e ONGs, todo resgate cumpre prazo mínimo de <strong>15 dias corridos</strong> em busca do tutor antes da adoção. Em resgates de <strong>Maus-Tratos</strong> feitos por ONG homologada, exige-se registro oficial do B.O./Órgão sob total responsabilidade documental da ONG (bloqueando retorno ao agressor e mantendo a espera de 15 dias). Encontros de entrega devem ocorrer de dia, em local público movimentado ou via <strong>Mediação Presencial por ONG</strong>.</p>
+        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.5. Avistamento ("Marcar Onde Vi"):</strong> Realizado exclusivamente com GPS real no local, câmera ao vivo (sem galeria) e trava de 1 registro a cada 24 horas por conta em cada animal, evitando trilhas falsas e emboscadas.</p>
+        <p style="font-size:12px; margin-bottom:8px; color:#1E293B;"><strong>3.6. Limites da IA ("Farejar por Foto"), Mapa, Clima e Terceiros:</strong> A busca visual por foto (<em>Farejar por Foto Beta</em>), os relatos do Alerta Urbano e previsões/avisos do INMET são ferramentas informativas e comunitárias, <strong>não substituindo conferência presencial nem gerando laudo oficial</strong>. Serviços prestados por Estéticas (Banho &amp; Tosa) ou Empresas divulgadas ocorrem fora da plataforma e são de exclusiva responsabilidade desses estabelecimentos.</p>
 
         <div style="background:#F8FAFC; border-left:3px solid #0F172A; padding:12px; border-radius:8px; margin:12px 0; font-size:12px; color:#1E293B;">
           <strong style="color:#000000;">PROIBIÇÃO ABSOLUTA DE COMÉRCIO, RECOMPENSAS E EXTORSÃO:</strong><br>
@@ -13038,18 +13165,20 @@
         <ul style="font-size:12px; padding-left:18px; margin-bottom:10px; color:#1E293B;">
           <li><strong>Nome, Cidade/UF (IBGE), Bairro e Tipo de Atuação:</strong> Exibição pública de autoria nos registros da cidade escolhida e filtragem territorial (<code>tutor</code>, <code>voluntario</code>, <code>protetor</code> ou <code>ong</code>).</li>
           <li><strong>E-mail da Conta Google (Obrigatório no Cadastro Oficial):</strong> Autenticação antifraude no Android e, caso você reinstale o app ou troque de aparelho sem excluir a conta, consulta opcional de recuperação (<em>"Recuperar Conta"</em> vs <em>"Novo Cadastro"</em>).</li>
-          <li><strong>Telefone / WhatsApp (Opcional e Consentido):</strong> Usado apenas quando você autoriza contato direto em pet perdido/adoção ou no botão <em>"Marcar Onde Vi"</em>. Na opção <em>"Apenas Avistei"</em> e em denúncias sigilosas, nenhum telefone é exposto ao público.</li>
+          <li><strong>WhatsApp / Telefone:</strong> <strong>NÃO</strong> é coletado nem exibido no perfil de cidadãos comuns. Mantido exclusivamente nos cadastros comerciais oficiais de <strong>ONGs Homologadas</strong>, <strong>Estéticas (Banho &amp; Tosa)</strong> e <strong>Empresas Parceiras</strong>, ou em campo opcional voluntário de <strong>Denúncia Sigilosa</strong> para autoridades.</li>
           <li><strong>Fotos de Perfil, Animais, Avistamentos e Ocorrências Urbanas:</strong> Imagens e descrições enviadas voluntariamente para reconhecimento de pets ou registro de relatos do Alerta Urbano.</li>
           <li><strong>Comentários, Aceites de Adoção e Denúncias:</strong> Comentários públicos moderados, aceites digitais de adoção responsável e denúncias confidenciais (identidade do denunciante protegida contra acesso público).</li>
           <li><strong>Identificador Técnico (<code>autor_token</code>) e Segurança:</strong> Token criptográfico de sessão (armazenado com <code>android:allowBackup="false"</code> no app Android) + logs de conexão (IP e data/hora) exigidos pelo Marco Civil da Internet.</li>
         </ul>
 
-        <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">3. Localização (GPS), Clima e Patinha Flutuante</h4>
+        <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">3. Permissões Reais no Celular (5 Prompts) &amp; Patinha Flutuante</h4>
         <div style="background:#F8FAFC; border-left:3px solid #0F172A; padding:10px 12px; border-radius:6px; margin:10px 0; font-size:12px; color:#1E293B;">
-          <strong>Declaração Transparente de Localização e Sobreposição:</strong><br>
-          • <strong>Primeiro Plano (GPS / Cidade):</strong> Centraliza o mapa, calcula distância até pets/ocorrências, registra ponto de avistamento ou relato urbano e consulta a previsão climática da cidade.<br>
-          • <strong>Segundo Plano (Patinha Flutuante):</strong> Utiliza <em>Foreground Service</em> nativo apenas quando ativada pelo usuário para emitir alertas por voz de pets próximos respeitando o volume do aparelho.<br>
-          • <strong>Sem Rastreamento Contínuo:</strong> Não gravamos histórico de trajetos nem compartilhamos sua rota contínua com terceiros.
+          <strong>Declaração Transparente de Permissões e Dados:</strong><br>
+          • <strong>1. Localização (GPS):</strong> Centraliza o mapa, calcula distância até pets/ocorrências e trava a marcação real em <em>Marcar Onde Vi</em>. Com a <strong>Patinha Flutuante</strong> ativa pelo usuário, usa <em>Foreground Service</em> apenas enquanto ligada (nunca grava histórico contínuo de trajetos).<br>
+          • <strong>2. Notificações:</strong> Entrega avisos de avistamento, entrega, homologação de ONG e notificação discreta de status enquanto a Patinha Flutuante estiver ligada.<br>
+          • <strong>3. Câmera ao Vivo:</strong> Usada apenas quando você toca para fotografar na hora (Avistamento, Resgate e Chat).<br>
+          • <strong>4. Sobrepor a Outros Apps:</strong> Pedida somente se você ativar a Patinha Flutuante para alertas por voz (sem microfone — o app apenas fala via alto-falante/Bluetooth, nunca escuta nem grava áudio).<br>
+          • <strong>5. Conta Google:</strong> Usada no cadastro oficial e recuperação voluntária. <strong>Não pedimos nem lemos Microfone, Agenda de Contatos, SMS ou Galeria aberta</strong> (foto pontual de Meu Pet usa o seletor seguro do sistema).
         </div>
 
         <h4 style="font-size:13.5px; font-weight:800; color:#000000; margin:14px 0 4px;">4. Bases Legais e Auto-Ocultação de Contatos</h4>
@@ -13102,10 +13231,36 @@
     </div>
 
     <!-- Botão de Ação Inferior Fixo -->
-    <div style="flex-shrink:0; width:100%; background:#FFFFFF; border-top:1px solid #E2E8F0; padding:12px 16px calc(env(safe-area-inset-bottom, 0px) + 12px); max-width:580px; margin:0 auto;">
+    <div style="flex-shrink:0; width:100%; background:#FFFFFF; border-top:1px solid #E2E8F0; padding:12px 16px calc(env(safe-area-inset-bottom, 0px) + 12px); max-width:580px; margin:0 auto; display:flex; flex-direction:column; gap:8px;">
+      <button type="button" onclick="fecharModal('modal-termos'); if(typeof abrirCardsAberturaObrigatorios==='function') abrirCardsAberturaObrigatorios(true);" style="width:100%; height:40px; border-radius:12px; border:1px solid #CBD5E1; background:#F8FAFC; color:#15803D; font-weight:900; font-size:13px; cursor:pointer;">
+        Rever Resumo em Letra Grande (9 Cartões)
+      </button>
       <button type="button" class="btn-submit" style="background:#0F172A; color:#FFFFFF; font-weight:900; font-size:15px; border-radius:14px; border:none; box-shadow:0 3px 10px rgba(15, 23, 42, 0.16); cursor:pointer;" onclick="aceitarTermosEFechar()">
         Compreendi e Concordo
       </button>
+    </div>
+  </div>
+
+  <!-- MODAL FULLSCREEN: 9 CARDS OBRIGATÓRIOS DE ABERTURA EM LETRA GRANDE -->
+  <div class="full-screen-view" id="modal-cards-abertura" style="display:none; flex-direction:column; background:#F8FAFC; z-index:10120;">
+    <div style="background:#FFFFFF; border-bottom:1px solid #E2E8F0; padding:calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+      <div style="font-size:12px; font-weight:900; color:#15803D; letter-spacing:0.3px;">VOZ DOS PETS BRASIL</div>
+      <div id="cards-abertura-passo-badge" style="font-size:12px; font-weight:900; background:#DCFCE7; color:#15803D; padding:4px 10px; border-radius:999px;">1 de 9</div>
+    </div>
+    <div style="height:4px; width:100%; background:#E2E8F0; flex-shrink:0;">
+      <div id="cards-abertura-barra-prog" style="height:100%; width:11.1%; background:#15803D; transition:width 0.25s ease;"></div>
+    </div>
+    <div style="flex:1; overflow-y:auto; padding:20px 18px; display:flex; flex-direction:column; justify-content:center; max-width:540px; margin:0 auto; width:100%; box-sizing:border-box;">
+      <div id="cards-abertura-conteudo" style="background:#FFFFFF; border-radius:22px; padding:24px 20px; border:1px solid #E2E8F0; box-shadow:0 8px 24px rgba(15, 23, 42, 0.06);"></div>
+    </div>
+    <div style="flex-shrink:0; background:#FFFFFF; border-top:1px solid #E2E8F0; padding:12px 16px calc(env(safe-area-inset-bottom, 0px) + 14px);">
+      <div style="max-width:540px; margin:0 auto; display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="btn-card-abertura-ant" onclick="navegarCardAbertura(-1)" style="height:48px; padding:0 16px; border-radius:14px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:14px; font-weight:800; cursor:pointer; display:none;">Voltar</button>
+          <button type="button" id="btn-card-abertura-prox" onclick="navegarCardAbertura(1)" style="flex:1; height:48px; border-radius:14px; border:none; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; font-size:15px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(21,128,61,0.28);">Li e entendi • Próximo</button>
+        </div>
+        <button type="button" onclick="abrirModalTermos('termos')" style="background:transparent; border:none; color:#475569; font-size:12px; font-weight:800; text-decoration:underline; cursor:pointer; padding:4px;">Consultar Termos Completos, LGPD e Tolerância Zero</button>
+      </div>
     </div>
   </div>
 
@@ -14275,12 +14430,51 @@
       if (boxContainer && containerId === 'box-chavinha-paginas') {
         boxContainer.style.display = temPaginaExtra ? 'block' : 'none';
       }
+      // Atualiza também os atalhos diretos CPF vs Páginas Oficiais logo no topo do Perfil
+      const hostPerf = document.getElementById('perfil-minhas-paginas-atalhos-host');
+      const titPriv = document.getElementById('btn-perfil-ver-publico-titulo');
+      const subPriv = document.getElementById('btn-perfil-ver-publico-sub');
+      if (titPriv) titPriv.textContent = temPaginaExtra ? 'Meu Perfil Público (Pessoal)' : 'Ver meu Perfil Público';
+      if (subPriv) subPriv.textContent = temPaginaExtra
+        ? 'Só sua bio pessoal, seus pets e o que postou no CPF'
+        : 'Veja sua bio, seus pets e pegadas pessoais (CPF)';
+      if (hostPerf) {
+        if (!temPaginaExtra) {
+          hostPerf.style.display = 'none';
+          hostPerf.innerHTML = '';
+        } else {
+          hostPerf.style.display = 'flex';
+          hostPerf.style.flexDirection = 'column';
+          hostPerf.style.gap = '8px';
+          hostPerf.innerHTML = pagsLimpos.map(pg => {
+            const tpEnt = pg.entidade_tipo === 'estetica' ? 'Estética' : (pg.entidade_tipo === 'ong' ? 'ONG' : 'Página');
+            const subPg = pg.entidade_tipo === 'ong'
+              ? 'Só as postagens da ONG, apoiadores e ficha oficial (CNPJ)'
+              : 'Só as postagens e ficha pública oficial da Página';
+            return `
+              <div class="perfil-nav-card-fb" role="button" tabindex="0" onclick="abrirPerfilPaginaEntidade('${escapeAttr(pg.entidade_tipo)}', ${Number(pg.entidade_id)}, event)" style="background:#FFFFFF; border:1px solid #CBD5E1; box-shadow:0 3px 10px rgba(21,128,61,0.10); cursor:pointer;">
+                <div class="perfil-nav-item-fb">
+                  <div class="nav-icon-fb" style="background:#F0FDF4; color:#15803D;">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2L2 7h20L12 2z"/></svg>
+                  </div>
+                  <div class="nav-text-fb">
+                    <div class="nav-title-fb" style="color:#15803D;">Página Pública da ${escapeHtml(tpEnt)} • ${escapeHtml(pg.nome)}</div>
+                    <div class="nav-sub-fb" style="color:#475569;">${escapeHtml(subPg)}</div>
+                  </div>
+                  <div class="nav-arrow-fb" style="color:#15803D;">›</div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
       if (!temPaginaExtra && (containerId === 'pub-chavinha-contexto-host' || containerId === 'box-chavinha-paginas')) {
         el.innerHTML = '';
         return;
       }
 
-      // Em Minhas Páginas (box-chavinha-paginas), mostra apenas cartões limpos das Páginas sem chavinha redundante de publicação
+      // Em Minhas Páginas (box-chavinha-paginas), mostra cartões limpos sem repetir botão de publicação
       if (containerId === 'box-chavinha-paginas') {
         el.innerHTML = `<div style="display:flex; flex-direction:column; gap:8px;">
           ${pagsLimpos.map(pg => {
@@ -20628,9 +20822,6 @@ let meioAmbienteLayer = null;
       });
       _limparTodosDestaquesProtocolo();
 
-      const inpWaAdo = document.getElementById('cad-adocao-whatsapp');
-      if (inpWaAdo) inpWaAdo.value = (state.perfil && state.perfil.whatsapp) ? state.perfil.whatsapp : '';
-
       if (modal) {
         modal.style.display = 'flex';
         modal.classList.add('open');
@@ -20838,7 +21029,7 @@ let meioAmbienteLayer = null;
       }
 
       const pNome = (state.perfil && state.perfil.nome && state.perfil.nome !== 'Tutor Pet') ? state.perfil.nome : '__________________________________';
-      const pTel = (state.perfil && state.perfil.whatsapp) ? state.perfil.whatsapp : '___________________';
+      const pTel = 'Chat de Transparência / App';
       const pBairro = (state.perfil && state.perfil.bairro) ? state.perfil.bairro : 'Cascavel - PR';
 
       const doadorNome = pet.autor_nome || 'Tutor / Protetor(a) Responsável';
@@ -21046,6 +21237,12 @@ let meioAmbienteLayer = null;
         };
 
         const ehOficial = p.autor_token === 'alerta_pet_brasil_oficial';
+        const tipoPerfPub = String(p.tipo_perfil || 'tutor').toLowerCase();
+        const ehOngOuProtVerif = Boolean(
+          tipoPerfPub === 'ong' ||
+          Number(p.verificado_ong) === 1 ||
+          (tipoPerfPub === 'protetor' && (Number(p.verificado) === 1 || p.verificado === true))
+        );
         const nomeEl = document.getElementById('protetor-fs-nome');
         if (nomeEl) nomeEl.textContent = p.nome;
         const subTopoEl = document.getElementById('protetor-fs-subtopo');
@@ -21792,10 +21989,9 @@ let meioAmbienteLayer = null;
             <div style="font-size:15px; font-weight:900; color:#15803D;">Achei este animal: ${escapeHtml(petNome)}</div>
             <button type="button" onclick="document.getElementById('modal-achei-meu-pet-dyn').style.display='none'" style="border:none; background:#F1F5F9; border-radius:8px; padding:4px 9px; font-weight:900; cursor:pointer;">✕</button>
           </div>
-          <div style="font-size:12px; color:#334155; line-height:1.4; margin-bottom:10px;">Vamos enviar um alerta urgente em <b>Minhas Notificações + Push</b> para a família sem expor seus dados em aberto.</div>
-          <input type="text" id="achei-mp-bairro" value="${escapeAttr(perf.bairro || '')}" placeholder="Bairro onde o animal foi visto *" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box; margin-bottom:8px;">
-          <input type="tel" id="achei-mp-wa" value="${escapeAttr(perf.whatsapp || '')}" placeholder="Seu WhatsApp com DDD (Obrigatório) *" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box; margin-bottom:8px;">
-          <textarea id="achei-mp-obs" rows="2" placeholder="Observação rápida (onde está abrigado, detalhes...)" style="width:100%; padding:8px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:12.5px; box-sizing:border-box; margin-bottom:10px;"></textarea>
+          <div style="font-size:12px; color:#334155; line-height:1.45; margin-bottom:10px;">Vamos enviar um alerta urgente em <b>Minhas Notificações + Push</b> para a família sem pedir ou expor WhatsApp. A devolução segue no Chat de Transparência ou por Mediação de ONG.</div>
+          <input type="text" id="achei-mp-bairro" value="${escapeAttr(perf.bairro || '')}" placeholder="Bairro / rua onde o animal foi visto *" style="width:100%; height:40px; padding:6px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:13px; font-weight:700; box-sizing:border-box; margin-bottom:8px;">
+          <textarea id="achei-mp-obs" rows="3" placeholder="Observação rápida (como ele está, local público seguro perto...)" style="width:100%; padding:8px 10px; border-radius:9px; border:1.5px solid #CBD5E1; font-size:12.5px; box-sizing:border-box; margin-bottom:10px;"></textarea>
           <button type="button" id="btn-enviar-achei-mp" onclick="enviarAcheiMeuPetFarejar(${Number(petId)})" style="width:100%; height:44px; border:none; border-radius:11px; background:#DC2626; color:#FFFFFF; font-size:13.5px; font-weight:900; cursor:pointer;">Enviar Aviso Urgente ao Tutor</button>
         </div>
       `;
@@ -21804,10 +22000,9 @@ let meioAmbienteLayer = null;
 
     window.enviarAcheiMeuPetFarejar = async function(petId) {
       const bairro = (document.getElementById('achei-mp-bairro')?.value || '').trim();
-      const wa = (document.getElementById('achei-mp-wa')?.value || '').trim();
       const obs = (document.getElementById('achei-mp-obs')?.value || '').trim();
-      if (!wa || wa.replace(/\D/g, '').length < 10) {
-        mostrarToast('Informe seu WhatsApp com DDD para a família combinar o encontro.');
+      if (!bairro && !obs) {
+        mostrarToast('Informe pelo menos o bairro ou uma observação de referência.');
         return;
       }
       const btn = document.getElementById('btn-enviar-achei-mp');
@@ -21819,7 +22014,6 @@ let meioAmbienteLayer = null;
           body: JSON.stringify({
             autor_token: state.autorToken,
             avistador_nome: (state.perfil && state.perfil.nome) ? state.perfil.nome : 'Cidadão na Rede',
-            avistador_whatsapp: wa,
             bairro,
             observacao: obs
           })
@@ -22325,12 +22519,20 @@ let meioAmbienteLayer = null;
           </div>
         `;
       } else if (ehResgate) {
+        const ehProprioResgCard = Boolean(state.autorToken && p.autor_token && p.autor_token === state.autorToken && !p.entidade_tipo);
         if (ehResgateMausTratos) {
-          const mtValBtn = typeof _ehMausTratosValidado === 'function' && _ehMausTratosValidado(p);
           actionButtonsHtml = `
             <div class="pet-card-action-btns com-1-botao">
               <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="abrirDetalheById(${p.id})">
-                <span>${mtValBtn ? 'Resgate Maus-Tratos • B.O. Validado' : 'Sob custódia oficial (Maus-Tratos)'}</span>
+                <span>Sob custódia oficial (Maus-Tratos • B.O. registrado)</span>
+              </button>
+            </div>
+          `;
+        } else if (ehProprioResgCard) {
+          actionButtonsHtml = `
+            <div class="pet-card-action-btns com-1-botao">
+              <button type="button" class="btn-pet-cta-secondary" style="width:100%; font-weight:800;" onclick="abrirDetalheById(${p.id})">
+                <span>Seu resgate ativo • Aguardando tutor</span>
               </button>
             </div>
           `;
@@ -24270,7 +24472,8 @@ let meioAmbienteLayer = null;
           </div>
         `;
       } else if (ehResgate) {
-        if (ehResgateMausTratos) {
+        const ehProprioResgDet = Boolean(state.autorToken && p.autor_token && p.autor_token === state.autorToken && !p.entidade_tipo);
+        if (ehResgateMausTratos || ehProprioResgDet) {
           actionButtonsHtml = '';
         } else {
           // RESGATADO (Quarentena 15 dias Art. 169 CP): busca EXCLUSIVA pelo tutor — ZERO botão Quero Adotar enquanto for Resgate!
@@ -28676,10 +28879,6 @@ let meioAmbienteLayer = null;
           const rInp = document.getElementById('pet-rua');
           if (rInp) rInp.value = state.perfil.endereco;
         }
-        if (state.perfil.whatsapp) {
-          const cInp = document.getElementById('pet-contato');
-          if (cInp) cInp.value = state.perfil.whatsapp;
-        }
       }
       if (typeof selecionarUfInline === 'function') {
         selecionarUfInline('pet-estado', 'grid-pet-estado-uf', ufInicial, true);
@@ -29610,7 +29809,7 @@ let meioAmbienteLayer = null;
               orgao_destino: sigiloso ? 'mesa_central_alerta_pet' : '',
               autor_nome: (sigiloso && !lgpd) ? '' : ((state.perfil && state.perfil.nome) ? state.perfil.nome : ''),
               denunciante_nome: (sigiloso && !lgpd) ? '' : ((state.perfil && state.perfil.nome) ? state.perfil.nome : ''),
-              denunciante_whatsapp: (sigiloso && !lgpd) ? '' : (contato || ((state.perfil && state.perfil.whatsapp) ? state.perfil.whatsapp : '')),
+              denunciante_whatsapp: (sigiloso && !lgpd) ? '' : (contato || ''),
               infrator_nome: (document.getElementById('pet-infrator-nome')?.value || '').trim()
             })
           });
@@ -29850,7 +30049,6 @@ let meioAmbienteLayer = null;
       document.getElementById('av-obs').value = '';
       const inpEnd = document.getElementById('av-input-endereco');
       if (inpEnd) inpEnd.value = '';
-      document.getElementById('av-wa-input').value = (state.perfil && state.perfil.whatsapp) ? state.perfil.whatsapp : '';
       selecionarSubtipoAv(subtipoInicial || 'avistamento');
       trocarModoLocAvistamento('gps');
       const m = document.getElementById('modal-avistamento');
@@ -32788,8 +32986,6 @@ let meioAmbienteLayer = null;
         // Preenche campos caso haja dados parciais em andamento
         const nomeInput = document.getElementById('cadastro-input-nome');
         if (nomeInput && p.nome && !nomeInput.value) nomeInput.value = p.nome;
-        const zapInput = document.getElementById('cadastro-input-whatsapp');
-        if (zapInput && p.whatsapp && !zapInput.value) zapInput.value = p.whatsapp;
         const bairroInput = document.getElementById('cadastro-input-bairro');
         if (bairroInput && p.bairro && p.bairro !== 'Centro' && !bairroInput.value) bairroInput.value = p.bairro;
         const cidadeInput = document.getElementById('cadastro-input-cidade');
@@ -32821,6 +33017,10 @@ let meioAmbienteLayer = null;
           if (btnGoogleText) btnGoogleText.textContent = 'Continuar com o Google';
         }
       } else {
+        const mCardsAb = document.getElementById('modal-cards-abertura');
+        if (mCardsAb && mCardsAb.style.display === 'flex' && !window.__cardAberturaModoRevisao) {
+          mCardsAb.style.display = 'none';
+        }
         if (barraCad) barraCad.style.display = 'none';
         if (viewCadastro) viewCadastro.style.display = 'none';
         if (viewLogado) viewLogado.style.display = 'block';
@@ -32971,14 +33171,12 @@ let meioAmbienteLayer = null;
       const preservarEdit = Boolean((opcoes && opcoes.preservarFormularioEdicao) || editandoAgora);
       if (!preservarEdit) {
         const editNome = document.getElementById('perfil-edit-nome');
-        const editWa = document.getElementById('perfil-edit-whatsapp');
         const editCidade = document.getElementById('perfil-edit-cidade');
         const editEstado = document.getElementById('perfil-edit-estado');
         const editBairro = document.getElementById('perfil-edit-bairro');
         const editEndereco = document.getElementById('perfil-edit-endereco');
         const editBio = document.getElementById('perfil-edit-bio');
         if (editNome) editNome.value = nome;
-        if (editWa && p.whatsapp) editWa.value = p.whatsapp;
         if (editCidade && p.cidade) editCidade.value = p.cidade;
         if (editEstado && (p.estado || p.uf)) editEstado.value = (p.estado || p.uf);
         if (editBairro && p.bairro) editBairro.value = p.bairro;
@@ -33205,10 +33403,11 @@ let meioAmbienteLayer = null;
       }
 
       // Se já era um usuário que havia CONCLUÍDO cadastro anteriormente nesta conta:
-      if (p.cadastrado === true && p.whatsapp) {
+      if (p.cadastrado === true && (p.nome || p.email)) {
         state.perfil = {
           ...p,
           nome: nomeFinal || p.nome,
+          whatsapp: '',
           email: email,
           auth_provider: 'google'
         };
@@ -33303,10 +33502,11 @@ let meioAmbienteLayer = null;
         ? p.nome
         : (nomeJaDigitado || nomeGoogleLimpo);
 
-      if (p.cadastrado === true && p.whatsapp) {
+      if (p.cadastrado === true && (p.nome || p.email)) {
         state.perfil = {
           ...p,
           nome: nomeFinal || p.nome,
+          whatsapp: '',
           email: email,
           auth_provider: 'google'
         };
@@ -33376,7 +33576,7 @@ let meioAmbienteLayer = null;
 
     async function concluirCadastroManual() {
       const nome = (document.getElementById('cadastro-input-nome')?.value || '').trim();
-      const whatsapp = (document.getElementById('cadastro-input-whatsapp')?.value || '').trim();
+      const whatsapp = '';
       let cidade = (document.getElementById('cadastro-input-cidade')?.value || '').trim();
       let estado = (document.getElementById('cadastro-select-estado')?.value || '').trim().toUpperCase();
       const bairro = (document.getElementById('cadastro-input-bairro')?.value || '').trim();
@@ -33666,7 +33866,7 @@ let meioAmbienteLayer = null;
 
     async function salvarEdicaoPerfil() {
       const nome = (document.getElementById('perfil-edit-nome')?.value || '').trim();
-      const whatsapp = (document.getElementById('perfil-edit-whatsapp')?.value || '').trim();
+      const whatsapp = '';
       let cidade = (document.getElementById('perfil-edit-cidade')?.value || 'Cascavel').trim();
       let estado = (document.getElementById('perfil-edit-estado')?.value || 'PR').trim().toUpperCase();
       const bairro = (document.getElementById('perfil-edit-bairro')?.value || '').trim();
@@ -33819,7 +34019,6 @@ let meioAmbienteLayer = null;
       if (typeof renderizarChavinhaContexto === 'function') renderizarChavinhaContexto('box-chavinha-paginas');
       if (typeof carregarMinhasPaginas === 'function') carregarMinhasPaginas(true);
           const editNome = document.getElementById('perfil-edit-nome');
-          const editWa = document.getElementById('perfil-edit-whatsapp');
           const editCidade = document.getElementById('perfil-edit-cidade');
           const editEstado = document.getElementById('perfil-edit-estado');
           const editBairro = document.getElementById('perfil-edit-bairro');
@@ -33827,7 +34026,6 @@ let meioAmbienteLayer = null;
           const editBio = document.getElementById('perfil-edit-bio');
           const editCatsInp = document.getElementById('perfil-edit-categorias');
           if (editNome) editNome.value = p.nome || '';
-          if (editWa) editWa.value = p.whatsapp || '';
           if (editCidade) editCidade.value = p.cidade || 'Cascavel';
           if (editEstado) editEstado.value = p.estado || p.uf || 'PR';
           if (editBairro) editBairro.value = p.bairro || '';
@@ -33896,7 +34094,6 @@ let meioAmbienteLayer = null;
     function limparFormularioCadastro() {
       const campos = [
         'cadastro-input-nome',
-        'cadastro-input-whatsapp',
         'cadastro-input-bairro',
         'cadastro-input-codigo-ong',
         'cadastro-input-ong-nome',
@@ -34018,6 +34215,7 @@ let meioAmbienteLayer = null;
           localStorage.removeItem('au_perfil_capa_base64');
           localStorage.removeItem('au_notifs_lidas_alertas');
           localStorage.removeItem('au_onboarding_cidade_ok');
+          localStorage.removeItem('au_cards_abertura_ok');
           localStorage.removeItem('au_cidade_ativa');
           localStorage.removeItem('au_uf_ativa');
           localStorage.removeItem('au_perfil_lat');
@@ -34141,6 +34339,7 @@ let meioAmbienteLayer = null;
           localStorage.removeItem('au_perfil_capa_base64');
           localStorage.removeItem('au_notifs_lidas_alertas');
           localStorage.removeItem('au_onboarding_cidade_ok');
+          localStorage.removeItem('au_cards_abertura_ok');
           localStorage.removeItem('au_cidade_ativa');
           localStorage.removeItem('au_uf_ativa');
           localStorage.removeItem('au_perfil_lat');
@@ -34582,25 +34781,14 @@ let meioAmbienteLayer = null;
         )
       );
       if (ehOrigemResg) {
-        if (_ehResgateMausTratos(item)) {
-          if (!_ehMausTratosValidado(item)) {
-            mostrarAlertaCentral(
-              'Este resgate de maus-tratos está aguardando a conferência do B.O./órgão na Mesa Operacional antes de ser liberado para Adoção.',
-              'aviso',
-              'Aguardando Validação do B.O.'
-            );
-            return;
-          }
-        } else {
-          const qInfo = _calcularStatusQuarentenaResgate(item, 15);
-          if (!qInfo.liberado) {
-            mostrarAlertaCentral(
-              `Prazo legal de busca pelo tutor ativo: faltam ${qInfo.diasRestantes} dia(s). Para evitar apropriação de animal com dono (Art. 169 CP), todo resgate precisa cumprir no mínimo 15 dias em divulgação antes de ir para Adoção.`,
-              'aviso',
-              'Busca Prioritária pelo Tutor'
-            );
-            return;
-          }
+        const qInfo = _calcularStatusQuarentenaResgate(item, 15);
+        if (!qInfo.liberado) {
+          mostrarAlertaCentral(
+            `Prazo legal de busca pelo tutor ativo: faltam ${qInfo.diasRestantes} dia(s). Para evitar apropriação de animal com dono (Art. 169 CP), todo resgate precisa cumprir no mínimo 15 dias em divulgação antes de ir para Adoção.`,
+            'aviso',
+            'Busca Prioritária pelo Tutor'
+          );
+          return;
         }
       }
       window.__transicaoAdocaoCtx = { origemTipo, alvoId: Number(alvoId), fotoAtualUrl: '' };
@@ -34874,7 +35062,7 @@ let meioAmbienteLayer = null;
       const alimTxt = [fm.alimentacao, fm.alimentacao_detalhe].filter(Boolean).join(' • ');
       const fotoUrl = (Array.isArray(mp.fotos) && mp.fotos[0]) || mp.foto_url || '/static/patinha_amarela_vazada.png';
       const tutorNome = (state.perfil && state.perfil.nome) || mp.tutor_responsavel_nome || mp.autor_nome || 'Tutor';
-      const tutorWa = (state.perfil && state.perfil.whatsapp) || '';
+      const tutorWa = '';
       const localTxt = [mp.bairro, mp.cidade, mp.estado].filter(Boolean).join(' • ');
       const fItem = (k, v, destaque = false) => ({ k, v: String(v || '').trim(), destaque });
       const secoes = [
@@ -37629,8 +37817,7 @@ let meioAmbienteLayer = null;
                 <div style="font-weight:900; color:#15803D; font-size:15px; margin-bottom:2px;">${escapeHtml(j.ong.nome)}</div>
                 ${locOngTxt ? `<div style="font-size:11px; color:#475569; font-weight:600; margin-bottom:6px;">${escapeHtml(locOngTxt)}</div>` : ''}
                 <div style="display:flex; gap:6px; margin:8px 0 6px;">
-                  <button type="button" onclick="abrirEditarMinhaOng(${Number(j.ong.id)})" style="flex:1; height:36px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; border-radius:9px; font-weight:900; font-size:11.5px; cursor:pointer;">Editar Página, Capa &amp; Local</button>
-                  <button type="button" onclick="abrirPerfilPaginaEntidade('ong', ${Number(j.ong.id)}, event)" style="flex:1; height:36px; background:#DCFCE7; color:#15803D; border:none; border-radius:9px; font-weight:900; font-size:11.5px; cursor:pointer;">Ver Página Pública</button>
+                  <button type="button" onclick="abrirEditarMinhaOng(${Number(j.ong.id)})" style="width:100%; height:36px; background:#FFFFFF; color:#15803D; border:1px solid #CBD5E1; border-radius:9px; font-weight:900; font-size:12px; cursor:pointer;">Editar Página, Capa &amp; Local</button>
                 </div>
                 <div style="background:#FFFFFF; border:none; border-radius:12px; padding:11px 12px; margin:8px 0; display:flex; flex-direction:column; gap:9px;">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -38594,6 +38781,18 @@ let meioAmbienteLayer = null;
       }
 
       // -0.5. SE O MODAL DE DENÚNCIA ESTIVER ABERTO, FECHA ELE! (DIRETRIZ 13)
+      const modalCardsAb = document.getElementById('modal-cards-abertura');
+      if (modalCardsAb && modalCardsAb.style.display === 'flex') {
+        if (Number(window.__cardAberturaIdx || 0) > 0 && typeof navegarCardAbertura === 'function') {
+          navegarCardAbertura(-1);
+          return;
+        }
+        if (window.__cardAberturaModoRevisao) {
+          modalCardsAb.style.display = 'none';
+        }
+        return;
+      }
+
       const modalDen = document.getElementById('modal-denunciar-pet');
       if (modalDen && (modalDen.style.display === 'flex' || modalDen.style.display === 'block' || modalDen.classList.contains('open'))) {
         fecharModal('modal-denunciar-pet');
@@ -39059,6 +39258,9 @@ let meioAmbienteLayer = null;
           window.__onboardingPrimeiroAcesso = true;
           abrirPerfil(true);
           try { history.pushState({ modal: 'perfil_onboarding' }, ''); } catch (_) {}
+          if (localStorage.getItem('au_cards_abertura_ok') !== '1' && typeof abrirCardsAberturaObrigatorios === 'function') {
+            setTimeout(() => abrirCardsAberturaObrigatorios(false), 120);
+          }
         } else {
           fecharModalPerfil(true);
           if (!urlParams.get('tab') && typeof trocarAba === 'function') trocarAba('inicio');
@@ -39552,11 +39754,17 @@ let meioAmbienteLayer = null;
         medBar.style.display = permiteMed ? 'block' : 'none';
       }
 
-      // Renderiza rodape com textarea autoexpansivel estilo WhatsApp + camera ao vivo exclusiva (zero galeria, zero audio)
+      // Renderiza rodape estilo WhatsApp: Pilula branca [Carinha contorno | Mensagem | Camera contorno] + Bolinha verde Enviar (ZERO Microfone, ZERO Clipe, ZERO Galeria)
       const rodape = document.getElementById('coment-drawer-rodape');
       const usr = _obterDadosUsuarioCadastroComent();
       if (rodape) {
         if (usr.cadastrado) {
+          const emojisChat = [
+            '🐶','🐱','🐾','❤️','🙏','😢','😊','🥰',
+            '👏','👍','🤝','🔍','📍','✅','⚠️','🎉',
+            '💛','💚','✨','🏡','🆘','👀','🐕','🐈',
+            '🦜','🐰','🚗','🏥','☀️','🌧️','🤗','💪'
+          ];
           rodape.innerHTML = `
             <div id="coment-foto-preview-wrap" style="display:none; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; padding:6px 8px; background:#F0FDF4; border:1px solid #CBD5E1; border-radius:10px;">
               <div style="display:flex; align-items:center; gap:8px;">
@@ -39565,14 +39773,23 @@ let meioAmbienteLayer = null;
               </div>
               <button type="button" onclick="limparFotoChatTransparencia()" style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:7px; padding:4px 8px; font-size:10.5px; font-weight:800; color:#0F172A; cursor:pointer;">Remover</button>
             </div>
+            <div id="chat-transp-emoji-drawer" class="chat-transp-emoji-drawer" aria-label="Selecionar emoji">
+              ${emojisChat.map(em => `<button type="button" class="chat-transp-emoji-item" onclick="inserirEmojiChatTransparencia('${em}')">${em}</button>`).join('')}
+            </div>
             <input type="file" id="coment-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="capturarFotoAoVivoChatTransparencia(this)">
-            <div style="display:flex; align-items:flex-end; gap:6px;">
-              <button type="button" onclick="document.getElementById('coment-foto-camera')?.click()" title="Tirar foto ao vivo" style="height:42px; padding:0 10px; border-radius:12px; border:1px solid #CBD5E1; background:#F0FDF4; color:#15803D; font-size:11px; font-weight:900; cursor:pointer; display:flex; align-items:center; gap:4px; flex-shrink:0;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                <span>Foto</span>
+            <div class="chat-transp-bar">
+              <div class="chat-transp-pill">
+                <button type="button" id="btn-chat-transp-emoji" class="chat-transp-icon-btn" onclick="alternarGavetaEmojiChat()" title="Emojis" aria-label="Abrir emojis">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"></circle><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"></path><circle cx="9" cy="10" r="0.8" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="0.8" fill="currentColor" stroke="none"></circle></svg>
+                </button>
+                <textarea id="input-novo-comentario-pet" class="chat-transp-textarea" rows="1" maxlength="600" placeholder="Mensagem" oninput="autoAjustarCaixaChatTransparencia(this)" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); enviarComentarioPet();}"></textarea>
+                <button type="button" id="btn-chat-transp-camera" class="chat-transp-icon-btn" onclick="document.getElementById('coment-foto-camera')?.click()" title="Tirar foto ao vivo" aria-label="Abrir câmera ao vivo">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                </button>
+              </div>
+              <button type="button" id="btn-enviar-comentario-pet" class="chat-transp-send-circle" onclick="enviarComentarioPet()" title="Enviar mensagem" aria-label="Enviar mensagem">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
               </button>
-              <textarea id="input-novo-comentario-pet" rows="1" maxlength="600" placeholder="Escreva no chat..." oninput="autoAjustarCaixaChatTransparencia(this)" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); enviarComentarioPet();}" style="flex:1; min-width:0; min-height:42px; max-height:108px; height:42px; border-radius:12px; border:1.5px solid #CBD5E1; background:#FFFFFF; padding:10px 11px; font-size:13px; line-height:1.35; color:#0F172A; outline:none; font-weight:600; font-family:inherit; resize:none; overflow-y:auto; box-sizing:border-box;"></textarea>
-              <button type="button" id="btn-enviar-comentario-pet" onclick="enviarComentarioPet()" style="height:42px; padding:0 14px; border-radius:12px; border:none; background:#15803D; color:#FFFFFF; font-size:12.5px; font-weight:900; cursor:pointer; flex-shrink:0;">Enviar</button>
             </div>
           `;
         } else {
@@ -39665,7 +39882,7 @@ let meioAmbienteLayer = null;
       let html = antigoBtnHtml + itens.map(c => {
         const inicial = (c.autor_nome || 'U').charAt(0).toUpperCase();
         const papelTxt = c.autor_papel === 'tutor' ? 'Tutor' : (c.autor_papel === 'ong' ? 'ONG' : (c.autor_papel === 'protetor' ? 'Protetor' : ''));
-        const podeExcluir = ehAdmin || (c.autor_token && usr.token && c.autor_token === usr.token);
+        const podeExcluir = ehAdmin || _podeExcluirComentarioAutor10Min(c, usr.token);
         const tempo = _formatarTempoComentario(c.created_at);
         const rFotoLvl = String(c.foto_risco_nivel || 'normal').toLowerCase();
         const alertaFotoChatHtml = (c.foto_url && (rFotoLvl === 'alto' || rFotoLvl === 'atencao'))
@@ -39746,8 +39963,10 @@ let meioAmbienteLayer = null;
         }
         if (inp) {
           inp.value = '';
-          inp.style.height = '42px';
+          inp.style.height = '34px';
         }
+        const emDr = document.getElementById('chat-transp-emoji-drawer');
+        if (emDr) emDr.classList.remove('open');
         limparFotoChatTransparencia();
         await carregarComentariosPet(petId, false);
       } catch (_) {
@@ -39756,6 +39975,143 @@ let meioAmbienteLayer = null;
         if (btn) btn.disabled = false;
       }
     }
+
+    window.alternarGavetaEmojiChat = function() {
+      const dr = document.getElementById('chat-transp-emoji-drawer');
+      const bt = document.getElementById('btn-chat-transp-emoji');
+      if (!dr) return;
+      const ab = dr.classList.toggle('open');
+      if (bt) bt.classList.toggle('active', ab);
+    };
+
+    window.inserirEmojiChatTransparencia = function(emoji) {
+      const inp = document.getElementById('input-novo-comentario-pet');
+      if (!inp || !emoji) return;
+      const st = typeof inp.selectionStart === 'number' ? inp.selectionStart : inp.value.length;
+      const en = typeof inp.selectionEnd === 'number' ? inp.selectionEnd : inp.value.length;
+      const novo = inp.value.slice(0, st) + emoji + inp.value.slice(en);
+      if (novo.length <= 600) {
+        inp.value = novo;
+        const pos = st + emoji.length;
+        try { inp.setSelectionRange(pos, pos); } catch (_) {}
+        if (typeof autoAjustarCaixaChatTransparencia === 'function') autoAjustarCaixaChatTransparencia(inp);
+      }
+      inp.focus();
+    };
+
+    function _podeExcluirComentarioAutor10Min(c, meuToken) {
+      if (!c || !meuToken || !c.autor_token || c.autor_token !== meuToken) return false;
+      if (Number(c.denunciado || 0) === 1) return false;
+      if (c.pode_excluir_tempo === false) return false;
+      try {
+        const dt = new Date(String(c.created_at || '').replace(' ', 'T') + (String(c.created_at || '').includes('Z') ? '' : 'Z'));
+        if (!isNaN(dt.getTime())) {
+          const segs = Math.floor((Date.now() - dt.getTime()) / 1000);
+          if (segs > 600) return false;
+        }
+      } catch (_) {}
+      return true;
+    }
+
+    // Motor dos 9 Cards Obrigatorios de Abertura em Letra Grande
+    const CARDS_ABERTURA_OFICIAIS = [
+      {
+        tag: '1 • UTILIDADE COMUNITÁRIA',
+        titulo: 'Bem-vindo ao Voz dos Pets Brasil',
+        texto: 'Somos uma plataforma independente da Vórtice Mídia para ajudar a encontrar pets e divulgar avisos comunitários.\n\nNão representamos Prefeitura, Polícia ou Defesa Civil e não substituímos o 190, 192, 193 ou 199 em emergências reais.'
+      },
+      {
+        tag: '2 • ZERO RECOMPENSA & ZERO PIX',
+        titulo: 'Chat 100% Público e Sem Golpes',
+        texto: 'Não existe cobrança de recompensa, chave Pix nem troca de WhatsApp entre pessoas comuns.\n\nAs mensagens no Chat de Transparência são públicas, bloqueiam telefones/Pix automaticamente e só podem ser apagadas pelo autor nos primeiros 10 minutos.'
+      },
+      {
+        tag: '3 • SEGURANÇA FÍSICA',
+        titulo: 'Regra Anti-Emboscada & Ponto Seguro',
+        texto: 'Mesmo recebendo foto do animal, nunca vá sozinho a locais isolados indicados por estranhos.\n\nUse sempre a Mediação Presencial por ONG ou combine a entrega de dia em locais públicos movimentados.'
+      },
+      {
+        tag: '4 • PROIBIDO TROTES',
+        titulo: 'Câmera ao Vivo e Verdade nos Registros',
+        texto: 'Fotos de avistamento e do chat exigem Câmera ao Vivo com GPS real (sem galeria e trava de 24h por conta).\n\nEnvio de trotes, fotos manipuladas ou falsas ocorrências gera banimento e entrega de provas às autoridades (Arts. 299 e 340 do Código Penal).'
+      },
+      {
+        tag: '5 • ART. 169 CÓDIGO PENAL',
+        titulo: 'Resgate Tem Prazo Legal de 15 Dias',
+        texto: 'Encontrar um animal na rua não transfere propriedade na hora. Todo resgate (inclusive por ONGs e protetores) cumpre no mínimo 15 dias buscando o tutor antes de ir para Adoção.\n\nEm resgates de Maus-Tratos por ONG, o B.O. oficial é registrado diretamente no app e o retorno ao agressor é bloqueado.'
+      },
+      {
+        tag: '6 • SUA PRIVACIDADE',
+        titulo: 'Área Aproximada de 200 m e Fotos Seguras',
+        texto: 'Por padrão protegemos o endereço da sua casa mostrando apenas um raio aproximado de 200 m no mapa.\n\nAo fotografar animais na rua ou em casa, evite mostrar placas de carro, número da residência, rosto de crianças ou documentos. Encerre seu card assim que o pet for encontrado ou adotado.'
+      },
+      {
+        tag: '7 • TRANSPARÊNCIA TÉCNICA',
+        titulo: 'Limites da IA por Foto, Mapa e Clima',
+        texto: 'A busca visual por foto (Farejar por Foto), os relatos do Alerta Urbano e os avisos do Clima / INMET têm caráter informativo e comunitário.\n\nA IA ajuda a comparar cores e aparência, mas a confirmação real depende sempre da conferência humana.'
+      },
+      {
+        tag: '8 • GUARDA RESPONSÁVEL & LEI SANSÃO',
+        titulo: 'Adoção Gratuita e Serviços de Terceiros',
+        texto: 'É proibido vender, leiloar ou cobrar taxa oculta por animais no app. Maus-tratos e abandono são crimes graves (2 a 5 anos de prisão — Lei nº 14.064/2020).\n\nEstéticas (Banho & Tosa) e Empresas parceiras respondem exclusivamente pelos seus próprios serviços fora do app.'
+      },
+      {
+        tag: '9 • PERMISSÕES NO CELULAR & MARCO CIVIL',
+        titulo: 'Só Pedimos 5 Permissões Reais + LGPD',
+        texto: 'Ao avançar, o aplicativo usa no máximo: Localização (GPS e Patinha em movimento quando você ativar), Notificações, Câmera ao Vivo, Sobrepor na tela (se ligar a Patinha) e Conta Google.\n\nNunca ligamos microfone nem acessamos seus contatos. Ofensas e golpes geram registro preservado (Conta Google, IP e data/hora) e banimento.'
+      }
+    ];
+    window.__cardAberturaIdx = 0;
+
+    window.abrirCardsAberturaObrigatorios = function(modoRevisao = false) {
+      window.__cardAberturaIdx = 0;
+      window.__cardAberturaModoRevisao = Boolean(modoRevisao);
+      renderizarCardAberturaAtual();
+      const m = document.getElementById('modal-cards-abertura');
+      if (m) m.style.display = 'flex';
+    };
+
+    function renderizarCardAberturaAtual() {
+      const total = CARDS_ABERTURA_OFICIAIS.length;
+      const idx = Math.max(0, Math.min(total - 1, Number(window.__cardAberturaIdx || 0)));
+      const c = CARDS_ABERTURA_OFICIAIS[idx];
+      const badge = document.getElementById('cards-abertura-passo-badge');
+      const barra = document.getElementById('cards-abertura-barra-prog');
+      const cont = document.getElementById('cards-abertura-conteudo');
+      const btnAnt = document.getElementById('btn-card-abertura-ant');
+      const btnProx = document.getElementById('btn-card-abertura-prox');
+      if (badge) badge.textContent = `${idx + 1} de ${total}`;
+      if (barra) barra.style.width = `${(((idx + 1) / total) * 100).toFixed(1)}%`;
+      if (cont && c) {
+        const pars = c.texto.split('\n\n').map(p => `<p style="font-size:15.5px; line-height:1.58; color:#1E293B; font-weight:600; margin:0 0 12px;">${escapeHtml(p)}</p>`).join('');
+        cont.innerHTML = `
+          <div style="display:inline-block; background:#F0FDF4; color:#15803D; font-size:11.5px; font-weight:900; padding:5px 11px; border-radius:999px; border:none; margin-bottom:12px;">${escapeHtml(c.tag)}</div>
+          <div style="font-size:22px; font-weight:900; color:#0F172A; line-height:1.25; margin-bottom:14px;">${escapeHtml(c.titulo)}</div>
+          <div>${pars}</div>
+        `;
+      }
+      if (btnAnt) btnAnt.style.display = idx > 0 ? 'inline-block' : 'none';
+      if (btnProx) btnProx.textContent = (idx >= total - 1) ? 'Concordo e Continuar' : 'Li e entendi • Próximo';
+    }
+
+    window.navegarCardAbertura = function(delta) {
+      const total = CARDS_ABERTURA_OFICIAIS.length;
+      const prox = Number(window.__cardAberturaIdx || 0) + Number(delta || 0);
+      if (prox < 0) return;
+      if (prox >= total) {
+        try {
+          localStorage.setItem('au_cards_abertura_ok', '1');
+          localStorage.setItem('au_termos_aceitos', 'true');
+        } catch (_) {}
+        const chk = document.getElementById('cadastro-termos-check');
+        if (chk) chk.checked = true;
+        const m = document.getElementById('modal-cards-abertura');
+        if (m) m.style.display = 'none';
+        return;
+      }
+      window.__cardAberturaIdx = prox;
+      renderizarCardAberturaAtual();
+    };
 
     async function fixarComentarioPet(comentarioId) {
       const usr = _obterDadosUsuarioCadastroComent();
@@ -39791,9 +40147,12 @@ let meioAmbienteLayer = null;
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ autor_token: usr.token })
         });
-        const data = await resp.json();
+        const data = await resp.json().catch(() => ({}));
         if (resp.ok && data.ok) {
           mostrarToast('Mensagem excluída.');
+          if (window.__comentPetIdAtual) carregarComentariosPet(window.__comentPetIdAtual, false);
+        } else {
+          mostrarToast((data && data.error) || 'Não foi possível excluir esta mensagem.');
           if (window.__comentPetIdAtual) carregarComentariosPet(window.__comentPetIdAtual, false);
         }
       } catch (_) {}
