@@ -10628,8 +10628,8 @@
           <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="pet_denuncia_maustratos" onclick="selecionarModoPet('pet_denuncia_maustratos')" style="grid-column:1 / -1; height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
             <span>Denúncia Sigilosa</span>
           </button>
-          <button type="button" class="btn-tipo-ocorrencia-pet" id="btn-modo-carrossel-passeio" data-modo="carrossel_passeio" onclick="selecionarModoPet('carrossel_passeio')" style="display:none; grid-column:1 / -1; height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F0FDFA; color:#0F766E; font-size:12px; font-weight:900; cursor:pointer; align-items:center; justify-content:center; gap:6px;">
-            <span>Carrossel no Passeio (Até 10 Fotos / Dia)</span>
+          <button type="button" class="btn-tipo-ocorrencia-pet" id="btn-modo-carrossel-passeio" data-modo="carrossel_passeio" onclick="selecionarModoPet('carrossel_passeio')" style="display:none; grid-column:1 / -1; height:40px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F0FDFA; color:#0F766E; font-size:12.5px; font-weight:900; cursor:pointer; align-items:center; justify-content:center; gap:6px;">
+            <span>Banho &amp; Tosa</span>
           </button>
         </div>
       </div>
@@ -10642,18 +10642,18 @@
       <div id="wrap-pet-form-corpo" style="display:none;">
           <div id="pub-chavinha-contexto-host"></div>
 
-          <!-- BLOCO DEDICADO: CARROSSEL NO PASSEIO (ATÉ 10 FOTOS AGRUPADAS NO DIA) -->
+          <!-- BLOCO DEDICADO: BANHO & TOSA (ATÉ 10 FOTOS AGRUPADAS NO DIA — EXCLUSIVO ESTÉTICA ANIMAL) -->
           <div id="wrap-carrossel-fotos-campos" style="display:none; background:#F0FDFA; border:1px solid #E2E8F0; border-radius:15px; padding:12px 13px; margin-bottom:14px;">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-              <div style="font-size:13px; font-weight:900; color:#0F766E;">Pegada Carrossel do Dia</div>
+              <div style="font-size:13px; font-weight:900; color:#0F766E;">Banho &amp; Tosa do Dia</div>
               <span id="carrossel-qtd-badge" style="font-size:11px; font-weight:900; color:#0F766E; background:#CCFBF1; padding:3px 9px; border-radius:999px;">0 / 10 fotos</span>
             </div>
             <div id="carrossel-regras-aviso" style="font-size:11.5px; color:#334155; line-height:1.45; margin-bottom:10px;">
-              Novas fotos publicadas hoje são agrupadas automaticamente no mesmo Carrossel do dia (máximo 10 fotos). Você pode divulgar serviços, valores e promoções da sua página.
+              Cada foto publicada hoje entra automaticamente no seu álbum do dia no Passeio (até 10 fotos agrupadas). Você pode divulgar cuidados e promoções do salão (proibido chave PIX).
             </div>
             <button type="button" onclick="document.getElementById('carrossel-fotos-input').click()" style="width:100%; height:44px; border-radius:12px; border:1.5px dashed #CBD5E1; background:#F8FAFC; color:#0F766E; font-size:13px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-              <span>Adicionar Foto ao Carrossel</span>
+              <span>Adicionar Foto do Banho &amp; Tosa</span>
             </button>
             <input type="file" id="carrossel-fotos-input" accept="image/*" style="display:none;" onchange="previewFotosCarrosselInput(this)">
             <div id="carrossel-upload-status" style="font-size:11px; font-weight:800; color:#0F766E; margin-top:6px; display:none;"></div>
@@ -14426,11 +14426,7 @@
       }
       const msgReg = document.getElementById('carrossel-regras-aviso');
       if (msgReg) {
-        if (escolhido.entidade_tipo === 'estetica') {
-          msgReg.innerHTML = '<b>Estética Animal:</b> 1 Carrossel por dia (até 10 fotos agrupadas). Você pode divulgar serviços, valores e promoções. As fotos expiram após 30 dias.';
-        } else {
-          msgReg.innerHTML = 'Novas fotos publicadas hoje são agrupadas automaticamente no mesmo Carrossel do dia (máximo 10 fotos). Para ONGs e Protetores Verificados, o Carrossel permanece salvo no Passeio e no perfil.';
-        }
+        msgReg.innerHTML = '<b>Banho &amp; Tosa:</b> Cada foto publicada hoje entra automaticamente no seu álbum do dia no Passeio (até 10 fotos agrupadas). Você pode divulgar cuidados, valores e promoções (proibido chave PIX). As fotos ficam no Passeio por 30 dias.';
       }
     };
 
@@ -14790,10 +14786,8 @@
       if (!btn) return;
       const cache = window.__minhasPaginasCache;
       const pags = (cache && Array.isArray(cache.paginas)) ? cache.paginas : [];
-      const pf = state.perfil || {};
-      const ehLocalVerif = Boolean(Number(pf.verificado) === 1 || Number(pf.verificado_ong) === 1);
-      const autorizado = Boolean((cache && cache.pode_publicar_carrossel) || pags.some(x => x.pode_carrossel) || ehLocalVerif);
-      btn.style.display = autorizado ? 'flex' : 'none';
+      const autorizadoEstetica = Boolean(pags.some(x => x && x.entidade_tipo === 'estetica' && x.pode_carrossel));
+      btn.style.display = autorizadoEstetica ? 'flex' : 'none';
     };
 
     window.renderizarChavinhaContexto = function(containerId) {
@@ -14840,13 +14834,18 @@
         return;
       }
 
+      const modoAtualPubForm = document.getElementById('pet-tipo-input')?.value || '';
+      const ehModoBanhoTosaForm = (containerId === 'pub-chavinha-contexto-host' && modoAtualPubForm === 'carrossel_passeio');
       const pessoalDefault = {
         entidade_tipo: '',
         entidade_id: 0,
         nome: (state.perfil && state.perfil.nome) ? state.perfil.nome : 'Meu Perfil Pessoal',
         badge: 'Perfil Pessoal'
       };
-      const listaRender = [pessoalDefault, ...pagsLimpos];
+      const pagsEstetica = pagsLimpos.filter(p => p && p.entidade_tipo === 'estetica' && p.pode_carrossel);
+      const listaRender = ehModoBanhoTosaForm
+        ? (pagsEstetica.length ? pagsEstetica : [pessoalDefault])
+        : [pessoalDefault, ...pagsLimpos];
       const ativo = obterContextoPaginaAtivo();
       const pillsHtml = listaRender.map(pg => {
         const isAtv = String(pg.entidade_tipo || '') === String(ativo.entidade_tipo || '') && Number(pg.entidade_id || 0) === Number(ativo.entidade_id || 0);
@@ -14860,7 +14859,7 @@
       el.innerHTML = `
         <div class="chavinha-contexto-box">
           <div class="chavinha-contexto-titulo">
-            <span>Publicar esta postagem como:</span>
+            <span>${ehModoBanhoTosaForm ? 'Publicando Banho &amp; Tosa como:' : 'Publicar esta postagem como:'}</span>
           </div>
           <div class="chavinha-contexto-pills">${pillsHtml}</div>
         </div>
@@ -24513,7 +24512,7 @@ let meioAmbienteLayer = null;
       ].join('') : '';
 
       const ehDonoAlEsp = Boolean(state.autorToken && p.autor_token && p.autor_token === state.autorToken);
-      const bCofreDono = ehDonoAlEsp ? [
+      const bIdentPrivDono = ehDonoAlEsp ? [
         item('RGA / Microchip', f.rga_sinpatinhas, true),
         item('Atende pelo nome', f.atende_nome, true)
       ].join('') : '';
@@ -24540,7 +24539,7 @@ let meioAmbienteLayer = null;
           ${cardSec(ehPerdidoPublicoEsp ? 'Segurança na Abordagem' : 'Comportamento & Convívio', b4)}
           ${cardSec('Bairro, Ocorrência & História', b5)}
           ${cardSec('Clínica Veterinária & Pet Shop', b6)}
-          ${cardSec('Identificação Privada do Tutor (Só você vê)', bCofreDono)}
+          ${cardSec('Identificação Privada do Tutor (Só você vê)', bIdentPrivDono)}
         </div>
       `;
     };
@@ -25932,7 +25931,7 @@ let meioAmbienteLayer = null;
       const podeCompartilharOpcao = !ehComunitario && !ehDoado && !ehEncontrado && !ehAdotado && !ehMemorialMenu && !ehResgatadoMausTratosMenu && !pet.sigiloso && tipoRaw !== 'pet_denuncia_maustratos';
 
       let statusPalavra = 'Perdido';
-      if (ehCarrosselMenu) statusPalavra = 'Carrossel no Passeio';
+      if (ehCarrosselMenu) statusPalavra = 'Banho & Tosa';
       else if (ehMemorialMenu) statusPalavra = 'Memorial • Homenagem';
       else if (ehDoado) statusPalavra = 'Já foi doado';
       else if (ehDoacaoEquip) statusPalavra = 'Doação';
@@ -29509,6 +29508,15 @@ let meioAmbienteLayer = null;
       const wrapCont = document.getElementById('wrap-pet-contato');
       const wrapLgpd = document.getElementById('wrap-pet-lgpd');
 
+      if (isCarrossel && typeof selecionarContextoPagina === 'function') {
+        const ctxAntesCar = (typeof obterContextoPaginaAtivo === 'function') ? obterContextoPaginaAtivo() : { entidade_tipo: '' };
+        if (ctxAntesCar.entidade_tipo !== 'estetica') {
+          const pagsEstCar = (window.__minhasPaginasCache && Array.isArray(window.__minhasPaginasCache.paginas))
+            ? window.__minhasPaginasCache.paginas.filter(x => x && x.entidade_tipo === 'estetica' && x.pode_carrossel)
+            : [];
+          if (pagsEstCar.length > 0) selecionarContextoPagina('estetica', pagsEstCar[0].entidade_id);
+        }
+      }
       if (typeof renderizarChavinhaContexto === 'function') renderizarChavinhaContexto('pub-chavinha-contexto-host');
       if (wrapMeuPetEst) wrapMeuPetEst.style.display = isMeuPet ? 'block' : 'none';
       if (wrapAdocaoCarinho) wrapAdocaoCarinho.style.display = isAdocao ? 'block' : 'none';
@@ -29588,11 +29596,11 @@ let meioAmbienteLayer = null;
       }
 
       if (isCarrossel) {
-        if (modalTitle) modalTitle.textContent = 'Publicar • Carrossel no Passeio';
-        if (lblNome) lblNome.textContent = 'Título do Carrossel do Dia (Opcional)';
-        if (titInp) { titInp.required = false; titInp.placeholder = 'Ex.: Cuidados e banhos de hoje, Resgates do dia'; }
-        if (descInp) descInp.placeholder = 'Conte as novidades do dia (em Estética Animal gratuita é proibido informar valores, R$ ou PIX)...';
-        if (btn) btn.textContent = 'Publicar Carrossel no Passeio';
+        if (modalTitle) modalTitle.textContent = 'Publicar • Banho & Tosa';
+        if (lblNome) lblNome.textContent = 'Título do Banho & Tosa de Hoje (Opcional)';
+        if (titInp) { titInp.required = false; titInp.placeholder = 'Ex.: Banhos, tosas e cuidados de hoje'; }
+        if (descInp) descInp.placeholder = 'Conte os cuidados, serviços ou promoções de hoje (proibido chave PIX ou cobranças)...';
+        if (btn) btn.textContent = 'Publicar Banho & Tosa';
       } else if (isMeuPet) {
         const estPendente = window.__meuPetEstadoFormPendente || document.getElementById('pet-meu-pet-estado-input')?.value || 'seguro';
         window.__meuPetEstadoFormPendente = '';
@@ -29838,14 +29846,14 @@ let meioAmbienteLayer = null;
       if (tipo === 'carrossel_passeio') {
         const fotosCar = Array.isArray(window.__carrosselFotosUpload) ? window.__carrosselFotosUpload : [];
         if (!fotosCar.length) {
-          mostrarToast('Adicione pelo menos 1 foto para o Carrossel no Passeio.');
+          mostrarToast('Adicione pelo menos 1 foto para publicar em Banho & Tosa.');
           return;
         }
         const ctxAt = typeof obterContextoPaginaAtivo === 'function' ? obterContextoPaginaAtivo() : { entidade_tipo: '', entidade_id: 0 };
         let titCar = (document.getElementById('pet-titulo')?.value || '').trim();
         let descCar = (document.getElementById('pet-descricao')?.value || '').trim();
         const btnCar = document.getElementById('btn-enviar-pet');
-        if (btnCar) { btnCar.disabled = true; btnCar.textContent = 'Publicando Carrossel...'; }
+        if (btnCar) { btnCar.disabled = true; btnCar.textContent = 'Publicando Banho & Tosa...'; }
         try {
           const cidCar = (document.getElementById('pet-cidade')?.value || state.perfil?.cidade || 'Cascavel').trim();
           const ufCar = (document.getElementById('pet-estado')?.value || state.perfil?.estado || state.perfil?.uf || 'PR').trim();
@@ -29868,7 +29876,7 @@ let meioAmbienteLayer = null;
           });
           const jCar = await rCar.json().catch(() => ({}));
           if (!rCar.ok) {
-            mostrarAlertaCentral(jCar.error || 'Não foi possível publicar o Carrossel.', 'erro');
+            mostrarAlertaCentral(jCar.error || 'Não foi possível publicar em Banho & Tosa.', 'erro');
             return;
           }
           window.__carrosselFotosUpload = [];
@@ -29879,13 +29887,13 @@ let meioAmbienteLayer = null;
           const feedWrapCar = document.getElementById('pets-feed-wrap');
           if (hostPubCar) hostPubCar.style.display = 'none';
           if (feedWrapCar) feedWrapCar.style.display = 'block';
-          mostrarToast(jCar.mensagem || 'Carrossel publicado no Passeio!');
+          mostrarToast(jCar.mensagem || 'Banho & Tosa publicado no Passeio!');
           if (typeof carregarDados === 'function') await carregarDados();
           if (typeof trocarAba === 'function') trocarAba('inicio');
         } catch (_) {
-          mostrarToast('Erro de conexão ao publicar o Carrossel.');
+          mostrarToast('Erro de conexão ao publicar Banho & Tosa.');
         } finally {
-          if (btnCar) { btnCar.disabled = false; btnCar.textContent = 'Publicar Carrossel no Passeio'; }
+          if (btnCar) { btnCar.disabled = false; btnCar.textContent = 'Publicar Banho & Tosa'; }
         }
         return;
       }

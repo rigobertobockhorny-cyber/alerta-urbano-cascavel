@@ -18409,7 +18409,7 @@ def api_paginas_minhas():
     cur = conn.cursor()
     paginas, pendentes, eh_prot_verif = _listar_paginas_do_usuario(cur, token)
     conn.close()
-    pode_car = bool(eh_prot_verif or any(p.get("pode_carrossel") for p in paginas))
+    pode_car = bool(any(p.get("entidade_tipo") == "estetica" and p.get("pode_carrossel") for p in paginas))
     return jsonify({
         "ok": True,
         "paginas": paginas,
@@ -18616,7 +18616,7 @@ def api_admin_aprovar_estetica():
     if est["admin_token"]:
         msg = (
             f"Parabéns, {est['responsavel_nome'] or est['nome']}! A página da Estética Animal '{est['nome']}' ({cod_reg}) foi homologada! "
-            f"Em Minhas Páginas ou em Pets -> Publicar, selecione sua Página para postar até 10 fotos/dia no Carrossel do Passeio (expira após 30 dias)."
+            f"Em Pets -> Publicar -> Banho & Tosa, selecione sua Página para postar até 10 fotos/dia no Passeio (expira após 30 dias)."
         )
         cur.execute("""
             INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida)
@@ -18871,8 +18871,10 @@ def api_publicar_carrossel_passeio():
             fotos_novas.append(u)
     if not autor_token:
         return jsonify({"error": "Faça login para publicar no Carrossel."}), 401
-    if ctx_tipo not in ("ong", "protetor", "estetica", "empresa"):
-        return jsonify({"error": "Contexto de publicação inválido."}), 400
+    if ctx_tipo != "estetica":
+        return jsonify({"error": "Publicação Banho & Tosa exclusiva para Estéticas Animais aprovadas."}), 403
+    if re.search(r"(?i)(\bpix\b|chave[\s_:-]*pix|copia[\s_:-]*e[\s_:-]*cola|pagar[\s]+via[\s]+pix)", f"{titulo_raw} {desc_raw}"):
+        return jsonify({"error": "Sem chance de PIX: não é permitido informar chave PIX ou links de pagamento na publicação."}), 400
     if not fotos_novas:
         return jsonify({"error": "Adicione pelo menos 1 foto para o Carrossel."}), 400
     if len(fotos_novas) > 10:
@@ -18953,8 +18955,8 @@ def api_publicar_carrossel_passeio():
             ORDER BY id DESC LIMIT 1
         """, (ctx_tipo, ctx_id, hoje_prefix)).fetchone()
 
-    titulo_final = titulo_raw or (f"Banho & Tosa do Dia • {ent_nome}" if ctx_tipo == "estetica" else (f"Dia na ONG • {ent_nome}" if ctx_tipo == "ong" else f"Carrossel de Cuidado • {ent_nome}"))
-    desc_final = desc_raw or (f"Pets atendidos com carinho hoje no {ent_nome}." if ctx_tipo == "estetica" else f"Atualização do dia de {ent_nome}.")
+    titulo_final = titulo_raw or f"Banho & Tosa • {ent_nome}"
+    desc_final = desc_raw or f"Pets atendidos com carinho hoje no {ent_nome}."
 
     if existente:
         fotos_existentes = _parse_carrossel_fotos(existente["carrossel_fotos_json"], existente["foto_url"])
