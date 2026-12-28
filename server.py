@@ -433,7 +433,7 @@ def _setores_permitidos_para_rota(path):
         return {"diretoria"}
     if path.startswith("/api/mesa/diretoria/"):
         return {"diretoria"}
-    if path.startswith("/api/mesa/denuncias"):
+    if path.startswith("/api/mesa/denuncias") or path.startswith("/api/mesa/anti-clonagem"):
         return {"diretoria", "denuncias"}
     if path.startswith("/api/mesa/cidades/"):
         return {"diretoria", "expansao"}
@@ -1493,8 +1493,11 @@ def init_db():
         ("maus_tratos_bo", "TEXT DEFAULT ''"),
         ("maus_tratos_validado", "INTEGER DEFAULT 0"),
         ("foto_hash_dhash", "TEXT DEFAULT ''"),
+        ("foto_hash_miolo", "TEXT DEFAULT ''"),
         ("foto_meta_json", "TEXT DEFAULT ''"),
         ("foto_risco_nivel", "TEXT DEFAULT 'normal'"),
+        ("ip_criacao", "TEXT DEFAULT ''"),
+        ("clone_alerta_ref_id", "INTEGER DEFAULT 0"),
     ]
     for col_name, col_def in novas_colunas:
         if col_name not in cols:
@@ -1592,6 +1595,29 @@ def init_db():
         )
     ''')
     cur.execute("CREATE INDEX IF NOT EXISTS idx_apoios_pets_pet_id ON apoios_pets (pet_id);")
+
+    cur.execute('''
+        CREATE TABLE IF NOT EXISTS tentativas_clonagem_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            data_hora TEXT DEFAULT '',
+            tipo_evento TEXT DEFAULT '',
+            alerta_original_id INTEGER DEFAULT 0,
+            alerta_suspeito_id INTEGER DEFAULT 0,
+            autor_tentativa_token TEXT DEFAULT '',
+            autor_tentativa_nome TEXT DEFAULT '',
+            autor_tentativa_email TEXT DEFAULT '',
+            autor_tentativa_ip TEXT DEFAULT '',
+            distancia_dhash INTEGER DEFAULT 64,
+            distancia_miolo INTEGER DEFAULT 64,
+            motivo TEXT DEFAULT '',
+            titulo_tentado TEXT DEFAULT '',
+            especie TEXT DEFAULT '',
+            cidade TEXT DEFAULT '',
+            payload_resumo TEXT DEFAULT ''
+        )
+    ''')
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_clonagem_data ON tentativas_clonagem_log (id DESC);")
+    cur.execute("CREATE INDEX IF NOT EXISTS idx_clonagem_orig ON tentativas_clonagem_log (alerta_original_id, id DESC);")
 
     # Tabela de Apoios Persistentes na Rede (ONGs e Protetores)
     cur.execute('''
@@ -1856,6 +1882,10 @@ def init_db():
         cur.execute("ALTER TABLE usuarios ADD COLUMN capa_url TEXT DEFAULT '';")
     if "categorias_perfil" not in ucols:
         cur.execute("ALTER TABLE usuarios ADD COLUMN categorias_perfil TEXT DEFAULT '';")
+    if "ip_cadastro" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN ip_cadastro TEXT DEFAULT '';")
+    if "ip_ultimo_acesso" not in ucols:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN ip_ultimo_acesso TEXT DEFAULT '';")
 
     cur.execute("""
         CREATE TABLE IF NOT EXISTS copiloto_prefs_dispositivo (
@@ -1987,9 +2017,16 @@ def init_db():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
-    for _col_p in ("email", "site_url", "whatsapp_url"):
+    for _col_p, _def_p in [
+        ("email", "TEXT DEFAULT ''"),
+        ("site_url", "TEXT DEFAULT ''"),
+        ("whatsapp_url", "TEXT DEFAULT ''"),
+        ("ponto_seguro_mediacao", "INTEGER DEFAULT 0"),
+        ("possui_leitor_microchip", "INTEGER DEFAULT 0"),
+        ("atendimento_24h", "INTEGER DEFAULT 0"),
+    ]:
         try:
-            cur.execute(f"ALTER TABLE parceiros ADD COLUMN {_col_p} TEXT DEFAULT ''")
+            cur.execute(f"ALTER TABLE parceiros ADD COLUMN {_col_p} {_def_p}")
         except Exception:
             pass
 
@@ -3253,6 +3290,9 @@ def _ensure_patrocinadores_table(cur):
         ("comprovante_mantenedor", "TEXT DEFAULT ''"),
         ("teto_mensal_rs", "REAL DEFAULT 0"),
         ("whatsapp_url", "TEXT DEFAULT ''"),
+        ("ponto_seguro_mediacao", "INTEGER DEFAULT 0"),
+        ("possui_leitor_microchip", "INTEGER DEFAULT 0"),
+        ("atendimento_24h", "INTEGER DEFAULT 0"),
     ]:
         if pat_col not in cols_pat:
             cur.execute(f"ALTER TABLE patrocinadores_campanhas ADD COLUMN {pat_col} {pat_def}")
@@ -3683,17 +3723,74 @@ def _ler_bytes_foto_local_ou_b64(foto_val):
     return b""
 
 
-def _resolver_dhash_foto(foto_val):
+def _dhash_eh_valido_para_clonagem(dhash_hex):
+    s = str(dhash_hex or "").strip().lower()
+    if len(s) != 16:
+        return False
+    try:
+        ones = int(s, 16).bit_count()
+        return 4 <= ones <= 60
+    except Exception:
+        return False
+
+
+def _trim_borda_solida_pil(im):
+    """Remove molduras/tarjas uniformes nos 4 cantos (screenshots/prints com borda) em Pillow puro."""
+    try:
+        from PIL import Image, ImageChops
+        w, h = im.size
+        if w < 40 or h < 40:
+            return im
+        rgb = im.convert("RGB")
+        pts = [rgb.getpixel((0, 0)), rgb.getpixel((w - 1, 0)), rgb.getpixel((0, h - 1)), rgb.getpixel((w - 1, h - 1))]
+        for ch in range(3):
+            vals = [p[ch] for p in pts]
+            if max(vals) - min(vals) > 28:
+                return im
+        bg = Image.new("RGB", rgb.size, pts[0])
+        diff = ImageChops.difference(rgb, bg).convert("L").point(lambda p: 255 if p > 18 else 0)
+        bbox = diff.getbbox()
+        if bbox:
+            bx0, by0, bx1, by1 = bbox
+            bw, bh = bx1 - bx0, by1 - by0
+            tem_quadro_4_lados = (bx0 >= 4 and by0 >= 4 and bx1 <= w - 4 and by1 <= h - 4)
+            if bw >= w * 0.5 and bh >= h * 0.5 and tem_quadro_4_lados:
+                return im.crop(bbox)
+        return im
+    except Exception:
+        return im
+
+
+def _calcular_dhash_miolo_pil(im):
+    """Recorte central 20%-80% (focinho/tronco) após remover moldura sólida externa."""
+    try:
+        im_clean = _trim_borda_solida_pil(im)
+        w, h = im_clean.size
+        if w >= 25 and h >= 25:
+            x0, y0 = int(w * 0.2), int(h * 0.2)
+            x1, y1 = max(int(w * 0.8), x0 + 12), max(int(h * 0.8), y0 + 12)
+            return _calcular_dhash_de_imagem_pil(im_clean.crop((x0, y0, x1, y1)))
+        return _calcular_dhash_de_imagem_pil(im_clean)
+    except Exception:
+        return ""
+
+
+def _resolver_hashes_foto(foto_val):
     raw = _ler_bytes_foto_local_ou_b64(foto_val)
     if not raw:
-        return ""
+        return "", ""
     try:
         import io as _io
         from PIL import Image
         im = Image.open(_io.BytesIO(raw))
-        return _calcular_dhash_de_imagem_pil(im)
+        return _calcular_dhash_de_imagem_pil(im), _calcular_dhash_miolo_pil(im)
     except Exception:
-        return ""
+        return "", ""
+
+
+def _resolver_dhash_foto(foto_val):
+    dh, _ = _resolver_hashes_foto(foto_val)
+    return dh
 
 
 def _extrair_metadados_imagem_bytes(raw_bytes):
@@ -3953,6 +4050,280 @@ def _verificar_foto_copiada_anuncio(cur, pet_pai, foto_val, av_dhash):
     return False, ""
 
 
+def _eh_imagem_estoque_demo(url):
+    u = str(url or "").strip().lower()
+    if not u or u.startswith("data:image/gif"):
+        return True
+    return any(p in u for p in ("/static/darkplanner_pets/", "/static/pets_imprensa/", "/static/brand/", "/static/capas_oficiais/"))
+
+
+def _limpar_texto_clonagem(txt):
+    import unicodedata as _ucd
+    s = _ucd.normalize("NFKD", str(txt or "")).encode("ascii", "ignore").decode("ascii").lower()
+    s = "".join(ch if ch.isalnum() else " " for ch in s)
+    return " ".join(s.split())
+
+
+def _registrar_log_clonagem(
+    cur,
+    tipo_evento,
+    alerta_original_id=0,
+    alerta_suspeito_id=0,
+    autor_token="",
+    autor_nome="",
+    autor_email="",
+    autor_ip="",
+    distancia_dhash=64,
+    distancia_miolo=64,
+    motivo="",
+    titulo_tentado="",
+    especie="",
+    cidade="",
+    payload_resumo="",
+):
+    try:
+        agora_log = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cur.execute(
+            """
+            INSERT INTO tentativas_clonagem_log (
+                data_hora, tipo_evento, alerta_original_id, alerta_suspeito_id,
+                autor_tentativa_token, autor_tentativa_nome, autor_tentativa_email, autor_tentativa_ip,
+                distancia_dhash, distancia_miolo, motivo, titulo_tentado, especie, cidade, payload_resumo
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                agora_log,
+                str(tipo_evento or "")[:60],
+                int(alerta_original_id or 0),
+                int(alerta_suspeito_id or 0),
+                str(autor_token or "")[:120],
+                str(autor_nome or "")[:120],
+                str(autor_email or "")[:160],
+                str(autor_ip or "")[:80],
+                int(distancia_dhash if distancia_dhash is not None else 64),
+                int(distancia_miolo if distancia_miolo is not None else 64),
+                str(motivo or "")[:300],
+                str(titulo_tentado or "")[:180],
+                str(especie or "")[:60],
+                str(cidade or "")[:100],
+                str(payload_resumo or "")[:600],
+            ),
+        )
+    except Exception:
+        pass
+
+
+def _conta_usuario_nova_48h(cur, autor_token):
+    if not autor_token:
+        return False
+    try:
+        row_u = cur.execute("SELECT created_at FROM usuarios WHERE autor_token = ? LIMIT 1", (autor_token,)).fetchone()
+        if not row_u or not row_u["created_at"]:
+            return False
+        dt_u = datetime.strptime(str(row_u["created_at"]).strip()[:19], "%Y-%m-%d %H:%M:%S")
+        return (datetime.now() - dt_u).total_seconds() < 48 * 3600
+    except Exception:
+        return False
+
+
+def _auditar_e_proteger_clonagem_anuncio(
+    cur,
+    conn,
+    tipo,
+    especie,
+    raca,
+    cidade,
+    titulo,
+    foto_url,
+    dhash_full,
+    dhash_miolo,
+    autor_token,
+    autor_nome="",
+    autor_email="",
+    ip_cli="",
+    meta_risco_ia=False,
+):
+    """
+    Bloqueia HTTP 409 APENAS se outra conta reutilizar a mesma foto/recorte central de anúncio ativo.
+    Nunca bloqueia 2 animais reais da mesma raça na mesma cidade com fotos distintas (aciona Radar Silencioso).
+    """
+    if str(tipo or "").strip().lower() not in ("pet_perdido", "pet_encontrado", "pet_resgatado"):
+        return {"bloqueado": False, "semelhantes": []}
+
+    cid_norm = normalizar_cidade_busca(cidade or "Cascavel")
+    esp_norm = _limpar_texto_clonagem(especie)
+    tit_norm = _limpar_texto_clonagem(titulo)
+    raca_norm = _limpar_texto_clonagem(raca)
+    racas_genericas = {"", "srd", "vira lata", "viralata", "sem raca definida", "misto", "nao informado", "indefinida", "indefinido"}
+    raca_especifica = (len(raca_norm) >= 4 and raca_norm not in racas_genericas)
+
+    foto_s = str(foto_url or "").strip()
+    foto_base = foto_s.split("?", 1)[0] if foto_s and not foto_s.startswith("data:") else foto_s
+    foto_comp_valida = bool(
+        foto_s
+        and not _eh_imagem_estoque_demo(foto_s)
+        and (not foto_s.startswith("data:") or len(foto_s) >= 120)
+    )
+    dh_full_ok = _dhash_eh_valido_para_clonagem(dhash_full)
+    dh_miolo_ok = _dhash_eh_valido_para_clonagem(dhash_miolo)
+    conta_nova = _conta_usuario_nova_48h(cur, autor_token)
+
+    candidatos = cur.execute(
+        """
+        SELECT id, tipo, titulo, raca, especie, cidade, cidade_norm, autor_token, autor_nome,
+               foto_url, foto_hash_dhash, COALESCE(foto_hash_miolo, '') AS foto_hash_miolo
+        FROM alertas
+        WHERE ativo = 1
+          AND COALESCE(sigiloso, 0) = 0
+          AND tipo IN ('pet_perdido', 'pet_encontrado', 'pet_resgatado')
+          AND COALESCE(status_pet, 'desaparecido') NOT IN ('resolvido', 'encontrado', 'reencontrado', 'devolvido', 'rejeitado', 'excluido', 'adotado')
+        ORDER BY id DESC LIMIT 400
+        """
+    ).fetchall()
+
+    try:
+        fam_toks = _obter_familia_tokens(cur, autor_token) if autor_token else set()
+    except Exception:
+        fam_toks = {autor_token} if autor_token else set()
+    if autor_token:
+        fam_toks.add(autor_token)
+
+    semelhantes = []
+    for cand in candidatos:
+        cand_tok = str(cand["autor_token"] or "").strip()
+        if cand_tok and cand_tok in fam_toks:
+            continue
+
+        cand_cid_norm = str(cand["cidade_norm"] or normalizar_cidade_busca(cand["cidade"] or "")).strip()
+        cand_esp_norm = _limpar_texto_clonagem(cand["especie"] or "")
+        mesma_cid_esp = (cand_cid_norm == cid_norm and cand_esp_norm == esp_norm and bool(esp_norm))
+
+        c_foto = str(cand["foto_url"] or "").strip()
+        c_foto_base = c_foto.split("?", 1)[0] if c_foto and not c_foto.startswith("data:") else c_foto
+        url_identica = bool(foto_comp_valida and c_foto_base and c_foto_base == foto_base and not _eh_imagem_estoque_demo(c_foto))
+
+        c_dh = str(cand["foto_hash_dhash"] or "").strip()
+        c_miolo = str(cand["foto_hash_miolo"] or "").strip()
+        if foto_comp_valida and not c_dh and not _eh_imagem_estoque_demo(c_foto):
+            c_dh, c_miolo_res = _resolver_hashes_foto(c_foto)
+            if c_dh or c_miolo_res:
+                c_miolo = c_miolo or c_miolo_res
+                try:
+                    cur.execute(
+                        "UPDATE alertas SET foto_hash_dhash = ?, foto_hash_miolo = ? WHERE id = ?",
+                        (c_dh, c_miolo, int(cand["id"])),
+                    )
+                except Exception:
+                    pass
+
+        dist_full = _distancia_hamming_dhash(dhash_full, c_dh) if (dh_full_ok and _dhash_eh_valido_para_clonagem(c_dh)) else 64
+        dist_miolo = _distancia_hamming_dhash(dhash_miolo, c_miolo) if (dh_miolo_ok and _dhash_eh_valido_para_clonagem(c_miolo)) else 64
+
+        foto_clonada = (
+            url_identica
+            or dist_full <= 6
+            or (dist_miolo <= 5 and (mesma_cid_esp or dist_full <= 14))
+        )
+        if foto_clonada:
+            motivo_blk = (
+                f"Escudo Anti-Clonagem: esta imagem corresponde à foto de um anúncio ativo (#{int(cand['id'])}). "
+                "Para proteger tutores contra anúncios duplicados e falsos resgates, cada perfil deve usar fotos próprias."
+            )
+            _registrar_log_clonagem(
+                cur,
+                "bloqueio_foto",
+                alerta_original_id=int(cand["id"]),
+                autor_token=autor_token,
+                autor_nome=autor_nome,
+                autor_email=autor_email,
+                autor_ip=ip_cli,
+                distancia_dhash=dist_full,
+                distancia_miolo=dist_miolo,
+                motivo=motivo_blk,
+                titulo_tentado=titulo,
+                especie=especie,
+                cidade=cidade,
+                payload_resumo=json.dumps({"url_identica": url_identica, "cand_titulo": cand["titulo"]}, ensure_ascii=False),
+            )
+            try:
+                conn.commit()
+            except Exception:
+                pass
+            return {
+                "bloqueado": True,
+                "alerta_original_id": int(cand["id"]),
+                "motivo": motivo_blk,
+                "distancia_dhash": dist_full,
+                "distancia_miolo": dist_miolo,
+            }
+
+        # Radar Silencioso de Homonimos / Raça na mesma cidade (NUNCA bloqueia publicação legítima!)
+        if mesma_cid_esp and str(cand["tipo"] or "") == "pet_perdido":
+            cand_tit_norm = _limpar_texto_clonagem(cand["titulo"] or "")
+            cand_raca_norm = _limpar_texto_clonagem(cand["raca"] or "")
+            mesmo_nome = (len(tit_norm) >= 3 and cand_tit_norm == tit_norm)
+            mesma_raca_sinal = (raca_especifica and cand_raca_norm == raca_norm and (meta_risco_ia or conta_nova))
+            if mesmo_nome or mesma_raca_sinal:
+                semelhantes.append(
+                    {
+                        "alerta_original_id": int(cand["id"]),
+                        "tutor_token": cand_tok,
+                        "titulo_original": str(cand["titulo"] or ""),
+                        "motivo": "Mesmo nome na cidade" if mesmo_nome else "Mesma raça específica com conta recente ou alerta visual",
+                    }
+                )
+
+    return {"bloqueado": False, "semelhantes": semelhantes[:3]}
+
+
+def _notificar_semelhantes_clonagem(cur, novo_alerta_id, titulo, especie, cidade, autor_token, autor_nome, autor_email, ip_cli, semelhantes):
+    if not semelhantes:
+        return
+    agora_n = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    for sem in semelhantes[:3]:
+        orig_id = int(sem.get("alerta_original_id") or 0)
+        tut_tok = str(sem.get("tutor_token") or "").strip()
+        mot = str(sem.get("motivo") or "Publicação semelhante na cidade")
+        _registrar_log_clonagem(
+            cur,
+            "alerta_semelhante_silencioso",
+            alerta_original_id=orig_id,
+            alerta_suspeito_id=int(novo_alerta_id or 0),
+            autor_token=autor_token,
+            autor_nome=autor_nome,
+            autor_email=autor_email,
+            autor_ip=ip_cli,
+            motivo=mot,
+            titulo_tentado=titulo,
+            especie=especie,
+            cidade=cidade,
+        )
+        if tut_tok:
+            try:
+                cur.execute(
+                    """
+                    INSERT INTO notificacoes_usuario (autor_token, tipo, titulo, mensagem, codigo_extra, link_extra, lida, created_at)
+                    VALUES (?, 'alerta_clone_semelhante', ?, ?, ?, ?, 0, ?)
+                    """,
+                    (
+                        tut_tok,
+                        f"Radar Anti-Clonagem: anúncio semelhante em {cidade}",
+                        f"Outra conta publicou '{titulo}' ({mot}). Caso seja tentativa de clonar o seu pet #{orig_id}, abra os 3 pontos do card e toque em 'Denunciar Anúncio Clonado / Falso Tutor'. Seu registro anterior já possui Prova de Anterioridade.",
+                        f"clone_radar:{orig_id}:{int(novo_alerta_id or 0)}",
+                        str(int(novo_alerta_id or orig_id)),
+                        agora_n,
+                    ),
+                )
+            except Exception:
+                pass
+
+
+class ClonagemBloqueadaError(Exception):
+    def __init__(self, detalhes):
+        super().__init__(detalhes.get("motivo") or "Clonagem detectada.")
+        self.detalhes = detalhes
+
+
 def _auditar_foto_risco_gemini(img_bytes, foto_pai_bytes=b""):
     """
     Arquitetura futura sob demanda (só executada quando foto estiver marcada como risco
@@ -4064,6 +4435,7 @@ def upload_foto():
                 scale = max_dim / max(w, h)
                 im = im.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
             dhash_upload = _calcular_dhash_de_imagem_pil(im)
+            dhash_miolo_upload = _calcular_dhash_miolo_pil(im)
             if ext_final == ".webp":
                 im.save(filepath, "WEBP", quality=78, method=4)
             elif ext_orig in [".jpg", ".jpeg"]:
@@ -4075,11 +4447,13 @@ def upload_foto():
             print(f"[UPLOAD] Salva direta por fallback Pillow: {e_pil}")
             file.stream.seek(0)
             file.save(filepath)
+            dhash_miolo_upload = dhash_miolo_upload if "dhash_miolo_upload" in locals() else ""
 
         return jsonify({
             "ok": True,
             "url": f"/static/uploads/{filename}",
             "dhash": dhash_upload,
+            "dhash_miolo": dhash_miolo_upload,
             "meta_server": meta_upload,
         }), 201
     return jsonify({"error": "Formato de arquivo não suportado (use PNG, JPG, JPEG ou WEBP)"}), 400
@@ -5093,8 +5467,8 @@ def api_perfil():
         bio = BIO_FUNDADOR_RIGOBERTO
 
     cur.execute("""
-        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, capa_url, tipo_perfil, categorias_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO usuarios (autor_token, nome, whatsapp, bairro, cidade, estado, uf, endereco, foto_url, capa_url, tipo_perfil, categorias_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, ip_cadastro, ip_ultimo_acesso, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(autor_token) DO UPDATE SET
             nome = excluded.nome,
             whatsapp = excluded.whatsapp,
@@ -5113,8 +5487,10 @@ def api_perfil():
             email = CASE WHEN excluded.email != '' THEN excluded.email ELSE usuarios.email END,
             auth_provider = CASE WHEN excluded.auth_provider != '' THEN excluded.auth_provider ELSE usuarios.auth_provider END,
             email_verificado = CASE WHEN excluded.email_verificado = 1 THEN 1 ELSE usuarios.email_verificado END,
+            ip_cadastro = CASE WHEN COALESCE(usuarios.ip_cadastro, '') = '' THEN excluded.ip_cadastro ELSE usuarios.ip_cadastro END,
+            ip_ultimo_acesso = excluded.ip_ultimo_acesso,
             updated_at = excluded.updated_at
-    """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, capa_url, tipo_perfil, categorias_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, agora, agora))
+    """, (token, nome, whatsapp, bairro, cidade, estado, estado, endereco, foto_url, capa_url, tipo_perfil, categorias_perfil, bio, instagram, chave_pix, email, auth_provider, email_verificado, ip_cli_perf, ip_cli_perf, agora, agora))
 
     # Atualiza o nome e a foto do perfil retroativamente em todos os posts, pets, alertas e comentários pessoais do usuário
     if nome:
@@ -5273,17 +5649,20 @@ def api_google_verify_token():
             return jsonify({"error": "Conta Google sem e-mail verificado."}), 403
         if autor_token:
             agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            ip_cli_g = _obter_ip_cliente()
             conn = get_db()
             conn.execute("""
-                INSERT INTO usuarios (autor_token, nome, foto_url, email, auth_provider, google_sub, email_verificado, created_at, updated_at)
-                VALUES (?, ?, ?, ?, 'google', ?, 1, ?, ?)
+                INSERT INTO usuarios (autor_token, nome, foto_url, email, auth_provider, google_sub, email_verificado, ip_cadastro, ip_ultimo_acesso, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 'google', ?, 1, ?, ?, ?, ?)
                 ON CONFLICT(autor_token) DO UPDATE SET
                     email = excluded.email,
                     auth_provider = 'google',
                     google_sub = excluded.google_sub,
                     email_verificado = 1,
+                    ip_cadastro = CASE WHEN COALESCE(usuarios.ip_cadastro, '') = '' THEN excluded.ip_cadastro ELSE usuarios.ip_cadastro END,
+                    ip_ultimo_acesso = excluded.ip_ultimo_acesso,
                     updated_at = excluded.updated_at
-            """, (autor_token, nome, foto, email, sub, agora, agora))
+            """, (autor_token, nome, foto, email, sub, ip_cli_g, ip_cli_g, agora, agora))
             conn.commit()
             conn.close()
         return jsonify({"ok": True, "email": email, "nome": nome, "google_sub": sub, "foto_url": foto})
@@ -5654,6 +6033,9 @@ def _ensure_leads_parceiros_table(cur):
             apadrinhamento_modo TEXT DEFAULT 'causa_cidade',
             comprovante_mantenedor TEXT DEFAULT '',
             indicado_por_token TEXT DEFAULT '',
+            ponto_seguro_mediacao INTEGER DEFAULT 0,
+            possui_leitor_microchip INTEGER DEFAULT 0,
+            atendimento_24h INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -5667,6 +6049,9 @@ def _ensure_leads_parceiros_table(cur):
         ("apadrinhamento_modo", "TEXT DEFAULT 'causa_cidade'"),
         ("comprovante_mantenedor", "TEXT DEFAULT ''"),
         ("indicado_por_token", "TEXT DEFAULT ''"),
+        ("ponto_seguro_mediacao", "INTEGER DEFAULT 0"),
+        ("possui_leitor_microchip", "INTEGER DEFAULT 0"),
+        ("atendimento_24h", "INTEGER DEFAULT 0"),
     ]:
         if col_name not in cols_lp:
             cur.execute(f"ALTER TABLE leads_parceiros ADD COLUMN {col_name} {col_def}")
@@ -5809,17 +6194,23 @@ def registrar_lead_parceiro():
         conn.close()
         return jsonify({"error": "Escolha uma ONG homologada ou selecione 'Padrinho da Causa Animal da Cidade'."}), 400
 
+    ponto_seguro_lp = 1 if data.get("ponto_seguro_mediacao") else 0
+    leitor_chip_lp = 1 if data.get("possui_leitor_microchip") else 0
+    atend_24h_lp = 1 if data.get("atendimento_24h") else 0
+
     cur.execute("""
         INSERT INTO leads_parceiros (
             nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem, status,
             ong_id, ong_nome, origem_indicacao, plano_tipo, apadrinhamento_modo,
-            comprovante_mantenedor, indicado_por_token
+            comprovante_mantenedor, indicado_por_token,
+            ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h
         )
-        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem,
         ong_id_fin, ong_nome_fin, origem_fin, plano_tipo, apadrinhamento_fin,
         comprovante_mant, indicado_por_token,
+        ponto_seguro_lp, leitor_chip_lp, atend_24h_lp,
     ))
     lead_id = cur.lastrowid
 
@@ -6029,7 +6420,10 @@ def listar_parceiros():
     query = """
         SELECT id, nome, categoria, subtitulo, descricao, bairro, endereco, cidade,
                lat, lng, telefone_whatsapp, logo_url, foto_capa, selo_tipo, destaque_esteira, ordem,
-               COALESCE(email, '') as email, COALESCE(site_url, '') as site_url
+               COALESCE(email, '') as email, COALESCE(site_url, '') as site_url,
+               COALESCE(ponto_seguro_mediacao, 0) as ponto_seguro_mediacao,
+               COALESCE(possui_leitor_microchip, 0) as possui_leitor_microchip,
+               COALESCE(atendimento_24h, 0) as atendimento_24h
         FROM parceiros
         WHERE ativo = 1
     """
@@ -6102,6 +6496,9 @@ def salvar_parceiro():
     foto_capa = (data.get("foto_capa") or data.get("banner_url") or "").strip()
     selo_tipo = (data.get("selo_tipo") or "oficial").strip()
     destaque_esteira = 1 if data.get("destaque_esteira", 1) else 0
+    ponto_seguro_p = 1 if data.get("ponto_seguro_mediacao") else 0
+    leitor_chip_p = 1 if data.get("possui_leitor_microchip") else 0
+    atend_24h_p = 1 if data.get("atendimento_24h") else 0
     parceiro_id = data.get("id")
 
     conn = get_db()
@@ -6112,16 +6509,17 @@ def salvar_parceiro():
         cur.execute("""
             UPDATE parceiros
             SET nome=?, categoria=?, subtitulo=?, descricao=?, bairro=?, endereco=?, cidade=?,
-                lat=?, lng=?, telefone_whatsapp=?, whatsapp_url=?, logo_url=?, foto_capa=?, selo_tipo=?, destaque_esteira=?, ativo=1
+                lat=?, lng=?, telefone_whatsapp=?, whatsapp_url=?, logo_url=?, foto_capa=?, selo_tipo=?, destaque_esteira=?,
+                ponto_seguro_mediacao=?, possui_leitor_microchip=?, atendimento_24h=?, ativo=1
             WHERE id=?
-        """, (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira, int(parceiro_id)))
+        """, (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira, ponto_seguro_p, leitor_chip_p, atend_24h_p, int(parceiro_id)))
         pid = int(parceiro_id)
         cur.execute("DELETE FROM parceiro_produtos WHERE parceiro_id=?", (pid,))
     else:
         cur.execute("""
-            INSERT INTO parceiros (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone_whatsapp, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira, ativo, ordem)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)
-        """, (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira))
+            INSERT INTO parceiros (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone_whatsapp, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira, ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h, ativo, ordem)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)
+        """, (nome, categoria, subtitulo, descricao, bairro, endereco, cidade, lat, lng, telefone, whatsapp_url, logo_url, foto_capa, selo_tipo, destaque_esteira, ponto_seguro_p, leitor_chip_p, atend_24h_p))
         pid = cur.lastrowid
 
     # Salva produtos promocionais
@@ -6241,7 +6639,10 @@ def api_patrocinadores_ativos():
                COALESCE(vigencia_meses, 6) AS vigencia_meses,
                COALESCE(data_vencimento, '') AS data_vencimento,
                COALESCE(apadrinhamento_modo, 'causa_cidade') AS apadrinhamento_modo,
-               COALESCE(teto_mensal_rs, 0) AS teto_mensal_rs
+               COALESCE(teto_mensal_rs, 0) AS teto_mensal_rs,
+               COALESCE(ponto_seguro_mediacao, 0) AS ponto_seguro_mediacao,
+               COALESCE(possui_leitor_microchip, 0) AS possui_leitor_microchip,
+               COALESCE(atendimento_24h, 0) AS atendimento_24h
         FROM patrocinadores_campanhas
         WHERE ativo = 1
         ORDER BY ordem ASC, id DESC
@@ -6505,6 +6906,9 @@ def api_mesa_patrocinadores():
             conn.close()
             return jsonify({"ok": False, "error": "Selecione a ONG homologada para a modalidade Apadrinhar ONG (70/30)."}), 400
         data_venc_p = _calcular_data_vencimento_plano(vigencia_meses_p, data.get("data_vencimento"))
+        ponto_seguro_pat = 1 if data.get("ponto_seguro_mediacao") else 0
+        leitor_chip_pat = 1 if data.get("possui_leitor_microchip") else 0
+        atend_24h_pat = 1 if data.get("atendimento_24h") else 0
 
         if pat_id and str(pat_id).isdigit():
             cur.execute("""
@@ -6515,6 +6919,7 @@ def api_mesa_patrocinadores():
                     intervalo_minicards=?, ativo=?, ordem=?, lat=?, lng=?,
                     ong_id=?, ong_nome=?, plano_tipo=?, vigencia_meses=?, data_vencimento=?,
                     apadrinhamento_modo=?, comprovante_mantenedor=?, teto_mensal_rs=?,
+                    ponto_seguro_mediacao=?, possui_leitor_microchip=?, atendimento_24h=?,
                     updated_at=CURRENT_TIMESTAMP
                 WHERE id=?
             """, (
@@ -6524,6 +6929,7 @@ def api_mesa_patrocinadores():
                 intervalo_minicards, ativo, ordem, lat, lng,
                 ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p,
                 apadrinhamento_p, comp_mant_p, teto_mensal_p,
+                ponto_seguro_pat, leitor_chip_pat, atend_24h_pat,
                 int(pat_id)
             ))
             novo_id = int(pat_id)
@@ -6535,15 +6941,17 @@ def api_mesa_patrocinadores():
                     mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                     intervalo_minicards, ativo, ordem, lat, lng,
                     ong_id, ong_nome, plano_tipo, vigencia_meses, data_vencimento,
-                    apadrinhamento_modo, comprovante_mantenedor, teto_mensal_rs
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    apadrinhamento_modo, comprovante_mantenedor, teto_mensal_rs,
+                    ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 nome, segmento, cidade, estado, bairro, endereco, whatsapp, whatsapp_url, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
                 mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias,
                 intervalo_minicards, ativo, ordem, lat, lng,
                 ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p,
-                apadrinhamento_p, comp_mant_p, teto_mensal_p
+                apadrinhamento_p, comp_mant_p, teto_mensal_p,
+                ponto_seguro_pat, leitor_chip_pat, atend_24h_pat
             ))
             novo_id = cur.lastrowid
 
@@ -7051,6 +7459,7 @@ def _consultar_animais_perfil_publico(cur, where_sql, params_tuple, offset_ani=0
         d_a["pilar"] = d_a.get("pilar") or "pet"
         d_a["ninhada_itens"] = _parse_ninhada_itens(d_a.get("ninhada_itens_json"))
         d_a["ficha_pet"] = _parse_ficha_pet(d_a.get("ficha_pet_json"), incluir_privados=False)
+        d_a.pop("ficha_pet_json", None)
         lim_f_a = 10 if d_a.get("tipo") == "carrossel_passeio" else 4
         fotos_a = _parse_carrossel_fotos(d_a.get("carrossel_fotos_json"), d_a.get("foto_url"), max_itens=lim_f_a)
         d_a["fotos"] = fotos_a
@@ -7161,6 +7570,7 @@ def detalhe_protetor(identificador):
                 d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
                 d_mp["autor_verificado"] = int(bool(protetor.get("verificado")))
                 d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
+                d_mp.pop("ficha_pet_json", None)
                 fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=4)
                 d_mp["fotos"] = fotos_mp_pub
                 d_mp["carrossel_fotos"] = fotos_mp_pub if len(fotos_mp_pub) > 1 else []
@@ -7252,6 +7662,7 @@ def detalhe_protetor(identificador):
         d_mp["autor_nome"] = protetor.get("nome") or "Tutor"
         d_mp["autor_verificado"] = int(bool(int(protetor.get("verificado") or 0) == 1 or int(protetor.get("verificado_ong") or 0) == 1 or token == "alerta_pet_brasil_oficial"))
         d_mp["ficha_pet"] = _parse_ficha_pet(d_mp.get("ficha_pet_json"), incluir_privados=False)
+        d_mp.pop("ficha_pet_json", None)
         fotos_mp_pub = _parse_carrossel_fotos(d_mp.get("fotos_json"), d_mp.get("foto_url"), max_itens=4)
         d_mp["fotos"] = fotos_mp_pub
         d_mp["carrossel_fotos"] = fotos_mp_pub if len(fotos_mp_pub) > 1 else []
@@ -7652,8 +8063,9 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
                 ja_existe_ativo = True
 
         if not ja_existe_ativo and (novo_status != "memorial" or data.get("divulgar_no_feed", True)):
-            u_row = cur.execute("SELECT nome, whatsapp FROM usuarios WHERE autor_token = ?", (pet_d["autor_token"],)).fetchone()
+            u_row = cur.execute("SELECT nome, whatsapp, COALESCE(email, '') AS email FROM usuarios WHERE autor_token = ?", (pet_d["autor_token"],)).fetchone()
             autor_nome = (data.get("autor_nome") or (u_row["nome"] if u_row and u_row["nome"] else "") or "Tutor")[:100]
+            autor_email_mp = (u_row["email"] if u_row and "email" in u_row.keys() else "") or ""
             consent_cont = 0 if novo_status == "memorial" else (1 if data.get("consentimento_contato", True) else 0)
             contato_wa = ""  # Diretriz Rigo: ZERO WhatsApp pessoal em alertas de pets (comunicacao no Chat de Transparencia / Mediacao)
             lat_f, lng_f = _resolver_coord_pet_ciclo(data.get("lat"), data.get("lng"), cidade_ev, estado_ev)
@@ -7699,25 +8111,71 @@ def _sincronizar_alerta_meu_pet_cur(cur, pet_d, data, novo_status):
                 ficha_mp_json = json.dumps(ficha_ado_obj, ensure_ascii=False)
             prec_local_mp = _resolver_precisao_local(tipo_alerta, status_pet_al, "", data.get("precisao_local"))
             rua_ins_mp = "" if prec_local_mp == "aproximada_200m" else rua_ev
+            ip_cli_mp = _obter_ip_cliente()
+            dhash_mp, miolo_mp = _resolver_hashes_foto(foto_capa_sync) if foto_capa_sync else ("", "")
+            res_clone_mp = {"bloqueado": False, "semelhantes": []}
+            if novo_status == "perdido":
+                res_clone_mp = _auditar_e_proteger_clonagem_anuncio(
+                    cur,
+                    None,
+                    tipo_alerta,
+                    pet_d.get("especie") or "cachorro",
+                    pet_d.get("raca") or "",
+                    cidade_ev,
+                    titulo_final,
+                    foto_capa_sync,
+                    dhash_mp,
+                    miolo_mp,
+                    pet_d["autor_token"],
+                    autor_nome=autor_nome,
+                    autor_email=autor_email_mp,
+                    ip_cli=ip_cli_mp,
+                )
+                if res_clone_mp.get("bloqueado"):
+                    res_clone_mp["_payload_tentativa"] = {
+                        "autor_token": pet_d["autor_token"],
+                        "autor_nome": autor_nome,
+                        "autor_email": autor_email_mp,
+                        "autor_ip": ip_cli_mp,
+                        "titulo": titulo_final,
+                        "especie": pet_d.get("especie") or "cachorro",
+                        "cidade": cidade_ev,
+                    }
+                    raise ClonagemBloqueadaError(res_clone_mp)
+
             cur.execute("""
                 INSERT INTO alertas (
                     tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
-                    peso, foto_url, carrossel_fotos_json, contato, recompensa, link_noticia, autor_token, autor_nome,
+                    peso, foto_url, carrossel_fotos_json, foto_hash_dhash, foto_hash_miolo, ip_criacao,
+                    contato, recompensa, link_noticia, autor_token, autor_nome,
                     fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
                     severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
                     sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
                     infrator_nome, status_denuncia, ficha_pet_json, precisao_local, created_at
                 )
-                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?, ?, ?)
+                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, '', '', ?, ?, 'comunidade_pet', 'Comunidade Pet', ?, ?, ?, ?, ?, NULL, 'normal', ?, ?, ?, ?, ?, 0, '', '', '', '', 'nova', ?, ?, ?)
             """, (
                 tipo_alerta, cidade_ev, cidade_norm_ev, estado_ev, estado_ev, titulo_final, desc_final, rua_ins_mp, bairro_ev, float(lat_f), float(lng_f),
-                foto_capa_sync, fotos_sync_json, contato_wa, pet_d["autor_token"], autor_nome,
+                foto_capa_sync, fotos_sync_json, dhash_mp, miolo_mp, ip_cli_mp, contato_wa, pet_d["autor_token"], autor_nome,
                 pet_d.get("especie") or "cachorro", pet_d.get("raca") or "", pet_d.get("cor") or "", pet_d.get("porte") or "medio", status_pet_al,
                 consent_cont, int(pet_d.get("castrado") or 0), int(pet_d.get("vacinado") or 0),
                 (pet_d.get("idade_texto") or "adulto")[:30], (pet_d.get("sexo") or "indefinido")[:20], ficha_mp_json, prec_local_mp, agora,
             ))
             alerta_criado_id = cur.lastrowid
             alerta_ativo_id = alerta_criado_id
+            if res_clone_mp.get("semelhantes"):
+                _notificar_semelhantes_clonagem(
+                    cur,
+                    alerta_criado_id,
+                    titulo_final,
+                    pet_d.get("especie") or "cachorro",
+                    cidade_ev,
+                    pet_d["autor_token"],
+                    autor_nome,
+                    autor_email_mp,
+                    ip_cli_mp,
+                    res_clone_mp["semelhantes"],
+                )
             if novo_status == "adocao":
                 try:
                     qtd_adocao_mp = max(1, min(50, int(data.get("quantidade_adocao") or 1)))
@@ -7928,9 +8386,43 @@ def api_meus_pets():
     alerta_criado_id = None
     fcm_protetores = []
     if status_ciclo in ("perdido", "adocao") or (pet_id and data.get("sincronizar_ciclo")):
-        al_id_f, alerta_criado_id, cid_sync, bai_sync, fcm_protetores, _ = _sincronizar_alerta_meu_pet_cur(
-            cur, dict(row_saved), data, status_ciclo
-        )
+        try:
+            al_id_f, alerta_criado_id, cid_sync, bai_sync, fcm_protetores, _ = _sincronizar_alerta_meu_pet_cur(
+                cur, dict(row_saved), data, status_ciclo
+            )
+        except ClonagemBloqueadaError as exc_cl:
+            conn.rollback()
+            conn.close()
+            det = exc_cl.detalhes or {}
+            pt = det.get("_payload_tentativa") or {}
+            try:
+                conn_l = get_db()
+                _registrar_log_clonagem(
+                    conn_l.cursor(),
+                    "bloqueio_foto",
+                    alerta_original_id=det.get("alerta_original_id") or 0,
+                    autor_token=pt.get("autor_token") or token,
+                    autor_nome=pt.get("autor_nome") or "",
+                    autor_email=pt.get("autor_email") or "",
+                    autor_ip=pt.get("autor_ip") or "",
+                    distancia_dhash=det.get("distancia_dhash") or 64,
+                    distancia_miolo=det.get("distancia_miolo") or 64,
+                    motivo=det.get("motivo") or "",
+                    titulo_tentado=pt.get("titulo") or "",
+                    especie=pt.get("especie") or "",
+                    cidade=pt.get("cidade") or "",
+                )
+                conn_l.commit()
+                conn_l.close()
+            except Exception:
+                pass
+            return jsonify({
+                "error": det.get("motivo") or "Foto duplicada bloqueada pelo Escudo Anti-Clonagem.",
+                "clonagem_bloqueada": True,
+                "alerta_original_id": det.get("alerta_original_id") or 0,
+                "distancia_dhash": det.get("distancia_dhash") or 64,
+                "distancia_miolo": det.get("distancia_miolo") or 64,
+            }), 409
         cur.execute(
             "UPDATE meus_pets SET status_ciclo = ?, alerta_ativo_id = ?, updated_at = ? WHERE id = ?",
             (status_ciclo, al_id_f, agora, saved_id),
@@ -8022,9 +8514,21 @@ def api_ciclo_meu_pet(pet_id):
                 "minimo_dias": QUARENTENA_RESGATADO_DIAS,
             }), 403
     agora = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores, alerta_desfecho_id = _sincronizar_alerta_meu_pet_cur(
-        cur, pet_d, data, novo_status
-    )
+    try:
+        alerta_ativo_id, alerta_criado_id, cidade_ev, bairro_ev, fcm_protetores, alerta_desfecho_id = _sincronizar_alerta_meu_pet_cur(
+            cur, pet_d, data, novo_status
+        )
+    except ClonagemBloqueadaError as exc_cl:
+        conn.commit()
+        conn.close()
+        det = exc_cl.detalhes or {}
+        return jsonify({
+            "error": det.get("motivo") or "Foto duplicada bloqueada pelo Escudo Anti-Clonagem.",
+            "clonagem_bloqueada": True,
+            "alerta_original_id": det.get("alerta_original_id") or 0,
+            "distancia_dhash": det.get("distancia_dhash") or 64,
+            "distancia_miolo": det.get("distancia_miolo") or 64,
+        }), 409
     comentario_fixado_id = None
     if novo_status == "seguro" and alerta_desfecho_id and (data.get("comentario_fixado") or "").strip():
         comentario_fixado_id = _registrar_comentario_fixado_tutor(cur, alerta_desfecho_id, token, data.get("comentario_fixado"))
@@ -9845,9 +10349,11 @@ def listar_alertas():
     ong_por_token = {}
     verif_por_token = {"alerta_pet_brasil_oficial": 1}
     foto_por_token = {}
+    conta_nova_por_token = {}
+    agora_dt_list = datetime.now()
     try:
         for ur in cur.execute("""
-            SELECT autor_token, nome, ong_nome, foto_url, COALESCE(verificado, 0) AS verificado, COALESCE(verificado_ong, 0) AS verificado_ong
+            SELECT autor_token, nome, ong_nome, foto_url, COALESCE(verificado, 0) AS verificado, COALESCE(verificado_ong, 0) AS verificado_ong, COALESCE(created_at, '') AS created_at
             FROM usuarios
             WHERE COALESCE(autor_token, '') != ''
         """).fetchall():
@@ -9860,6 +10366,13 @@ def listar_alertas():
                 ong_por_token[tok_u] = ur["ong_nome"]
             if int(ur["verificado"] or 0) == 1 or int(ur["verificado_ong"] or 0) == 1:
                 verif_por_token[tok_u] = 1
+            if (ur["created_at"] or "").strip():
+                try:
+                    dt_uc = datetime.strptime(str(ur["created_at"]).strip()[:19], "%Y-%m-%d %H:%M:%S")
+                    if (agora_dt_list - dt_uc).total_seconds() < 48 * 3600:
+                        conta_nova_por_token[tok_u] = True
+                except Exception:
+                    pass
         for orow in cur.execute("SELECT admin_token, nome FROM ongs WHERE status = 'aprovada' AND COALESCE(admin_token, '') != ''").fetchall():
             if orow["admin_token"] and orow["admin_token"] not in ong_por_token:
                 ong_por_token[orow["admin_token"]] = orow["nome"]
@@ -9867,6 +10380,30 @@ def listar_alertas():
                 verif_por_token[orow["admin_token"]] = 1
     except Exception:
         pass
+
+    # Mapeamento booleano cego de microchip ativo na cidade/especie (NUNCA expoe numero de chip ou PII)
+    chips_perdidos_cidade = []
+    try:
+        for ch_r in cur.execute("""
+            SELECT id, autor_token, cidade_norm, especie, titulo, raca, ficha_pet_json
+            FROM alertas
+            WHERE ativo = 1 AND tipo = 'pet_perdido'
+              AND COALESCE(status_pet, 'desaparecido') NOT IN ('resolvido', 'encontrado', 'reencontrado', 'devolvido', 'rejeitado', 'excluido', 'adotado')
+              AND COALESCE(ficha_pet_json, '') LIKE '%rga_sinpatinhas%'
+            ORDER BY id DESC LIMIT 250
+        """).fetchall():
+            f_ch = _sanitizar_ficha_pet(ch_r["ficha_pet_json"])
+            if str(f_ch.get("rga_sinpatinhas") or "").strip():
+                chips_perdidos_cidade.append((
+                    int(ch_r["id"]),
+                    str(ch_r["autor_token"] or "").strip(),
+                    str(ch_r["cidade_norm"] or "").strip(),
+                    _limpar_texto_clonagem(ch_r["especie"] or ""),
+                    _limpar_texto_clonagem(ch_r["titulo"] or ""),
+                    _limpar_texto_clonagem(ch_r["raca"] or ""),
+                ))
+    except Exception:
+        chips_perdidos_cidade = []
     ong_ent_map = {}
     est_ent_map = {}
     emp_ent_map = {}
@@ -10036,6 +10573,30 @@ def listar_alertas():
         r["carrossel_fotos"] = fotos_r if (r.get("tipo") == "carrossel_passeio" or len(fotos_r) > 1) else []
         eh_dono_linha = bool(autor_token and r.get("autor_token") and r.get("autor_token") == autor_token)
         r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
+        ficha_srv_chip = _sanitizar_ficha_pet(r.get("ficha_pet_json"))
+        if not eh_dono_linha:
+            r["ficha_pet_json"] = json.dumps(r["ficha_pet"], ensure_ascii=False) if r["ficha_pet"] else ""
+        r["tem_microchip_sigiloso"] = bool(str(ficha_srv_chip.get("rga_sinpatinhas") or "").strip())
+        tok_row_c = str(r.get("autor_token") or "").strip()
+        r["autor_conta_nova"] = bool(conta_nova_por_token.get(tok_row_c, False))
+        cid_row_n = str(r.get("cidade_norm") or normalizar_cidade_busca(r.get("cidade") or "")).strip()
+        esp_row_n = _limpar_texto_clonagem(r.get("especie") or "")
+        tit_row_n = _limpar_texto_clonagem(r.get("titulo") or "")
+        raca_row_n = _limpar_texto_clonagem(r.get("raca") or "")
+        racas_gen_c = {"", "srd", "vira lata", "viralata", "sem raca definida", "misto", "nao informado", "indefinida", "indefinido"}
+        tem_chip_sem = False
+        if r.get("tipo") in ("pet_perdido", "pet_encontrado", "pet_resgatado"):
+            for ch_id, ch_tok, ch_cid, ch_esp, ch_tit, ch_raca in chips_perdidos_cidade:
+                if ch_id == r.get("id") or (ch_tok and tok_row_c and ch_tok == tok_row_c):
+                    continue
+                if ch_cid == cid_row_n and ch_esp == esp_row_n and esp_row_n:
+                    mesmo_t = (len(tit_row_n) >= 3 and ch_tit == tit_row_n)
+                    mesma_rc = (len(raca_row_n) >= 4 and raca_row_n not in racas_gen_c and ch_raca == raca_row_n)
+                    if mesmo_t or mesma_rc or (not r["tem_microchip_sigiloso"]):
+                        tem_chip_sem = True
+                        break
+        r["cidade_tem_microchip_semelhante"] = tem_chip_sem
+        r.pop("ip_criacao", None)
         r["tem_tutor_notificavel"] = bool(r.get("autor_token")) and r.get("fonte_tipo") != "imprensa"
         # Se for pet para adoção solidária e tutor autorizou LGPD, disponibiliza flag de contato
         eh_adocao = r.get("tipo") == "pet_adocao" or r.get("status_pet") == "adocao"
@@ -10095,7 +10656,8 @@ def criar_alerta():
             "error": "Categoria descontinuada na versão 3.0. O Alerta Urbano foca exclusivamente em Pets, Segurança Oficial e Utilidade Pública."
         }), 400
 
-    if pilar == "pet" and (data.get("fonte_tipo") == "imprensa" or "cgn" in (data.get("foto_url") or "").lower()):
+    foto_url_chk = (data.get("foto_url") or "").strip().lower()
+    if pilar == "pet" and (data.get("fonte_tipo") == "imprensa" or (not foto_url_chk.startswith("data:image/") and "cgn" in foto_url_chk)):
         return jsonify({"error": "Pets de imprensa não são permitidos na plataforma."}), 403
 
     if not eh_robo_autorizado and pilar not in ("pet", "transito"):
@@ -10151,9 +10713,10 @@ def criar_alerta():
     autor_token = (data.get("autor_token") or "").strip()[:100]
 
     # Blindagem Anti-Flood de publicações por IP e por conta
+    ip_cli_alerta = _obter_ip_cliente()
     eh_isento_rl = eh_robo_autorizado or autor_token in ("token_teste_rigo_presidente", "au_ycb93xuab4cmx0l046g", "alerta_pet_brasil_oficial")
     if not eh_isento_rl:
-        ip_cli_post = _obter_ip_cliente()
+        ip_cli_post = ip_cli_alerta
         ok_post_ip_hr, _ = _verificar_rate_limit_geral("post_ip_hr", ip_cli_post, 3600, 6, registrar=False)
         ok_post_ip_dia, _ = _verificar_rate_limit_geral("post_ip_dia", ip_cli_post, 86400, 15, registrar=False)
         if not ok_post_ip_hr or not ok_post_ip_dia:
@@ -10318,21 +10881,81 @@ def criar_alerta():
 
     prec_local_ins = _resolver_precisao_local(tipo, status_pet, "", data.get("precisao_local"))
     rua_ins_al = "" if (prec_local_ins == "aproximada_200m" and not eh_denuncia_sigilosa) else rua
-    foto_dhash_ins = _resolver_dhash_foto(foto_url) if foto_url else ""
+    foto_dhash_ins, foto_miolo_ins = _resolver_hashes_foto(foto_url) if foto_url else ("", "")
+    foto_meta_cli = data.get("foto_meta_cliente") or {}
+    if isinstance(foto_meta_cli, str):
+        try:
+            foto_meta_cli = json.loads(foto_meta_cli)
+        except Exception:
+            foto_meta_cli = {}
+    foto_meta_ins_str = ""
+    foto_risco_ins = "normal"
+    meta_risco_ia = False
+    if foto_url and not _eh_imagem_estoque_demo(foto_url):
+        try:
+            origem_cap_al = "camera_ao_vivo" if data.get("origem_captura") == "camera_ao_vivo" else ""
+            lvl_c, meta_c = _avaliar_risco_foto_avistamento(foto_url, origem_cap_al, foto_meta_cli)
+            foto_meta_ins_str = json.dumps(meta_c, ensure_ascii=False)[:1800]
+            if lvl_c == "alto" or meta_c.get("c2pa") or meta_c.get("softwares_ia"):
+                foto_risco_ins = lvl_c
+                meta_risco_ia = True
+        except Exception:
+            pass
+
+    autor_email_al = ""
+    if autor_token:
+        try:
+            u_em_r = cur.execute("SELECT COALESCE(email, '') AS email FROM usuarios WHERE autor_token = ?", (autor_token,)).fetchone()
+            if u_em_r:
+                autor_email_al = (u_em_r["email"] or "").strip()
+        except Exception:
+            pass
+
+    res_clone_al = {"bloqueado": False, "semelhantes": []}
+    if not eh_robo_autorizado and tipo in ("pet_perdido", "pet_encontrado", "pet_resgatado"):
+        res_clone_al = _auditar_e_proteger_clonagem_anuncio(
+            cur,
+            conn,
+            tipo,
+            especie,
+            raca,
+            cidade,
+            titulo,
+            foto_url,
+            foto_dhash_ins,
+            foto_miolo_ins,
+            autor_token,
+            autor_nome=autor_nome_req,
+            autor_email=autor_email_al,
+            ip_cli=ip_cli_alerta,
+            meta_risco_ia=meta_risco_ia,
+        )
+    if res_clone_al.get("bloqueado"):
+        conn.close()
+        return jsonify({
+            "error": res_clone_al["motivo"],
+            "clonagem_bloqueada": True,
+            "alerta_original_id": res_clone_al["alerta_original_id"],
+            "distancia_dhash": res_clone_al["distancia_dhash"],
+            "distancia_miolo": res_clone_al["distancia_miolo"],
+        }), 409
+
     cur.execute("""
         INSERT INTO alertas (
             tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
-            peso, foto_url, carrossel_fotos_json, foto_hash_dhash, contato, recompensa, link_noticia, autor_token, autor_nome,
+            peso, foto_url, carrossel_fotos_json, foto_hash_dhash, foto_hash_miolo, foto_meta_json, foto_risco_nivel, ip_criacao,
+            contato, recompensa, link_noticia, autor_token, autor_nome,
             fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
             severidade, consentimento_contato, castrado, vacinado, faixa_etaria,
             sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
             infrator_nome, status_denuncia, ficha_pet_json, entidade_tipo, entidade_id, precisao_local,
             resgate_origem, maus_tratos_bo, maus_tratos_validado, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         tipo, pilar, cidade, cidade_norm_ins, estado, estado, titulo, descricao, rua_ins_al, bairro, float(lat), float(lng),
-        foto_url, carrossel_fotos_json_ins, foto_dhash_ins, contato, recompensa, link_noticia, autor_token, autor_nome_req,
+        foto_url, carrossel_fotos_json_ins, foto_dhash_ins, foto_miolo_ins, foto_meta_ins_str, foto_risco_ins, ip_cli_alerta,
+        contato, recompensa, link_noticia, autor_token, autor_nome_req,
         fonte_tipo, fonte_nome, especie, raca, cor, porte, status_pet, pet_pai_id,
         severidade, consentimento, castrado, vacinado, faixa_etaria,
         sexo, sigiloso, orgao_destino, denunciante_nome, denunciante_whatsapp,
@@ -10340,6 +10963,19 @@ def criar_alerta():
         resgate_origem_ins, maus_tratos_bo_ins, maus_tratos_validado_ins, agora,
     ))
     novo_id = cur.lastrowid
+    if res_clone_al.get("semelhantes"):
+        _notificar_semelhantes_clonagem(
+            cur,
+            novo_id,
+            titulo,
+            especie,
+            cidade,
+            autor_token,
+            autor_nome_req,
+            autor_email_al,
+            ip_cli_alerta,
+            res_clone_al["semelhantes"],
+        )
     if tipo == "pet_adocao":
         try:
             qtd_adocao = max(1, min(50, int(data.get("quantidade_adocao") or 1)))
@@ -10392,7 +11028,7 @@ def criar_alerta():
 
     conn.commit()
     conn.close()
-
+    invalidar_cache_alertas()
     protetores_notificados = 0
     for tk_prot in fcm_protetores:
         try:
@@ -13361,6 +13997,8 @@ def api_minhas_postagens():
         r["autor_verificado"] = autor_verif
         eh_dono_linha = bool(token and r.get("autor_token") and r.get("autor_token") == token)
         r["ficha_pet"] = _parse_ficha_pet(r.get("ficha_pet_json"), incluir_privados=eh_dono_linha)
+        if not eh_dono_linha:
+            r.pop("ficha_pet_json", None)
     conn.close()
     return jsonify({"postagens": rows})
 
@@ -15442,25 +16080,102 @@ def gerenciar_denuncias_publicacoes():
             motivo = str(data.get("motivo", "")).strip()[:1000]
             autor_nome = str(data.get("autor_nome", "Anônimo")).strip()[:100]
             autor_tipo = str(data.get("autor_tipo", "Tutor")).strip()[:30]
+            den_autor_tok = str(data.get("autor_token") or "").strip()[:120]
+            tipo_den = str(data.get("tipo_denuncia") or "geral").strip().lower()[:40]
+            try:
+                alerta_orig_id = int(data.get("alerta_original_id") or 0)
+            except (TypeError, ValueError):
+                alerta_orig_id = 0
             if not pet_id or not motivo:
                 return jsonify({"status": "error", "message": "ID do animal e motivo são obrigatórios."}), 400
             
-            # Buscar dados do pet denunciado
+            # Buscar dados completos do pet denunciado e lastro do anunciante para eventual auditoria/polícia
+            ip_den = _obter_ip_cliente()
             conn = get_db()
             cur = conn.cursor()
-            cur.execute("SELECT id, titulo, autor_nome, bairro FROM alertas WHERE id = ?", (pet_id,))
+            cur.execute("""
+                SELECT id, titulo, autor_nome, autor_token, bairro, cidade, estado, uf, especie, lat, lng,
+                       COALESCE(ip_criacao, '') AS ip_criacao
+                FROM alertas WHERE id = ?
+            """, (pet_id,))
             row = cur.fetchone()
-            conn.close()
             pet_titulo = row["titulo"] if row else f"Pet #{pet_id}"
             pet_autor = row["autor_nome"] if row else "Desconhecido"
+            pet_autor_tok = (row["autor_token"] if row else "") or ""
             pet_bairro = row["bairro"] if row else "Cascavel"
+            pet_cidade = row["cidade"] if row else "Cascavel"
+            pet_estado = row["estado"] if row else "PR"
+            pet_especie = row["especie"] if row else ""
+            susp_ip = (row["ip_criacao"] if row else "") or ""
+            susp_email = ""
+            if pet_autor_tok:
+                ur_s = cur.execute(
+                    "SELECT COALESCE(email, '') AS email, COALESCE(ip_cadastro, '') AS ip_cad, COALESCE(ip_ultimo_acesso, '') AS ip_ult FROM usuarios WHERE autor_token = ?",
+                    (pet_autor_tok,),
+                ).fetchone()
+                if ur_s:
+                    susp_email = (ur_s["email"] or "").strip()
+                    susp_ip = susp_ip or (ur_s["ip_ult"] or ur_s["ip_cad"] or "")
+
+            tipo_alerta_den = "pet_denuncia_golpe" if tipo_den == "clone_falso_tutor" else "pet_denuncia_moderacao"
+            tit_den_al = f"Denúncia Anúncio Clonado #{pet_id}: {pet_titulo}" if tipo_den == "clone_falso_tutor" else f"Denúncia Card #{pet_id}: {pet_titulo}"
+            desc_den_al = (
+                f"{motivo}"
+                + (f" | Anúncio original do tutor: #{alerta_orig_id}" if alerta_orig_id else "")
+                + (f" | Conta suspeita IP: {susp_ip}" if susp_ip else "")
+            )[:600]
+            agora_den = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            cur.execute("""
+                INSERT INTO alertas (
+                    tipo, pilar, cidade, cidade_norm, estado, uf, titulo, descricao, rua, bairro, lat, lng,
+                    peso, foto_url, contato, recompensa, link_noticia, autor_token, autor_nome,
+                    fonte_tipo, fonte_nome, severidade, consentimento_contato, sigiloso, orgao_destino,
+                    denunciante_nome, denunciante_whatsapp, infrator_nome, status_denuncia,
+                    ip_criacao, clone_alerta_ref_id, created_at
+                )
+                VALUES (?, 'pet', ?, ?, ?, ?, ?, ?, '', ?, ?, ?, 1, '', '', '', '', ?, ?, 'denuncia_app', 'Denúncia App', 'alta', 0, 1, 'Moderacao', ?, '', ?, 'nova', ?, ?, ?)
+            """, (
+                tipo_alerta_den, pet_cidade, normalizar_cidade_busca(pet_cidade), pet_estado, pet_estado,
+                tit_den_al[:120], desc_den_al, pet_bairro,
+                float(row["lat"] or -24.9555) if row else -24.9555,
+                float(row["lng"] or -53.4550) if row else -53.4550,
+                den_autor_tok, autor_nome, autor_nome, pet_autor, ip_den, alerta_orig_id, agora_den,
+            ))
+            if tipo_den == "clone_falso_tutor":
+                _registrar_log_clonagem(
+                    cur,
+                    "denuncia_clone",
+                    alerta_original_id=alerta_orig_id,
+                    alerta_suspeito_id=pet_id,
+                    autor_token=pet_autor_tok,
+                    autor_nome=pet_autor,
+                    autor_email=susp_email,
+                    autor_ip=susp_ip,
+                    motivo=motivo,
+                    titulo_tentado=pet_titulo,
+                    especie=pet_especie,
+                    cidade=pet_cidade,
+                    payload_resumo=json.dumps({
+                        "denunciante_token": den_autor_tok,
+                        "denunciante_nome": autor_nome,
+                        "denunciante_ip": ip_den,
+                        "alerta_original_id": alerta_orig_id,
+                    }, ensure_ascii=False),
+                )
+            conn.commit()
+            conn.close()
+            invalidar_cache_alertas()
 
             registro = {
                 "id": int(time.time() * 1000),
                 "pet_id": pet_id,
+                "tipo_denuncia": tipo_den,
+                "alerta_original_id": alerta_orig_id,
                 "pet_titulo": pet_titulo,
                 "pet_autor": pet_autor,
                 "pet_bairro": pet_bairro,
+                "autor_suspeito_ip": susp_ip,
+                "autor_suspeito_email": susp_email,
                 "motivo": motivo,
                 "denunciante_nome": autor_nome,
                 "denunciante_tipo": autor_tipo,
@@ -16816,6 +17531,34 @@ def api_mesa_atualizar_status_denuncia(den_id):
     return jsonify({"status": "ok", "id": den_id, "status_denuncia": novo_status})
 
 
+@app.route("/api/mesa/anti-clonagem", methods=["GET"])
+def api_mesa_listar_clonagens():
+    """Auditoria interna da Mesa: lista bloqueios automáticos de fotos clonadas, radar silencioso e denúncias de falsos tutores com lastro de IP."""
+    conn = get_db()
+    cur = conn.cursor()
+    rows = [
+        dict(r)
+        for r in cur.execute(
+            """
+            SELECT id, data_hora, tipo_evento, alerta_original_id, alerta_suspeito_id,
+                   autor_tentativa_token, autor_tentativa_nome, autor_tentativa_email, autor_tentativa_ip,
+                   distancia_dhash, distancia_miolo, motivo, titulo_tentado, especie, cidade, payload_resumo
+            FROM tentativas_clonagem_log
+            ORDER BY id DESC
+            LIMIT 150
+            """
+        ).fetchall()
+    ]
+    conn.close()
+    resumo = {
+        "total": len(rows),
+        "bloqueios_foto": sum(1 for x in rows if x.get("tipo_evento") == "bloqueio_foto"),
+        "alertas_semelhantes": sum(1 for x in rows if x.get("tipo_evento") == "alerta_semelhante_silencioso"),
+        "denuncias_clone": sum(1 for x in rows if x.get("tipo_evento") == "denuncia_clone"),
+    }
+    return jsonify({"status": "ok", "logs": rows, "resumo": resumo})
+
+
 # ==============================================================================
 # SISTEMA DE COMENTÁRIOS DOS CARDS & SUPER CARDS (REDE SOCIAL ALERTA PET BRASIL)
 # - Escalável: tabela indexada + paginação (20/página) + contador em cache
@@ -17403,10 +18146,12 @@ def api_solicitar_mediacao_pet():
             pass
 
     # Registra mensagem publica oficial no Chat de Transparencia sem expor telefone/Pix
-    txt_chat = f"Mediação presencial solicitada às ONGs de {cidade_pet}. Local indicado: {ponto_seguro_nome}."
+    txt_chat = f"Mediação presencial solicitada na rede de {cidade_pet}. Ponto indicado: {ponto_seguro_nome}."
+    if any(k in ponto_seguro_nome.lower() for k in ("clínica", "clinica", "vet", "microchip", "hospital", "24h", "delegacia", "polícia", "guarda")):
+        txt_chat += " Na clínica parceira, peça sempre a leitura do microchip no momento da conferência."
     cur.execute("""
         INSERT INTO comentarios_pets (alerta_id, autor_token, autor_nome, autor_foto, autor_papel, texto, fixado, ativo)
-        VALUES (?, ?, 'Mediação por ONG', '', 'ong', ?, 0, 1)
+        VALUES (?, ?, 'Mediação Ponto Seguro', '', 'ong', ?, 0, 1)
     """, (alerta_id, solicitante_token, txt_chat[:390]))
     cur.execute("UPDATE alertas SET total_comentarios = (SELECT COUNT(*) FROM comentarios_pets WHERE alerta_id = ? AND ativo = 1) WHERE id = ?", (alerta_id, alerta_id))
 

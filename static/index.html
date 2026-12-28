@@ -11570,9 +11570,26 @@
           Sua denúncia será enviada imediatamente à moderação para fiscalização. <strong style="color:#991B1B;">Comunicação falsa de crime ou denunciação caluniosa sujeita o autor às penas dos Arts. 339 e 340 do Código Penal.</strong>
         </div>
         <input type="hidden" id="denuncia-pet-id" value="">
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="denuncia-tipo-select" class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Tipo de Denúncia *</label>
+          <select id="denuncia-tipo-select" onchange="if(typeof aoMudarTipoDenunciaPet==='function') aoMudarTipoDenunciaPet(this.value)" style="width:100%; height:44px; padding:0 12px; border-radius:12px; border:1.5px solid #CBD5E1; background:#F8FAFC; font-size:13.5px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+            <option value="geral">Fraude, anúncio irregular ou conteúdo impróprio</option>
+            <option value="clone_falso_tutor">Anúncio clonado / Falso tutor (usou meu pet ou foto)</option>
+          </select>
+        </div>
+        <div id="denuncia-clone-box" style="display:none; margin-bottom:14px; background:#FEF2F2; border:1.5px solid #FECACA; border-radius:12px; padding:12px;">
+          <div style="font-size:12px; font-weight:800; color:#991B1B; margin-bottom:6px;">Prova de Anterioridade &amp; Dossiê IP Automático</div>
+          <div style="font-size:12px; color:#7F1D1D; line-height:1.45; margin-bottom:8px;">
+            Vinculando o seu anúncio original abaixo, a moderação recebe a hora exata da sua publicação anterior e o registro de IP/conta do suspeito.
+          </div>
+          <label for="denuncia-alerta-original" style="display:block; font-size:11px; font-weight:800; color:#7F1D1D; margin-bottom:4px; text-transform:uppercase;">Seu anúncio ou pet original</label>
+          <select id="denuncia-alerta-original" style="width:100%; height:40px; padding:0 10px; border-radius:10px; border:1.5px solid #FCA5A5; background:#FFFFFF; color:#0F172A; font-size:13px; font-weight:700;">
+            <option value="0">Selecionar meu pet / publicação original (opcional)</option>
+          </select>
+        </div>
         <div class="form-group" style="margin-bottom:16px;">
           <label class="form-label" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.3px;">Motivo da Denúncia *</label>
-          <textarea id="denuncia-motivo-texto" class="form-input" rows="5" placeholder="Escreva aqui o motivo da denúncia" style="width:100%; min-height:110px; padding:12px 14px; border-radius:12px; border:1.5px solid #CBD5E1; background:#F8FAFC; font-size:14px; font-weight:600; color:#0F172A; box-sizing:border-box; resize:vertical;"></textarea>
+          <textarea id="denuncia-motivo-texto" class="form-input" rows="5" placeholder="Escreva aqui os detalhes do que aconteceu" style="width:100%; min-height:110px; padding:12px 14px; border-radius:12px; border:1.5px solid #CBD5E1; background:#F8FAFC; font-size:14px; font-weight:600; color:#0F172A; box-sizing:border-box; resize:vertical;"></textarea>
         </div>
         <button type="button" onclick="enviarDenunciaPet()" style="width:100%; height:48px; border-radius:14px; background:#DC2626; color:#FFFFFF; border:none; font-weight:900; font-size:14px; cursor:pointer; box-shadow:0 3px 10px rgba(220,38,38,0.3); display:flex; align-items:center; justify-content:center; letter-spacing:0.3px;">
           Confirmar Denúncia
@@ -12487,12 +12504,15 @@
         </div>
         <button type="button" onclick="fecharModalMediacaoPet()" style="width:32px; height:32px; border-radius:999px; border:1px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:16px; font-weight:900; cursor:pointer;">&times;</button>
       </div>
-      <div style="background:#F0FDF4; border-radius:12px; padding:10px 12px; font-size:12px; font-weight:600; color:#15803D; line-height:1.45; margin-bottom:12px;">
-        Nunca encontre desconhecidos em locais isolados. Solicite acompanhamento presencial diretamente às <strong>ONGs Homologadas</strong> da cidade no endereço oficial da instituição.
+      <div style="background:#F0FDF4; border-radius:12px; padding:11px 12px; font-size:12.5px; font-weight:600; color:#15803D; line-height:1.45; margin-bottom:12px;">
+        Nunca encontre desconhecidos em locais isolados. Prefira <strong>Clínicas Parceiras (Ponto Seguro com Leitor de Microchip)</strong>, <strong>ONGs Homologadas</strong> ou, nos fins de semana e cidades sem plantão, <strong>Pontos Públicos 24h</strong> (Delegacia de Polícia ou Base PM/Guarda).
+      </div>
+      <div id="med-alerta-microchip-box" style="display:none; background:#FEF2F2; border:1.5px solid #FCA5A5; border-radius:12px; padding:10px 12px; font-size:12px; font-weight:700; color:#991B1B; line-height:1.45; margin-bottom:12px;">
+        <strong>Alerta de Segurança (Microchip &amp; Anti-Clonagem):</strong> Há ocorrência recente com microchip sigiloso na cidade para espécie semelhante (ou conta recém-criada). Exija a leitura do microchip na clínica parceira — mesmo que algum anúncio afirme que o animal "não possui chip".
       </div>
       <input type="hidden" id="med-alerta-id" value="">
       <div class="form-group" style="margin-bottom:10px;">
-        <label for="med-ponto-seguro" style="display:block; font-size:11px; font-weight:900; color:#0F172A; text-transform:uppercase; margin-bottom:5px;">Escolha a ONG / Endereço de entrega *</label>
+        <label for="med-ponto-seguro" style="display:block; font-size:11px; font-weight:900; color:#0F172A; text-transform:uppercase; margin-bottom:5px;">Escolha o Ponto Seguro (Clínica com Leitor, ONG ou 24h) *</label>
         <select id="med-ponto-seguro" onchange="if(typeof aoMudarLocalMediacaoPet==='function') aoMudarLocalMediacaoPet(this.value)" style="width:100%; height:42px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; padding:0 10px; font-size:12.5px; font-weight:700;">
           <option value="Sede de ONG Homologada da Cidade">Sede de ONG Homologada da Cidade</option>
         </select>
@@ -12564,6 +12584,10 @@
       <div class="form-group" style="margin-bottom:14px;">
         <label for="reiv-obs" style="display:block; font-size:12px; font-weight:800; color:#15803D; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.4px;">Detalhes que comprovam que é seu (Obrigatório)</label>
         <textarea id="reiv-obs" rows="4" maxlength="1500" placeholder="Ex.: Ele atende por Thor, tem uma mancha branca na pata direita e usava coleira azul..." style="width:100%; box-sizing:border-box; min-height:112px !important; height:112px !important; border-radius:12px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; padding:11px 12px; font-size:13px; line-height:1.45; font-weight:600; font-family:inherit; resize:none !important; overflow-y:auto;"></textarea>
+      </div>
+
+      <div style="background:#FFFBEB; border:1.5px solid #FDE68A; border-radius:12px; padding:10px 12px; font-size:12px; font-weight:700; color:#92400E; line-height:1.45; margin-bottom:10px;">
+        Nunca pague recompensa nem vá a local isolado. Em caso de dúvida de tutela ou raça semelhante, combine a entrega em <strong>Clínica Parceira (Ponto Seguro)</strong> para leitura do microchip na hora da conferência.
       </div>
 
       <button type="button" id="btn-enviar-reiv-tutor" onclick="enviarReivindicacaoTutor()" style="width:100%; height:48px; border-radius:14px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; border:none; font-size:14px; font-weight:900; cursor:pointer; box-shadow:0 4px 14px rgba(21, 128, 61,0.3); margin-top:4px;">
@@ -13188,7 +13212,7 @@
 
         <div class="form-group" style="margin-bottom:10px;">
           <label class="form-label">Segmento de Atuação *</label>
-          <select class="form-select" id="emp-cad-segmento" style="width:100%; height:42px; padding:6px 10px; font-size:13px; border-radius:10px; background:#FFFFFF; border:1.5px solid #CBD5E1; color:#0F172A; font-weight:700; box-sizing:border-box;">
+          <select class="form-select" id="emp-cad-segmento" onchange="if(typeof aoMudarSegmentoEmpresaRede==='function') aoMudarSegmentoEmpresaRede(this.value)" style="width:100%; height:42px; padding:6px 10px; font-size:13px; border-radius:10px; background:#FFFFFF; border:1.5px solid #CBD5E1; color:#0F172A; font-weight:700; box-sizing:border-box;">
             <option value="Clínica Veterinária">Clínica Veterinária</option>
             <option value="Hospital Veterinário 24h">Hospital Veterinário 24h</option>
             <option value="Pet Shop">Pet Shop</option>
@@ -13198,6 +13222,22 @@
             <option value="Hotel e Creche Pet">Hotel / Creche Pet</option>
             <option value="Serviços Pet">Serviços Pet / Adestramento / Outros</option>
           </select>
+        </div>
+
+        <div id="emp-cad-vet-seguro-box" style="background:#F0FDF4; border:none; border-radius:12px; padding:11px 12px; margin-bottom:10px;">
+          <div style="font-size:11.5px; font-weight:900; color:#15803D; margin-bottom:6px;">Rede de Proteção &amp; Mediação Segura (Opcional para Clínicas/Hospitais)</div>
+          <label style="display:flex; align-items:flex-start; gap:8px; font-size:12px; font-weight:700; color:#0F172A; margin-bottom:6px; cursor:pointer;">
+            <input type="checkbox" id="emp-cad-ponto-seguro" style="margin-top:2px;">
+            <span>Queremos atuar como Ponto Seguro de entrega/mediação de pets</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; font-size:12px; font-weight:700; color:#0F172A; margin-bottom:6px; cursor:pointer;">
+            <input type="checkbox" id="emp-cad-leitor-chip" style="margin-top:2px;">
+            <span>Possuímos Leitor de Microchip para conferência de tutela</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:8px; font-size:12px; font-weight:700; color:#0F172A; cursor:pointer;">
+            <input type="checkbox" id="emp-cad-atend-24h" style="margin-top:2px;">
+            <span>Atendimento / Plantão 24 horas (fins de semana e feriados)</span>
+          </label>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
@@ -26460,13 +26500,24 @@ let meioAmbienteLayer = null;
           <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
           ` : ''}
 
-          <button type="button" class="btn-fullscreen-menu-item" onclick="window.__origemMenuPetId=${petId}; abrirModalDenunciaPet(${petId})">
+          <button type="button" class="btn-fullscreen-menu-item" onclick="window.__origemMenuPetId=${petId}; abrirModalDenunciaPet(${petId}, 'geral')">
             <div class="menu-icon-wrap">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
             </div>
             <div style="flex:1;">
               <div style="font-size:13.5px; font-weight:900; color:#15803D;">Denunciar publicação</div>
               <div style="font-size:11px; color:#15803D;">Reportar trote, conteúdo falso ou spam para moderação</div>
+            </div>
+          </button>
+          <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
+
+          <button type="button" class="btn-fullscreen-menu-item" onclick="window.__origemMenuPetId=${petId}; abrirModalDenunciaPet(${petId}, 'clone_falso_tutor')">
+            <div class="menu-icon-wrap" style="background:#FEE2E2; color:#991B1B;">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13.5px; font-weight:900; color:#991B1B;">Denunciar Anúncio Clonado / Falso Tutor</div>
+              <div style="font-size:11px; color:#7F1D1D;">Acionar Escudo Anti-Clonagem se usaram seu pet ou sua foto</div>
             </div>
           </button>
           <div style="height:1px; background:rgba(21, 128, 61,0.16);"></div>
@@ -26592,11 +26643,49 @@ let meioAmbienteLayer = null;
       petCardAtivoId = null;
     }
 
-    function abrirModalDenunciaPet(petId) {
+    window.aoMudarTipoDenunciaPet = function(tipo) {
+      const box = document.getElementById('denuncia-clone-box');
+      if (box) box.style.display = (tipo === 'clone_falso_tutor') ? 'block' : 'none';
+      const ta = document.getElementById('denuncia-motivo-texto');
+      if (ta) {
+        ta.placeholder = (tipo === 'clone_falso_tutor')
+          ? 'Descreva o que foi clonado (ex: usaram a foto do meu pet e trocaram o texto para dizer que é deles)...'
+          : 'Escreva aqui os detalhes da denúncia';
+      }
+    };
+
+    function _popularSelectOriginaisDenuncia(petIdSuspeito) {
+      const selOrig = document.getElementById('denuncia-alerta-original');
+      if (!selOrig) return;
+      const opts = ['<option value="0">Selecionar meu pet / publicação original (opcional)</option>'];
+      const vistos = new Set();
+      (Array.isArray(state.alertas) ? state.alertas : []).forEach(a => {
+        if (!a || Number(a.id) === Number(petIdSuspeito)) return;
+        if (!state.autorToken || a.autor_token !== state.autorToken) return;
+        if (a.pilar !== 'pet') return;
+        vistos.add(Number(a.id));
+        opts.push(`<option value="${Number(a.id)}">Meu Alerta #${Number(a.id)} — ${escapeHtml(limparNomePetExibicao(a))} (${escapeHtml(a.bairro || a.cidade || '')})</option>`);
+      });
+      (Array.isArray(state.meusPets) ? state.meusPets : []).forEach(mp => {
+        const refId = Number(mp.alerta_ativo_id || 0);
+        if (refId > 0 && !vistos.has(refId) && refId !== Number(petIdSuspeito)) {
+          vistos.add(refId);
+          opts.push(`<option value="${refId}">Meus Pets: ${escapeHtml(mp.nome || 'Pet')} (Alerta #${refId})</option>`);
+        }
+      });
+      selOrig.innerHTML = opts.join('');
+    }
+
+    function abrirModalDenunciaPet(petId, tipoInicial) {
       fecharMenuPetCard();
       if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('registrar uma denúncia')) return;
       const inputId = document.getElementById('denuncia-pet-id');
       if (inputId) inputId.value = petId;
+      const selTipo = document.getElementById('denuncia-tipo-select');
+      const tipoFin = (tipoInicial === 'clone_falso_tutor') ? 'clone_falso_tutor' : 'geral';
+      if (selTipo) selTipo.value = tipoFin;
+      _popularSelectOriginaisDenuncia(petId);
+      aoMudarTipoDenunciaPet(tipoFin);
       const inputMotivo = document.getElementById('denuncia-motivo-texto');
       if (inputMotivo) inputMotivo.value = '';
       const modal = document.getElementById('modal-denunciar-pet');
@@ -26610,11 +26699,17 @@ let meioAmbienteLayer = null;
       if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('registrar uma denúncia')) return;
       const inputId = document.getElementById('denuncia-pet-id');
       const inputMotivo = document.getElementById('denuncia-motivo-texto');
+      const selTipo = document.getElementById('denuncia-tipo-select');
+      const selOrig = document.getElementById('denuncia-alerta-original');
       const petId = inputId ? inputId.value : null;
+      const tipoDenuncia = selTipo ? selTipo.value : 'geral';
+      const alertaOrigId = selOrig ? Number(selOrig.value || 0) : 0;
       let motivo = inputMotivo ? inputMotivo.value.trim() : '';
 
       if (!motivo) {
-        motivo = 'Denúncia comunitária registrada';
+        motivo = (tipoDenuncia === 'clone_falso_tutor')
+          ? 'Anúncio clonado / falso tutor usando foto ou dados do meu animal'
+          : 'Denúncia comunitária registrada';
       }
 
       const itemDen = petId ? _obterAlertaPorIdLocal(Number(petId)) : null;
@@ -26646,7 +26741,9 @@ let meioAmbienteLayer = null;
         return;
       }
 
-      mostrarToast('Denúncia enviada à moderação com sucesso.');
+      mostrarToast(tipoDenuncia === 'clone_falso_tutor'
+        ? 'Alerta de Anúncio Clonado enviado à auditoria com Prova de Anterioridade!'
+        : 'Denúncia enviada à moderação com sucesso.');
 
       try {
         fetch('/api/denuncias', {
@@ -26654,7 +26751,11 @@ let meioAmbienteLayer = null;
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             pet_id: petId,
+            tipo_denuncia: tipoDenuncia,
+            alerta_original_id: alertaOrigId,
             motivo: motivo,
+            autor_nome: usuarioAtual,
+            autor_token: state.autorToken || '',
             usuario: usuarioAtual
           })
         }).catch(err => {
@@ -30607,6 +30708,8 @@ let meioAmbienteLayer = null;
             await carregarDados();
             trocarAba('pets');
           }
+        } else if (resp.status === 409 && out && out.clonagem_bloqueada) {
+          mostrarAlertaCentral(out.error || 'Imagem idêntica ou derivada de outro anúncio ativo no aplicativo.', 'aviso', 'Escudo Anti-Clonagem');
         } else {
           mostrarToast(out.error || 'Erro ao publicar');
         }
@@ -31700,7 +31803,7 @@ let meioAmbienteLayer = null;
 
       const descEl = document.getElementById('reiv-modal-desc');
       const btnEnviar = document.getElementById('btn-enviar-reiv-tutor');
-      if (descEl) descEl.innerHTML = 'Informe um detalhe que comprove que este animal é seu. Quem acolheu receberá seu aviso em <strong>Minhas Notificações</strong> e vocês combinam no <strong>Chat de Transparência</strong> ou por <strong>Mediação de ONG</strong> (sem expor WhatsApp).';
+      if (descEl) descEl.innerHTML = 'Informe um detalhe que comprove que este animal é seu. Quem acolheu receberá seu aviso em <strong>Minhas Notificações</strong> e vocês combinam no <strong>Chat de Transparência</strong> ou em <strong>Clínica Parceira / ONG / Ponto Público 24h</strong> (para leitura do microchip quando houver).';
       if (btnEnviar) btnEnviar.textContent = 'Enviar Aviso a Quem Resgatou';
 
       // Lista os cards de Pet Perdido ativos do próprio tutor (se já cadastrou antes)
@@ -31917,8 +32020,35 @@ let meioAmbienteLayer = null;
       if (obsEl) obsEl.value = '';
       if (outEl) outEl.value = '';
       if (selEl) {
+        const alertaObj = petObj || null;
+        const alertBoxChip = document.getElementById('med-alerta-microchip-box');
+        if (alertBoxChip) {
+          const mostrarAlertaChip = !!(alertaObj && (alertaObj.cidade_tem_microchip_semelhante || alertaObj.autor_conta_nova || alertaObj.foto_risco_nivel === 'alto'));
+          alertBoxChip.style.display = mostrarAlertaChip ? 'block' : 'none';
+        }
         const cidAt = String((state.perfil && state.perfil.cidade) || state.cidadeAtual || 'Cascavel').trim().toLowerCase();
-        const optsHtml = [];
+        const clinicasOpts = [];
+        const nomesClinVistos = new Set();
+        const coletarClinica = (p) => {
+          if (!p || !p.nome) return;
+          const cidP = String(p.cidade || '').trim().toLowerCase();
+          if (cidP && cidP !== cidAt) return;
+          const ehPonto = Number(p.ponto_seguro_mediacao || 0) === 1 || Number(p.possui_leitor_microchip || 0) === 1 || Number(p.atendimento_24h || 0) === 1;
+          if (!ehPonto) return;
+          const chaveN = String(p.nome).trim().toLowerCase();
+          if (nomesClinVistos.has(chaveN)) return;
+          nomesClinVistos.add(chaveN);
+          const selos = [];
+          if (Number(p.possui_leitor_microchip || 0) === 1) selos.push('Leitor Microchip');
+          if (Number(p.atendimento_24h || 0) === 1) selos.push('24h');
+          const endP = [p.endereco, p.bairro].filter(Boolean).join(', ');
+          const lbl = `Clínica Parceira ${p.nome}${selos.length ? ' • ' + selos.join(' • ') : ''}${endP ? ' (' + endP + ')' : ''}`;
+          clinicasOpts.push(`<option value="${escapeAttr(lbl)}">${escapeHtml(lbl)}</option>`);
+        };
+        (Array.isArray(state.patrocinadores) ? state.patrocinadores : []).forEach(coletarClinica);
+        (Array.isArray(state.parceiros) ? state.parceiros : []).forEach(coletarClinica);
+
+        const ongsOpts = [];
         const ongsLista = Array.isArray(state.ongs) ? state.ongs : [];
         const ongsDaCidade = ongsLista.filter(o => {
           const stO = String(o.status || 'aprovada').toLowerCase();
@@ -31929,13 +32059,24 @@ let meioAmbienteLayer = null;
         ongsDaCidade.forEach(o => {
           const endO = [o.endereco, o.bairro].filter(Boolean).join(', ');
           const valO = endO ? `ONG ${o.nome} (${endO})` : `Sede da ONG ${o.nome}`;
-          optsHtml.push(`<option value="${escapeAttr(valO)}">${escapeHtml(valO)}</option>`);
+          ongsOpts.push(`<option value="${escapeAttr(valO)}">${escapeHtml(valO)}</option>`);
         });
-        if (!optsHtml.length) {
-          optsHtml.push('<option value="Sede da ONG Homologada da Cidade">Sede da ONG Homologada da Cidade</option>');
+        if (!ongsOpts.length) {
+          ongsOpts.push('<option value="Sede de ONG Homologada da Cidade">Sede de ONG Homologada da Cidade</option>');
         }
-        optsHtml.push('<option value="__OUTRO_LOCAL__">Outro local público diurno (especificar abaixo)</option>');
-        selEl.innerHTML = optsHtml.join('');
+
+        const pontos24hOpts = [
+          '<option value="Delegacia de Polícia Civil (Plantão 24h)">Delegacia de Polícia Civil (Plantão 24h — Sáb/Dom)</option>',
+          '<option value="Base da Polícia Militar / Guarda Municipal (Área Pública)">Base da Polícia Militar / Guarda Municipal (24h)</option>'
+        ];
+        const gruposHtml = [];
+        if (clinicasOpts.length) {
+          gruposHtml.push(`<optgroup label="Clínicas Parceiras — Ponto Seguro &amp; Microchip">${clinicasOpts.join('')}</optgroup>`);
+        }
+        gruposHtml.push(`<optgroup label="ONGs Homologadas da Cidade">${ongsOpts.join('')}</optgroup>`);
+        gruposHtml.push(`<optgroup label="Pontos Públicos 24h (Fim de Semana / Sem Plantão Vet)">${pontos24hOpts.join('')}</optgroup>`);
+        gruposHtml.push('<option value="__OUTRO_LOCAL__">Outro local público diurno movimentado (especificar abaixo)</option>');
+        selEl.innerHTML = gruposHtml.join('');
         aoMudarLocalMediacaoPet(selEl.value);
       }
       m.style.display = 'flex';
@@ -38584,13 +38725,34 @@ let meioAmbienteLayer = null;
       return Boolean((ongId > 0 && (tipo === 'ong' || ongVerif)) || redeOng);
     }
 
+    window.aoMudarSegmentoEmpresaRede = function(seg) {
+      const boxVet = document.getElementById('emp-cad-vet-seguro-box');
+      if (!boxVet) return;
+      const s = String(seg || '').toLowerCase();
+      const ehVet = s.includes('clínica') || s.includes('clinica') || s.includes('hospital') || s.includes('veterin');
+      boxVet.style.display = ehVet ? 'block' : 'none';
+      if (!ehVet) {
+        ['emp-cad-ponto-seguro', 'emp-cad-leitor-chip', 'emp-cad-atend-24h'].forEach(id => {
+          const cb = document.getElementById(id);
+          if (cb) cb.checked = false;
+        });
+      }
+    };
+
     function limparFormularioCadastroEmpresaRede() {
       ['emp-cad-nome', 'emp-cad-responsavel', 'emp-cad-whatsapp', 'emp-cad-bairro', 'emp-cad-mensagem', 'emp-cad-ong-codigo'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
       });
+      ['emp-cad-ponto-seguro', 'emp-cad-leitor-chip', 'emp-cad-atend-24h'].forEach(id => {
+        const cb = document.getElementById(id);
+        if (cb) cb.checked = false;
+      });
       const segEl = document.getElementById('emp-cad-segmento');
-      if (segEl) segEl.selectedIndex = 0;
+      if (segEl) {
+        segEl.selectedIndex = 0;
+        aoMudarSegmentoEmpresaRede(segEl.value);
+      }
       const plEl = document.getElementById('emp-cad-plano');
       if (plEl) plEl.value = 'semestral';
       const selOng = document.getElementById('emp-cad-ong-id');
@@ -38791,7 +38953,10 @@ let meioAmbienteLayer = null;
             ong_codigo,
             plano_tipo,
             origem_indicacao: window.__origemLinkParceiroOng || 'app_direto',
-            autor_token: state.autorToken || ''
+            autor_token: state.autorToken || '',
+            ponto_seguro_mediacao: !!document.getElementById('emp-cad-ponto-seguro')?.checked,
+            possui_leitor_microchip: !!document.getElementById('emp-cad-leitor-chip')?.checked,
+            atendimento_24h: !!document.getElementById('emp-cad-atend-24h')?.checked
           })
         });
         const j = await r.json().catch(() => ({}));

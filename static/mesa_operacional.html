@@ -2719,6 +2719,40 @@
           </table>
         </div>
       </div>
+
+      <div class="excel-panel-card" style="padding:16px; border:1.5px solid #FECACA; background:#FFFDFD;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0; font-size:14px; font-weight:900; color:#991B1B;">Escudo Anti-Clonagem &amp; Auditoria de IPs (Marco Civil)</h3>
+            <p style="margin:2px 0 0 0; font-size:11.5px; color:#64748B;">Bloqueios automáticos de fotos copiadas (dHash + miolo central), Radar Silencioso e denúncias de falso tutor.</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span style="background:#FEE2E2; color:#991B1B; padding:4px 9px; border-radius:999px; font-size:11px; font-weight:900;">Bloqueios Foto: <strong id="clone-count-bloqueios">0</strong></span>
+            <span style="background:#FEF3C7; color:#92400E; padding:4px 9px; border-radius:999px; font-size:11px; font-weight:900;">Radar Semelhante: <strong id="clone-count-radar">0</strong></span>
+            <span style="background:#F3E8FF; color:#6B21A8; padding:4px 9px; border-radius:999px; font-size:11px; font-weight:900;">Denúncias Clone: <strong id="clone-count-denuncias">0</strong></span>
+            <button type="button" class="btn-excel-tool" style="height:30px; font-size:11px;" onclick="carregarAntiClonagemMesa()">Atualizar Auditoria</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="excel-grid" style="width:100%;">
+            <thead>
+              <tr>
+                <th style="width:110px;">Data/Hora</th>
+                <th style="width:130px;">Evento</th>
+                <th style="width:110px;">Vínculo Alertas</th>
+                <th>Conta / E-mail</th>
+                <th style="width:120px;">IP Registrado</th>
+                <th>Cidade / Pet</th>
+                <th style="width:95px;">Dist. dHash/Miolo</th>
+                <th>Motivo / Auditoria</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-clonagem-mesa">
+              <tr><td colspan="8" style="text-align:center; padding:16px; color:#64748B;">Carregando registros anti-clonagem...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- VISAO EXTRA DIRETORIA: PROJEÇÃO 12 MESES, ESPELHO RENDER E ESCADA DE ESCALA -->
@@ -3327,6 +3361,19 @@
               <label style="display:block; font-size:10.5px; color:#15803D;">Ordem:</label>
               <input type="number" id="pat-ordem" class="form-input" value="1" min="0" max="999">
             </div>
+          </div>
+
+          <div style="background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:8px; padding:10px 12px; display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+            <strong style="font-size:11.5px; color:#1E40AF;">Rede Ponto Seguro &amp; Microchip:</strong>
+            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#1E3A8A; cursor:pointer;">
+              <input type="checkbox" id="pat-ponto-seguro"> Ponto Seguro de Mediação
+            </label>
+            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#1E3A8A; cursor:pointer;">
+              <input type="checkbox" id="pat-leitor-chip"> Possui Leitor de Microchip
+            </label>
+            <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#1E3A8A; cursor:pointer;">
+              <input type="checkbox" id="pat-atend-24h"> Plantão 24h (Fins de Semana)
+            </label>
           </div>
 
           <div style="display:flex; gap:10px;">
@@ -10494,6 +10541,44 @@
       } catch (err) {
         console.error('Erro carregarDenunciasMesa:', err);
       }
+      if (typeof carregarAntiClonagemMesa === 'function') carregarAntiClonagemMesa();
+    };
+
+    window.carregarAntiClonagemMesa = async function() {
+      const tbody = document.getElementById('tbody-clonagem-mesa');
+      try {
+        const resp = await fetch('/api/mesa/anti-clonagem?t=' + Date.now(), { cache: 'no-store' });
+        const data = resp.ok ? await resp.json() : { logs: [], resumo: {} };
+        const logs = Array.isArray(data.logs) ? data.logs : [];
+        const res = data.resumo || {};
+        if (document.getElementById('clone-count-bloqueios')) document.getElementById('clone-count-bloqueios').textContent = String(res.bloqueios_foto || 0);
+        if (document.getElementById('clone-count-radar')) document.getElementById('clone-count-radar').textContent = String(res.alertas_semelhantes || 0);
+        if (document.getElementById('clone-count-denuncias')) document.getElementById('clone-count-denuncias').textContent = String(res.denuncias_clone || 0);
+        if (!tbody) return;
+        if (!logs.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px; color:#64748B;">Nenhuma tentativa de clonagem registrada até o momento.</td></tr>';
+          return;
+        }
+        const badgeEvt = (tp) => {
+          if (tp === 'bloqueio_foto') return '<span style="background:#FEE2E2; color:#991B1B; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:900;">BLOQUEIO 409</span>';
+          if (tp === 'denuncia_clone') return '<span style="background:#F3E8FF; color:#6B21A8; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:900;">DENÚNCIA CLONE</span>';
+          return '<span style="background:#FEF3C7; color:#92400E; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:900;">RADAR SILENCIOSO</span>';
+        };
+        tbody.innerHTML = logs.map(l => `
+          <tr>
+            <td style="font-size:11px; white-space:nowrap;">${_escMesa((l.data_hora || '').slice(0, 16))}</td>
+            <td>${badgeEvt(l.tipo_evento)}</td>
+            <td style="font-size:11px; font-family:monospace;">Orig #${Number(l.alerta_original_id || 0)}${Number(l.alerta_suspeito_id || 0) ? ' → Susp #' + Number(l.alerta_suspeito_id) : ''}</td>
+            <td style="font-size:11px;"><strong>${_escMesa(l.autor_tentativa_nome || 'Sem nome')}</strong><br><span style="color:#64748B;">${_escMesa(l.autor_tentativa_email || l.autor_tentativa_token || '')}</span></td>
+            <td style="font-family:monospace; font-size:11px;">${_escMesa(l.autor_tentativa_ip || 'N/D')}</td>
+            <td style="font-size:11px;">${_escMesa(l.cidade || '')}<br><strong>${_escMesa(l.titulo_tentado || '')}</strong></td>
+            <td style="font-family:monospace; font-size:11px; text-align:center;">${l.distancia_dhash != null ? l.distancia_dhash : '-'} / ${l.distancia_miolo != null ? l.distancia_miolo : '-'}</td>
+            <td style="font-size:11px;">${_escMesa(l.motivo || '')}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px; color:#DC2626;">Erro ao carregar auditoria anti-clonagem.</td></tr>';
+      }
     };
 
     window.limparFiltrosDenunciasMesa = function() {
@@ -11326,6 +11411,9 @@
       if (document.getElementById('pat-show-minicards')) document.getElementById('pat-show-minicards').checked = true;
       if (document.getElementById('pat-show-ocorrencias')) document.getElementById('pat-show-ocorrencias').checked = true;
       if (document.getElementById('pat-ativo')) document.getElementById('pat-ativo').checked = true;
+      if (document.getElementById('pat-ponto-seguro')) document.getElementById('pat-ponto-seguro').checked = false;
+      if (document.getElementById('pat-leitor-chip')) document.getElementById('pat-leitor-chip').checked = false;
+      if (document.getElementById('pat-atend-24h')) document.getElementById('pat-atend-24h').checked = false;
       if (document.getElementById('pat-form-titulo')) document.getElementById('pat-form-titulo').textContent = 'Cadastrar / Editar Patrocinador';
       const fb = document.getElementById('pat-form-feedback');
       if (fb) fb.style.display = 'none';
@@ -11404,7 +11492,7 @@
               ${p.banner_data ? `<img src="${p.banner_data}" style="width:52px; height:32px; object-fit:cover; border:1px solid #E2E8F0; border-radius:4px;">` : ''}
             </div>
           </td>
-          <td><strong>${_escMesa(p.nome)}</strong><div style="font-size:10.5px; color:#64748B;">${_escMesa(p.segmento || '')}</div><div style="font-size:10px; color:${p.apadrinhamento_modo === 'patrocinador_master' ? '#0F172A' : (p.apadrinhamento_modo === 'mantenedor_ong' ? '#92400E' : '#15803D')}; font-weight:800; margin-top:2px;">${p.apadrinhamento_modo === 'patrocinador_master' ? 'Master • 100% Plataforma' : (p.apadrinhamento_modo === 'mantenedor_ong' ? `Mantenedor ONG: ${_escMesa(p.ong_nome || '#' + p.ong_id)} (Teto R$ ${Number(p.teto_mensal_rs || 150).toFixed(0)})` : (Number(p.ong_id || 0) > 0 ? `ONG: ${_escMesa(p.ong_nome || '#' + p.ong_id)} (70/30)` : 'Causa Cidade (70/30)'))}</div></td>
+          <td><strong>${_escMesa(p.nome)}</strong><div style="font-size:10.5px; color:#64748B;">${_escMesa(p.segmento || '')}</div><div style="font-size:10px; color:${p.apadrinhamento_modo === 'patrocinador_master' ? '#0F172A' : (p.apadrinhamento_modo === 'mantenedor_ong' ? '#92400E' : '#15803D')}; font-weight:800; margin-top:2px;">${p.apadrinhamento_modo === 'patrocinador_master' ? 'Master • 100% Plataforma' : (p.apadrinhamento_modo === 'mantenedor_ong' ? `Mantenedor ONG: ${_escMesa(p.ong_nome || '#' + p.ong_id)} (Teto R$ ${Number(p.teto_mensal_rs || 150).toFixed(0)})` : (Number(p.ong_id || 0) > 0 ? `ONG: ${_escMesa(p.ong_nome || '#' + p.ong_id)} (70/30)` : 'Causa Cidade (70/30)'))}</div><div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:3px;">${Number(p.ponto_seguro_mediacao) === 1 ? '<span style="background:#DCFCE7; color:#166534; padding:1px 5px; border-radius:4px; font-size:9.5px; font-weight:800;">Ponto Seguro</span>' : ''}${Number(p.possui_leitor_microchip) === 1 ? '<span style="background:#DBEAFE; color:#1E40AF; padding:1px 5px; border-radius:4px; font-size:9.5px; font-weight:800;">Leitor Microchip</span>' : ''}${Number(p.atendimento_24h) === 1 ? '<span style="background:#FEF3C7; color:#92400E; padding:1px 5px; border-radius:4px; font-size:9.5px; font-weight:800;">24h</span>' : ''}</div></td>
           <td><strong>${_escMesa(p.cidade || 'Cascavel')}</strong> - ${_escMesa(p.estado || 'PR')}<div style="font-size:10.5px; color:#64748B;">${_escMesa(p.bairro || '')}</div></td>
           <td><span style="background:${_obterConfigSeloPatrocinadorMesa(p.apadrinhamento_modo, p.tag_selo).bg}; color:${_obterConfigSeloPatrocinadorMesa(p.apadrinhamento_modo, p.tag_selo).cor}; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:900;">${_escMesa(_obterConfigSeloPatrocinadorMesa(p.apadrinhamento_modo, p.tag_selo).label)}</span><div style="font-size:11px; margin-top:2px;">${_escMesa(p.titulo_campanha || '')}</div><div style="font-size:10px; color:#475569; margin-top:2px;">${p.plano_tipo === 'anual' ? 'Anual (12m)' : 'Semestral (6m)'}${p.data_vencimento ? ` • Venc: ${_escMesa(p.data_vencimento)}` : ''}</div></td>
           <td style="font-size:11px;">
@@ -11464,6 +11552,9 @@
         intervalo_ocorrencias: parseInt(document.getElementById('pat-int-ocorrencias')?.value || '15', 10) || 15,
         ordem: parseInt(document.getElementById('pat-ordem')?.value || '1', 10) || 1,
         ativo: Boolean(document.getElementById('pat-ativo')?.checked),
+        ponto_seguro_mediacao: Boolean(document.getElementById('pat-ponto-seguro')?.checked),
+        possui_leitor_microchip: Boolean(document.getElementById('pat-leitor-chip')?.checked),
+        atendimento_24h: Boolean(document.getElementById('pat-atend-24h')?.checked),
       };
       const resp = await fetch('/api/mesa/patrocinadores', {
         method: 'POST',
@@ -11514,6 +11605,9 @@
       document.getElementById('pat-int-ocorrencias').value = String(p.intervalo_ocorrencias || 15);
       document.getElementById('pat-ordem').value = String(p.ordem || 1);
       document.getElementById('pat-ativo').checked = Boolean(Number(p.ativo));
+      if (document.getElementById('pat-ponto-seguro')) document.getElementById('pat-ponto-seguro').checked = Boolean(Number(p.ponto_seguro_mediacao || 0));
+      if (document.getElementById('pat-leitor-chip')) document.getElementById('pat-leitor-chip').checked = Boolean(Number(p.possui_leitor_microchip || 0));
+      if (document.getElementById('pat-atend-24h')) document.getElementById('pat-atend-24h').checked = Boolean(Number(p.atendimento_24h || 0));
       document.getElementById('pat-form-titulo').textContent = `Editando Patrocinador #${p.id}: ${p.nome}`;
       atualizarPreviewPatrocinadorMesa();
       document.getElementById('view-patrocinadores')?.scrollTo({ top: 0, behavior: 'smooth' });
