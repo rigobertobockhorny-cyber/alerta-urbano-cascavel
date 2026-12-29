@@ -10790,7 +10790,7 @@
 
       <!-- SELETOR UNIFICADO NO TOPO: MEU PET • RESGATE • DOAÇÃO • ANIMAL COMUNITÁRIO • DENÚNCIA (SEM ADOÇÃO AVULSA ANTI-APROPRIAÇÃO) -->
       <div id="card-seletor-publicar-pet" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:12px; margin-bottom:12px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-        <div style="font-size:13.5px; font-weight:900; color:#0F172A; margin-bottom:8px;">Publicar ocorrência</div>
+        <div style="font-size:13.5px; font-weight:900; color:#0F172A; margin-bottom:8px;">Publicar pegada no Passeio</div>
         <div id="grid-seletor-tipo-pet-modal" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
           <button type="button" class="btn-tipo-ocorrencia-pet" data-modo="pet_perdido" onclick="selecionarModoPet('pet_perdido')" style="height:42px; border-radius:11px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#1E293B; font-size:12.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
             <span>Pet Perdido</span>
@@ -10908,6 +10908,7 @@
             <div id="pub-fotos3-grid"></div>
             <div id="photo-upload-hint" style="font-size:11.5px; color:#15803D; font-weight:700; margin-top:6px;">Toque para escolher ou tirar uma foto</div>
             <img id="pet-foto-preview" class="photo-preview" alt="Preview" style="display:none;">
+            <input type="file" id="pet-foto-camera" accept="image/*" capture="environment" style="display:none" onchange="previewFotoPet(this)">
             <input type="file" id="pet-foto-file" accept="image/*" style="display:none" onchange="previewFotoPet(this)">
           </div>
 
@@ -13741,39 +13742,26 @@
           <span style="font-size:10px; font-weight:900; color:#15803D; background:#F0FDF4; border:1px solid #E2E8F0; border-radius:999px; padding:3px 9px; white-space:nowrap;">VERSÃO INICIAL</span>
         </div>
 
-        <div style="font-size:12px; color:#475569; line-height:1.45; margin-bottom:10px;">
-          Tire uma foto do animal na sua frente pela câmera para comparar cores e formato na rede. Ainda em versão inicial — para máxima precisão, use <b>Farejar por Filtro</b>.
-        </div>
-
-        <div style="font-size:11px; color:#166534; background:#F0FDF4; border-radius:10px; padding:8px 10px; margin-bottom:12px; font-weight:700; line-height:1.35;">
-          Privacidade ativa: analisa apenas alertas públicos da rede. Animais de <b>Meus Pets</b> não participam desta busca.
+        <div style="font-size:12.5px; color:#475569; line-height:1.45; margin-bottom:14px;">
+          Aponte a câmera para o animal na rua e veja se já existe alerta parecido. Para uma busca completa, use o <b>Farejar por Filtro</b>.
         </div>
 
         <input type="file" id="input-farejar-ia-camera" accept="image/*" capture="environment" style="display:none;" onchange="aoSelecionarFotoFarejarIA(this)">
 
-        <!-- Ajuda rápida para melhorar acurácia (Espécie + Categoria) -->
-        <div style="margin-bottom:8px;">
-          <div style="font-size:11px; font-weight:800; color:#475569; margin-bottom:5px;">Qual animal está na foto? (Ajuda muito a IA):</div>
+        <!-- Filtro prático de espécie para aumentar acerto de cor e silhueta -->
+        <div style="margin-bottom:4px;">
+          <div style="font-size:11.5px; font-weight:800; color:#475569; margin-bottom:7px;">Espécie na foto:</div>
           <div id="grid-farejar-ia-especie" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
-            <button type="button" class="btn-filtro-fs-chip active" data-ia-esp="" onclick="selecionarFiltroFarejarIAEspecie('', this)" style="padding:7px 4px; font-size:11px;">Todas</button>
-            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="cao" onclick="selecionarFiltroFarejarIAEspecie('cao', this)" style="padding:7px 4px; font-size:11px;">Cachorro</button>
-            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="gato" onclick="selecionarFiltroFarejarIAEspecie('gato', this)" style="padding:7px 4px; font-size:11px;">Gato</button>
-            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="ave" onclick="selecionarFiltroFarejarIAEspecie('ave', this)" style="padding:7px 4px; font-size:11px;">Ave</button>
-          </div>
-        </div>
-        <div style="margin-bottom:12px;">
-          <div style="font-size:11px; font-weight:800; color:#475569; margin-bottom:5px;">Onde procurar:</div>
-          <div id="grid-farejar-ia-tipo" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
-            <button type="button" class="btn-filtro-fs-chip active" data-ia-tipo="todos" onclick="selecionarFiltroFarejarIATipo('todos', this)" style="padding:7px 4px; font-size:11px;">Todos</button>
-            <button type="button" class="btn-filtro-fs-chip" data-ia-tipo="pet_perdido" onclick="selecionarFiltroFarejarIATipo('pet_perdido', this)" style="padding:7px 4px; font-size:11px;">Perdidos</button>
-            <button type="button" class="btn-filtro-fs-chip" data-ia-tipo="pet_resgatado" onclick="selecionarFiltroFarejarIATipo('pet_resgatado', this)" style="padding:7px 4px; font-size:11px;">Resgates</button>
-            <button type="button" class="btn-filtro-fs-chip" data-ia-tipo="pet_adocao" onclick="selecionarFiltroFarejarIATipo('pet_adocao', this)" style="padding:7px 4px; font-size:11px;">Adoção</button>
+            <button type="button" class="btn-filtro-fs-chip active" data-ia-esp="" onclick="selecionarFiltroFarejarIAEspecie('', this)" style="padding:8px 4px; font-size:11.5px;">Todas</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="cao" onclick="selecionarFiltroFarejarIAEspecie('cao', this)" style="padding:8px 4px; font-size:11.5px;">Cachorro</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="gato" onclick="selecionarFiltroFarejarIAEspecie('gato', this)" style="padding:8px 4px; font-size:11.5px;">Gato</button>
+            <button type="button" class="btn-filtro-fs-chip" data-ia-esp="ave" onclick="selecionarFiltroFarejarIAEspecie('ave', this)" style="padding:8px 4px; font-size:11.5px;">Ave</button>
           </div>
         </div>
 
-        <div style="margin-bottom:4px;">
-          <button type="button" id="btn-farejar-ia-camera" onclick="abrirSeletorFotoFarejarIA()" style="width:100%; height:46px; border-radius:12px; border:none; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:13px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; box-shadow:0 3px 10px rgba(21,128,61,0.22);">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        <div style="margin-top:22px; margin-bottom:4px;">
+          <button type="button" id="btn-farejar-ia-camera" onclick="abrirSeletorFotoFarejarIA()" style="width:100%; height:54px; border-radius:14px; border:none; background:linear-gradient(135deg,#16A34A 0%,#15803D 100%); color:#FFFFFF; font-size:15px; font-weight:900; letter-spacing:0.2px; display:flex; align-items:center; justify-content:center; gap:9px; cursor:pointer; box-shadow:0 6px 16px rgba(21,128,61,0.28);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
             <span>Tirar Foto</span>
           </button>
         </div>
@@ -15767,6 +15755,12 @@
       return false;
     };
 
+    window._ehCtxCameraAoVivoPub = function(ctx) {
+      if (ctx !== 'pub') return false;
+      const t = String(document.getElementById('pet-tipo-input')?.value || '').trim();
+      return t === 'pet_resgatado' || t === 'animal_comunitario';
+    };
+
     window._podeExtrasFoto3 = function(ctx) {
       if (ctx === 'edit') return true;
       if (ctx === 'mp') {
@@ -15779,6 +15773,7 @@
       const lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx] : [];
       const capa = lista[0] || '';
       const ehItem = _ehCtxDoacaoEquipFoto(ctx);
+      const camOnly = _ehCtxCameraAoVivoPub(ctx);
       const podeExtras = _podeExtrasFoto3(ctx);
       if (ctx === 'pub') {
         state.fotoUploadUrl = capa;
@@ -15787,7 +15782,9 @@
         const hint = document.getElementById('photo-upload-hint');
         if (hint) {
           hint.textContent = lista.length === 0
-            ? (ehItem ? 'Toque para escolher ou tirar foto do item' : 'Foto de identificação • nítida e só do animal')
+            ? (camOnly
+                ? 'Câmera ao vivo obrigatória (galeria bloqueada contra fraudes)'
+                : (ehItem ? 'Toque para escolher ou tirar foto do item' : 'Foto de identificação • nítida e só do animal'))
             : (ehItem
                 ? 'Foto do item pronta! Após publicar você pode incluir outras fotos na edição.'
                 : 'Capa salva! Após finalizar o cadastro, você poderá incluir mais 3 fotos em Editar.');
@@ -15823,13 +15820,15 @@
     };
 
     window.adicionarFoto3 = function(ctx) {
-      const inpId = { pub: 'pet-foto-file', mp: 'meu-pet-foto-input', edit: 'edit-pet-foto-file' };
+      const inpPub = _ehCtxCameraAoVivoPub('pub') ? 'pet-foto-camera' : 'pet-foto-file';
+      const inpId = { pub: inpPub, mp: 'meu-pet-foto-input', edit: 'edit-pet-foto-file' };
       window.__petFotos3Modo[ctx] = 'add';
       document.getElementById(inpId[ctx])?.click();
     };
 
     window.trocarFoto3 = function(ctx, idx) {
-      const inpId = { pub: 'pet-foto-file', mp: 'meu-pet-foto-input', edit: 'edit-pet-foto-file' };
+      const inpPub = _ehCtxCameraAoVivoPub('pub') ? 'pet-foto-camera' : 'pet-foto-file';
+      const inpId = { pub: inpPub, mp: 'meu-pet-foto-input', edit: 'edit-pet-foto-file' };
       window.__petFotos3Modo[ctx] = (typeof idx === 'number' && idx >= 0) ? idx : 0;
       document.getElementById(inpId[ctx])?.click();
     };
@@ -15842,13 +15841,14 @@
       let lista = Array.isArray(window.__petFotos3State[ctx]) ? window.__petFotos3State[ctx].slice(0, podeExtras ? 4 : 1) : [];
       window.__petFotos3State[ctx] = lista;
       const ehItem = _ehCtxDoacaoEquipFoto(ctx);
+      const camOnly = _ehCtxCameraAoVivoPub(ctx);
       let html = '';
       if (lista.length === 0) {
         html = `
           <div class="pet-foto3-single-empty" onclick="adicionarFoto3('${ctx}')" style="border:1.5px dashed #CBD5E1; background:#F8FAFC; border-radius:14px; padding:18px 14px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px;">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-            <div style="font-size:13px; font-weight:800; color:#0F172A;">${ehItem ? 'Toque para enviar uma foto' : 'Toque para enviar a foto de identificação'}</div>
-            <div style="font-size:11px; color:#64748B;">${ehItem ? 'Câmera ou galeria' : 'Foto nítida só do animal • fica salva como capa'}</div>
+            <div style="font-size:13px; font-weight:800; color:#0F172A;">${camOnly ? 'Toque para fotografar com a câmera' : (ehItem ? 'Toque para enviar uma foto' : 'Toque para enviar a foto de identificação')}</div>
+            <div style="font-size:11px; color:#64748B;">${camOnly ? 'Câmera ao vivo obrigatória • sem galeria' : (ehItem ? 'Câmera ou galeria' : 'Foto nítida só do animal • fica salva como capa')}</div>
           </div>`;
       } else if (lista.length === 1) {
         const url = lista[0];
@@ -29642,6 +29642,7 @@ let meioAmbienteLayer = null;
       window.__carrosselPetsMarcados = [];
       if (typeof renderizarGridFotosCarrossel === 'function') renderizarGridFotosCarrossel();
       if (typeof renderizarMarcacoesCarrosselSelecao === 'function') renderizarMarcacoesCarrosselSelecao();
+      window.__ultimoModoPubFoto = '';
       if (typeof setarFotos3 === 'function') setarFotos3('pub', []);
       if (modoInicial !== 'carrossel_passeio' && typeof selecionarContextoPagina === 'function') {
         selecionarContextoPagina('', 0);
@@ -30027,11 +30028,22 @@ let meioAmbienteLayer = null;
       const lblFoto = document.getElementById('lbl-pet-foto');
       const dicaFoto = document.getElementById('txt-pet-foto-dica');
 
+      const ehCameraAoVivoPub = (modo === 'pet_resgatado' || modo === 'animal_comunitario');
+      const trocouParaCamOnly = ehCameraAoVivoPub && (window.__ultimoModoPubFoto !== modoLimpo);
+      window.__ultimoModoPubFoto = modoLimpo;
+      if (trocouParaCamOnly && typeof setarFotos3 === 'function') {
+        setarFotos3('pub', []);
+      } else if (typeof renderizarGradeFotos3 === 'function') {
+        renderizarGradeFotos3('pub');
+      }
+
       if (lblFoto) lblFoto.textContent = isDoacaoEquip ? 'Foto do Item' : 'Foto do Animal';
       if (dicaFoto) {
         dicaFoto.textContent = isDoacaoEquip
           ? 'Priorize uma foto nítida do item ou equipamento.'
-          : 'Priorize foto nítida e de perto só do animal.';
+          : ((isResgate || isComunitario)
+              ? 'Fotografe o animal agora pela câmera ao vivo (galeria desativada contra fotos falsas ou de IA).'
+              : 'Priorize foto nítida e de perto só do animal.');
       }
 
       if (btn) {
@@ -30642,6 +30654,7 @@ let meioAmbienteLayer = null;
               consentimento_contato: lgpd,
               foto_url: state.fotoUploadUrl,
               fotos: (window.__petFotos3State && Array.isArray(window.__petFotos3State.pub)) ? window.__petFotos3State.pub.slice(0, 4) : [],
+              origem_captura: (tipo === 'pet_resgatado' || tipo === 'animal_comunitario') ? 'camera_ao_vivo' : '',
               autor_token: state.autorToken,
               entidade_tipo: (typeof obterContextoPaginaAtivo === 'function' ? obterContextoPaginaAtivo().entidade_tipo : '') || '',
               entidade_id: Number((typeof obterContextoPaginaAtivo === 'function' ? obterContextoPaginaAtivo().entidade_id : 0) || 0),
