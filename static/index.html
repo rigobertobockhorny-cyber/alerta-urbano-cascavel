@@ -15,9 +15,12 @@
   <link rel="apple-touch-icon" href="/static/logo_bolha_pura.png?v=60">
   <title>Alerta Pet Brasil — Cascavel</title>
 
-  <!-- Notifica imediatamente a WebView Android para destravar a splash nativa -->
+  <!-- Notifica imediatamente a WebView Android e aplica respiro de barra de status em Android 15+ edge-to-edge -->
   <script>
     try {
+      if (window.AndroidAlerta && /Android\s+(1[5-9]|[2-9]\d)/i.test(navigator.userAgent || '')) {
+        document.documentElement.classList.add('android-edge-fix');
+      }
       if (window.AndroidAlerta && typeof window.AndroidAlerta.onAppReady === 'function') {
         window.AndroidAlerta.onAppReady();
       }
@@ -26,7 +29,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Lobster&family=Pacifico&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Lilita+One&family=Lobster&family=Pacifico&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/vendor/leaflet.css" />
   <link rel="stylesheet" href="/static/vendor/MarkerCluster.css" />
   <link rel="stylesheet" href="/static/vendor/MarkerCluster.Default.css" />
@@ -1031,6 +1034,13 @@
       width: 100%;
       max-width: 100vw;
       box-sizing: border-box;
+    }
+    html.android-edge-fix .topbar {
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 8px), 30px) !important;
+    }
+    html.android-edge-fix .subtela-header-areia,
+    html.android-edge-fix .detalhe-fs-header {
+      padding-top: max(calc(env(safe-area-inset-top, 0px) + 12px), 34px) !important;
     }
     .topbar-river-wave {
       display: none !important;
@@ -4764,7 +4774,7 @@
       z-index: 2;
       width: 100%;
       height: 260px; /* Base flexível ajustada automaticamente por ajustarEnquadramentoMidiaPet */
-      background: #0F172A;
+      background: #F1F5F9;
       overflow: hidden;
       cursor: pointer;
     }
@@ -4784,7 +4794,8 @@
       z-index: 1;
       background-size: cover;
       background-position: center;
-      filter: blur(26px) saturate(1.15) brightness(0.88);
+      filter: blur(26px) saturate(1.1) brightness(1.06);
+      opacity: 0.52;
       transform: scale(1.16);
       pointer-events: none;
     }
@@ -5036,14 +5047,20 @@
     .pet-card-content {
       position: relative;
       z-index: 2;
-      padding: 12px 14px 6px;
+      padding: 14px 14px 8px;
     }
     .pet-card-pet-name {
-      font-size: 18px !important;
-      font-weight: 900 !important;
-      color: #000000 !important;
-      line-height: 1.25 !important;
-      letter-spacing: -0.2px !important;
+      font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif !important;
+      font-size: 20.5px !important;
+      font-weight: 700 !important;
+      color: #0F172A !important;
+      line-height: 1.2 !important;
+      letter-spacing: -0.1px !important;
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
     }
     [data-theme="dark"] .pet-card-pet-name {
       color: #FFFFFF !important;
@@ -5066,10 +5083,10 @@
     }
     .pet-card-desc {
       font-size: 13px !important;
-      font-weight: 700 !important;
-      color: #1E293B !important;
-      line-height: 1.4 !important;
-      margin-top: 4px !important;
+      font-weight: 600 !important;
+      color: #334155 !important;
+      line-height: 1.45 !important;
+      margin-top: 0 !important;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -5101,7 +5118,7 @@
     .btn-pet-icon {
       background: transparent;
       border: none;
-      color: #000000 !important;
+      color: #0F172A !important;
       display: flex;
       align-items: center;
       gap: 4px;
@@ -8854,9 +8871,9 @@
     .pet-card.tema-pet-unico .btn-pet-cta-twin,
     #tab-pets .pet-card.tema-pet-unico .btn-pet-cta-twin,
     #modal-detalhe .pet-card.tema-pet-unico .btn-pet-cta-twin {
-      background: #DCFCE7 !important;
-      color: #15803D !important;
-      border: 1px solid #CBD5E1 !important;
+      background: #F1F5F9 !important;
+      color: #0F172A !important;
+      border: 1px solid #E2E8F0 !important;
       border-radius: 10px !important;
       height: 40px !important;
       min-height: 40px !important;
@@ -8880,8 +8897,8 @@
     .pet-card.tema-pet-unico .btn-pet-cta-twin *,
     #tab-pets .pet-card.tema-pet-unico .btn-pet-cta-twin *,
     #modal-detalhe .pet-card.tema-pet-unico .btn-pet-cta-twin * {
-      color: #15803D !important;
-      stroke: #15803D !important;
+      color: #0F172A !important;
+      stroke: #0F172A !important;
     }
     .pet-card.tema-pet-unico .btn-pet-cta-twin.btn-pet-carrossel-wa,
     #tab-pets .pet-card.tema-pet-unico .btn-pet-cta-twin.btn-pet-carrossel-wa,
@@ -10914,7 +10931,7 @@
 
           <div class="form-group" id="wrap-pet-nome" style="margin-bottom:14px;">
             <label class="form-label" style="font-size:13px; font-weight:900; color:#0F172A; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.25px;" id="lbl-pet-nome">Nome do Animal *</label>
-            <input type="text" class="form-input" id="pet-titulo" name="animal_apelido_pet" autocomplete="off" autocapitalize="words" placeholder="Nome do pet (ex.: Mary, Thor, Gatinha branca)" required style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+            <input type="text" class="form-input" id="pet-titulo" name="animal_apelido_pet" autocomplete="off" maxlength="25" autocapitalize="words" placeholder="Só o nome do pet (ex.: Mary, Thor, Simba)" required style="width:100%; height:44px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
           </div>
 
           <!-- Espécie em botões diretos (sem lista suspensa nativa • Raça fica na Seção 1) -->
@@ -11193,7 +11210,7 @@
       <!-- Nome -->
       <div style="margin-bottom:12px;">
         <label class="form-label" id="lbl-edit-pet-titulo" for="edit-pet-titulo" style="font-size:11px; font-weight:800; color:#15803D; margin-bottom:4px; display:block; text-transform:uppercase;">Nome do Animal *</label>
-        <input type="text" class="form-input" id="edit-pet-titulo" name="edit_animal_apelido" autocomplete="off" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
+        <input type="text" class="form-input" id="edit-pet-titulo" name="edit_animal_apelido" maxlength="25" autocomplete="off" style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; font-size:14px; font-weight:700; color:#0F172A; box-sizing:border-box;">
       </div>
 
       <!-- Espécie em botões diretos (sem lista suspensa nativa • Raça fica na Seção 1) -->
@@ -12677,7 +12694,7 @@
       <div style="background:#FFFFFF; border:none; box-shadow:0 2px 8px rgba(15,23,42,0.04); border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:12px;">
         <div>
           <label style="display:block; font-size:11.5px; font-weight:800; color:#15803D; margin-bottom:4px;">NOME DO PET *</label>
-          <input type="text" id="meu-pet-nome" maxlength="80" placeholder="Ex: Pipoca, Thor, Nina..." style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:13.5px; font-weight:700; box-sizing:border-box;">
+          <input type="text" id="meu-pet-nome" maxlength="25" placeholder="Ex: Pipoca, Thor, Nina..." style="width:100%; height:42px; padding:8px 12px; border-radius:10px; border:1.5px solid #CBD5E1; font-size:13.5px; font-weight:700; box-sizing:border-box;">
         </div>
 
         <div>
@@ -22510,7 +22527,7 @@ let meioAmbienteLayer = null;
 
     function formatarDistancia(m) {
       if (m == null) return '';
-      if (m < 1000) return ` • a ${Math.round(m)}m`;
+      if (m < 1000) return ` • a ${Math.round(m)} m`;
       return ` • a ${(m / 1000).toFixed(1).replace('.', ',')} km`;
     }
 
@@ -22984,10 +23001,69 @@ let meioAmbienteLayer = null;
         <div style="display:flex; flex-direction:column; align-items:flex-end; line-height:1.15; flex-shrink:0; padding-top:1px;">
           <span class="pet-card-status-text ${catClass}">${catLabel}</span>
           ${temSubstatusAvistado ? `<span class="pet-card-status-text ${catClass}" style="font-size:11px !important; font-weight:800 !important; margin-top:2px; opacity:0.86;">Visto no rastro</span>` : ''}
-          ${qCardResg ? `<span style="font-size:10px; font-weight:800; color:#92400E; margin-top:2px;">${qCardResg.liberado ? '15+ dias buscando tutor' : `Busca ao tutor • Dia ${Math.min(15, qCardResg.diasPassados + 1)}/15`}</span>` : ''}
+          ${qCardResg ? `<span style="font-size:10px; font-weight:700; color:#475569; margin-top:2px;">${qCardResg.liberado ? '15+ dias buscando tutor' : `Busca ao tutor • Dia ${Math.min(15, qCardResg.diasPassados + 1)}/15`}</span>` : ''}
         </div>
       `;
     }
+
+    window._formatarEspecieCard = function(esp) {
+      const s = String(esp || '').trim();
+      const k = s.toLowerCase();
+      if (!s) return 'Pet';
+      if (k === 'cao' || k === 'cão' || k === 'cachorro' || k === 'cachorra') return 'Cachorro';
+      if (k === 'gato' || k === 'gata') return 'Gato';
+      if (k === 'ave' || k === 'passaro' || k === 'pássaro') return 'Ave';
+      if (k === 'reptil' || k === 'réptil') return 'Réptil';
+      if (k === 'roedor') return 'Roedor';
+      if (k === 'coelho') return 'Coelho';
+      if (k === 'peixe') return 'Peixe';
+      if (k === 'cavalo') return 'Cavalo';
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    };
+
+    window._montarDescricaoPadraoCard = function(p, localBairro) {
+      const bairroRef = String(localBairro || (p && (p.bairro || p.cidade)) || 'cidade').trim();
+      let txt = String((p && p.descricao) || '')
+        .replace(/^(?:\s*\[(?:Raça|Cor|Porte|Sexo|Idade):[^\]]+\]\s*)+/gi, '')
+        .replace(/^(?:\s*(?:Raça|Cor|Idade|Porte|Sexo)\s*:[^•.\n]+(?:\s*•\s*|\.\s*|\n|$))+/gi, '')
+        .replace(/(?:Sem descrição adicional informada\.|Sem detalhes adicionais informados pelo responsável\.|Sem descrição adicional\.)/gi, '')
+        .replace(/\s*O post.*?apareceu primeiro em.*$/gi, '')
+        .replace(/\s*apareceu primeiro em.*$/gi, '')
+        .replace(/\[…\]$/g, '')
+        .trim();
+      if (txt) return txt;
+
+      const tp = String((p && p.tipo) || '').toLowerCase();
+      const st = String((p && p.status_pet) || '').toLowerCase();
+      if (tp === 'carrossel_passeio' || st === 'carrossel') {
+        return `Registros de Banho & Tosa no bairro ${bairroRef}.`;
+      }
+      if (tp === 'doacao_equipamento' || st === 'doacao' || st === 'doado') {
+        return `Item disponível para doação solidária no bairro ${bairroRef}.`;
+      }
+      if (tp === 'animal_comunitario' || st === 'comunitario') {
+        return `Animal comunitário acompanhado pelos moradores no bairro ${bairroRef}.`;
+      }
+      if (tp === 'pet_adocao' || st === 'adocao') {
+        return `Disponível para adoção responsável no bairro ${bairroRef}.`;
+      }
+      if (tp === 'pet_resgatado' || st === 'resgatado' || tp === 'pet_avistado' || st === 'avistado') {
+        return `Animal resgatado no bairro ${bairroRef}. Aguardando reconhecimento do tutor.`;
+      }
+      return `Desaparecido no bairro ${bairroRef}. Se avistar, marque no mapa ou avise no chat.`;
+    };
+
+    window._montarMetaFichaCardPet = function(p, localBairro, espExib, ehSeguro, ehMemorial) {
+      const fObj = (typeof _parseFichaObj === 'function' && p) ? _parseFichaObj(p.ficha_pet || p.ficha_pet_json) : {};
+      const sexoBruto = String((p && p.sexo) || fObj.sexo || '').trim();
+      const sexoOk = (sexoBruto && !['indefinido', 'não sei', 'nao sei'].includes(sexoBruto.toLowerCase())) ? sexoBruto : '';
+      const porteBruto = String((p && p.porte) || fObj.porte || '').trim();
+      const porteOk = (porteBruto && !['indefinido', 'não sei', 'nao sei'].includes(porteBruto.toLowerCase())) ? porteBruto : '';
+      const racaBruta = String((p && p.raca) || fObj.raca || '').trim();
+      const racaOk = ((ehSeguro || ehMemorial) && racaBruta && !['outros', 'não sei informar', 'nao sei informar'].includes(racaBruta.toLowerCase())) ? racaBruta : '';
+      const locFinal = (ehSeguro || ehMemorial) ? ((p && p.cidade) || localBairro) : localBairro;
+      return [espExib, sexoOk, porteOk, racaOk, locFinal].filter(Boolean).join(' • ');
+    };
 
     window.limparNomePetExibicao = function(petOuTitulo, racaOpt) {
       let raw = '';
@@ -23008,7 +23084,7 @@ let meioAmbienteLayer = null;
       }
       raw = raw.replace(/\s*\(\s*SRD\s*(?:\([^)]*\))?\s*\)\s*$/i, '').trim();
       raw = raw.replace(/\s*\(\s*(?:Sem\s*ra[cç]a|Vira[-\s]?lata|Mesti[cç]o|Shih\s*Tzu|Poodle|Pinscher|Yorkshire|Lhasa\s*Apso|Pitbull|Golden\s*\/?\s*Labrador|Labrador|Golden|Siam[eê]s|Persa|Angor[aá]|Maine\s*Coon|Bengal|Sphynx|Ragdoll)\s*(?:\([^)]*\))?\s*\)\s*$/i, '').trim();
-      const mMan = raw.match(/^(cachorros?|c[aã]es?|c[aã]o|cadela|gatos?|gatas?|filhotes?|animais?|pet)\b(?:\s+(.*?))?\s+(?:desapareceu|desapareceram|sumiu|sumiram|foi\s+encontrad[oa]|f[oi]+\s+achad[oa]|est[aá]\s+desaparecid[oa])\b(?:\s+(?:no|na|em|perto|pr[oó]ximo)\b.*)?$/i);
+      const mMan = raw.match(/^(cachorr[oa]s?|c[aã]es?|c[aã]o|cadelas?|gatos?|gatas?|filhotes?|animais?|pet)\b(?:\s+(.*?))?\s+(?:desapareceu|desapareceram|sumiu|sumiram|foi\s+encontrad[oa]|f[oi]+\s+achad[oa]|est[aá]\s+desaparecid[oa])\b(?:\s+(?:no|na|em|perto|pr[oó]ximo)\b.*)?$/i);
       if (mMan) {
         const espW = (mMan[1] || '').trim().toLowerCase();
         const nomW = (mMan[2] || '').replace(/^[\s\-–—:•]+|[\s\-–—:•]+$/g, '').trim();
@@ -23075,24 +23151,24 @@ let meioAmbienteLayer = null;
       const temaInfo = obterTemaGeneroPet(p);
       const presetsPosicoesPatas = [
         [
-          { estilo: 'top:-30px; right:-25px; width:160px; height:160px;', rot: 18, opac: 0.38 },
-          { estilo: 'bottom:-40px; left:-30px; width:185px; height:185px;', rot: -22, opac: 0.32 },
-          { estilo: 'bottom:55px; right:-35px; width:140px; height:140px;', rot: 12, opac: 0.35 }
+          { estilo: 'top:-30px; right:-25px; width:160px; height:160px;', rot: 18, opac: 0.12 },
+          { estilo: 'bottom:-40px; left:-30px; width:185px; height:185px;', rot: -22, opac: 0.10 },
+          { estilo: 'bottom:55px; right:-35px; width:140px; height:140px;', rot: 12, opac: 0.11 }
         ],
         [
-          { estilo: 'top:-35px; left:-25px; width:165px; height:165px;', rot: -18, opac: 0.38 },
-          { estilo: 'bottom:-45px; right:-25px; width:190px; height:190px;', rot: 25, opac: 0.32 },
-          { estilo: 'bottom:60px; left:-35px; width:135px; height:135px;', rot: -14, opac: 0.35 }
+          { estilo: 'top:-35px; left:-25px; width:165px; height:165px;', rot: -18, opac: 0.12 },
+          { estilo: 'bottom:-45px; right:-25px; width:190px; height:190px;', rot: 25, opac: 0.10 },
+          { estilo: 'bottom:60px; left:-35px; width:135px; height:135px;', rot: -14, opac: 0.11 }
         ],
         [
-          { estilo: 'top:-28px; right:12%; width:150px; height:150px;', rot: 15, opac: 0.36 },
-          { estilo: 'bottom:-38px; left:-25px; width:175px; height:175px;', rot: -20, opac: 0.32 },
-          { estilo: 'bottom:-30px; right:-30px; width:155px; height:155px;', rot: 18, opac: 0.34 }
+          { estilo: 'top:-28px; right:12%; width:150px; height:150px;', rot: 15, opac: 0.12 },
+          { estilo: 'bottom:-38px; left:-25px; width:175px; height:175px;', rot: -20, opac: 0.10 },
+          { estilo: 'bottom:-30px; right:-30px; width:155px; height:155px;', rot: 18, opac: 0.11 }
         ],
         [
-          { estilo: 'top:-30px; left:15%; width:150px; height:150px;', rot: -16, opac: 0.36 },
-          { estilo: 'bottom:-40px; right:-30px; width:180px; height:180px;', rot: 22, opac: 0.32 },
-          { estilo: 'bottom:-32px; left:-32px; width:150px; height:150px;', rot: -18, opac: 0.34 }
+          { estilo: 'top:-30px; left:15%; width:150px; height:150px;', rot: -16, opac: 0.12 },
+          { estilo: 'bottom:-40px; right:-30px; width:180px; height:180px;', rot: 22, opac: 0.10 },
+          { estilo: 'bottom:-32px; left:-32px; width:150px; height:150px;', rot: -18, opac: 0.11 }
         ]
       ];
 
@@ -23143,10 +23219,10 @@ let meioAmbienteLayer = null;
       const mediaHtml = _usarSwipeFeed
         ? gerarMediaCarrosselHtml(Object.assign({}, p, { carrossel_fotos: _listaFotosFeed }), false)
         : (p.foto_url
-          ? `<div class="pet-card-media" data-base-height="260" style="height:260px; min-height:260px; position:relative; z-index:2; background:#0F172A; cursor:pointer;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(p.titulo)}')">
-               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(p.titulo)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
+          ? `<div class="pet-card-media" data-base-height="260" style="height:260px; min-height:260px; position:relative; z-index:2; background:#F1F5F9; cursor:pointer;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(petNomeExibicao)}')">
+               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(petNomeExibicao)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
              </div>`
-          : `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; display:flex;align-items:center;justify-content:center;background:#18181b;color:#71717a;">
+          : `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; display:flex;align-items:center;justify-content:center;background:#F1F5F9;color:#94A3B8;">
                <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
              </div>`);
 
@@ -23254,13 +23330,7 @@ let meioAmbienteLayer = null;
         `;
       }
 
-      const descLimpa = (p.descricao || 'Sem descrição adicional informada.')
-        .replace(/^(?:\s*\[(?:Raça|Cor):[^\]]+\]\s*)+/gi, '')
-        .replace(/^(?:\s*(?:Raça|Cor):\s*[^.\n]+\.\s*)+/gi, '')
-        .replace(/\s*O post.*?apareceu primeiro em.*$/gi, '')
-        .replace(/\s*apareceu primeiro em.*$/gi, '')
-        .replace(/\[…\]$/g, '')
-        .trim() || 'Sem descrição adicional informada.';
+      const descLimpa = _montarDescricaoPadraoCard(p, localBairro);
 
       const acaoCardClick = isModal ? '' : `onclick="abrirDetalheById(${p.id})"`;
       const espCurta = String(p.especie || 'Pet').trim();
@@ -23270,11 +23340,10 @@ let meioAmbienteLayer = null;
         : (fCardP.categoria_item || 'Item para Doação');
       const espExib = ehDoacaoEquip
         ? [catDoacaoExib, fCardP.estado_item].filter(Boolean).join(' • ')
-        : (espCurta ? (espCurta.charAt(0).toUpperCase() + espCurta.slice(1)) : 'Pet');
-      const racaCardCurta = (p.raca && p.raca !== 'Outros') ? p.raca : '';
-      const metaCurta = (ehSeguro || ehMemorial)
-        ? [espExib, racaCardCurta, p.cidade || localBairro].filter(Boolean).join(' • ')
-        : [espExib, localBairro].filter(Boolean).join(' • ');
+        : _formatarEspecieCard(espCurta);
+      const metaCurta = ehDoacaoEquip
+        ? [espExib, localBairro].filter(Boolean).join(' • ')
+        : _montarMetaFichaCardPet(p, localBairro, espExib, ehSeguro, ehMemorial);
       const textoBotaoDetalheCard = ehDoacaoEquip ? '+ Ver detalhes do item' : '+ sobre o pet';
       const acaoBotaoDetalheCard = (opcoes && opcoes.acaoDetalheMeuPet) ? opcoes.acaoDetalheMeuPet : `abrirDetalheById(${p.id})`;
 
@@ -23342,15 +23411,15 @@ let meioAmbienteLayer = null;
           <!-- Mídia em Destaque (estilo Instagram/Campanha) -->
           ${mediaHtml}
 
-          <!-- Conteúdo Unificado: Nome + Status + 1-2 linhas limpas + Botão Destaque de Detalhes -->
-          <div class="pet-card-content" style="position:relative; z-index:2; padding:11px 14px 8px;">
-            ${p.fonte_tipo === 'demo_testador' ? `<div style="display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:900; letter-spacing:0.3px; color:#15803D; background:#DCFCE7; padding:2px 8px; border-radius:6px; margin-bottom:5px;">TESTE • ANIMAL FICTÍCIO (SIMULAÇÃO)</div>` : ''}
-            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:5px;">
+          <!-- Conteúdo Unificado: Nome + Status + 1-2 linhas limpas + Respiro + Botões Gelo -->
+          <div class="pet-card-content" style="position:relative; z-index:2; padding:14px 14px 8px;">
+            ${p.fonte_tipo === 'demo_testador' ? `<div style="display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:900; letter-spacing:0.3px; color:#15803D; background:#DCFCE7; padding:2px 8px; border-radius:6px; margin-bottom:6px;">TESTE • ANIMAL FICTÍCIO (SIMULAÇÃO)</div>` : ''}
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px;">
               <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
-            ${(ehSeguro || ehMemorial) ? '' : `<div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:${ehCarrossel ? '4' : '2'}; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:6px;">${escapeHtml(descLimpa)}</div>`}
-            <div style="font-size:11.5px; color:#475569; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(ehCarrossel ? ([localBairro, `${(p.carrossel_fotos || []).length || 1} foto(s)`].filter(Boolean).join(' • ')) : metaCurta)}</div>
+            ${(ehSeguro || ehMemorial) ? '' : `<div class="pet-card-desc" style="display:-webkit-box; -webkit-line-clamp:${ehCarrossel ? '4' : '2'}; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:7px;">${escapeHtml(descLimpa)}</div>`}
+            <div style="font-size:11.5px; color:#64748B; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:10px;">${escapeHtml(ehCarrossel ? ([localBairro, `${(p.carrossel_fotos || []).length || 1} foto(s)`].filter(Boolean).join(' • ')) : metaCurta)}</div>
             ${(ehCarrossel && Array.isArray(p.pets_marcados_aprovados) && p.pets_marcados_aprovados.length > 0) ? `
               <div style="margin-top:5px; font-size:11px; color:#0F766E; font-weight:800; line-height:1.35;">
                 Atendido hoje: ${p.pets_marcados_aprovados.map(tm => tm.tutor_token ? `<button type="button" onclick="event.stopPropagation(); abrirPerfilPublicoProtetor('${escapeAttr(tm.tutor_token)}')" style="border:none; background:#F0FDFA; color:#0F766E; font-weight:900; font-size:11px; padding:1px 6px; border-radius:6px; cursor:pointer;">${escapeHtml(tm.pet_nome)} ✓</button>` : escapeHtml(tm.pet_nome)).join(' ')}
@@ -24944,21 +25013,21 @@ let meioAmbienteLayer = null;
       // Cores das 5 patas d'água no tema único Amber/Ouro dos Animais
       const cores5Patas = temaInfo.coresPatas || ['#FBBF24', '#F59E0B', '#DCFCE7', '#D97706', '#FCD34D'];
 
-      // 5 Patinhas d'água distribuídas harmoniosamente no Super Card
+      // 5 Patinhas d'água sutis no Super Card
       const presets5Patas = [
         [
-          { estilo: 'top:-25px; right:-25px; width:160px; height:160px;', rot: 18, opac: 0.36 },
-          { estilo: 'top:140px; left:-35px; width:140px; height:140px;', rot: -20, opac: 0.28 },
-          { estilo: 'top:52%; right:-30px; width:150px; height:150px;', rot: 15, opac: 0.30 },
-          { estilo: 'bottom:140px; left:-30px; width:165px; height:165px;', rot: -22, opac: 0.32 },
-          { estilo: 'bottom:-30px; right:15%; width:155px; height:155px;', rot: 25, opac: 0.34 }
+          { estilo: 'top:-25px; right:-25px; width:160px; height:160px;', rot: 18, opac: 0.12 },
+          { estilo: 'top:140px; left:-35px; width:140px; height:140px;', rot: -20, opac: 0.09 },
+          { estilo: 'top:52%; right:-30px; width:150px; height:150px;', rot: 15, opac: 0.10 },
+          { estilo: 'bottom:140px; left:-30px; width:165px; height:165px;', rot: -22, opac: 0.10 },
+          { estilo: 'bottom:-30px; right:15%; width:155px; height:155px;', rot: 25, opac: 0.11 }
         ],
         [
-          { estilo: 'top:-30px; left:-25px; width:165px; height:165px;', rot: -18, opac: 0.36 },
-          { estilo: 'top:150px; right:-35px; width:145px; height:145px;', rot: 22, opac: 0.28 },
-          { estilo: 'top:50%; left:-30px; width:155px; height:155px;', rot: -16, opac: 0.30 },
-          { estilo: 'bottom:150px; right:-25px; width:170px; height:170px;', rot: 20, opac: 0.32 },
-          { estilo: 'bottom:-35px; left:12%; width:150px; height:150px;', rot: -24, opac: 0.34 }
+          { estilo: 'top:-30px; left:-25px; width:165px; height:165px;', rot: -18, opac: 0.12 },
+          { estilo: 'top:150px; right:-35px; width:145px; height:145px;', rot: 22, opac: 0.09 },
+          { estilo: 'top:50%; left:-30px; width:155px; height:155px;', rot: -16, opac: 0.10 },
+          { estilo: 'bottom:150px; right:-25px; width:170px; height:170px;', rot: 20, opac: 0.10 },
+          { estilo: 'bottom:-35px; left:12%; width:150px; height:150px;', rot: -24, opac: 0.11 }
         ]
       ];
 
@@ -25011,21 +25080,15 @@ let meioAmbienteLayer = null;
       const mediaHtml = _usarSwipeSuper
         ? gerarMediaCarrosselHtml(Object.assign({}, p, { carrossel_fotos: _listaFotosSuper }), true)
         : (p.foto_url
-          ? `<div class="pet-card-media" data-base-height="270" style="height:270px; min-height:270px; position:relative; z-index:2; background:#0F172A;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(petNomeExibicao)}')">
+          ? `<div class="pet-card-media" data-base-height="270" style="height:270px; min-height:270px; position:relative; z-index:2; background:#F1F5F9;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(petNomeExibicao)}')">
                <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(petNomeExibicao)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
              </div>`
-          : `<div class="pet-card-media" style="height:270px; min-height:270px; position:relative; z-index:2; display:flex; align-items:center; justify-content:center; background:#18181b; color:#71717a;" onclick="${isModal ? '' : `abrirDetalheById(${p.id})`}">
+          : `<div class="pet-card-media" style="height:270px; min-height:270px; position:relative; z-index:2; display:flex; align-items:center; justify-content:center; background:#F1F5F9; color:#94A3B8;" onclick="${isModal ? '' : `abrirDetalheById(${p.id})`}">
                <svg width="56" height="56" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
              </div>`);
 
-      // Descrição limpa sem prefixos duplicados de Raça/Cor
-      const descLimpa = (p.descricao || 'Sem detalhes adicionais informados pelo responsável.')
-        .replace(/^(?:\s*\[(?:Raça|Cor):[^\]]+\]\s*)+/gi, '')
-        .replace(/^(?:\s*(?:Raça|Cor):\s*[^.\n]+\.\s*)+/gi, '')
-        .replace(/\s*O post.*?apareceu primeiro em.*$/gi, '')
-        .replace(/\s*apareceu primeiro em.*$/gi, '')
-        .replace(/\[…\]$/g, '')
-        .trim() || 'Sem detalhes adicionais informados pelo responsável.';
+      // Descrição padronizada e limpa sem prefixos duplicados de Raça/Cor
+      const descLimpa = _montarDescricaoPadraoCard(p, localBairro);
 
       // Espelho completo aberto diretamente na Pegada (zero botão sanfona para clicar)
       const specsHtml = (typeof gerarHtmlEspelhoFichaPet === 'function') ? gerarHtmlEspelhoFichaPet(p) : '';
@@ -25210,10 +25273,10 @@ let meioAmbienteLayer = null;
           ${mediaHtml}
 
           <!-- Título, Resumo Limpo e Status -->
-          <div class="pet-card-content" style="position:relative; z-index:2; padding:12px 14px 6px;">
+          <div class="pet-card-content" style="position:relative; z-index:2; padding:14px 14px 8px;">
             ${p.fonte_tipo === 'demo_testador' ? `<div style="display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:900; letter-spacing:0.3px; color:#15803D; background:#DCFCE7; padding:2px 8px; border-radius:6px; margin-bottom:6px;">TESTE • ANIMAL FICTÍCIO (SIMULAÇÃO)</div>` : ''}
-            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:6px;">
-              <div class="pet-card-pet-name" style="font-size:18px; font-weight:900;">${escapeHtml(petNomeExibicao)}</div>
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:10px;">
+              <div class="pet-card-pet-name">${escapeHtml(petNomeExibicao)}</div>
               ${gerarBlocoStatusCardPet(p)}
             </div>
             ${(ehSeguro && p.status_pet !== 'memorial') ? '' : (ehMemorial ? `<div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px; font-size:13px; font-weight:600; color:#0F172A; line-height:1.5; white-space:pre-line;">${escapeHtml(descLimpa)}</div>` : `<div class="pet-card-desc">${escapeHtml(descLimpa)}</div>`)}
@@ -28872,11 +28935,7 @@ let meioAmbienteLayer = null;
           `;
         }
 
-        const descLimpa = (a.descricao || 'Sem descrição adicional informada.')
-          .replace(/\s*O post.*?apareceu primeiro em.*$/gi, '')
-          .replace(/\s*apareceu primeiro em.*$/gi, '')
-          .replace(/\[…\]$/g, '')
-          .trim();
+        const descLimpa = _montarDescricaoPadraoCard(a, a.bairro || a.cidade || 'Cascavel');
 
         // Ficha Técnica e Anamnese Detalhada na Cor Única Oficial dos Animais (Amber/Ouro • Zero variação por sexo)
         const corFundoAnamnese = '#F0FDF4';
@@ -30072,6 +30131,7 @@ let meioAmbienteLayer = null;
         if (titC) titC.required = false;
       }
 
+      if (titInp) titInp.maxLength = (isCarrossel || isDoacaoEquip || isMaustratos) ? 70 : 25;
       if (isCarrossel) {
         if (modalTitle) modalTitle.textContent = 'Publicar • Banho & Tosa';
         if (lblNome) lblNome.textContent = 'Título do Banho & Tosa de Hoje (Opcional)';
