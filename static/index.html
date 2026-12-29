@@ -818,18 +818,35 @@
       cursor: pointer;
       box-shadow: 0 3px 10px rgba(17, 24, 39, 0.12);
       border: 1.5px solid rgba(255, 255, 255, 0.35);
-      background: #1E1B18;
+      background: #F1F5F9;
       transition: transform 0.15s ease;
     }
     .stories-reel-card:active {
       transform: scale(0.96);
     }
     .stories-reel-img {
+      position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: center 20%;
       display: block;
+    }
+    .stories-reel-blur-bg {
+      position: absolute;
+      inset: -12px;
+      z-index: 1;
+      background-size: cover;
+      background-position: center;
+      filter: blur(18px) saturate(1.1) brightness(1.06);
+      opacity: 0.65;
+      transform: scale(1.16);
+      pointer-events: none;
+    }
+    .stories-reel-card.is-horizontal-contain .stories-reel-img {
+      object-fit: contain !important;
+      object-position: center 38% !important;
     }
     /* Mini Cards: Rosto dos animais 100% LIMPO sem pílulas cobrindo (Diretriz Estrita Rigo) */
     .stories-reel-badge {
@@ -837,6 +854,7 @@
     }
     .stories-reel-grad {
       position: absolute;
+      z-index: 3;
       bottom: 0;
       left: 0;
       width: 100%;
@@ -9582,18 +9600,19 @@
     }
     .pet-foto3-img-box {
       width: 100%;
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 3 / 4;
       background: #F1F5F9;
       overflow: hidden;
     }
     .pet-foto3-slot.unica .pet-foto3-img-box {
       aspect-ratio: auto;
-      height: 195px;
+      height: 220px;
     }
     .pet-foto3-slot img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      object-position: center center;
       display: block;
       cursor: pointer;
     }
@@ -10972,7 +10991,7 @@
 
           <div class="form-group" id="wrap-pet-foto" style="margin-bottom:14px;">
             <label class="form-label" id="lbl-pet-foto" style="font-size:13px; font-weight:900; color:#0F172A; margin-bottom:4px; display:block; text-transform:uppercase; letter-spacing:0.25px;">Foto do Animal</label>
-            <div id="txt-pet-foto-dica" style="font-size:11.5px; color:#475569; font-weight:700; line-height:1.38; margin-bottom:7px;">Priorize foto nítida e de perto só do animal (sem pessoas segurando) — de frente ou de lado, mostrando corpo e pelagem.</div>
+            <div id="txt-pet-foto-dica" style="font-size:11.5px; color:#475569; font-weight:700; line-height:1.38; margin-bottom:7px;">Fotografe ou escolha com o <b>celular em pé (vertical)</b>, nítida e só do animal inteiro (sem cortar orelhas ou patas).</div>
             <div id="pub-fotos3-grid"></div>
             <div id="photo-upload-hint" style="font-size:11.5px; color:#15803D; font-weight:700; margin-top:6px;">Toque para escolher ou tirar uma foto</div>
             <img id="pet-foto-preview" class="photo-preview" alt="Preview" style="display:none;">
@@ -11733,7 +11752,7 @@
 
           <!-- Mensagem indicativa -->
           <div id="av-photo-hint" style="font-size:13.5px; color:#334155; font-weight:600; line-height:1.45; margin-bottom:12px;">
-            Se puder, tire uma foto do animal agora. Para evitar montagens e fotos feitas com IA, o envio pela galeria fica desativado.
+            Fotografe o animal agora com o <b>celular em pé (vertical)</b> mostrando o corpo inteiro. Para evitar montagens e IA, a galeria fica desativada.
           </div>
 
           <!-- Botão único Câmera no Local (sem Galeria) -->
@@ -12735,7 +12754,7 @@
       <div style="background:#FFFFFF; border:none; box-shadow:0 2px 8px rgba(15,23,42,0.04); border-radius:16px; padding:14px;">
         <div style="font-size:12.5px; font-weight:900; color:#15803D; margin-bottom:6px;">Foto de Identificação (Capa)</div>
         <div id="mp-fotos3-grid"></div>
-        <div id="meu-pet-foto-hint" style="font-size:11px; color:#475569; margin-top:6px; font-weight:700;">Foto nítida só do animal • fica salva como capa de identificação.</div>
+        <div id="meu-pet-foto-hint" style="font-size:11px; color:#475569; margin-top:6px; font-weight:700;">Priorize foto com o <b>celular em pé (vertical)</b>, nítida e só do animal inteiro • fica salva como capa de identificação.</div>
         <img id="meu-pet-foto-preview" src="/static/patinha_amarela_vazada.png" alt="Foto do Pet" style="display:none;">
         <input type="file" id="meu-pet-foto-input" accept="image/*" style="display:none;" onchange="previewFotoMeuPet(this)">
       </div>
@@ -15617,7 +15636,7 @@
         const perdaVertical = boxRatio / natRatio;
         const perdaHorizontal = natRatio / boxRatio;
         const srcUrl = img.currentSrc || img.getAttribute('src') || '';
-        const precisaContain = (natRatio < 0.92 && perdaVertical > 1.12) || (natRatio > 2.02 && perdaHorizontal > 1.32);
+        const precisaContain = (natRatio < 1.02 && perdaVertical > 1.05) || (natRatio > 1.55 && perdaHorizontal > 1.15);
 
         if (precisaContain && srcUrl && !srcUrl.includes('patinha_amarela_vazada')) {
           container.classList.add('is-contain-mode');
@@ -15649,6 +15668,32 @@
         document.querySelectorAll('.carrossel-passeio-slide img').forEach(img => {
           if (img.complete && img.naturalWidth > 0) window.ajustarEnquadramentoMidiaPet(img, true);
         });
+        document.querySelectorAll('.stories-reel-img').forEach(img => {
+          if (img.complete && img.naturalWidth > 0) window.ajustarEnquadramentoStoryReel(img);
+        });
+      } catch (_) {}
+    };
+    window.ajustarEnquadramentoStoryReel = function(img) {
+      try {
+        if (!img || !img.naturalWidth || !img.naturalHeight) return;
+        const card = img.closest ? img.closest('.stories-reel-card') : img.parentElement;
+        if (!card) return;
+        const natRatio = img.naturalWidth / img.naturalHeight;
+        const srcUrl = img.currentSrc || img.getAttribute('src') || '';
+        if (natRatio > 1.05 && srcUrl && !srcUrl.includes('patinha_amarela_vazada')) {
+          card.classList.add('is-horizontal-contain');
+          let blurEl = card.querySelector('.stories-reel-blur-bg');
+          if (!blurEl) {
+            blurEl = document.createElement('div');
+            blurEl.className = 'stories-reel-blur-bg';
+            card.insertBefore(blurEl, card.firstChild);
+          }
+          blurEl.style.backgroundImage = 'url("' + srcUrl.replace(/"/g, '\\"') + '")';
+        } else {
+          card.classList.remove('is-horizontal-contain');
+          const oldBlur = card.querySelector('.stories-reel-blur-bg');
+          if (oldBlur) oldBlur.remove();
+        }
       } catch (_) {}
     };
     window.addEventListener('resize', () => {
@@ -18687,7 +18732,7 @@ let meioAmbienteLayer = null;
             const seloExtraBelt = ehMem ? '<div class="stories-reel-selo-memorial">Homenagem</div>' : '';
             itemsBelt.push(`
               <div class="stories-reel-card ${cardClasseBelt}" onclick="abrirDetalheById(${p.id})">
-                <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
+                <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onload="ajustarEnquadramentoStoryReel(this)" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
                 <div class="stories-reel-grad">
                   <div class="stories-reel-nome">${escapeHtml(nomeAnimal)}</div>
                   <div class="stories-reel-bairro">${escapeHtml(subTexto)}</div>
@@ -25474,7 +25519,7 @@ let meioAmbienteLayer = null;
         : `<div style="width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px; border:none; flex-shrink:0;">${inicial}</div>`;
 
       const mediaHtml = p.banner_url || p.foto_url
-        ? `<div class="pet-card-media" data-base-height="210" style="height:210px; min-height:210px; position:relative; z-index:2; background:#0F172A;">
+        ? `<div class="pet-card-media" data-base-height="210" style="height:210px; min-height:210px; position:relative; z-index:2; background:#F1F5F9;">
              <img src="${escapeAttr(p.banner_url || p.foto_url)}" alt="${escapeAttr(nome)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
              <div style="position:absolute; bottom:10px; left:12px; background:rgba(30,20,10,0.72); backdrop-filter:blur(4px); color:#DCFCE7; font-size:11px; font-weight:900; padding:4px 10px; border-radius:8px;">
                Atuando em Cascavel
@@ -25603,7 +25648,7 @@ let meioAmbienteLayer = null;
         : `<div style="width:52px; height:52px; border-radius:12px; background:linear-gradient(135deg, #16A34A 0%, #15803D 100%); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; border:none; flex-shrink:0;">${inicial}</div>`;
 
       const bannerHtml = `
-        <div class="pet-card-media" data-base-height="210" style="height:210px; min-height:210px; position:relative; z-index:2; background:#0F172A; display:flex; align-items:center; justify-content:center; border-radius:16px; margin:4px 14px 12px; overflow:hidden;">
+        <div class="pet-card-media" data-base-height="210" style="height:210px; min-height:210px; position:relative; z-index:2; background:#F1F5F9; display:flex; align-items:center; justify-content:center; border-radius:16px; margin:4px 14px 12px; overflow:hidden;">
           ${capaSrc
             ? `<img src="${escapeAttr(capaSrc)}" alt="${escapeAttr(nome)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%; display:block;" onerror="this.style.display='none'">`
             : `<div style="text-align:center;"><div style="font-size:15px; font-weight:900; color:#15803D;">${escapeHtml(nome)}</div></div>`
@@ -30126,11 +30171,11 @@ let meioAmbienteLayer = null;
 
       if (lblFoto) lblFoto.textContent = isDoacaoEquip ? 'Foto do Item' : 'Foto do Animal';
       if (dicaFoto) {
-        dicaFoto.textContent = isDoacaoEquip
-          ? 'Priorize uma foto nítida do item ou equipamento.'
+        dicaFoto.innerHTML = isDoacaoEquip
+          ? 'Priorize uma foto nítida e centralizada do item ou equipamento.'
           : ((isResgate || isComunitario)
-              ? 'Fotografe o animal agora pela câmera ao vivo (galeria desativada contra fotos falsas ou de IA).'
-              : 'Priorize foto nítida e de perto só do animal.');
+              ? 'Fotografe o animal agora com o <b>celular em pé (vertical)</b> pela câmera ao vivo (galeria desativada contra fotos falsas ou de IA).'
+              : 'Priorize foto com o <b>celular em pé (vertical)</b>, nítida e só do animal inteiro.');
       }
 
       if (btn) {
@@ -31652,7 +31697,7 @@ let meioAmbienteLayer = null;
       const bairroStr = pt.bairro || 'Cascavel';
       const risk = String(pt.foto_risco_nivel || 'normal').toLowerCase();
       const fotoHtml = (!ehZero && pt.foto_url)
-        ? `<img src="${escapeAttr(pt.foto_url)}" onclick="abrirFotoZoom('${escapeAttr(pt.foto_url)}', '${escapeAttr(lbl)}')" style="width:62px; height:62px; border-radius:10px; object-fit:cover; flex-shrink:0; border:1px solid #CBD5E1; cursor:pointer;" alt="Foto do registro" onerror="this.style.display='none'">`
+        ? `<img src="${escapeAttr(pt.foto_url)}" onclick="abrirFotoZoom('${escapeAttr(pt.foto_url)}', '${escapeAttr(lbl)}')" style="width:62px; height:62px; border-radius:10px; object-fit:contain; background:#F1F5F9; flex-shrink:0; border:1px solid #CBD5E1; cursor:pointer;" alt="Foto do registro" onerror="this.style.display='none'">`
         : '';
       const riskHtml = (!ehZero && pt.foto_url && (risk === 'atencao' || risk === 'alto'))
         ? `<div style="margin-top:6px; padding:5px 8px; border-radius:7px; background:${risk === 'alto' ? '#FEF2F2' : '#FFFBEB'}; border:1px solid ${risk === 'alto' ? '#EF4444' : '#F59E0B'}; color:${risk === 'alto' ? '#991B1B' : '#92400E'}; font-size:10.5px; font-weight:800;">Alerta da foto: ${risk === 'alto' ? 'RISCO ALTO' : 'ATENÇÃO'} — confira presencialmente em ONG/Ponto Seguro.</div>`
@@ -41922,7 +41967,7 @@ let meioAmbienteLayer = null;
         const foto = p.foto_url || '/static/patinha_amarela_vazada.png';
         return `
           <div style="background:#FFFFFF; border:none; border-radius:15px; padding:11px 12px; display:flex; align-items:center; gap:11px; box-shadow:0 2px 8px rgba(15,23,42,0.04);">
-            <img src="${escapeAttr(foto)}" alt="${escapeAttr(nome)}" onclick="abrirFotoZoom('${escapeAttr(foto)}', '${escapeAttr(nome)}')" style="width:52px; height:52px; border-radius:12px; object-fit:cover; border:1.5px solid #CBD5E1; cursor:pointer; flex-shrink:0;" onerror="this.src='/static/patinha_amarela_vazada.png'" />
+            <img src="${escapeAttr(foto)}" alt="${escapeAttr(nome)}" onclick="abrirFotoZoom('${escapeAttr(foto)}', '${escapeAttr(nome)}')" style="width:52px; height:52px; border-radius:12px; object-fit:contain; background:#F1F5F9; border:1.5px solid #CBD5E1; cursor:pointer; flex-shrink:0;" onerror="this.src='/static/patinha_amarela_vazada.png'" />
             <div style="flex:1; min-width:0;">
               <div style="font-size:14px; font-weight:900; color:#15803D; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(nome)}</div>
               <div style="font-size:11.5px; font-weight:700; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(local)}</div>
