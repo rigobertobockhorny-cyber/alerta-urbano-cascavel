@@ -1213,12 +1213,48 @@ def get_db():
 
 _ALERTAS_CACHE_VER = 1
 _ALERTAS_CACHE_MEM = {}
+_PAT_ATIVOS_MEM_CACHE = {}
+_PAT_ARTE_MEM_CACHE = {}
+_ENT_FOTO_MEM_CACHE = {}
+_INDEX_HTML_GZ_CACHE = {"key": None, "raw": b"", "gz": b""}
 
 
 def invalidar_cache_alertas():
     global _ALERTAS_CACHE_VER
     _ALERTAS_CACHE_VER += 1
     _ALERTAS_CACHE_MEM.clear()
+    _PAT_ATIVOS_MEM_CACHE.clear()
+    _PAT_ARTE_MEM_CACHE.clear()
+    _ENT_FOTO_MEM_CACHE.clear()
+
+
+def _decodificar_data_url_binario(raw_str):
+    """Decodifica data:image/...;base64,... em (bytes, mimetype, hash8) para servir com cache HTTP."""
+    s = str(raw_str or "").strip()
+    if not s.startswith("data:image/") or ";base64," not in s:
+        return None, None, ""
+    try:
+        header, b64_part = s.split(",", 1)
+        mime = header[5:].split(";", 1)[0].strip().lower() or "image/png"
+        if not mime.startswith("image/"):
+            return None, None, ""
+        import base64 as _b64_mod
+        raw_bytes = _b64_mod.b64decode(b64_part, validate=False)
+        if not raw_bytes:
+            return None, None, ""
+        h8 = hashlib.md5(raw_bytes).hexdigest()[:8]
+        return raw_bytes, mime, h8
+    except Exception:
+        return None, None, ""
+
+
+def _url_arte_cacheada(prefixo_url, raw_val):
+    """Substitui data:image base64 pesado no JSON por URL HTTP cacheável (7 dias)."""
+    s = str(raw_val or "").strip()
+    if len(s) > 256 and s.startswith("data:image/"):
+        h8 = hashlib.md5(s.encode("utf-8")).hexdigest()[:8]
+        return f"{prefixo_url}?v={h8}"
+    return s
 
 
 def normalizar_cidade_busca(texto):
@@ -1259,7 +1295,7 @@ def _after_request_gzip_compress(resp):
         raw = resp.get_data()
         if not raw or len(raw) < 1024:
             return resp
-        gz = gzip.compress(raw, compresslevel=5)
+        gz = gzip.compress(raw, compresslevel=3)
         if len(gz) >= len(raw):
             return resp
         resp.set_data(gz)
@@ -3421,7 +3457,29 @@ def api_ping():
 
 @app.route("/")
 def index():
-    resp = make_response(send_from_directory("static", "index.html"))
+    idx_path = os.path.join(BASE_DIR, "static", "index.html")
+    try:
+        st = os.stat(idx_path)
+        cache_key = (st.st_mtime_ns, st.st_size)
+        if _INDEX_HTML_GZ_CACHE["key"] != cache_key:
+            with open(idx_path, "rb") as fh:
+                raw_html = fh.read()
+            gz_html = gzip.compress(raw_html, compresslevel=3)
+            _INDEX_HTML_GZ_CACHE["key"] = cache_key
+            _INDEX_HTML_GZ_CACHE["raw"] = raw_html
+            _INDEX_HTML_GZ_CACHE["gz"] = gz_html
+        ae = (request.headers.get("Accept-Encoding") or "").lower()
+        if "gzip" in ae and _INDEX_HTML_GZ_CACHE["gz"]:
+            resp = make_response(_INDEX_HTML_GZ_CACHE["gz"], 200)
+            resp.headers["Content-Type"] = "text/html; charset=utf-8"
+            resp.headers["Content-Encoding"] = "gzip"
+            resp.headers["Content-Length"] = str(len(_INDEX_HTML_GZ_CACHE["gz"]))
+            resp.headers["Vary"] = "Accept-Encoding"
+        else:
+            resp = make_response(_INDEX_HTML_GZ_CACHE["raw"], 200)
+            resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    except Exception:
+        resp = make_response(send_from_directory("static", "index.html"))
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     resp.headers["Pragma"] = "no-cache"
     resp.headers["Expires"] = "0"
@@ -5129,7 +5187,7 @@ def api_clima():
     chave_cache = f"{round(lat_q, 2)},{round(lng_q, 2)}"
     cache_item = _CLIMA_CACHE.get(chave_cache)
 
-    if not cache_item or (agora_ts - cache_item.get("ts", 0) > 60):
+    if not cache_item or (agora_ts - cache_item.get("ts", 0) > 300):
         try:
             url = (
                 "https://api.open-meteo.com/v1/forecast"
@@ -7627,6 +7685,91 @@ def _obter_destaques_nacionais_baixa_demanda(cur, cid_norm_atual, limit=4):
     return destaques
 
 
+@app.route("/api/patrocinadores/<int:pat_id>/arte/<tipo>", methods=["GET"])
+def api_patrocinador_arte_binaria(pat_id, tipo):
+    """Serve logo/banner do patrocinador como imagem HTTP cacheável em vez de Base64 gigante no JSON."""
+    tipo_c = (tipo or "").strip().lower()
+    if tipo_c not in ("logo", "banner"):
+        return ("", 404)
+    col = "logo_data" if tipo_c == "logo" else "banner_data"
+    ck = (int(pat_id), tipo_c, _ALERTAS_CACHE_VER)
+    hit = _PAT_ARTE_MEM_CACHE.get(ck)
+    if hit is None:
+        conn = get_db()
+        row = conn.execute(f"SELECT {col} FROM patrocinadores_campanhas WHERE id = ?", (int(pat_id),)).fetchone()
+        conn.close()
+        if not row or not row[col]:
+            return ("", 404)
+        raw_bytes, mime, h8 = _decodificar_data_url_binario(row[col])
+        if not raw_bytes:
+            return ("", 404)
+        if len(_PAT_ARTE_MEM_CACHE) > 96:
+            _PAT_ARTE_MEM_CACHE.clear()
+        hit = (raw_bytes, mime, f'"{h8}"')
+        _PAT_ARTE_MEM_CACHE[ck] = hit
+    raw_bytes, mime, etag_v = hit
+    if request.headers.get("If-None-Match") == etag_v:
+        resp_304 = make_response("", 304)
+        resp_304.headers["ETag"] = etag_v
+        resp_304.headers["Cache-Control"] = "public, max-age=604800"
+        return resp_304
+    resp = make_response(raw_bytes, 200)
+    resp.headers["Content-Type"] = mime
+    resp.headers["ETag"] = etag_v
+    resp.headers["Cache-Control"] = "public, max-age=604800"
+    return resp
+
+
+@app.route("/api/entidades/<ent_tipo>/<int:ent_id>/foto/<campo>", methods=["GET"])
+def api_entidade_foto_binaria(ent_tipo, ent_id, campo):
+    """Serve fotos/logos de ONGs, Estéticas, Parceiros e Usuários como HTTP cacheável."""
+    et = (ent_tipo or "").strip().lower()
+    cp = (campo or "").strip().lower()
+    if et not in ("ong", "estetica", "parceiro", "usuario") or cp not in ("logo", "foto", "capa"):
+        return ("", 404)
+    ck = (et, int(ent_id), cp, _ALERTAS_CACHE_VER)
+    hit = _ENT_FOTO_MEM_CACHE.get(ck)
+    if hit is None:
+        conn = get_db()
+        cur = conn.cursor()
+        raw_val = ""
+        if et == "ong":
+            r = cur.execute("SELECT COALESCE(logo_url, '') AS logo_url, COALESCE(foto_url, '') AS foto_url FROM ongs WHERE id = ?", (int(ent_id),)).fetchone()
+            if r:
+                raw_val = (r["logo_url"] or r["foto_url"]) if cp == "logo" else (r["foto_url"] or r["logo_url"])
+        elif et == "estetica":
+            r = cur.execute("SELECT COALESCE(foto_url, '') AS foto_url FROM esteticas_pet WHERE id = ?", (int(ent_id),)).fetchone()
+            if r:
+                raw_val = r["foto_url"]
+        elif et == "parceiro":
+            r = cur.execute("SELECT COALESCE(logo_url, '') AS logo_url, COALESCE(foto_capa, '') AS foto_capa FROM parceiros WHERE id = ?", (int(ent_id),)).fetchone()
+            if r:
+                raw_val = r["foto_capa"] if cp == "capa" else (r["logo_url"] or r["foto_capa"])
+        elif et == "usuario":
+            r = cur.execute("SELECT COALESCE(foto_url, '') AS foto_url FROM usuarios WHERE id = ?", (int(ent_id),)).fetchone()
+            if r:
+                raw_val = r["foto_url"]
+        conn.close()
+        raw_bytes, mime, h8 = _decodificar_data_url_binario(raw_val)
+        if not raw_bytes:
+            return ("", 404)
+        if len(_ENT_FOTO_MEM_CACHE) > 96:
+            _ENT_FOTO_MEM_CACHE.clear()
+        hit = (raw_bytes, mime, f'"{h8}"')
+        _ENT_FOTO_MEM_CACHE[ck] = hit
+    raw_bytes, mime, etag_v = hit
+    if request.headers.get("If-None-Match") == etag_v:
+        resp_304 = make_response("", 304)
+        resp_304.headers["ETag"] = etag_v
+        resp_304.headers["Cache-Control"] = "public, max-age=604800"
+        return resp_304
+    resp = make_response(raw_bytes, 200)
+    resp.headers["Content-Type"] = mime
+    resp.headers["ETag"] = etag_v
+    resp.headers["Cache-Control"] = "public, max-age=604800"
+    return resp
+
+
 @app.route("/api/patrocinadores/ativos", methods=["GET"])
 def api_patrocinadores_ativos():
     """Retorna campanhas ativas separadas em Local/Master com rodizio 24h+horario + saude da cidade."""
@@ -7637,6 +7780,18 @@ def api_patrocinadores_ativos():
         agora_ts = float(hora_sim) if hora_sim is not None else None
     except (TypeError, ValueError):
         agora_ts = None
+
+    ts_ref_pre = (agora_ts if agora_ts is not None else time.time()) - 10800
+    bloco_6h_pre = int((max(0, ts_ref_pre) % 86400) // 21600)
+    dia_ciclo_pre = int(max(0, ts_ref_pre) // 86400)
+    if agora_ts is None:
+        ck_pat = (cidade_norm, dia_ciclo_pre, bloco_6h_pre, _ALERTAS_CACHE_VER)
+        hit_pat = _PAT_ATIVOS_MEM_CACHE.get(ck_pat)
+        if hit_pat and (time.time() - hit_pat[0]) < 10.0:
+            resp_pat = make_response(hit_pat[1], 200)
+            resp_pat.headers["Content-Type"] = "application/json; charset=utf-8"
+            resp_pat.headers["Cache-Control"] = "no-cache"
+            return resp_pat
 
     conn = get_db()
     cur = conn.cursor()
@@ -7665,6 +7820,12 @@ def api_patrocinadores_ativos():
     for r in rows:
         d = dict(r)
         d["exibir_texto_rodape"] = 1 if int(d.get("exibir_texto_rodape") or 0) == 1 else 0
+        pat_id_d = int(d.get("id") or 0)
+        if pat_id_d > 0:
+            if d.get("logo_data"):
+                d["logo_data"] = _url_arte_cacheada(f"/api/patrocinadores/{pat_id_d}/arte/logo", d["logo_data"])
+            if d.get("banner_data"):
+                d["banner_data"] = _url_arte_cacheada(f"/api/patrocinadores/{pat_id_d}/arte/banner", d["banner_data"])
         eh_master_p = _eh_patrocinador_master(d.get("apadrinhamento_modo"), d.get("tag_selo"), d.get("cidade"))
         cid_item = _norm_cidade_rede(d.get("cidade") or "Cascavel")
         if not eh_master_p and cidade_norm and cid_item not in ("todas", "brasil", "nacional", "") and cid_item != cidade_norm:
@@ -7704,17 +7865,23 @@ def api_patrocinadores_ativos():
     destaques_nacionais = _obter_destaques_nacionais_baixa_demanda(cur, cidade_norm or "cascavel", limit=4) if saude_cidade["baixa_demanda_ativa"] else []
     conn.close()
 
-    ts_ref = (agora_ts if agora_ts is not None else time.time()) - 10800
-    bloco_6h = int((max(0, ts_ref) % 86400) // 21600)
-    return jsonify({
+    payload_pat_json = json.dumps({
         "ok": True,
         "patrocinadores": itens,
         "locais": locais_rot,
         "masters": masters_rot,
         "saude_cidade": saude_cidade,
         "destaques_nacionais": destaques_nacionais,
-        "algoritmo": {"rotacao_24h": True, "bloco_horario_6h": bloco_6h, "dia_ciclo": int(max(0, ts_ref) // 86400)},
-    })
+        "algoritmo": {"rotacao_24h": True, "bloco_horario_6h": bloco_6h_pre, "dia_ciclo": dia_ciclo_pre},
+    }, ensure_ascii=False)
+    if agora_ts is None:
+        if len(_PAT_ATIVOS_MEM_CACHE) > 64:
+            _PAT_ATIVOS_MEM_CACHE.clear()
+        _PAT_ATIVOS_MEM_CACHE[(cidade_norm, dia_ciclo_pre, bloco_6h_pre, _ALERTAS_CACHE_VER)] = (time.time(), payload_pat_json)
+    resp_pat = make_response(payload_pat_json, 200)
+    resp_pat.headers["Content-Type"] = "application/json; charset=utf-8"
+    resp_pat.headers["Cache-Control"] = "no-cache"
+    return resp_pat
 
 
 @app.route("/api/patrocinadores/<int:pat_id>/metrica", methods=["POST"])
@@ -8290,7 +8457,7 @@ _ESTEIRA_CAMPANHAS_OFICIAIS = [
     ("inst_01_farejar_pet", "Guia Oficial", "Encontre o pet com o Farejar Pet", "Filtre por espécie, porte, cor e bairro na aba Pets para localizar exatamente o animal perdido."),
     ("inst_02_incluir_ocorrencia", "Guia Oficial", "Como publicar um animal perdido ou resgatado", "Toque em Pets → Publicar, tire ou envie foto nítida, informe o bairro e ative o radar da rede."),
     ("inst_03_marcar_onde_vi", "Guia Oficial", "Marque Onde Vi com foto ao vivo e GPS", "Registre avistamentos com câmera ao vivo, GPS real e conversa segura no Chat de Transparência."),
-    ("inst_04_mapa_gps", "Guia Oficial", "Acompanhe tudo em tempo real no Mapa com GPS", "Alterne entre pinos de Pets perdidos ou resgatados, ONGs cadastradas e Empresas Parceiras."),
+    ("inst_04_mapa_gps", "Guia Oficial", "Acompanhe tudo em tempo real no Mapa com GPS", "Alterne no mapa entre Pets perdidos, ONGs, Empresas Parceiras, Alerta Urbano e Meio Ambiente."),
     ("inst_05_patinha_atenta", "Guia Oficial", "Ative a Patinha Atenta em segundos no seu celular", "Receba alertas falados por voz sem distrair no trânsito enquanto circula pela cidade."),
     ("inst_06_alerta_climatico", "Guia Oficial", "Alerta Climático e proteção em cada mudança do tempo", "Acompanhe alertas oficiais da sua cidade para proteger animais em casa e ajudar bichinhos na rua."),
 ]
@@ -8349,7 +8516,7 @@ def _obter_esteira_oficial():
             "tipo_perfil": "institucional",
             "cidade": "",
             "bairro": "",
-            "foto_url": "/static/patinha_amarela_vazada.png",
+            "foto_url": "/static/brand/patinha_3d_voz_dos_pets.png",
             "verificado": 1,
             "bio": (
                 "O Alerta Pet Brasil nasceu da convicção de que quem está nas ruas todos os dias pode transformar a angústia de um desaparecimento em esperança real de reencontro.\n\n"
@@ -8675,7 +8842,7 @@ def detalhe_protetor(identificador):
     if token == "alerta_pet_brasil_oficial":
         est = _obter_esteira_oficial()
         protetor["nome"] = est["perfil"]["nome"]
-        protetor["foto_url"] = "/static/patinha_amarela_vazada.png"
+        protetor["foto_url"] = "/static/brand/patinha_3d_voz_dos_pets.png"
         protetor["cidade"] = est["perfil"]["cidade"]
         protetor["bairro"] = est["perfil"]["bairro"]
         protetor["whatsapp"] = ""
@@ -11488,11 +11655,14 @@ def listar_alertas():
     emp_ent_map = {}
     try:
         for oe in cur.execute("SELECT id, nome, COALESCE(logo_url, foto_url, '') AS foto FROM ongs WHERE status = 'aprovada'").fetchall():
-            ong_ent_map[int(oe["id"])] = {"nome": oe["nome"], "foto": oe["foto"] or ""}
+            oid_e = int(oe["id"])
+            ong_ent_map[oid_e] = {"nome": oe["nome"], "foto": _url_arte_cacheada(f"/api/entidades/ong/{oid_e}/foto/logo", oe["foto"] or "")}
         for ee in cur.execute("SELECT id, nome, foto_url FROM esteticas_pet WHERE status = 'aprovada'").fetchall():
-            est_ent_map[int(ee["id"])] = {"nome": ee["nome"], "foto": ee["foto_url"] or ""}
+            eid_e = int(ee["id"])
+            est_ent_map[eid_e] = {"nome": ee["nome"], "foto": _url_arte_cacheada(f"/api/entidades/estetica/{eid_e}/foto/foto", ee["foto_url"] or "")}
         for pe in cur.execute("SELECT id, nome, logo_url FROM parceiros WHERE ativo = 1").fetchall():
-            emp_ent_map[int(pe["id"])] = {"nome": pe["nome"], "foto": pe["logo_url"] or ""}
+            pid_e = int(pe["id"])
+            emp_ent_map[pid_e] = {"nome": pe["nome"], "foto": _url_arte_cacheada(f"/api/entidades/parceiro/{pid_e}/foto/logo", pe["logo_url"] or "")}
     except Exception:
         pass
     for r in rows:
@@ -14237,6 +14407,12 @@ def api_listar_ongs():
         if (not cidade_norm) or (_norm_cidade_rede(r["cidade"] or "Cascavel") == cidade_norm)
     ]
     for o in ongs:
+        oid_o = int(o.get("id") or 0)
+        if oid_o > 0:
+            if o.get("logo_url"):
+                o["logo_url"] = _url_arte_cacheada(f"/api/entidades/ong/{oid_o}/foto/logo", o["logo_url"])
+            if o.get("foto_url"):
+                o["foto_url"] = _url_arte_cacheada(f"/api/entidades/ong/{oid_o}/foto/foto", o["foto_url"])
         o["instagram"] = ""
         o["chave_pix"] = ""
         _wa_ong = normalizar_telefone(o.get("whatsapp") or "")
@@ -14251,7 +14427,13 @@ def api_listar_ongs():
             WHERE ong_id = ? AND tipo_perfil IN ('protetor', 'ong')
             ORDER BY verificado_ong DESC, id ASC
         """, (o["id"],))
-        o["protetores"] = [dict(p) for p in cur.fetchall()]
+        prots_o = []
+        for p in cur.fetchall():
+            pd = dict(p)
+            if pd.get("foto_url") and pd.get("id"):
+                pd["foto_url"] = _url_arte_cacheada(f"/api/entidades/usuario/{int(pd['id'])}/foto/foto", pd["foto_url"])
+            prots_o.append(pd)
+        o["protetores"] = prots_o
         o["total_protetores"] = len(o["protetores"])
         o["total_verificados"] = sum(1 for p in o["protetores"] if p.get("verificado_ong"))
     _anexar_apoios_rede(cur, ongs, "ong", autor_token)
