@@ -20519,17 +20519,19 @@ let meioAmbienteLayer = null;
 
       if (fEsp) {
         pets = pets.filter(p => {
-          const esp = (p.especie || '').toLowerCase();
-          const tit = (p.titulo || '').toLowerCase();
-          if (fEsp === 'cao') return esp.includes('cao') || esp.includes('cão') || tit.includes('cão') || tit.includes('cachorr');
-          if (fEsp === 'gato') return esp.includes('gat') || tit.includes('gat');
-          if (fEsp === 'ave') return esp.includes('ave') || esp.includes('passar') || tit.includes('calopsita') || tit.includes('pássaro');
-          if (fEsp === 'peixe') return esp.includes('peixe') || tit.includes('peixe');
-          if (fEsp === 'coelho') return esp.includes('coelho') || tit.includes('coelho');
-          if (fEsp === 'roedor') return esp.includes('roedor') || esp.includes('hamster') || esp.includes('porquinho') || esp.includes('chinchila');
-          if (fEsp === 'cavalo') return esp.includes('cavalo') || esp.includes('equino') || esp.includes('egua') || esp.includes('ponei');
-          if (fEsp === 'reptil') return esp.includes('reptil') || esp.includes('réptil') || esp.includes('cobra') || esp.includes('jabuti') || esp.includes('tartaruga') || esp.includes('lagarto') || esp.includes('iguana');
-          if (fEsp === 'outro') return esp.includes('outro') || !/(cachorr|cao|cão|gato|ave|passar|peixe|coelho|roedor|cavalo|equino|reptil|réptil)/.test(esp);
+          const esp = normalizarTextoFiltroPet(p.especie || '');
+          const tit = normalizarTextoFiltroPet(p.titulo || '');
+          const fPet = _extrairFichaObjFiltro(p);
+          const espFull = `${esp} ${normalizarTextoFiltroPet(fPet.especie || '')}`.trim();
+          if (fEsp === 'cao') return /\b(cachorr\w*|cao|caes|caozinh\w*|cadel\w*|canin\w*|dog\w*)\b/.test(espFull) || /\b(cachorr\w*|cao|caozinh\w*)\b/.test(tit);
+          if (fEsp === 'gato') return espFull.includes('gat') || espFull.includes('felin') || tit.includes('gat');
+          if (fEsp === 'ave') return espFull.includes('ave') || espFull.includes('passar') || tit.includes('calopsita') || tit.includes('passar');
+          if (fEsp === 'peixe') return espFull.includes('peixe') || tit.includes('peixe');
+          if (fEsp === 'coelho') return espFull.includes('coelho') || tit.includes('coelho');
+          if (fEsp === 'roedor') return espFull.includes('roedor') || espFull.includes('hamster') || espFull.includes('porquinho') || espFull.includes('chinchila');
+          if (fEsp === 'cavalo') return espFull.includes('cavalo') || espFull.includes('equino') || espFull.includes('egua') || espFull.includes('ponei');
+          if (fEsp === 'reptil') return espFull.includes('reptil') || espFull.includes('cobra') || espFull.includes('jabuti') || espFull.includes('tartaruga') || espFull.includes('lagarto') || espFull.includes('iguana');
+          if (fEsp === 'outro') return espFull.includes('outro') || !/(cachorr|cao|cadel|canin|gato|felin|ave|passar|peixe|coelho|roedor|cavalo|equino|reptil)/.test(espFull);
           return true;
         });
       }
@@ -28330,10 +28332,10 @@ let meioAmbienteLayer = null;
         corPincelClr1 = '#FEE2E2'; corPincelClr2 = '#FECACA'; corTxtPincel = '#7F1D1D';
         frasePincel = 'Adote com amor pelo app!';
       } else if (ehResgate || ehAvistado) {
-        statusLabel = 'ENCONTRADO';
-        headerTop = 'ANIMAL ENCONTRADO!';
+        statusLabel = 'RESGATADO';
+        headerTop = 'RESGATADO!';
         subDireita = 'PROCURANDO O TUTOR';
-        tituloB1 = 'Encontrado em:';
+        tituloB1 = 'Resgatado em:';
         tituloB2 = 'Local:';
         tituloB3 = 'Reconhece este pet?';
         subB3 = 'Contato só pelo aplicativo';
@@ -29134,7 +29136,7 @@ let meioAmbienteLayer = null;
         return `PARA ADOÇÃO: ${nome} (${localSufixo}).\nAjude este animal a encontrar um lar responsável.\n\n${chamadaLink}`;
       }
       if (ehResgate) {
-        return `ANIMAL ENCONTRADO: ${nome} (${localSufixo}).\nEncontrado na rua! Procurando o tutor com urgência.\n\n${chamadaLink}`;
+        return `RESGATADO: ${nome} (${localSufixo}).\nResgatado na rua! Procurando o tutor com urgência.\n\n${chamadaLink}`;
       }
       return `PERDIDO: ${nome} (${localSufixo}).\nAjude a encontrar compartilhando este alerta.\n\n${chamadaLink}`;
     }

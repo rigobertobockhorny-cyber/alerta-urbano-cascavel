@@ -16801,8 +16801,8 @@ def ver_cartaz(alerta_id):
     elif status_pet == "avistado" or "avistad" in tipo or "resgatado" in status_pet or "resgatado" in tipo:
         badge_bg = "#FED700"
         badge_txt = "#000000"
-        badge_label = "ANIMAL AVISTADO / RESGATADO"
-        og_status = "Resgatado / Avistado"
+        badge_label = "RESGATADO • PROCURANDO TUTOR"
+        og_status = "Resgatado"
     elif "adocao" in tipo:
         badge_bg = "#009B3A"
         badge_txt = "#FFFFFF"
