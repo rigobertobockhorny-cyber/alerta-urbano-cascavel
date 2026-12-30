@@ -1355,6 +1355,10 @@ def _ensure_comunidade_tables(cur):
         cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN autor_foto TEXT DEFAULT ''")
     if "cidade_norm" not in cols:
         cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN cidade_norm TEXT DEFAULT ''")
+    if "sigiloso" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN sigiloso INTEGER DEFAULT 0")
+    if "autor_ip" not in cols:
+        cur.execute("ALTER TABLE alertas_comunidade ADD COLUMN autor_ip TEXT DEFAULT ''")
     vazios_com = cur.execute("SELECT id, cidade FROM alertas_comunidade WHERE COALESCE(cidade_norm, '') = ''").fetchall()
     for rc in vazios_com:
         cur.execute(
@@ -5651,7 +5655,7 @@ def api_perfil():
         except Exception:
             pass
         try:
-            cur.execute("UPDATE alertas_comunidade SET autor_nome = ? WHERE autor_token = ?", (nome, token))
+            cur.execute("UPDATE alertas_comunidade SET autor_nome = ? WHERE autor_token = ? AND COALESCE(sigiloso, 0) = 0", (nome, token))
         except Exception:
             pass
         try:
@@ -5660,7 +5664,7 @@ def api_perfil():
             pass
     if foto_url:
         try:
-            cur.execute("UPDATE alertas_comunidade SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
+            cur.execute("UPDATE alertas_comunidade SET autor_foto = ? WHERE autor_token = ? AND COALESCE(sigiloso, 0) = 0", (foto_url, token))
         except Exception:
             pass
         try:
@@ -5740,7 +5744,7 @@ def api_perfil_atualizar_foto():
     conn = get_db()
     cur = conn.cursor()
     cur.execute("UPDATE usuarios SET foto_url = ?, updated_at = ? WHERE autor_token = ?", (foto_url, agora, token))
-    cur.execute("UPDATE alertas_comunidade SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
+    cur.execute("UPDATE alertas_comunidade SET autor_foto = ? WHERE autor_token = ? AND COALESCE(sigiloso, 0) = 0", (foto_url, token))
     cur.execute("UPDATE comentarios_pets SET autor_foto = ? WHERE autor_token = ?", (foto_url, token))
     conn.commit()
     conn.close()
@@ -20178,6 +20182,9 @@ def api_comunidade_alertas():
         if autor_foto and not (autor_foto.startswith("data:image/") or autor_foto.startswith("/static/") or autor_foto.startswith("http")):
             autor_foto = ""
         autor_token = (data.get("autor_token") or "").strip()[:120]
+        raw_sigilo = data.get("sigiloso")
+        sigiloso = 1 if (raw_sigilo is True or str(raw_sigilo or "").strip().lower() in ("1", "true", "sim", "yes")) else 0
+        autor_ip = (_obter_ip_cliente() or "").strip()[:64]
         raw_desc = (data.get("descricao") or "").strip()[:320]
         try:
             lat = float(data.get("lat") or 0)
@@ -20217,15 +20224,22 @@ def api_comunidade_alertas():
         minutos = int(meta.get("minutos") or (horas * 60))
         expira_em = cur.execute(f"SELECT datetime('now', '+{minutos} minutes')").fetchone()[0]
         cidade_norm_urb = normalizar_cidade_busca(cidade)
+        autor_nome_db = "Relato Sigiloso" if sigiloso else autor_nome
+        autor_foto_db = "" if sigiloso else autor_foto
         cur.execute("""
             INSERT INTO alertas_comunidade
-                (categoria, subtipo, titulo, descricao, bairro, rua, cidade, cidade_norm, estado, lat, lng, autor_nome, autor_foto, autor_token, confirmacoes, resolvidos, status_gestao, expira_em, ativo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'aberto', ?, 1)
-        """, (cat, subtipo, titulo, frase_padrao, bairro, rua, cidade, cidade_norm_urb, estado, lat, lng, autor_nome, autor_foto, autor_token, expira_em))
+                (categoria, subtipo, titulo, descricao, bairro, rua, cidade, cidade_norm, estado, lat, lng, autor_nome, autor_foto, autor_token, sigiloso, autor_ip, confirmacoes, resolvidos, status_gestao, expira_em, ativo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'aberto', ?, 1)
+        """, (cat, subtipo, titulo, frase_padrao, bairro, rua, cidade, cidade_norm_urb, estado, lat, lng, autor_nome_db, autor_foto_db, autor_token, sigiloso, autor_ip, expira_em))
         novo_id = cur.lastrowid
         conn.commit()
         row = dict(cur.execute("SELECT * FROM alertas_comunidade WHERE id = ?", (novo_id,)).fetchone())
         conn.close()
+        row.pop("autor_ip", None)
+        if int(row.get("sigiloso") or 0) == 1:
+            row["autor_nome"] = "Relato Sigiloso"
+            row["autor_foto"] = ""
+            row["autor_token"] = ""
         row["categoria_label"] = meta["label"]
         row["cor"] = meta["cor"]
         row["horas_prazo"] = horas
@@ -20289,11 +20303,20 @@ def api_comunidade_alertas():
         d = dict(r)
         if f_cat and f_cat != "todos" and d.get("categoria") != f_cat:
             continue
+        d.pop("autor_ip", None)
+        eh_sigiloso = int(d.get("sigiloso") or 0) == 1
         tok_autor = (d.get("autor_token") or "").strip()
-        if tok_autor and tok_autor in nomes_usuarios:
-            d["autor_nome"] = nomes_usuarios[tok_autor]
-        if tok_autor and tok_autor in fotos_usuarios:
-            d["autor_foto"] = fotos_usuarios[tok_autor]
+        if eh_sigiloso:
+            d["sigiloso"] = 1
+            d["autor_nome"] = "Relato Sigiloso"
+            d["autor_foto"] = ""
+            d["autor_token"] = ""
+        else:
+            d["sigiloso"] = 0
+            if tok_autor and tok_autor in nomes_usuarios:
+                d["autor_nome"] = nomes_usuarios[tok_autor]
+            if tok_autor and tok_autor in fotos_usuarios:
+                d["autor_foto"] = fotos_usuarios[tok_autor]
         meta = COMUNIDADE_CATEGORIAS.get(d.get("categoria"), {"label": "Utilidade Pública", "horas": 12, "cor": "#7A6343"})
         d["categoria_label"] = meta["label"]
         d["cor"] = meta["cor"]
@@ -20345,6 +20368,14 @@ def api_mesa_diretoria_urbano():
     ranking_bairros = sorted([{"bairro": k, "confirmacoes": v} for k, v in por_bairro.items()], key=lambda x: x["confirmacoes"], reverse=True)
 
     for r in rows:
+        r.pop("autor_ip", None)
+        if int(r.get("sigiloso") or 0) == 1:
+            r["sigiloso"] = 1
+            r["autor_nome"] = "Sigiloso (Protegido)"
+            r["autor_foto"] = ""
+            r["autor_token"] = ""
+        else:
+            r["sigiloso"] = 0
         meta = COMUNIDADE_CATEGORIAS.get(r.get("categoria"), {"label": r.get("categoria"), "cor": "#7A6343"})
         r["categoria_label"] = meta["label"]
         r["cor"] = meta["cor"]

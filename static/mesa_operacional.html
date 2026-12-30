@@ -11513,6 +11513,10 @@
         tbody.innerHTML = itens.map(it => {
           const st = it.status_gestao || (it.ativo ? 'aberto' : 'resolvido');
           const temCoord = Number(it.lat || 0) !== 0 && Number(it.lng || 0) !== 0;
+          const ehSig = Number(it.sigiloso || 0) === 1;
+          const celAutor = ehSig
+            ? `<span style="display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:999px; background:#F1F5F9; border:1px solid #CBD5E1; color:#0F172A; font-size:10.5px; font-weight:800;">Sigiloso</span>`
+            : _escMesa(it.autor_nome || 'Morador');
           return `
             <tr style="${it.ativo ? '' : 'opacity:0.65;'}">
               <td style="font-family:monospace; font-weight:800;">#${it.id}</td>
@@ -11520,7 +11524,7 @@
               <td><strong>${_escMesa(it.bairro || '—')}</strong></td>
               <td style="font-size:11.5px;">${_escMesa(it.descricao || '—')}</td>
               <td style="text-align:center; font-weight:900; font-size:13px; color:#B45309;">${it.confirmacoes || 1}</td>
-              <td style="font-size:11px;">${_escMesa(it.autor_nome || 'Morador')}</td>
+              <td style="font-size:11px;">${celAutor}</td>
               <td style="text-align:center;">${temCoord ? `<a href="https://maps.google.com/?q=${it.lat},${it.lng}" target="_blank" style="font-size:11px; font-weight:800; color:#2563EB; text-decoration:underline;">Maps ↗</a>` : '—'}</td>
               <td>
                 <select class="excel-select" style="width:100%; font-size:11px;" onchange="atualizarStatusUrbanoMesa(${it.id}, this.value)">
@@ -11569,7 +11573,7 @@
         ['ID', 'Categoria', 'Bairro', 'Frase Padrao', 'Confirmacoes', 'Morador', 'Status', 'Google Maps'],
         (window.__urbanoItensCache || []).map(it => [
           it.id, it.categoria_label || it.categoria, it.bairro || '', it.descricao || '',
-          it.confirmacoes || 1, it.autor_nome || '', it.status_gestao || 'aberto',
+          it.confirmacoes || 1, Number(it.sigiloso || 0) === 1 ? 'Sigiloso (Protegido)' : (it.autor_nome || ''), it.status_gestao || 'aberto',
           (Number(it.lat || 0) !== 0 && Number(it.lng || 0) !== 0) ? `https://maps.google.com/?q=${it.lat},${it.lng}` : ''
         ])
       );

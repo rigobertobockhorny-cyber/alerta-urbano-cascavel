@@ -10304,21 +10304,25 @@
       <section class="tab-pane" id="tab-urbano" style="padding:0 !important;">
   <div class="urbano-scroll-viewport" style="flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-top:calc(var(--header-real-height, 118px) + 12px) !important; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 16px); padding-left:14px; padding-right:14px; box-sizing:border-box; max-width:560px; margin:0 auto; width:100%; display:flex; flex-direction:column; gap:10px;">
 
-    <!-- Faixa limpa do Alerta Urbano + Alternador Publicar / Serviços (Cascavel-PR) -->
+    <!-- Faixa limpa do Alerta Urbano + Botão Padrão Voltar cinzinha (sem pílula Categorias / Atualizar GPS) -->
     <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-shrink:0; margin-top:4px; padding:4px 2px 2px;">
-      <div style="display:flex; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px; min-width:0;">
         <img src="/static/brand/logo_rigo_amarela_ruas_pretas_pino_vermelho_miolo_branco.png" alt="Logo Alerta Urbano" style="width:36px; height:36px; border-radius:50%; border:2px solid #FED700; object-fit:cover; flex-shrink:0; background:#FFFFFF; box-shadow:0 2px 6px rgba(21,128,61,0.14);">
-        <div style="line-height:1.15;">
+        <div style="line-height:1.15; min-width:0;">
           <div style="font-size:17.5px; font-weight:900; color:#15803D; letter-spacing:-0.35px;">Alerta Urbano</div>
           <div id="com-cidade-sub" style="font-size:11.5px; font-weight:800; color:#15803D;">Cascavel - PR</div>
         </div>
       </div>
+      <button type="button" id="btn-urbano-voltar" class="btn-subtela-voltar" onclick="tratarBotaoVoltarUrbano()" aria-label="Voltar" style="display:inline-flex;">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        <span>Voltar</span>
+      </button>
     </div>
 
     <!-- Alternador compacto (somente em Cascavel - PR): Publicar vs Serviços de Cascavel -->
-    <div id="com-tabs-bar" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; flex-shrink:0;">
-      <button type="button" id="btn-com-tab-avisar" onclick="alternarAbaComunidade('avisar')" style="height:38px; border-radius:10px; border:none; background:#DCFCE7; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer;">Publicar</button>
-      <button type="button" id="btn-com-tab-utilidades" onclick="alternarAbaComunidade('utilidades')" style="height:38px; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12.5px; font-weight:800; cursor:pointer;">Serviços de Cascavel</button>
+    <div id="com-tabs-bar" style="display:grid; grid-template-columns:1fr 1fr; gap:5px; padding:4px; border-radius:12px; background:#F1F5F9; border:1px solid #E2E8F0; flex-shrink:0;">
+      <button type="button" id="btn-com-tab-avisar" onclick="alternarAbaComunidade('avisar')" style="height:36px; border-radius:9px; border:none; background:#FFFFFF; color:#15803D; font-size:12.5px; font-weight:900; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,0.08);">Publicar</button>
+      <button type="button" id="btn-com-tab-utilidades" onclick="alternarAbaComunidade('utilidades')" style="height:36px; border-radius:9px; border:none; background:transparent; color:#475569; font-size:12.5px; font-weight:800; cursor:pointer;">Serviços de Cascavel</button>
     </div>
 
     <!-- PAINEL 1: REGISTRO EM 2 PASSOS LIMPOS -->
@@ -10353,24 +10357,37 @@
         </button>
       </div>
 
-      <!-- ETAPA 2: CHECKLIST NA COR VIBRANTE DO CARD + PRÉVIA -->
-      <div id="com-etapa-2" style="display:none; flex-direction:column; flex:1; gap:8px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-          <button type="button" onclick="voltarEtapa1Urbano()" style="padding:6px 12px; border-radius:999px; border:none; background:#F0FDF4; color:#15803D; font-size:11.5px; font-weight:900; cursor:pointer;">← Categorias</button>
-          <button type="button" onclick="atualizarLocalGpsUrbano(true)" style="padding:6px 12px; border-radius:999px; border:1px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:11px; font-weight:800; cursor:pointer;">Atualizar GPS</button>
-        </div>
-
-        <div id="com-bloco-checklist" style="border-radius:16px; padding:10px 11px; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; display:flex; flex-direction:column; gap:6px; box-shadow:0 6px 18px rgba(0,0,0,0.16);">
+      <!-- ETAPA 2: CHECKLIST NA COR DO CARD + IDENTIDADE (PERFIL OU SIGILOSO) + PRÉVIA AO VIVO -->
+      <div id="com-etapa-2" style="display:none; flex-direction:column; flex:1; gap:7px; padding-bottom:8px;">
+        <div id="com-bloco-checklist" style="border-radius:16px; padding:9px 11px; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; display:flex; flex-direction:column; gap:5px; box-shadow:0 6px 18px rgba(0,0,0,0.16);">
           <div>
-            <span id="com-subtipo-label" style="display:block; font-size:13px; font-weight:900; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.4px;">FALTA DE ENERGIA</span>
+            <span id="com-subtipo-label" style="display:block; font-size:12.5px; font-weight:900; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.4px;">FALTA DE ENERGIA</span>
             <span style="display:block; font-size:11px; font-weight:700; color:rgba(255,255,255,0.88); margin-top:1px;">Toque na situação específica para publicar:</span>
           </div>
-          <div id="com-subtipo-grid" style="display:flex; flex-direction:column; gap:5px;"></div>
+          <div id="com-subtipo-grid" style="display:flex; flex-direction:column; gap:4px;"></div>
         </div>
 
-        <div id="com-card-preview" style="border-radius:16px; padding:16px 14px; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; text-align:center; font-family:'Plus Jakarta Sans',sans-serif; display:flex; flex-direction:column; gap:5px; justify-content:center; box-shadow:0 8px 22px rgba(0,0,0,0.18);">
-          <div style="font-size:10.5px; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; opacity:0.82;">PREVIEW</div>
-          <div style="font-size:14px; font-weight:800; opacity:0.9;">Selecione uma opção acima</div>
+        <div id="com-sigilo-box" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:8px 10px; display:flex; flex-direction:column; gap:6px; box-shadow:0 3px 10px rgba(15,23,42,0.05);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:10px; font-weight:900; color:#334155; letter-spacing:0.45px; text-transform:uppercase;">Como deseja publicar?</span>
+            <span id="com-sigilo-badge" style="font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; background:#F1F5F9; color:#334155; display:inline-flex; align-items:center; gap:4px;">Com meu perfil</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button type="button" id="btn-com-sigilo-perfil" onclick="selecionarModoSigiloUrbano(false)" style="height:34px; border-radius:10px; border:1.5px solid #0F172A; background:#0F172A; color:#FFFFFF; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
+              Publicar com Perfil
+            </button>
+            <button type="button" id="btn-com-sigilo-anon" onclick="selecionarModoSigiloUrbano(true)" style="height:34px; border-radius:10px; border:1px solid #CBD5E1; background:#F8FAFC; color:#334155; font-size:11.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px;">
+              Publicar Sigilosamente
+            </button>
+          </div>
+          <div id="com-sigilo-explicacao" style="font-size:10.8px; font-weight:600; color:#475569; line-height:1.34; background:#F8FAFC; border-radius:8px; padding:6px 8px;">
+            Seu nome e foto aparecem no card para dar credibilidade aos vizinhos (seu WhatsApp segue sempre oculto).
+          </div>
+        </div>
+
+        <div id="com-card-preview" style="border-radius:16px; overflow:hidden; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; font-family:'Plus Jakarta Sans',sans-serif; display:flex; flex-direction:column; box-shadow:0 8px 22px rgba(0,0,0,0.18);">
+          <div style="font-size:10.5px; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; opacity:0.82; padding:12px 14px 2px; text-align:center;">PREVIEW</div>
+          <div style="font-size:14px; font-weight:800; opacity:0.9; padding:0 14px 12px; text-align:center;">Selecione uma opção acima</div>
         </div>
 
         <input type="hidden" id="com-input-categoria" value="falta_luz">
@@ -10378,9 +10395,10 @@
         <input type="hidden" id="com-input-bairro" value="">
         <input type="hidden" id="com-input-rua" value="">
         <input type="hidden" id="com-input-numero" value="">
+        <input type="hidden" id="com-input-sigiloso" value="0">
         <div id="com-gps-resumo" style="display:none;"></div>
 
-        <button type="button" id="btn-enviar-comunidade" onclick="enviarAlertaComunidade()" style="height:48px; border-radius:12px; border:none; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; font-size:14.5px; font-weight:900; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,0.2); flex-shrink:0;">
+        <button type="button" id="btn-enviar-comunidade" onclick="enviarAlertaComunidade()" style="height:44px; border-radius:12px; border:none; background:linear-gradient(135deg,#1E3A8A 0%,#172554 100%); color:#FFFFFF; font-size:14.5px; font-weight:900; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,0.2); flex-shrink:0;">
           Publicar Alerta Urbano
         </button>
       </div>
@@ -34190,8 +34208,7 @@ let meioAmbienteLayer = null;
       if (typeof verificarExperienciaTestadorPorGps === 'function') {
         setTimeout(() => verificarExperienciaTestadorPorGps(state.userLat, state.userLng), 250);
       }
-      const modalCom = document.getElementById('modal-comunidade');
-      if (modalCom && modalCom.style.display === 'flex' && typeof atualizarLocalGpsUrbano === 'function') {
+      if (state.tab === 'urbano' && typeof atualizarLocalGpsUrbano === 'function') {
         const temB = Boolean((document.getElementById('com-input-bairro')?.value || '').trim());
         const temR = Boolean((document.getElementById('com-input-rua')?.value || '').trim());
         if (!temB || !temR) atualizarLocalGpsUrbano(false);
@@ -34685,6 +34702,7 @@ let meioAmbienteLayer = null;
     }
 
     function atualizarStatusGps(status, texto) {
+      window._ultimoStatusGps = status;
       const txt = document.getElementById('perfil-gps-txt');
       if (txt) txt.textContent = texto;
     }
@@ -42880,6 +42898,62 @@ let meioAmbienteLayer = null;
       }
     };
 
+    window.tratarBotaoVoltarUrbano = function() {
+      const painelUtil = document.getElementById('com-painel-utilidades');
+      if (painelUtil && painelUtil.style.display !== 'none') {
+        if (window.__urbMaModoInline && typeof fecharInlineMeioAmbienteUrbano === 'function') {
+          fecharInlineMeioAmbienteUrbano();
+          return;
+        }
+        if (typeof alternarAbaComunidade === 'function') alternarAbaComunidade('avisar');
+        return;
+      }
+      const etapa2 = document.getElementById('com-etapa-2');
+      if (etapa2 && etapa2.style.display !== 'none') {
+        voltarEtapa1Urbano();
+        return;
+      }
+      fecharModalComunidade();
+    };
+
+    window.selecionarModoSigiloUrbano = function(ehSigiloso) {
+      const sig = Boolean(ehSigiloso);
+      const inp = document.getElementById('com-input-sigiloso');
+      if (inp) inp.value = sig ? '1' : '0';
+      const btnP = document.getElementById('btn-com-sigilo-perfil');
+      const btnS = document.getElementById('btn-com-sigilo-anon');
+      const badge = document.getElementById('com-sigilo-badge');
+      const exp = document.getElementById('com-sigilo-explicacao');
+      if (btnP) {
+        btnP.style.background = sig ? '#F8FAFC' : '#0F172A';
+        btnP.style.color = sig ? '#334155' : '#FFFFFF';
+        btnP.style.border = sig ? '1px solid #CBD5E1' : '1.5px solid #0F172A';
+      }
+      if (btnS) {
+        btnS.style.background = sig ? '#065F46' : '#F8FAFC';
+        btnS.style.color = sig ? '#FFFFFF' : '#334155';
+        btnS.style.border = sig ? '1.5px solid #065F46' : '1px solid #CBD5E1';
+      }
+      if (badge) {
+        const icoEsc = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>';
+        badge.innerHTML = sig ? `${icoEsc}<span>Relato Sigiloso</span>` : 'Com meu perfil';
+        badge.style.background = sig ? '#ECFDF5' : '#F1F5F9';
+        badge.style.color = sig ? '#065F46' : '#334155';
+      }
+      if (exp) {
+        if (sig) {
+          exp.style.background = '#ECFDF5';
+          exp.style.color = '#064E3B';
+          exp.textContent = 'Sigilo ativo: seu nome e foto ficam ocultos no feed e no mapa ("Relato Sigiloso"). Protege contra atritos com vizinhos; conta validada só contra trotes.';
+        } else {
+          exp.style.background = '#F8FAFC';
+          exp.style.color = '#475569';
+          exp.textContent = 'Seu nome e foto aparecem no card para dar credibilidade aos vizinhos (seu WhatsApp segue sempre oculto).';
+        }
+      }
+      atualizarPreviewCardUrbano();
+    };
+
     window.abrirEtapa2Urbano = function(cat) {
       if (typeof verificarUsuarioLogado === 'function' && !verificarUsuarioLogado('publicar alerta urbano')) return;
       const inp = document.getElementById('com-input-categoria');
@@ -42890,8 +42964,10 @@ let meioAmbienteLayer = null;
       const e2 = document.getElementById('com-etapa-2');
       if (e1) e1.style.display = 'none';
       if (e2) e2.style.display = 'flex';
+      const padraoSigiloso = ['transito', 'alagamento_via', 'lixo_dengue', 'meio_ambiente'].includes(cat);
+      selecionarModoSigiloUrbano(padraoSigiloso);
       renderizarSubtiposUrbano(cat);
-      atualizarLocalGpsUrbano(false);
+      atualizarLocalGpsUrbano(false, { notificarSeFalhar: true });
       try {
         if (!history.state || history.state.modal !== 'urbano_etapa2') {
           history.pushState({ modal: 'urbano_etapa2' }, '');
@@ -42926,7 +43002,7 @@ let meioAmbienteLayer = null;
       box.innerHTML = lista.map(item => {
         const ativo = Boolean(escolhido && item.id === escolhido);
         return `
-          <button type="button" onclick="selecionarSubtipoUrbano('${item.id}')" style="width:100%; padding:6px 10px; border-radius:10px; border:${ativo ? '2px solid #FFFFFF' : '1px solid rgba(255,255,255,0.35)'}; background:${ativo ? '#FFFFFF' : 'rgba(255,255,255,0.16)'}; color:${ativo ? '#0F172A' : '#FFFFFF'}; text-align:left; font-size:12px; line-height:1.25; font-weight:${ativo ? '900' : '700'}; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <button type="button" onclick="selecionarSubtipoUrbano('${item.id}')" style="width:100%; padding:5px 10px; border-radius:9px; border:${ativo ? '2px solid #FFFFFF' : '1px solid rgba(255,255,255,0.35)'}; background:${ativo ? '#FFFFFF' : 'rgba(255,255,255,0.16)'}; color:${ativo ? '#0F172A' : '#FFFFFF'}; text-align:left; font-size:11.8px; line-height:1.22; font-weight:${ativo ? '900' : '700'}; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span>${escapeHtml(item.label)}</span>
             <span style="width:15px; height:15px; border-radius:50%; border:2px solid ${ativo ? meta.cor : '#FFFFFF'}; background:${ativo ? meta.cor : 'transparent'}; display:inline-block; flex-shrink:0;"></span>
           </button>
@@ -42950,28 +43026,62 @@ let meioAmbienteLayer = null;
       const meta = COMUNIDADE_META_FRONT[cat] || COMUNIDADE_META_FRONT.falta_luz;
       const lista = URBANO_CHECKLIST_SUBTIPOS[cat] || [];
       const subObj = subId ? lista.find(x => x.id === subId) : null;
-      prev.style.background = meta.grad;
-      if (!subObj) {
-        prev.innerHTML = `
-          <div style="font-size:10.5px; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; opacity:0.82;">PREVIEW</div>
-          <div style="font-size:14px; font-weight:800; opacity:0.9;">Selecione uma ocorrência acima</div>
-        `;
-        return;
-      }
+      const ehSigiloso = (document.getElementById('com-input-sigiloso')?.value || '0') === '1';
       const bairro = (document.getElementById('com-input-bairro')?.value || '').trim();
       const rua = (document.getElementById('com-input-rua')?.value || '').trim();
       const num = (document.getElementById('com-input-numero')?.value || '').trim();
+      const infoCid = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel' };
+      const cidCard = String(infoCid.cidade || 'Cascavel').trim();
+      const autorNome = ehSigiloso
+        ? 'Relato Sigiloso'
+        : (((state.perfil && state.perfil.nome) ? state.perfil.nome : (localStorage.getItem('au_perfil_nome') || 'Morador')).trim() || 'Morador');
+      const inicial = autorNome.charAt(0).toUpperCase() || 'M';
+      const fotoUrl = (!ehSigiloso && state.perfil && state.perfil.foto_url) ? String(state.perfil.foto_url).trim() : '';
+      const escudoSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><rect x="9" y="10" width="6" height="5" rx="1"></rect><path d="M10 10V8.5a2 2 0 1 1 4 0V10"></path></svg>';
+      const avatarPrev = ehSigiloso
+        ? escudoSvg
+        : (fotoUrl
+          ? `<img src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(autorNome)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" onerror="this.style.display='none';">${escapeHtml(inicial)}`
+          : escapeHtml(inicial));
+      const subTopo = [bairro || 'GPS da quadra', cidCard].filter(Boolean).join(' • ');
+      const topoPrev = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 11px; border-bottom:1px solid rgba(255,255,255,0.22); background:rgba(255,255,255,0.10);">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <div style="width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.22); border:1.5px solid rgba(255,255,255,0.55); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:900; flex-shrink:0; overflow:hidden;">${avatarPrev}</div>
+            <div style="min-width:0;">
+              <div style="font-size:12px; font-weight:900; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(autorNome)}</div>
+              <div style="font-size:10px; font-weight:700; color:rgba(255,255,255,0.86); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(subTopo)}</div>
+            </div>
+          </div>
+          <span style="font-size:9px; font-weight:900; letter-spacing:0.8px; text-transform:uppercase; padding:2px 7px; border-radius:999px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.32); color:#FFFFFF; flex-shrink:0;">PREVIEW</span>
+        </div>
+      `;
+
+      prev.style.background = meta.grad;
+      if (!subObj) {
+        const localHint = rua ? `${bairro ? `Bairro ${bairro} • ` : ''}${rua}` : (bairro ? `Bairro ${bairro}` : 'Localização marcada pelo GPS');
+        prev.innerHTML = `
+          ${topoPrev}
+          <div style="padding:11px 12px; text-align:center; display:flex; flex-direction:column; gap:3px;">
+            <div style="font-size:13px; font-weight:800; opacity:0.95;">Selecione uma ocorrência acima</div>
+            <div style="font-size:11px; font-weight:700; opacity:0.82;">${escapeHtml(localHint)}</div>
+          </div>
+        `;
+        return;
+      }
       const numLow = num.toLowerCase();
       const linhaRua = (rua && num)
         ? ((numLow.startsWith('entre ') || numLow.startsWith('cruzamento ')) ? `${rua}, ${num}` : `${rua}, próx. ao nº ${num}`)
         : (rua ? rua : 'Localização marcada pelo GPS');
       const linhaBairro = bairro ? (/^bairro\b/i.test(bairro) ? bairro : `Bairro ${bairro}`) : '';
       prev.innerHTML = `
-        <div style="font-size:10.5px; font-weight:900; letter-spacing:1.2px; text-transform:uppercase; opacity:0.82; margin-bottom:2px;">PREVIEW</div>
-        <div style="font-size:23px; font-weight:900; line-height:1.12; text-transform:uppercase; letter-spacing:0.3px;">${escapeHtml(meta.label)}</div>
-        <div style="font-size:15px; font-weight:800; line-height:1.25; opacity:0.95;">${escapeHtml(subObj.frase)}</div>
-        ${linhaBairro ? `<div style="font-size:14px; font-weight:800; opacity:0.95;">${escapeHtml(linhaBairro)}</div>` : ''}
-        <div style="font-size:13.5px; font-weight:700; opacity:0.90;">${escapeHtml(linhaRua)}</div>
+        ${topoPrev}
+        <div style="padding:10px 12px 12px; text-align:center; display:flex; flex-direction:column; gap:3px;">
+          <div style="font-size:19px; font-weight:900; line-height:1.12; text-transform:uppercase; letter-spacing:0.3px;">${escapeHtml(meta.label)}</div>
+          <div style="font-size:13.5px; font-weight:800; line-height:1.22; opacity:0.96;">${escapeHtml(subObj.frase)}</div>
+          ${linhaBairro ? `<div style="font-size:12.5px; font-weight:800; opacity:0.94;">${escapeHtml(linhaBairro)}</div>` : ''}
+          <div style="font-size:12px; font-weight:700; opacity:0.88;">${escapeHtml(linhaRua)}</div>
+        </div>
       `;
     };
 
@@ -43008,15 +43118,32 @@ let meioAmbienteLayer = null;
       }
     }
 
-    window.atualizarLocalGpsUrbano = async function(forcar) {
+    window.atualizarLocalGpsUrbano = async function(forcar, opts = {}) {
       const bInp = document.getElementById('com-input-bairro');
       const rInp = document.getElementById('com-input-rua');
       const nInp = document.getElementById('com-input-numero');
-      if (forcar && typeof tentarReconectarGPS === 'function') {
-        try { tentarReconectarGPS(true); } catch (_) {}
+      const latIni = state.userLat || parseFloat(localStorage.getItem('au_last_lat') || '0') || 0;
+      const lngIni = state.userLng || parseFloat(localStorage.getItem('au_last_lng') || '0') || 0;
+      if ((forcar || !latIni || !lngIni) && typeof tentarReconectarGPS === 'function') {
+        try { tentarReconectarGPS(false); } catch (_) {}
       }
       const lat = state.userLat || parseFloat(localStorage.getItem('au_last_lat') || '0') || 0;
       const lng = state.userLng || parseFloat(localStorage.getItem('au_last_lng') || '0') || 0;
+      if ((!lat || !lng) && (opts.notificarSeFalhar || window._ultimoStatusGps === 'err')) {
+        const agoraGps = Date.now();
+        if (!window.__urbGpsAvisoTs || (agoraGps - window.__urbGpsAvisoTs) > 25000) {
+          window.__urbGpsAvisoTs = agoraGps;
+          if (typeof mostrarAlertaCentral === 'function') {
+            mostrarAlertaCentral(
+              'Seu GPS parece estar desligado ou sem sinal. Ative a localização do seu celular para marcar a rua e o bairro da ocorrência.',
+              'aviso',
+              'Ative o seu GPS'
+            );
+          } else if (typeof mostrarToast === 'function') {
+            mostrarToast('Ative o seu GPS para localizar a rua e o bairro.');
+          }
+        }
+      }
       let bairro = '';
       let rua = '';
       let numero = '';
@@ -43185,14 +43312,16 @@ let meioAmbienteLayer = null;
       if (pAv) pAv.style.display = ehUt ? 'none' : 'flex';
       if (pUt) pUt.style.display = ehUt ? 'flex' : 'none';
       if (bAv) {
-        bAv.style.background = ehUt ? '#FFFFFF' : '#DCFCE7';
-        bAv.style.color = ehUt ? '#334155' : '#15803D';
-        bAv.style.border = ehUt ? '1px solid #CBD5E1' : 'none';
+        bAv.style.background = ehUt ? 'transparent' : '#FFFFFF';
+        bAv.style.color = ehUt ? '#475569' : '#15803D';
+        bAv.style.boxShadow = ehUt ? 'none' : '0 1px 4px rgba(15,23,42,0.08)';
+        bAv.style.fontWeight = ehUt ? '800' : '900';
       }
       if (bUt) {
-        bUt.style.background = ehUt ? '#DCFCE7' : '#FFFFFF';
-        bUt.style.color = ehUt ? '#15803D' : '#334155';
-        bUt.style.border = ehUt ? 'none' : '1px solid #CBD5E1';
+        bUt.style.background = ehUt ? '#FFFFFF' : 'transparent';
+        bUt.style.color = ehUt ? '#15803D' : '#475569';
+        bUt.style.boxShadow = ehUt ? '0 1px 4px rgba(15,23,42,0.08)' : 'none';
+        bUt.style.fontWeight = ehUt ? '900' : '800';
       }
       if (!ehUt && typeof fecharInlineMeioAmbienteUrbano === 'function') {
         fecharInlineMeioAmbienteUrbano();
@@ -43263,15 +43392,19 @@ let meioAmbienteLayer = null;
       if (!lista.length) return [];
       return lista.slice(0, 6).map(a => {
         const meta = COMUNIDADE_META_FRONT[a.categoria] || { label: 'Alerta Urbano', cor: '#7C3AED', grad: 'linear-gradient(135deg,#7C3AED 0%,#5B21B6 100%)' };
-        const autor = (a.autor_nome || 'Morador').trim();
+        const ehSigiloso = Number(a.sigiloso || 0) === 1;
+        const autor = ehSigiloso ? 'Relato Sigiloso' : ((a.autor_nome || 'Morador').trim() || 'Morador');
         const inicial = autor.charAt(0).toUpperCase() || 'M';
-        const fotoPropria = (state.autorToken && a.autor_token && a.autor_token === state.autorToken && state.perfil && state.perfil.foto_url)
+        const fotoPropria = (!ehSigiloso && state.autorToken && a.autor_token && a.autor_token === state.autorToken && state.perfil && state.perfil.foto_url)
           ? String(state.perfil.foto_url).trim()
           : '';
-        const fotoUrl = fotoPropria || (a.autor_foto || '').trim();
-        const avatarInner = fotoUrl
-          ? `<img src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(autor)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><span style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">${escapeHtml(inicial)}</span>`
-          : escapeHtml(inicial);
+        const fotoUrl = ehSigiloso ? '' : (fotoPropria || (a.autor_foto || '').trim());
+        const escudoFeedSvg = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><rect x="9" y="10" width="6" height="5" rx="1"></rect><path d="M10 10V8.5a2 2 0 1 1 4 0V10"></path></svg>';
+        const avatarInner = ehSigiloso
+          ? escudoFeedSvg
+          : (fotoUrl
+            ? `<img src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(autor)}" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><span style="display:none; width:100%; height:100%; align-items:center; justify-content:center;">${escapeHtml(inicial)}</span>`
+            : escapeHtml(inicial));
         const distTxt = (state.userLat && state.userLng && a.lat && a.lng && typeof calcularDistanciaM === 'function' && typeof formatarDistancia === 'function')
           ? formatarDistancia(calcularDistanciaM(state.userLat, state.userLng, Number(a.lat), Number(a.lng))).replace(/^\s*•\s*/, '')
           : '';
@@ -43300,6 +43433,7 @@ let meioAmbienteLayer = null;
                 <div style="font-size:13.5px; font-weight:900; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(autor)}</div>
                 <div style="font-size:11px; font-weight:700; color:rgba(255,255,255,0.88);">${escapeHtml(subLocal)}</div>
               </div>
+              ${ehSigiloso ? '<span style="font-size:10px; font-weight:900; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.34); color:#FFFFFF; flex-shrink:0;">Sigiloso</span>' : ''}
             </div>
             <div style="padding:20px 16px; text-align:center; color:#FFFFFF; font-family:'Plus Jakarta Sans',sans-serif;">
               ${corpoHtml}
@@ -43429,10 +43563,14 @@ let meioAmbienteLayer = null;
           iconAnchor: [18, 18]
         });
         const m = L.marker([latPin, lngPin], { icon: ic, zIndexOffset: 1000 + idx });
+        const sigilosoBadgePopup = Number(a.sigiloso || 0) === 1
+          ? '<div style="font-size:10px; font-weight:800; color:#475569; margin-bottom:4px;">Publicação sigilosa (autor protegido)</div>'
+          : '';
         const popupHtml = `
           <div style="font-family:inherit; min-width:205px; padding:2px;">
             <div style="font-size:10px; font-weight:900; color:${meta.cor}; text-transform:uppercase;">${escapeHtml(meta.label)} • ${escapeHtml(a.bairro || a.cidade || 'Alerta Urbano')}</div>
             <div style="font-size:12.5px; font-weight:800; color:#0F172A; margin:4px 0 6px 0; line-height:1.35;">${escapeHtml(a.descricao || meta.label)}</div>
+            ${sigilosoBadgePopup}
             <div style="font-size:10.5px; font-weight:800; color:#15803D; margin-bottom:8px;">Confirmado por ${a.confirmacoes || 1} morador(es)</div>
             <div style="display:flex; gap:6px;">
               <button type="button" onclick="confirmarAlertaComunidade(${a.id})" style="flex:1; padding:6px 8px; border-radius:8px; border:none; background:#15803D; color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer;">Eu confirmo</button>
@@ -43478,6 +43616,20 @@ let meioAmbienteLayer = null;
       }
       const lat = state.userLat || parseFloat(localStorage.getItem('au_last_lat') || '0') || 0;
       const lng = state.userLng || parseFloat(localStorage.getItem('au_last_lng') || '0') || 0;
+      if (!lat || !lng) {
+        if (typeof tentarReconectarGPS === 'function') tentarReconectarGPS(true);
+        if (typeof mostrarAlertaCentral === 'function') {
+          mostrarAlertaCentral(
+            'Não conseguimos identificar sua localização no momento. Ative o GPS do celular e aguarde alguns segundos para publicar na rua certa.',
+            'aviso',
+            'Ative o seu GPS'
+          );
+        } else if (typeof mostrarToast === 'function') {
+          mostrarToast('Ative o GPS do seu celular para publicar a ocorrência.');
+        }
+        return;
+      }
+      const sigiloso = (document.getElementById('com-input-sigiloso')?.value || '0') === '1' ? 1 : 0;
       const infoCid = (typeof obterCidadeUsuarioAtiva === 'function') ? obterCidadeUsuarioAtiva() : { cidade: 'Cascavel', uf: 'PR' };
       const cidadeEnv = String(infoCid.cidade || 'Cascavel').trim() || 'Cascavel';
       const estadoEnv = String(infoCid.uf || 'PR').trim().toUpperCase() || 'PR';
@@ -43493,13 +43645,13 @@ let meioAmbienteLayer = null;
       if (btn) { btn.disabled = true; btn.textContent = 'Registrando...'; }
       try {
         const autorToken = (typeof obterTokenAutor === 'function') ? obterTokenAutor() : (localStorage.getItem('au_autor_token') || '');
-        const autorNome = ((state.perfil && state.perfil.nome) ? state.perfil.nome : (localStorage.getItem('au_perfil_nome') || 'Morador')).trim() || 'Morador';
-        const autorFoto = ((state.perfil && state.perfil.foto_url) ? state.perfil.foto_url : (localStorage.getItem('au_perfil_foto_base64') || '')).trim();
+        const autorNome = sigiloso ? 'Relato Sigiloso' : (((state.perfil && state.perfil.nome) ? state.perfil.nome : (localStorage.getItem('au_perfil_nome') || 'Morador')).trim() || 'Morador');
+        const autorFoto = sigiloso ? '' : (((state.perfil && state.perfil.foto_url) ? state.perfil.foto_url : (localStorage.getItem('au_perfil_foto_base64') || '')).trim());
 
         const resp = await fetch('/api/comunidade/alertas', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ categoria: cat, subtipo, bairro, rua, numero, cidade: cidadeEnv, estado: estadoEnv, lat, lng, autor_nome: autorNome, autor_foto: autorFoto, autor_token: autorToken })
+          body: JSON.stringify({ categoria: cat, subtipo, bairro, rua, numero, cidade: cidadeEnv, estado: estadoEnv, lat, lng, sigiloso, autor_nome: autorNome, autor_foto: autorFoto, autor_token: autorToken })
         });
         const d = await resp.json();
         if (!resp.ok || !d.ok) {
