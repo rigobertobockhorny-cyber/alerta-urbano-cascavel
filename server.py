@@ -6111,6 +6111,18 @@ def _calcular_data_vencimento_plano(vigencia_meses=6, data_raw=""):
 _MODOS_APADRINHAMENTO = ("ong_especifica", "causa_cidade", "mantenedor_ong", "patrocinador_master")
 
 
+def _eh_patrocinador_master(modo_raw, tag_raw="", cidade_raw=""):
+    """Redundancia multipla: identifica Patrocinador Master nacional mesmo se cidade ou campo antigo vier inconsistente."""
+    m = str(modo_raw or "").strip().lower()
+    t_up = str(tag_raw or "").strip().upper()
+    c_low = str(cidade_raw or "").strip().lower()
+    if m == "patrocinador_master" or "MASTER" in t_up:
+        return True
+    if c_low in ("todas", "todos", "brasil", "nacional", "*") and m not in ("ong_especifica",):
+        return True
+    return False
+
+
 def _padronizar_categoria_e_selo_parceiro(modo_raw, tag_raw="", ong_id=0, teto_raw=0):
     """Separa formalmente Cota de Causa Maior (70/30), Vitrine Mantenedor (Teto R$ 150) e Patrocinador Master (100% Plataforma)."""
     m = str(modo_raw or "").strip().lower()
@@ -6651,9 +6663,17 @@ def api_patrocinadores_ativos():
     itens = []
     for r in rows:
         d = dict(r)
+        eh_master_p = _eh_patrocinador_master(d.get("apadrinhamento_modo"), d.get("tag_selo"), d.get("cidade"))
         cid_item = _norm_cidade_rede(d.get("cidade") or "Cascavel")
-        if cidade_norm and cid_item not in ("todas", "") and cid_item != cidade_norm:
+        if not eh_master_p and cidade_norm and cid_item not in ("todas", "brasil", "nacional", "") and cid_item != cidade_norm:
             continue
+        if eh_master_p:
+            d["apadrinhamento_modo"] = "patrocinador_master"
+            d["cidade"] = "Todas"
+            d["estado"] = "BR"
+            d["cidade_alcance"] = "Brasil"
+            d["ong_id"] = 0
+            d["ong_nome"] = ""
         wa_norm_p = normalizar_telefone(d.get("whatsapp") or "")
         if wa_norm_p:
             d["whatsapp"] = wa_norm_p
@@ -6880,7 +6900,14 @@ def api_mesa_patrocinadores():
         ong_admin_tok_p = ""
         modo_req_p = (data.get("apadrinhamento_modo") or "").strip().lower()
         comp_mant_p = (data.get("comprovante_mantenedor") or "").strip()[:220]
-        if modo_req_p in ("patrocinador_master", "causa_cidade"):
+        if _eh_patrocinador_master(modo_req_p, tag_selo, cidade):
+            modo_req_p = "patrocinador_master"
+            cidade = "Todas"
+            estado = "BR"
+            bairro = ""
+            endereco = ""
+            ong_id_p = 0
+        elif modo_req_p == "causa_cidade":
             ong_id_p = 0
         elif ong_id_p > 0:
             ong_r = cur.execute("SELECT id, nome, admin_token FROM ongs WHERE id = ?", (ong_id_p,)).fetchone()
@@ -6906,9 +6933,14 @@ def api_mesa_patrocinadores():
             conn.close()
             return jsonify({"ok": False, "error": "Selecione a ONG homologada para a modalidade Apadrinhar ONG (70/30)."}), 400
         data_venc_p = _calcular_data_vencimento_plano(vigencia_meses_p, data.get("data_vencimento"))
-        ponto_seguro_pat = 1 if data.get("ponto_seguro_mediacao") else 0
-        leitor_chip_pat = 1 if data.get("possui_leitor_microchip") else 0
-        atend_24h_pat = 1 if data.get("atendimento_24h") else 0
+        if modo_req_p == "patrocinador_master":
+            ponto_seguro_pat = 0
+            leitor_chip_pat = 0
+            atend_24h_pat = 0
+        else:
+            ponto_seguro_pat = 1 if data.get("ponto_seguro_mediacao") else 0
+            leitor_chip_pat = 1 if data.get("possui_leitor_microchip") else 0
+            atend_24h_pat = 1 if data.get("atendimento_24h") else 0
 
         if pat_id and str(pat_id).isdigit():
             cur.execute("""

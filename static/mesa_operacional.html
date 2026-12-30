@@ -3212,6 +3212,18 @@
           </div>
           <input type="hidden" id="pat-edit-id" value="">
 
+          <!-- Botões rápidos de Alcance: Redundância para nunca errar Master vs Local -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" id="btn-pat-alcance-local" onclick="selecionarAlcancePatrocinadorMesa('local')" style="padding:10px 11px; border-radius:9px; border:2px solid #16A34A; background:#F0FDF4; color:#15803D; font-size:12px; font-weight:900; cursor:pointer; text-align:left; line-height:1.25;">
+              Patrocinador Local
+              <span style="display:block; font-size:10px; font-weight:700; opacity:0.85; margin-top:2px;">Por cidade • Cota Causa Maior (70/30)</span>
+            </button>
+            <button type="button" id="btn-pat-alcance-master" onclick="selecionarAlcancePatrocinadorMesa('master')" style="padding:10px 11px; border-radius:9px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-size:12px; font-weight:900; cursor:pointer; text-align:left; line-height:1.25;">
+              Patrocinador Master
+              <span style="display:block; font-size:10px; font-weight:700; opacity:0.8; margin-top:2px;">Brasil todo • Ignora cidade (100% Plataforma)</span>
+            </button>
+          </div>
+
           <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:10px;">
             <div class="form-group">
               <label>Nome do Patrocinador *</label>
@@ -3230,24 +3242,30 @@
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:1.2fr 70px 1fr; gap:10px;">
-            <div class="form-group">
-              <label>Cidade *</label>
-              <input type="text" id="pat-cidade" class="form-input" value="Cascavel" placeholder="Ex.: Cascavel" oninput="atualizarPreviewPatrocinadorMesa()">
-            </div>
-            <div class="form-group">
-              <label>UF</label>
-              <input type="text" id="pat-uf" class="form-input" value="PR" maxlength="2" style="text-transform:uppercase;" oninput="atualizarPreviewPatrocinadorMesa()">
-            </div>
-            <div class="form-group">
-              <label>Bairro</label>
-              <input type="text" id="pat-bairro" class="form-input" placeholder="Ex.: Centro" oninput="atualizarPreviewPatrocinadorMesa()">
-            </div>
+          <div id="pat-master-alcance-banner" style="display:none; background:#0F172A; color:#FBBF24; border-radius:8px; padding:9px 12px; font-size:11.5px; font-weight:800; line-height:1.35;">
+            BRASIL INTEIRO • CIDADE IGNORADA AUTOMATICAMENTE — Este Patrocinador Master aparecerá em todas as cidades sem precisar preencher cidade, UF ou endereço.
           </div>
 
-          <div class="form-group">
-            <label>Endereço Completo (Rua, Nº, Complemento)</label>
-            <input type="text" id="pat-endereco" class="form-input" placeholder="Ex.: Rua Paraná, 2450 - Sala 02" oninput="atualizarPreviewPatrocinadorMesa()">
+          <div id="pat-local-fields-wrap" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:grid; grid-template-columns:1.2fr 70px 1fr; gap:10px;">
+              <div class="form-group">
+                <label>Cidade *</label>
+                <input type="text" id="pat-cidade" class="form-input" value="Cascavel" placeholder="Ex.: Cascavel" oninput="atualizarPreviewPatrocinadorMesa()">
+              </div>
+              <div class="form-group">
+                <label>UF</label>
+                <input type="text" id="pat-uf" class="form-input" value="PR" maxlength="2" style="text-transform:uppercase;" oninput="atualizarPreviewPatrocinadorMesa()">
+              </div>
+              <div class="form-group">
+                <label>Bairro</label>
+                <input type="text" id="pat-bairro" class="form-input" placeholder="Ex.: Centro" oninput="atualizarPreviewPatrocinadorMesa()">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Endereço Completo (Rua, Nº, Complemento)</label>
+              <input type="text" id="pat-endereco" class="form-input" placeholder="Ex.: Rua Paraná, 2450 - Sala 02" oninput="atualizarPreviewPatrocinadorMesa()">
+            </div>
           </div>
 
           <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:10px;">
@@ -3324,14 +3342,14 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px;">
             <div>
               <label style="display:block; font-size:11px; font-weight:800; color:#0F172A; margin-bottom:4px;">1. Logo (Mini Card da Esteira)</label>
-              <div style="font-size:10px; color:#15803D; font-weight:700; margin-bottom:4px;">Ideal: 400×400 px, quadrada, PNG com fundo transparente. Ajusta sozinho.</div>
+              <div style="font-size:10px; color:#15803D; font-weight:700; margin-bottom:4px;">Padrão único 400×400 px PNG. Qualquer tamanho enviado é ajustado sozinho sem cortar.</div>
               <input type="file" id="pat-file-logo" accept="image/*" style="font-size:11px; width:100%;" onchange="lerImagemPatrocinadorMesa(this, 'logo')">
               <input type="hidden" id="pat-logo-data" value="">
               <button type="button" onclick="limparImagemPatrocinadorMesa('logo')" style="margin-top:4px; font-size:10.5px; color:#DC2626; background:none; border:none; cursor:pointer; font-weight:700; padding:0;">Remover Logo</button>
             </div>
             <div>
               <label style="display:block; font-size:11px; font-weight:800; color:#0F172A; margin-bottom:4px;">2. Banner (Card nas Ocorrências)</label>
-              <div style="font-size:10px; color:#15803D; font-weight:700; margin-bottom:4px;">Ideal: 1200×630 px (1,91:1), JPG ou PNG. Ajusta sozinho.</div>
+              <div style="font-size:10px; color:#15803D; font-weight:700; margin-bottom:4px;">Padrão único 1200×630 px. Se vier quadrada ou em pé, completa o fundo sozinho sem cortar.</div>
               <input type="file" id="pat-file-banner" accept="image/*" style="font-size:11px; width:100%;" onchange="lerImagemPatrocinadorMesa(this, 'banner')">
               <input type="hidden" id="pat-banner-data" value="">
               <button type="button" onclick="limparImagemPatrocinadorMesa('banner')" style="margin-top:4px; font-size:10.5px; color:#DC2626; background:none; border:none; cursor:pointer; font-weight:700; padding:0;">Remover Banner</button>
@@ -3363,7 +3381,7 @@
             </div>
           </div>
 
-          <div style="background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:8px; padding:10px 12px; display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
+          <div id="pat-ponto-seguro-box" style="background:#EFF6FF; border:1.5px solid #BFDBFE; border-radius:8px; padding:10px 12px; display:flex; flex-wrap:wrap; gap:14px; align-items:center;">
             <strong style="font-size:11.5px; color:#1E40AF;">Rede Ponto Seguro &amp; Microchip:</strong>
             <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#1E3A8A; cursor:pointer;">
               <input type="checkbox" id="pat-ponto-seguro"> Ponto Seguro de Mediação
@@ -11219,6 +11237,33 @@
        ===================================================================== */
     window.__patrocinadoresMesaCache = [];
 
+    function _detectarFundoCantosImagemMesa(img) {
+      try {
+        const s = 24;
+        const c = document.createElement('canvas');
+        c.width = s;
+        c.height = s;
+        const x = c.getContext('2d');
+        x.drawImage(img, 0, 0, s, s);
+        const pts = [
+          x.getImageData(1, 1, 1, 1).data,
+          x.getImageData(s - 2, 1, 1, 1).data,
+          x.getImageData(1, s - 2, 1, 1).data,
+          x.getImageData(s - 2, s - 2, 1, 1).data,
+        ];
+        const opacos = pts.filter(p => p[3] > 200);
+        if (opacos.length < 3) return { tipo: 'transparente', css: '#FFFFFF' };
+        const avg = [0, 1, 2].map(i => Math.round(opacos.reduce((a, p) => a + p[i], 0) / opacos.length));
+        const maxDiff = Math.max(...opacos.map(p => Math.abs(p[0] - avg[0]) + Math.abs(p[1] - avg[1]) + Math.abs(p[2] - avg[2])));
+        if (maxDiff <= 38) {
+          return { tipo: 'solido', css: `rgb(${avg[0]},${avg[1]},${avg[2]})` };
+        }
+        return { tipo: 'misto', css: '#F8FAFC' };
+      } catch (_) {
+        return { tipo: 'solido', css: '#FFFFFF' };
+      }
+    }
+
     window.lerImagemPatrocinadorMesa = function(input, tipo) {
       if (!input || !input.files || !input.files[0]) return;
       const file = input.files[0];
@@ -11226,27 +11271,52 @@
       reader.onload = function(ev) {
         const img = new Image();
         img.onload = function() {
-          // Padrao oficial: logo 400x400 (quadrado, centralizado, fundo transparente);
-          // banner 1200x630 (proporcao 1.91:1, recorte centralizado sem distorcer).
+          // Padrão único automático: Logo 400x400 (margem uniforme sem corte); Banner 1200x630 (sem corte para quadradas/verticais).
           const W = (tipo === 'logo') ? 400 : 1200;
           const H = (tipo === 'logo') ? 400 : 630;
           const canvas = document.createElement('canvas');
           canvas.width = W;
           canvas.height = H;
           const ctx = canvas.getContext('2d');
-          const escala = (tipo === 'logo')
-            ? Math.min(W / img.width, H / img.height)
-            : Math.max(W / img.width, H / img.height);
-          const dw = img.width * escala, dh = img.height * escala;
-          if (tipo === 'banner') {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, W, H);
-          }
           ctx.imageSmoothingQuality = 'high';
-          ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+
+          if (tipo === 'logo') {
+            const pad = 16;
+            const escala = Math.min((W - pad * 2) / img.width, (H - pad * 2) / img.height);
+            const dw = img.width * escala, dh = img.height * escala;
+            ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          } else {
+            const ratio = img.width / Math.max(1, img.height);
+            if (ratio >= 1.55) {
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, W, H);
+              const escCover = Math.max(W / img.width, H / img.height);
+              const dw = img.width * escCover, dh = img.height * escCover;
+              ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+            } else {
+              const fundoInfo = _detectarFundoCantosImagemMesa(img);
+              if (fundoInfo.tipo === 'misto') {
+                ctx.fillStyle = '#F1F5F9';
+                ctx.fillRect(0, 0, W, H);
+                ctx.save();
+                if ('filter' in ctx) ctx.filter = 'blur(24px)';
+                const escBg = Math.max(W / img.width, H / img.height);
+                ctx.drawImage(img, (W - img.width * escBg) / 2, (H - img.height * escBg) / 2, img.width * escBg, img.height * escBg);
+                ctx.restore();
+                ctx.fillStyle = 'rgba(255,255,255,0.42)';
+                ctx.fillRect(0, 0, W, H);
+              } else {
+                ctx.fillStyle = fundoInfo.css || '#FFFFFF';
+                ctx.fillRect(0, 0, W, H);
+              }
+              const escContain = Math.min((W * 0.92) / img.width, (H * 0.90) / img.height);
+              const dw = img.width * escContain, dh = img.height * escContain;
+              ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+            }
+          }
           const dataUrl = (tipo === 'logo')
             ? canvas.toDataURL('image/png')
-            : canvas.toDataURL('image/jpeg', 0.86);
+            : canvas.toDataURL('image/jpeg', 0.88);
           const targetId = (tipo === 'logo') ? 'pat-logo-data' : 'pat-banner-data';
           const el = document.getElementById(targetId);
           if (el) el.value = dataUrl;
@@ -11277,12 +11347,76 @@
       return { label: t || 'PARCEIRO DA CAUSA', bg: '#DCFCE7', cor: '#15803D' };
     }
 
+    window.selecionarAlcancePatrocinadorMesa = function(alcance) {
+      const ehMaster = String(alcance || '').toLowerCase() === 'master';
+      const modoSel = document.getElementById('pat-apadrinhamento-modo');
+      const cidEl = document.getElementById('pat-cidade');
+      const ufEl = document.getElementById('pat-uf');
+      const baiEl = document.getElementById('pat-bairro');
+      const endEl = document.getElementById('pat-endereco');
+      if (modoSel) {
+        if (ehMaster) {
+          modoSel.value = 'patrocinador_master';
+        } else if (modoSel.value === 'patrocinador_master') {
+          modoSel.value = 'causa_cidade';
+        }
+      }
+      if (ehMaster) {
+        if (cidEl) cidEl.value = 'Todas';
+        if (ufEl) ufEl.value = 'BR';
+        if (baiEl) baiEl.value = '';
+        if (endEl) endEl.value = '';
+      } else {
+        if (cidEl && (!cidEl.value || cidEl.value.trim().toLowerCase() === 'todas')) cidEl.value = 'Cascavel';
+        if (ufEl && (!ufEl.value || ufEl.value.trim().toUpperCase() === 'BR')) ufEl.value = 'PR';
+      }
+      atualizarRegrasCategoriaPatrocinadorMesa();
+    };
+
     window.atualizarRegrasCategoriaPatrocinadorMesa = function() {
       const modo = (document.getElementById('pat-apadrinhamento-modo')?.value || 'causa_cidade').trim().toLowerCase();
+      const ehMaster = modo === 'patrocinador_master';
       const tagEl = document.getElementById('pat-tag');
       const ongSel = document.getElementById('pat-ong-id');
       const travaBox = document.getElementById('pat-mantenedor-trava-box');
       const resumoEl = document.getElementById('pat-categoria-resumo-regra');
+      const localWrap = document.getElementById('pat-local-fields-wrap');
+      const masterBanner = document.getElementById('pat-master-alcance-banner');
+      const pontoBox = document.getElementById('pat-ponto-seguro-box');
+      const btnLocal = document.getElementById('btn-pat-alcance-local');
+      const btnMaster = document.getElementById('btn-pat-alcance-master');
+
+      if (btnLocal && btnMaster) {
+        if (ehMaster) {
+          btnLocal.style.border = '1.5px solid #CBD5E1';
+          btnLocal.style.background = '#F8FAFC';
+          btnLocal.style.color = '#334155';
+          btnMaster.style.border = '2px solid #0F172A';
+          btnMaster.style.background = '#0F172A';
+          btnMaster.style.color = '#FBBF24';
+        } else {
+          btnLocal.style.border = '2px solid #16A34A';
+          btnLocal.style.background = '#F0FDF4';
+          btnLocal.style.color = '#15803D';
+          btnMaster.style.border = '1.5px solid #CBD5E1';
+          btnMaster.style.background = '#F8FAFC';
+          btnMaster.style.color = '#0F172A';
+        }
+      }
+      if (masterBanner) masterBanner.style.display = ehMaster ? 'block' : 'none';
+      if (localWrap) localWrap.style.display = ehMaster ? 'none' : 'flex';
+      if (pontoBox) pontoBox.style.display = ehMaster ? 'none' : 'flex';
+
+      const cidEl = document.getElementById('pat-cidade');
+      const ufEl = document.getElementById('pat-uf');
+      if (ehMaster) {
+        if (cidEl) cidEl.value = 'Todas';
+        if (ufEl) ufEl.value = 'BR';
+      } else {
+        if (cidEl && cidEl.value.trim().toLowerCase() === 'todas') cidEl.value = 'Cascavel';
+        if (ufEl && ufEl.value.trim().toUpperCase() === 'BR') ufEl.value = 'PR';
+      }
+
       const padroes = {
         causa_cidade: 'PARCEIRO DA CAUSA',
         ong_especifica: 'PARCEIRO DA CAUSA',
@@ -11293,7 +11427,7 @@
         tagEl.value = padroes[modo] || 'PARCEIRO DA CAUSA';
       }
       if (ongSel) {
-        if (modo === 'patrocinador_master' || modo === 'causa_cidade') {
+        if (ehMaster || modo === 'causa_cidade') {
           ongSel.value = '0';
           ongSel.disabled = true;
         } else {
@@ -11308,11 +11442,11 @@
           causa_cidade: 'Cota de Causa Maior (70/30): 70% vai para as ONGs verificadas da cidade e 30% cobre a operação. Selo: PARCEIRO DA CAUSA.',
           ong_especifica: 'Cota de Causa Maior (70/30): 70% vai direto para a ONG vinculada abaixo e 30% para operação. Selo: PARCEIRO DA CAUSA / PADRINHO DA ONG.',
           mantenedor_ong: 'Vitrine Mantenedor (Teto R$ 150/mês): 0% sobre a doação externa da indústria (>= R$ 1.000/mês comprovados). Selo: MANTENEDOR DA ONG.',
-          patrocinador_master: 'Patrocinador Master / Mídia Oficial (100% Voz dos Pets): campanha estadual, nacional ou mídia pura — nunca mistura com Cota Causa Maior.',
+          patrocinador_master: 'Patrocinador Master / Mídia Oficial (100% Voz dos Pets): campanha nacional — cidade ignorada automaticamente e nunca mistura com Cota Causa Maior.',
         };
         resumoEl.textContent = textos[modo] || textos.causa_cidade;
-        resumoEl.style.color = (modo === 'patrocinador_master') ? '#0F172A' : ((modo === 'mantenedor_ong') ? '#92400E' : '#15803D');
-        resumoEl.style.background = (modo === 'patrocinador_master') ? '#FEF3C7' : ((modo === 'mantenedor_ong') ? '#FFFBEB' : '#F8FAFC');
+        resumoEl.style.color = ehMaster ? '#0F172A' : ((modo === 'mantenedor_ong') ? '#92400E' : '#15803D');
+        resumoEl.style.background = ehMaster ? '#FEF3C7' : ((modo === 'mantenedor_ong') ? '#FFFBEB' : '#F8FAFC');
       }
       atualizarPreviewPatrocinadorMesa();
     };
@@ -11347,7 +11481,10 @@
 
       const ocEl = document.getElementById('pat-preview-ocorrencia');
       if (ocEl) {
-        const endLinha = [endereco, bairro, cidade && uf ? `${cidade}/${uf}` : (cidade || uf)].filter(Boolean).join(' • ');
+        const ehMasterPrev = modo === 'patrocinador_master';
+        const endLinha = ehMasterPrev
+          ? 'Mídia Oficial • Todo o Brasil'
+          : [endereco, bairro, cidade && uf ? `${cidade}/${uf}` : (cidade || uf)].filter(Boolean).join(' • ');
         const fraseMostrar = (titulo && titulo.toLowerCase() !== nome.toLowerCase()) ? titulo : desc;
         ocEl.innerHTML = `
           <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(15,23,42,0.08); max-width:340px;">
@@ -11447,16 +11584,23 @@
         const bannerEsc = document.getElementById('pat-escassez-banner');
         if (bannerEsc) {
           const porCidade = {};
+          let qtdMaster = 0;
           ativos.forEach(p => {
-            const cKey = `${p.cidade || 'Cascavel'} - ${p.estado || 'PR'}`;
-            porCidade[cKey] = (porCidade[cKey] || 0) + 1;
+            if (p.apadrinhamento_modo === 'patrocinador_master' || String(p.cidade || '').toLowerCase() === 'todas') {
+              qtdMaster += 1;
+            } else {
+              const cKey = `${p.cidade || 'Cascavel'} - ${p.estado || 'PR'}`;
+              porCidade[cKey] = (porCidade[cKey] || 0) + 1;
+            }
           });
-          const resumoCidades = Object.entries(porCidade).map(([k, v]) => `${k}: ${v}/${esc.teto_cidade_recomendado || 2}`).join(' • ') || 'Nenhum ativo ainda';
+          const partes = Object.entries(porCidade).map(([k, v]) => `${k}: ${v}/${esc.teto_cidade_recomendado || 2}`);
+          if (qtdMaster > 0) partes.unshift(`Master Brasil: ${qtdMaster}`);
+          const resumoCidades = partes.join(' • ') || 'Nenhum ativo ainda';
           const acima = Object.values(porCidade).some(v => v > (esc.teto_cidade_recomendado || 2));
           bannerEsc.style.background = acima ? '#FFFBEB' : '#F0FDF4';
           bannerEsc.style.borderColor = acima ? '#F59E0B' : '#BBF7D0';
           bannerEsc.style.color = acima ? '#92400E' : '#166534';
-          bannerEsc.textContent = `Regra de Escassez: ${esc.faixa_escassez || ''} | Ocupação por cidade: ${resumoCidades}`;
+          bannerEsc.textContent = `Regra de Escassez: ${esc.faixa_escassez || ''} | Ocupação: ${resumoCidades}`;
         }
 
         renderizarTabelaPatrocinadoresMesa();
@@ -11474,7 +11618,9 @@
       const fCid = (document.getElementById('pat-filtro-cidade')?.value || '').trim().toLowerCase();
       const fSt = (document.getElementById('pat-filtro-status')?.value || 'todos').trim();
       const filtrados = (window.__patrocinadoresMesaCache || []).filter(p => {
-        if (fCid && !String(p.cidade || '').toLowerCase().includes(fCid)) return false;
+        const ehM = p.apadrinhamento_modo === 'patrocinador_master' || String(p.cidade || '').toLowerCase() === 'todas';
+        if (fCid && !ehM && !String(p.cidade || '').toLowerCase().includes(fCid)) return false;
+        if (fCid && ehM && !'brasil todo master todas'.includes(fCid)) return false;
         if (fSt === 'ativos' && Number(p.ativo) !== 1) return false;
         if (fSt === 'pausados' && Number(p.ativo) === 1) return false;
         return true;
@@ -11493,7 +11639,7 @@
             </div>
           </td>
           <td><strong>${_escMesa(p.nome)}</strong><div style="font-size:10.5px; color:#64748B;">${_escMesa(p.segmento || '')}</div><div style="font-size:10px; color:${p.apadrinhamento_modo === 'patrocinador_master' ? '#0F172A' : (p.apadrinhamento_modo === 'mantenedor_ong' ? '#92400E' : '#15803D')}; font-weight:800; margin-top:2px;">${p.apadrinhamento_modo === 'patrocinador_master' ? 'Master • 100% Plataforma' : (p.apadrinhamento_modo === 'mantenedor_ong' ? `Mantenedor ONG: ${_escMesa(p.ong_nome || '#' + p.ong_id)} (Teto R$ ${Number(p.teto_mensal_rs || 150).toFixed(0)})` : (Number(p.ong_id || 0) > 0 ? `ONG: ${_escMesa(p.ong_nome || '#' + p.ong_id)} (70/30)` : 'Causa Cidade (70/30)'))}</div><div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:3px;">${Number(p.ponto_seguro_mediacao) === 1 ? '<span style="background:#DCFCE7; color:#166534; padding:1px 5px; border-radius:4px; font-size:9.5px; font-weight:800;">Ponto Seguro</span>' : ''}${Number(p.possui_leitor_microchip) === 1 ? '<span style="background:#DBEAFE; color:#1E40AF; padding:1px 5px; border-radius:4px; font-size:9.5px; font-weight:800;">Leitor Microchip</span>' : ''}${Number(p.atendimento_24h) === 1 ? '<span style="background:#FEF3C7; color:#92400E; padding:1px 5px; border-radius:4px; font-size:9.5px; font-weight:800;">24h</span>' : ''}</div></td>
-          <td><strong>${_escMesa(p.cidade || 'Cascavel')}</strong> - ${_escMesa(p.estado || 'PR')}<div style="font-size:10.5px; color:#64748B;">${_escMesa(p.bairro || '')}</div></td>
+          <td>${(p.apadrinhamento_modo === 'patrocinador_master' || String(p.cidade || '').toLowerCase() === 'todas') ? '<strong>Brasil Todo</strong><div style="font-size:10.5px; color:#0F172A; font-weight:800;">Ignora cidade (Master)</div>' : `<strong>${_escMesa(p.cidade || 'Cascavel')}</strong> - ${_escMesa(p.estado || 'PR')}<div style="font-size:10.5px; color:#64748B;">${_escMesa(p.bairro || '')}</div>`}</td>
           <td><span style="background:${_obterConfigSeloPatrocinadorMesa(p.apadrinhamento_modo, p.tag_selo).bg}; color:${_obterConfigSeloPatrocinadorMesa(p.apadrinhamento_modo, p.tag_selo).cor}; padding:2px 6px; border-radius:999px; font-size:10px; font-weight:900;">${_escMesa(_obterConfigSeloPatrocinadorMesa(p.apadrinhamento_modo, p.tag_selo).label)}</span><div style="font-size:11px; margin-top:2px;">${_escMesa(p.titulo_campanha || '')}</div><div style="font-size:10px; color:#475569; margin-top:2px;">${p.plano_tipo === 'anual' ? 'Anual (12m)' : 'Semestral (6m)'}${p.data_vencimento ? ` • Venc: ${_escMesa(p.data_vencimento)}` : ''}</div></td>
           <td style="font-size:11px;">
             <div>Mini card: <strong>${p.mostrar_minicards ? `a cada ${p.intervalo_minicards || 15}` : 'Off'}</strong></div>
@@ -11523,15 +11669,17 @@
         return;
       }
       const planoTipoEnv = (document.getElementById('pat-plano-tipo')?.value || 'semestral').trim();
+      const modoEnv = document.getElementById('pat-apadrinhamento-modo')?.value || 'causa_cidade';
+      const ehMasterEnv = modoEnv === 'patrocinador_master';
       const payload = {
         id: document.getElementById('pat-edit-id')?.value || null,
         lead_id: document.getElementById('pat-lead-id')?.value || 0,
         nome,
         segmento: document.getElementById('pat-segmento')?.value || 'pet_shop',
-        cidade: document.getElementById('pat-cidade')?.value || 'Cascavel',
-        estado: document.getElementById('pat-uf')?.value || 'PR',
-        bairro: document.getElementById('pat-bairro')?.value || '',
-        endereco: document.getElementById('pat-endereco')?.value || '',
+        cidade: ehMasterEnv ? 'Todas' : (document.getElementById('pat-cidade')?.value || 'Cascavel'),
+        estado: ehMasterEnv ? 'BR' : (document.getElementById('pat-uf')?.value || 'PR'),
+        bairro: ehMasterEnv ? '' : (document.getElementById('pat-bairro')?.value || ''),
+        endereco: ehMasterEnv ? '' : (document.getElementById('pat-endereco')?.value || ''),
         titulo_campanha: document.getElementById('pat-titulo')?.value || '',
         descricao: document.getElementById('pat-desc')?.value || '',
         tag_selo: document.getElementById('pat-tag')?.value || 'PARCEIRO DA CAUSA',
@@ -11539,8 +11687,8 @@
         site_url: document.getElementById('pat-site')?.value || '',
         logo_data: document.getElementById('pat-logo-data')?.value || '',
         banner_data: document.getElementById('pat-banner-data')?.value || '',
-        apadrinhamento_modo: document.getElementById('pat-apadrinhamento-modo')?.value || 'causa_cidade',
-        ong_id: parseInt(document.getElementById('pat-ong-id')?.value || '0', 10) || 0,
+        apadrinhamento_modo: modoEnv,
+        ong_id: ehMasterEnv ? 0 : (parseInt(document.getElementById('pat-ong-id')?.value || '0', 10) || 0),
         comprovante_mantenedor: document.getElementById('pat-comprovante-mantenedor')?.value || '',
         teto_mensal_rs: parseFloat(document.getElementById('pat-teto-mensal')?.value || '150') || 150,
         plano_tipo: planoTipoEnv,
@@ -11552,9 +11700,9 @@
         intervalo_ocorrencias: parseInt(document.getElementById('pat-int-ocorrencias')?.value || '15', 10) || 15,
         ordem: parseInt(document.getElementById('pat-ordem')?.value || '1', 10) || 1,
         ativo: Boolean(document.getElementById('pat-ativo')?.checked),
-        ponto_seguro_mediacao: Boolean(document.getElementById('pat-ponto-seguro')?.checked),
-        possui_leitor_microchip: Boolean(document.getElementById('pat-leitor-chip')?.checked),
-        atendimento_24h: Boolean(document.getElementById('pat-atend-24h')?.checked),
+        ponto_seguro_mediacao: ehMasterEnv ? false : Boolean(document.getElementById('pat-ponto-seguro')?.checked),
+        possui_leitor_microchip: ehMasterEnv ? false : Boolean(document.getElementById('pat-leitor-chip')?.checked),
+        atendimento_24h: ehMasterEnv ? false : Boolean(document.getElementById('pat-atend-24h')?.checked),
       };
       const resp = await fetch('/api/mesa/patrocinadores', {
         method: 'POST',

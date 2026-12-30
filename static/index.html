@@ -18742,7 +18742,7 @@ let meioAmbienteLayer = null;
               </div>
             `);
 
-            const deveInserirPatVitrine = complementandoVitrineRastros && patsMini.length > 0 && petsParaRastros.length < stepMini && (idxP === 2 || idxP === 5);
+            const deveInserirPatVitrine = patsMini.length > 0 && petsParaRastros.length < stepMini && (idxP === 2 || idxP === 5);
             if ((stepMini > 0 && ((idxP + 1) % stepMini === 0)) || deveInserirPatVitrine) {
               const pat = patsMini[patMiniIdx % patsMini.length];
               patMiniIdx++;
@@ -18855,9 +18855,14 @@ let meioAmbienteLayer = null;
           const stream = [];
           let contadorOcorrencias = 0;
           const stepOcc = patsOcc.length ? Math.max(10, Number(patsOcc[0].intervalo_ocorrencias || 15)) : 0;
+          const totalCardsFeedPrev = petsVisiveis.length + rejuvVisiveis.length + comCards.length;
+          const fallbackOccPos = (patsOcc.length > 0 && totalCardsFeedPrev > 0 && totalCardsFeedPrev < stepOcc)
+            ? Math.min(4, totalCardsFeedPrev)
+            : 0;
           let patOccIdx = 0;
           const tentarInserirPatrocinador = () => {
-            if (stepOcc > 0 && contadorOcorrencias > 0 && (contadorOcorrencias % stepOcc === 0)) {
+            if ((stepOcc > 0 && contadorOcorrencias > 0 && (contadorOcorrencias % stepOcc === 0)) ||
+                (fallbackOccPos > 0 && contadorOcorrencias === fallbackOccPos && patOccIdx === 0)) {
               const pat = patsOcc[patOccIdx % patsOcc.length];
               patOccIdx++;
               if (typeof gerarHtmlCardPatrocinadorOcorrencia === 'function') {
@@ -43019,10 +43024,14 @@ let meioAmbienteLayer = null;
     }
 
     function _montarEnderecoPatrocinador(pat) {
-      const end = String(pat.endereco || '').trim();
-      const bai = String(pat.bairro || '').trim();
-      const cid = String(pat.cidade || '').trim();
-      const uf = String(pat.estado || '').trim();
+      const p = pat || {};
+      const modo = String(p.apadrinhamento_modo || '').trim().toLowerCase();
+      const cidRaw = String(p.cidade || '').trim().toLowerCase();
+      if (modo === 'patrocinador_master' || cidRaw === 'todas' || cidRaw === 'brasil') return '';
+      const end = String(p.endereco || '').trim();
+      const bai = String(p.bairro || '').trim();
+      const cid = String(p.cidade || '').trim();
+      const uf = String(p.estado || '').trim();
       const cidUf = cid && uf ? `${cid}/${uf}` : (cid || uf);
       const partes = [];
       if (end) partes.push(end);
