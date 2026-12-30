@@ -3018,6 +3018,25 @@ def init_db():
             print(f"[limpeza_cascavel_rede] aviso: {exc_rede}")
         cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('limpeza_cascavel_sem_demo_rede_20261221_v1', 'ok')")
 
+    # ── Limpeza dos logos antigos + carga das 10 solicitações simuladas na Mesa (30/12/2026) ──
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'limpeza_logos_app_simulacao_20261230_v1'").fetchone():
+        try:
+            _ensure_patrocinadores_table(cur)
+            for tbl_limp in ("patrocinadores_eventos", "patrocinadores_campanhas", "parceiro_produtos", "parceiros"):
+                try:
+                    cur.execute(f"DELETE FROM {tbl_limp}")
+                except Exception:
+                    pass
+            invalidar_cache_alertas()
+        except Exception as exc_sim_limp:
+            print(f"[limpeza_logos_simulacao] aviso: {exc_sim_limp}")
+        cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('limpeza_logos_app_simulacao_20261230_v1', 'ok')")
+
+    try:
+        _seed_10_leads_patrocinio_simulacao(cur, forcar_reset=False)
+    except Exception as exc_seed_lp:
+        print(f"[seed_10_leads_simulacao] aviso: {exc_seed_lp}")
+
     # Tabela pública/privada de Meus Pets (carteira pública no perfil + chave de ciclo de status)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS meus_pets (
@@ -6022,38 +6041,76 @@ def _ensure_leads_parceiros_table(cur):
         CREATE TABLE IF NOT EXISTS leads_parceiros (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nome_empresa TEXT NOT NULL,
+            cnpj TEXT DEFAULT '',
+            email TEXT DEFAULT '',
             responsavel TEXT DEFAULT '',
             whatsapp TEXT NOT NULL,
             segmento TEXT DEFAULT '',
             cidade TEXT DEFAULT 'Cascavel',
+            bairro TEXT DEFAULT '',
+            endereco TEXT DEFAULT '',
+            site_url TEXT DEFAULT '',
             mensagem TEXT DEFAULT '',
             status TEXT DEFAULT 'novo',
             ong_id INTEGER DEFAULT 0,
             ong_nome TEXT DEFAULT '',
             origem_indicacao TEXT DEFAULT 'direto',
             plano_tipo TEXT DEFAULT 'semestral',
+            forma_pagamento TEXT DEFAULT 'pix_antecipado',
+            valor_pacote_rs REAL DEFAULT 3000.0,
             apadrinhamento_modo TEXT DEFAULT 'causa_cidade',
             comprovante_mantenedor TEXT DEFAULT '',
             indicado_por_token TEXT DEFAULT '',
             ponto_seguro_mediacao INTEGER DEFAULT 0,
             possui_leitor_microchip INTEGER DEFAULT 0,
             atendimento_24h INTEGER DEFAULT 0,
+            logo_data TEXT DEFAULT '',
+            banner_data TEXT DEFAULT '',
+            titulo_campanha TEXT DEFAULT '',
+            exibir_texto_rodape INTEGER DEFAULT 0,
+            feedback_mesa TEXT DEFAULT '',
+            contrato_texto TEXT DEFAULT '',
+            contrato_enviado INTEGER DEFAULT 0,
+            contrato_assinado INTEGER DEFAULT 0,
+            pagamento_confirmado INTEGER DEFAULT 0,
+            email_log_json TEXT DEFAULT '[]',
+            patrocinador_id_gerado INTEGER DEFAULT 0,
+            updated_at TEXT DEFAULT '',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
     cols_lp = {r[1] for r in cur.execute("PRAGMA table_info(leads_parceiros)").fetchall()}
     for col_name, col_def in [
+        ("cnpj", "TEXT DEFAULT ''"),
+        ("email", "TEXT DEFAULT ''"),
+        ("bairro", "TEXT DEFAULT ''"),
+        ("endereco", "TEXT DEFAULT ''"),
+        ("site_url", "TEXT DEFAULT ''"),
         ("status", "TEXT DEFAULT 'novo'"),
         ("ong_id", "INTEGER DEFAULT 0"),
         ("ong_nome", "TEXT DEFAULT ''"),
         ("origem_indicacao", "TEXT DEFAULT 'direto'"),
         ("plano_tipo", "TEXT DEFAULT 'semestral'"),
+        ("forma_pagamento", "TEXT DEFAULT 'pix_antecipado'"),
+        ("valor_pacote_rs", "REAL DEFAULT 3000.0"),
         ("apadrinhamento_modo", "TEXT DEFAULT 'causa_cidade'"),
         ("comprovante_mantenedor", "TEXT DEFAULT ''"),
         ("indicado_por_token", "TEXT DEFAULT ''"),
         ("ponto_seguro_mediacao", "INTEGER DEFAULT 0"),
         ("possui_leitor_microchip", "INTEGER DEFAULT 0"),
         ("atendimento_24h", "INTEGER DEFAULT 0"),
+        ("logo_data", "TEXT DEFAULT ''"),
+        ("banner_data", "TEXT DEFAULT ''"),
+        ("titulo_campanha", "TEXT DEFAULT ''"),
+        ("exibir_texto_rodape", "INTEGER DEFAULT 0"),
+        ("feedback_mesa", "TEXT DEFAULT ''"),
+        ("contrato_texto", "TEXT DEFAULT ''"),
+        ("contrato_enviado", "INTEGER DEFAULT 0"),
+        ("contrato_assinado", "INTEGER DEFAULT 0"),
+        ("pagamento_confirmado", "INTEGER DEFAULT 0"),
+        ("email_log_json", "TEXT DEFAULT '[]'"),
+        ("patrocinador_id_gerado", "INTEGER DEFAULT 0"),
+        ("updated_at", "TEXT DEFAULT ''"),
     ]:
         if col_name not in cols_lp:
             cur.execute(f"ALTER TABLE leads_parceiros ADD COLUMN {col_name} {col_def}")
@@ -6154,22 +6211,181 @@ def _padronizar_categoria_e_selo_parceiro(modo_raw, tag_raw="", ong_id=0, teto_r
     return m, tag, 0.0
 
 
+_BAIRROS_CASCAVEL_COORDS = {
+    "centro": (-24.9555, -53.4552),
+    "neva": (-24.9640, -53.4620),
+    "sao cristovao": (-24.9515, -53.4375),
+    "cancelli": (-24.9445, -53.4720),
+    "maria luiza": (-24.9685, -53.4715),
+    "country": (-24.9620, -53.4480),
+    "parque sao paulo": (-24.9680, -53.4460),
+    "coqueiral": (-24.9430, -53.4850),
+    "claudete": (-24.9480, -53.4640),
+    "alto alegre": (-24.9575, -53.4885),
+    "cascavel velho": (-24.9850, -53.4450),
+}
+
+
+def _coords_bairro_cascavel(bairro_raw, idx_offset=0):
+    b_norm = _norm_cidade_rede(bairro_raw or "centro")
+    base_lat, base_lng = _BAIRROS_CASCAVEL_COORDS.get(b_norm, (-24.9555, -53.4552))
+    delta = (int(idx_offset or 0) % 9 - 4) * 0.00045
+    return round(base_lat + delta, 6), round(base_lng - delta, 6)
+
+
+def _registrar_email_lead(lead_dict, tipo_evento, assunto, corpo, enviar_smtp=True):
+    """Registra e-mail na caixa de saida auditavel da solicitacao e dispara via SMTP real se aplicavel."""
+    dest = (lead_dict.get("email") or "").strip()
+    try:
+        logs = json.loads(lead_dict.get("email_log_json") or "[]")
+        if not isinstance(logs, list):
+            logs = []
+    except Exception:
+        logs = []
+    enviado_smtp = False
+    motivo = "simulado_caixa_saida"
+    eh_teste_sim = dest.lower().endswith(".local") or "simulacao" in dest.lower()
+    if enviar_smtp and dest and "@" in dest and not eh_teste_sim:
+        try:
+            enviado_smtp, motivo = _enviar_email_smtp(dest, assunto, corpo, reply_to=ADMIN_EMAIL_ONGS)
+        except Exception as exc_mail:
+            motivo = str(exc_mail)
+    logs.append({
+        "data": datetime.now().strftime("%d/%m/%Y %H:%M"),
+        "tipo": tipo_evento,
+        "para": dest or (lead_dict.get("whatsapp") or "Sem e-mail"),
+        "assunto": assunto,
+        "corpo": corpo,
+        "enviado_smtp": bool(enviado_smtp),
+        "modo": "smtp_real" if enviado_smtp else motivo,
+    })
+    return json.dumps(logs[-25:], ensure_ascii=False)
+
+
+def _gerar_minuta_contrato_causa_maior(lead_d):
+    nome = (lead_d.get("nome_empresa") or "EMPRESA CONTRATANTE").strip()
+    cnpj = (lead_d.get("cnpj") or "00.000.000/0001-00").strip()
+    resp = (lead_d.get("responsavel") or "Representante Legal").strip()
+    email = (lead_d.get("email") or "-").strip()
+    end_comp = " — ".join([x for x in [lead_d.get("endereco"), lead_d.get("bairro"), lead_d.get("cidade")] if x]) or "Cascavel - PR"
+    plano_tipo, vig_m = _normalizar_plano_parceiro(lead_d.get("plano_tipo"))
+    valor_tot = float(lead_d.get("valor_pacote_rs") or (6000.0 if plano_tipo == "anual" else 3000.0))
+    forma_raw = (lead_d.get("forma_pagamento") or "pix_antecipado").strip().lower()
+    forma_lbl = "Cartão de Crédito em até 6x (Pacote Integral)" if "cartao" in forma_raw else "Pix Programado / Antecipado (Pacote Integral)"
+    modo_ap = (lead_d.get("apadrinhamento_modo") or "causa_cidade").strip().lower()
+    ong_nm = (lead_d.get("ong_nome") or "").strip()
+    dest_cota = f"ONG Homologada {ong_nm}" if (modo_ap == "ong_especifica" and ong_nm) else "Fundo Causa Animal da Cidade (ONGs Homologadas)"
+    hoje_str = datetime.now().strftime("%d/%m/%Y")
+    return (
+        f"INSTRUMENTO PARTICULAR DE PATROCÍNIO PUBLICITÁRIO — COTA DE CAUSA MAIOR (70/30)\n"
+        f"Protocolo Comercial #{lead_d.get('id') or '-'} • Emissão: {hoje_str}\n\n"
+        f"CONTRATANTE: {nome}, inscrita no CNPJ {cnpj}, representada por {resp} ({email}), com sede em {end_comp}.\n"
+        f"CONTRATADA: Plataforma Voz dos Pets Brasil (Espaço Publicitário Local).\n\n"
+        f"CLÁUSULA 1ª — OBJETO (EXCLUSIVO ESPAÇO DE MÍDIA, SEM PERFIL SOCIAL):\n"
+        f"Veiculação da Logo (Mini Card 400×400 px na esteira Rastros de Hoje), Banner (1200×630 px no fluxo Passeio) e pino geolocalizado no Mapa Regional da cidade de {lead_d.get('cidade') or 'Cascavel - PR'}. "
+        f"Fica expressamente ajustado que a veiculação não constitui criação de perfil social próprio no aplicativo, cessando integralmente ao término do prazo contratado.\n\n"
+        f"CLÁUSULA 2ª — VIGÊNCIA MÍNIMA E PREVISIBILIDADE ÀS ONGS:\n"
+        f"Prazo contratado: {vig_m} ({'doze' if vig_m >= 12 else 'seis'}) meses corridos ({'Anual' if plano_tipo == 'anual' else 'Semestral'}), garantindo previsibilidade orçamentária às entidades protetoras de animais.\n\n"
+        f"CLÁUSULA 3ª — INVESTIMENTO E COTA CAUSA MAIOR (70% CAUSA ANIMAL / 30% PLATAFORMA):\n"
+        f"Valor total fechado do ciclo: R$ {valor_tot:,.2f} (equivalente a R$ {(valor_tot / max(1, vig_m)):,.2f}/mês), quitado integralmente na contratação via {forma_lbl}.\n"
+        f"Destinação transparente: 70% revertido para {dest_cota} e 30% para operação, servidores e manutenção do aplicativo.\n\n"
+        f"De acordo das partes após aceite eletrônico e compensação do pagamento.\n"
+    ).replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _seed_10_leads_patrocinio_simulacao(cur, forcar_reset=False):
+    """Popula as 10 solicitações locais de teste na Mesa Comercial para homologação completa do fluxo."""
+    _ensure_leads_parceiros_table(cur)
+    flag_row = cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'seed_10_leads_simulacao_20261230_v1'").fetchone()
+    if flag_row and not forcar_reset:
+        return 0
+    if forcar_reset:
+        cur.execute("DELETE FROM leads_parceiros WHERE COALESCE(origem_indicacao, '') = 'simulacao_mesa'")
+    existentes = cur.execute("SELECT COUNT(*) FROM leads_parceiros WHERE COALESCE(origem_indicacao, '') = 'simulacao_mesa'").fetchone()[0]
+    if existentes >= 10 and not forcar_reset:
+        if not flag_row:
+            cur.execute("INSERT OR REPLACE INTO sistema_flags (chave, valor) VALUES ('seed_10_leads_simulacao_20261230_v1', 'ok')")
+        return 0
+
+    empresas_10 = [
+        ("Mundo dos Bichos Pet Shop", "10.111.222/0001-01", "sim.01.mundobichos@simulacao-vozdospets.local", "Carlos Eduardo Mendes", "Pet Shop", "Centro", "Av. Brasil, 5420 - Centro", "semestral", "pix_antecipado", 3000.0, "01_Mundo_dos_Bichos", 0, 0, 0, "https://mundodosbichos.exemplo.br", "Pet shop completo com entrega rápida em toda Cascavel."),
+        ("Festiva Espaço Pet & Eventos", "10.111.222/0001-02", "sim.02.festiva@simulacao-vozdospets.local", "Fernanda Lima", "Serviços Pet", "Neva", "Rua Pio XII, 1890 - Neva", "semestral", "cartao_6x", 3000.0, "02_Festiva_3D_Preto", 0, 0, 0, "", "Decoração e feira mensal de adoção em Cascavel."),
+        ("Ouro AgroPet Rações", "10.111.222/0001-03", "sim.03.ouroagropet@simulacao-vozdospets.local", "Marcos Antônio Silva", "Agropecuária e Ração", "São Cristóvão", "Av. Barão do Rio Branco, 980 - São Cristóvão", "anual", "pix_antecipado", 6000.0, "03_Ouro_Agropet", 0, 0, 0, "", "Rações super premium e medicamentos agropecuários."),
+        ("Cavalo de Aço Pet Ranch", "10.111.222/0001-04", "sim.04.cavalodeaco@simulacao-vozdospets.local", "Roberto Almeida", "Agropecuária e Ração", "Cancelli", "Rua Paraná, 4120 - Cancelli", "semestral", "cartao_6x", 3000.0, "04_Cavalo_de_Aco", 0, 0, 0, "", "Casa rural pet, selaria e nutrição animal."),
+        ("Duda Dogs Clínica & Estética", "10.111.222/0001-05", "sim.05.dudadogs@simulacao-vozdospets.local", "Dra. Eduarda Costa", "Hospital Veterinário 24h", "Maria Luiza", "Rua Presidente Bernardes, 1560 - Maria Luiza", "semestral", "pix_antecipado", 3000.0, "05_Duda_Dogs", 1, 1, 1, "", "Hospital 24h disponível como Ponto Seguro e leitura de microchip."),
+        ("Hotel Dog Lar Hospedagem", "10.111.222/0001-06", "sim.06.hoteldoglar@simulacao-vozdospets.local", "Juliana Ferreira", "Hotel e Creche Pet", "Country", "Rua Erechim, 845 - Country", "semestral", "pix_antecipado", 3000.0, "06_Hotel_Dog_Lar", 0, 0, 0, "", "Creche e hospedagem familiar sem gaiolas para cães."),
+        ("Doce do Pluto Pet Bakery", "10.111.222/0001-07", "sim.07.docedopluto@simulacao-vozdospets.local", "Patrícia Nogueira", "Pet Shop", "Parque São Paulo", "Rua Souza Naves, 2240 - Parque São Paulo", "semestral", "cartao_6x", 3000.0, "07_Doce_do_Pluto", 0, 0, 0, "", "Petiscaria natural artesanal para cães e gatos."),
+        ("Konjo Pet Boutique", "10.111.222/0001-08", "sim.08.konjopet@simulacao-vozdospets.local", "Thiago Takahashi", "Pet Shop", "Coqueiral", "Av. Tancredo Neves, 3110 - Coqueiral", "anual", "pix_antecipado", 6000.0, "08_Konjo_Pet_Preto", 0, 0, 0, "", "Moda pet, guias peitorais e plaquinhas de identificação."),
+        ("AmigoPet Centro Veterinário", "10.111.222/0001-09", "sim.09.amigopet@simulacao-vozdospets.local", "Dr. Lucas Andrade", "Clínica Veterinária", "Claudete", "Rua Recife, 1430 - Claudete", "semestral", "pix_antecipado", 3000.0, "09_AmigoPet", 1, 1, 0, "", "Clínica com leitor de microchip e triagem solidária."),
+        ("Do Seu João — O Super do Coração", "10.111.222/0001-10", "sim.10.doseujoao@simulacao-vozdospets.local", "João Batista Souza", "Supermercado / Atacado Local", "Alto Alegre", "Av. Assunção, 2890 - Alto Alegre", "anual", "pix_antecipado", 6000.0, "10_Do_Seu_Joao_Super", 0, 0, 0, "", "Supermercado parceiro com pontos de arrecadação de ração."),
+    ]
+    agora_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    inseridos = 0
+    for (nome, cnpj, email, resp, seg, bai, end, pl, pgto, val, slug, ps, chip, p24h, site, msg) in empresas_10:
+        logo_path = f"/static/simulacao_leads/{slug}_Logo_400x400.png"
+        banner_path = f"/static/simulacao_leads/{slug}_Banner_1200x630.png"
+        log_init = json.dumps([{
+            "data": datetime.now().strftime("%d/%m/%Y %H:%M"),
+            "tipo": "recebimento_automatico",
+            "para": email,
+            "assunto": f"[Voz dos Pets Brasil] Recebemos sua solicitação de parceria — {nome}",
+            "corpo": (
+                f"Olá {resp},\n\nRecebemos os dados, CNPJ ({cnpj}), logo e banner da {nome} via aplicativo.\n"
+                f"Nossa equipe está analisando as artes e os dados cadastrais na Mesa Operacional. "
+                f"Assim que aprovado, enviaremos para este e-mail o Contrato (Cota Causa Maior • {pl}) e os dados de pagamento.\n\n"
+                f"Voz dos Pets Brasil"
+            ),
+            "enviado_smtp": False,
+            "modo": "simulado_caixa_saida",
+        }], ensure_ascii=False)
+        cur.execute("""
+            INSERT INTO leads_parceiros (
+                nome_empresa, cnpj, email, responsavel, whatsapp, segmento, cidade, bairro, endereco, site_url,
+                mensagem, status, ong_id, ong_nome, origem_indicacao, plano_tipo, forma_pagamento, valor_pacote_rs,
+                apadrinhamento_modo, ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h,
+                logo_data, banner_data, exibir_texto_rodape, email_log_json, updated_at, created_at
+            ) VALUES (?, ?, ?, ?, '', ?, 'Cascavel - PR', ?, ?, ?, ?, 'novo', 0, '', 'simulacao_mesa', ?, ?, ?, 'causa_cidade', ?, ?, ?, ?, ?, 0, ?, ?, ?)
+        """, (
+            nome, cnpj, email, resp, seg, bai, end, site, msg, pl, pgto, val,
+            ps, chip, p24h, logo_path, banner_path, log_init, agora_s, agora_s
+        ))
+        inseridos += 1
+    cur.execute("INSERT OR REPLACE INTO sistema_flags (chave, valor) VALUES ('seed_10_leads_simulacao_20261230_v1', 'ok')")
+    return inseridos
+
+
 @app.route("/api/parceiros/anunciar", methods=["POST"])
 def registrar_lead_parceiro():
     """
-    Registra interesse de empresas parceiras para anunciar na plataforma Voz dos Pets Brasil,
-    com suporte a link exclusivo de ONG, codigo de indicacao, modalidades Causa Maior / Mantenedor / Master e plano 6m/12m.
+    Registra interesse de empresas parceiras locais para anunciar na plataforma Voz dos Pets Brasil,
+    sem exigir perfil no app: recebe CNPJ, e-mail, artes 400x400/1200x630, plano 6m/12m e registra e-mail automatico.
     """
     data = request.json or {}
     nome_empresa = (data.get("nome_empresa") or "").strip()[:100]
+    cnpj = (data.get("cnpj") or "").strip()[:24]
+    email_emp = (data.get("email") or "").strip()[:140]
+    site_url_emp = (data.get("site_url") or "").strip()[:240]
     responsavel = (data.get("responsavel") or "").strip()[:80]
     whatsapp = normalizar_telefone(data.get("whatsapp") or "")
     segmento = (data.get("segmento") or "").strip()[:50]
+    bairro_emp = (data.get("bairro") or "").strip()[:80]
+    endereco_emp = (data.get("endereco") or "").strip()[:220]
     cidade = (data.get("cidade") or "Cascavel").strip()[:60]
     mensagem = (data.get("mensagem") or "").strip()[:500]
     modo_req = (data.get("apadrinhamento_modo") or "").strip().lower()
     comprovante_mant = (data.get("comprovante_mantenedor") or "").strip()[:180]
-    plano_tipo, _ = _normalizar_plano_parceiro(data.get("plano_tipo"))
+    plano_tipo, vig_p = _normalizar_plano_parceiro(data.get("plano_tipo"))
+    forma_pgto = (data.get("forma_pagamento") or "pix_antecipado").strip().lower()
+    if forma_pgto not in ("pix_antecipado", "cartao_6x"):
+        forma_pgto = "pix_antecipado"
+    try:
+        valor_pacote = float(data.get("valor_pacote_rs") or (6000.0 if plano_tipo == "anual" else 3000.0))
+    except (TypeError, ValueError):
+        valor_pacote = 6000.0 if plano_tipo == "anual" else 3000.0
+    logo_data = (data.get("logo_data") or "").strip()[:800000]
+    banner_data = (data.get("banner_data") or "").strip()[:1200000]
+    titulo_campanha = (data.get("titulo_campanha") or "").strip()[:140]
+    exibir_texto_rodape = 1 if data.get("exibir_texto_rodape") else 0
     ong_id_raw = data.get("ong_id") or 0
     ong_cod_raw = (data.get("ong_codigo") or "").strip().upper()
     indicado_por_token = (data.get("indicado_por_token") or data.get("autor_token") or "").strip()[:100]
@@ -6211,20 +6427,35 @@ def registrar_lead_parceiro():
     ponto_seguro_lp = 1 if data.get("ponto_seguro_mediacao") else 0
     leitor_chip_lp = 1 if data.get("possui_leitor_microchip") else 0
     atend_24h_lp = 1 if data.get("atendimento_24h") else 0
+    agora_lp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    email_log_init = _registrar_email_lead(
+        {"email": email_emp, "whatsapp": whatsapp, "email_log_json": "[]"},
+        "recebimento_automatico",
+        f"[Voz dos Pets Brasil] Recebemos sua solicitação — {nome_empresa}",
+        (
+            f"Olá {responsavel or nome_empresa},\n\n"
+            f"Recebemos sua solicitação de Patrocínio Local ({plano_tipo} • {forma_pgto}) para a cidade de {cidade}.\n"
+            f"Nossa equipe está conferindo seu CNPJ e suas artes na Mesa Operacional. Em seguida enviaremos o contrato e os dados de pagamento para este e-mail.\n\n"
+            f"Atenciosamente,\nEquipe Comercial Voz dos Pets Brasil"
+        ),
+        enviar_smtp=True,
+    )
 
     cur.execute("""
         INSERT INTO leads_parceiros (
-            nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem, status,
-            ong_id, ong_nome, origem_indicacao, plano_tipo, apadrinhamento_modo,
-            comprovante_mantenedor, indicado_por_token,
-            ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h
+            nome_empresa, cnpj, email, responsavel, whatsapp, segmento, cidade, bairro, endereco, site_url,
+            mensagem, status, ong_id, ong_nome, origem_indicacao, plano_tipo, forma_pagamento, valor_pacote_rs,
+            apadrinhamento_modo, comprovante_mantenedor, indicado_por_token,
+            ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h,
+            logo_data, banner_data, titulo_campanha, exibir_texto_rodape, email_log_json, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, 'novo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'novo', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
-        nome_empresa, segmento, responsavel, whatsapp, cidade, mensagem,
-        ong_id_fin, ong_nome_fin, origem_fin, plano_tipo, apadrinhamento_fin,
+        nome_empresa, cnpj, email_emp, responsavel, whatsapp, segmento, cidade, bairro_emp, endereco_emp, site_url_emp,
+        mensagem, ong_id_fin, ong_nome_fin, origem_fin, plano_tipo, forma_pgto, valor_pacote, apadrinhamento_fin,
         comprovante_mant, indicado_por_token,
         ponto_seguro_lp, leitor_chip_lp, atend_24h_lp,
+        logo_data, banner_data, titulo_campanha, exibir_texto_rodape, email_log_init, agora_lp,
     ))
     lead_id = cur.lastrowid
 
@@ -6371,26 +6602,335 @@ def api_ong_meus_parceiros():
 
 @app.route("/api/mesa/comercial/leads", methods=["GET"])
 def api_mesa_comercial_leads():
-    """Lista solicitações de 'Seja Parceiro' enviadas pelo aplicativo (Rede -> Credenciar)."""
+    """Lista solicitações completas de 'Seja Parceiro' enviadas pelo aplicativo ou simulação para análise da Mesa."""
     conn = get_db()
     cur = conn.cursor()
     _ensure_leads_parceiros_table(cur)
     rows = [dict(r) for r in cur.execute("""
-        SELECT id, nome_empresa, responsavel, whatsapp, segmento, cidade, mensagem,
+        SELECT id, nome_empresa,
+               COALESCE(cnpj, '') AS cnpj,
+               COALESCE(email, '') AS email,
+               responsavel, whatsapp, segmento, cidade,
+               COALESCE(bairro, '') AS bairro,
+               COALESCE(endereco, '') AS endereco,
+               COALESCE(site_url, '') AS site_url,
+               mensagem,
                COALESCE(status, 'novo') as status,
                COALESCE(ong_id, 0) as ong_id,
                COALESCE(ong_nome, '') as ong_nome,
                COALESCE(origem_indicacao, 'direto') as origem_indicacao,
                COALESCE(plano_tipo, 'semestral') as plano_tipo,
+               COALESCE(forma_pagamento, 'pix_antecipado') AS forma_pagamento,
+               COALESCE(valor_pacote_rs, 3000.0) AS valor_pacote_rs,
                COALESCE(apadrinhamento_modo, 'causa_cidade') as apadrinhamento_modo,
                COALESCE(comprovante_mantenedor, '') as comprovante_mantenedor,
+               COALESCE(ponto_seguro_mediacao, 0) AS ponto_seguro_mediacao,
+               COALESCE(possui_leitor_microchip, 0) AS possui_leitor_microchip,
+               COALESCE(atendimento_24h, 0) AS atendimento_24h,
+               COALESCE(logo_data, '') AS logo_data,
+               COALESCE(banner_data, '') AS banner_data,
+               COALESCE(titulo_campanha, '') AS titulo_campanha,
+               COALESCE(exibir_texto_rodape, 0) AS exibir_texto_rodape,
+               COALESCE(feedback_mesa, '') AS feedback_mesa,
+               COALESCE(contrato_texto, '') AS contrato_texto,
+               COALESCE(contrato_enviado, 0) AS contrato_enviado,
+               COALESCE(contrato_assinado, 0) AS contrato_assinado,
+               COALESCE(pagamento_confirmado, 0) AS pagamento_confirmado,
+               COALESCE(email_log_json, '[]') AS email_log_json,
+               COALESCE(patrocinador_id_gerado, 0) AS patrocinador_id_gerado,
+               COALESCE(updated_at, '') AS updated_at,
                created_at
         FROM leads_parceiros
-        ORDER BY CASE WHEN COALESCE(status, 'novo') = 'novo' THEN 0 ELSE 1 END, id DESC
+        ORDER BY CASE COALESCE(status, 'novo')
+                   WHEN 'novo' THEN 0
+                   WHEN 'ajuste_solicitado' THEN 1
+                   WHEN 'contrato_enviado' THEN 2
+                   WHEN 'assinado_aguardando_pgto' THEN 3
+                   WHEN 'aprovado' THEN 4
+                   ELSE 5
+                 END, id ASC
         LIMIT 300
     """).fetchall()]
     conn.close()
     return jsonify({"ok": True, "leads": rows})
+
+
+@app.route("/api/mesa/comercial/leads/resetar-simulacao", methods=["POST"])
+def api_mesa_comercial_resetar_simulacao():
+    """Limpa logos de simulacao e recarrega as 10 solicitacoes locais para testar todo o fluxo na Mesa."""
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_patrocinadores_table(cur)
+    _ensure_leads_parceiros_table(cur)
+    for tbl_limp in ("patrocinadores_eventos", "patrocinadores_campanhas", "parceiro_produtos", "parceiros"):
+        try:
+            cur.execute(f"DELETE FROM {tbl_limp}")
+        except Exception:
+            pass
+    qtd = _seed_10_leads_patrocinio_simulacao(cur, forcar_reset=True)
+    invalidar_cache_alertas()
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "recarregados": qtd, "mensagem": f"{qtd} solicitações locais recarregadas na Mesa (e logos antigos removidos do app)."})
+
+
+@app.route("/api/mesa/comercial/leads/<int:lead_id>/acao", methods=["POST"])
+def api_mesa_comercial_lead_acao(lead_id):
+    """Executa etapas completas na Mesa: editar, enviar feedback, gerar/enviar contrato, simular retorno do cliente, confirmar assinatura e publicar no app."""
+    data = request.get_json(silent=True) or {}
+    acao = (data.get("acao") or "").strip().lower()
+    conn = get_db()
+    cur = conn.cursor()
+    _ensure_leads_parceiros_table(cur)
+    _ensure_patrocinadores_table(cur)
+    row = cur.execute("SELECT * FROM leads_parceiros WHERE id = ?", (lead_id,)).fetchone()
+    if not row:
+        conn.close()
+        return jsonify({"ok": False, "error": "Solicitação não encontrada."}), 404
+    lead = dict(row)
+    agora_s = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    # Permite atualizar campos cadastrais editados na Mesa junto com qualquer ação
+    for campo_txt, tam in (
+        ("nome_empresa", 100), ("cnpj", 24), ("email", 140), ("responsavel", 80),
+        ("segmento", 60), ("cidade", 80), ("bairro", 80), ("endereco", 220),
+        ("site_url", 240), ("titulo_campanha", 140), ("mensagem", 500),
+    ):
+        if campo_txt in data and data.get(campo_txt) is not None:
+            lead[campo_txt] = str(data.get(campo_txt) or "").strip()[:tam]
+    if "whatsapp" in data and data.get("whatsapp") is not None:
+        lead["whatsapp"] = normalizar_telefone(data.get("whatsapp") or "") or re.sub(r"\D", "", str(data.get("whatsapp") or ""))[:15]
+    if "plano_tipo" in data and data.get("plano_tipo"):
+        lead["plano_tipo"], _ = _normalizar_plano_parceiro(data.get("plano_tipo"))
+    if "forma_pagamento" in data and data.get("forma_pagamento") in ("pix_antecipado", "cartao_6x"):
+        lead["forma_pagamento"] = data.get("forma_pagamento")
+    if "valor_pacote_rs" in data and data.get("valor_pacote_rs") is not None:
+        try:
+            lead["valor_pacote_rs"] = max(0.0, float(data.get("valor_pacote_rs") or 3000.0))
+        except (TypeError, ValueError):
+            pass
+    if "exibir_texto_rodape" in data:
+        lead["exibir_texto_rodape"] = 1 if data.get("exibir_texto_rodape") else 0
+
+    msg_retorno = "Atualização salva."
+    if acao == "salvar_edicao":
+        msg_retorno = "Dados da solicitação atualizados na Mesa."
+    elif acao == "enviar_feedback":
+        fb = (data.get("feedback_mesa") or "").strip()[:800]
+        if not fb:
+            conn.close()
+            return jsonify({"ok": False, "error": "Escreva ou selecione o feedback antes de enviar à empresa."}), 400
+        lead["feedback_mesa"] = fb
+        lead["status"] = "ajuste_solicitado"
+        corpo_fb = (
+            f"Olá {lead.get('responsavel') or lead['nome_empresa']},\n\n"
+            f"Conferimos sua solicitação de Patrocínio Local ({lead['nome_empresa']}) e precisamos de um rápido ajuste antes de emitir o contrato:\n\n"
+            f"{fb}\n\n"
+            f"Responda este e-mail com a correção para seguirmos com a liberação.\n\n"
+            f"Equipe Comercial • Voz dos Pets Brasil"
+        )
+        lead["email_log_json"] = _registrar_email_lead(
+            lead, "feedback_mesa",
+            f"[Voz dos Pets Brasil] Ajuste necessário — {lead['nome_empresa']}",
+            corpo_fb, enviar_smtp=True,
+        )
+        msg_retorno = "Feedback registrado e enviado para o e-mail da empresa."
+    elif acao == "simular_ajuste_cliente":
+        obs_sim = (data.get("mensagem_cliente") or "Ajuste realizado pela empresa conforme solicitado. Artes e CNPJ conferidos!").strip()[:300]
+        lead["status"] = "novo"
+        lead["email_log_json"] = _registrar_email_lead(
+            lead, "retorno_simulado_cliente",
+            f"RE: Ajuste enviado por {lead['nome_empresa']} (Simulação)",
+            f"Resposta simulada de {lead.get('email') or lead['nome_empresa']}:\n\n\"{obs_sim}\"",
+            enviar_smtp=False,
+        )
+        msg_retorno = "Simulação concluída: retorno do cliente recebido para nova conferência."
+    elif acao == "enviar_contrato":
+        contrato_custom = (data.get("contrato_texto") or "").strip()
+        lead["contrato_texto"] = contrato_custom or _gerar_minuta_contrato_causa_maior(lead)
+        lead["contrato_enviado"] = 1
+        if lead.get("status") in ("novo", "ajuste_solicitado", ""):
+            lead["status"] = "contrato_enviado"
+        forma_lbl = "Cartão de Crédito em até 6x" if lead.get("forma_pagamento") == "cartao_6x" else "Pix Programado / Antecipado"
+        corpo_ct = (
+            f"Olá {lead.get('responsavel') or lead['nome_empresa']},\n\n"
+            f"Sua empresa ({lead['nome_empresa']} • CNPJ {lead.get('cnpj') or '-'}) e suas artes (Logo + Banner) foram APROVADAS na nossa Mesa Operacional!\n\n"
+            f"1) CONTRATO ANEXO / TERMOS:\n{lead['contrato_texto']}\n\n"
+            f"2) FORMA DE PAGAMENTO ESCOLHIDA:\n{forma_lbl} — Valor do pacote fechado: R$ {float(lead.get('valor_pacote_rs') or 3000.0):.2f}.\n\n"
+            f"Assim que concluir o aceite do contrato e o pagamento, sua campanha entra no ar automaticamente no aplicativo pelo período contratado.\n\n"
+            f"Equipe Comercial • Voz dos Pets Brasil"
+        )
+        lead["email_log_json"] = _registrar_email_lead(
+            lead, "contrato_e_cobranca",
+            f"[Voz dos Pets Brasil] Contrato & Pagamento — {lead['nome_empresa']}",
+            corpo_ct, enviar_smtp=True,
+        )
+        msg_retorno = "Contrato + cobrança enviados para o e-mail da empresa!"
+    elif acao == "confirmar_assinatura":
+        if not lead.get("contrato_texto"):
+            lead["contrato_texto"] = _gerar_minuta_contrato_causa_maior(lead)
+        lead["contrato_enviado"] = 1
+        lead["contrato_assinado"] = 1
+        if lead.get("status") != "aprovado":
+            lead["status"] = "assinado_aguardando_pgto"
+        lead["email_log_json"] = _registrar_email_lead(
+            lead, "assinatura_confirmada",
+            f"Contrato assinado por {lead['nome_empresa']}",
+            f"Aceite formal registrado para {lead['nome_empresa']} (CNPJ {lead.get('cnpj') or '-'}). Aguardando confirmação do pagamento.",
+            enviar_smtp=False,
+        )
+        msg_retorno = "Assinatura confirmada! Aguardando pagamento para publicar."
+    elif acao == "confirmar_pagamento_e_publicar":
+        if not lead.get("contrato_texto"):
+            lead["contrato_texto"] = _gerar_minuta_contrato_causa_maior(lead)
+        lead["contrato_enviado"] = 1
+        lead["contrato_assinado"] = 1
+        lead["pagamento_confirmado"] = 1
+        lead["status"] = "aprovado"
+
+        plano_p, vig_m = _normalizar_plano_parceiro(lead.get("plano_tipo"))
+        data_venc_p = _calcular_data_vencimento_plano(vig_m, "")
+        cid_parts = str(lead.get("cidade") or "Cascavel - PR").split(" - ")
+        cid_limpa = (cid_parts[0] or "Cascavel").strip()[:80]
+        uf_limpa = (cid_parts[1] if len(cid_parts) > 1 else "PR").strip().upper()[:2] or "PR"
+        bai_limpo = (lead.get("bairro") or "Centro").strip()[:80]
+        lat_p, lng_p = _coords_bairro_cascavel(bai_limpo, lead_id)
+        modo_ap = (lead.get("apadrinhamento_modo") or "causa_cidade").strip().lower()
+        ong_id_p = int(lead.get("ong_id") or 0)
+        ong_nome_p = (lead.get("ong_nome") or "").strip()
+        ap_fin, tag_selo_fin, teto_fin = _padronizar_categoria_e_selo_parceiro(modo_ap, "PARCEIRO DA CAUSA", ong_id_p, 0)
+        wa_p = normalizar_telefone(lead.get("whatsapp") or "") or ""
+        wa_url_p = gerar_link_whatsapp(wa_p, f"Olá! Vi sua empresa ({lead['nome_empresa']}) no Voz dos Pets Brasil.") if wa_p else ""
+
+        pat_existente = int(lead.get("patrocinador_id_gerado") or 0)
+        if pat_existente > 0:
+            existe_r = cur.execute("SELECT id FROM patrocinadores_campanhas WHERE id = ?", (pat_existente,)).fetchone()
+            if not existe_r:
+                pat_existente = 0
+
+        if pat_existente > 0:
+            cur.execute("""
+                UPDATE patrocinadores_campanhas
+                SET nome=?, segmento=?, cidade=?, estado=?, bairro=?, endereco=?, whatsapp=?, whatsapp_url=?, site_url=?,
+                    titulo_campanha=?, descricao=?, tag_selo=?, logo_data=?, banner_data=?,
+                    mostrar_minicards=1, mostrar_ocorrencias=1, ativo=1, lat=?, lng=?,
+                    ong_id=?, ong_nome=?, plano_tipo=?, vigencia_meses=?, data_vencimento=?, apadrinhamento_modo=?,
+                    ponto_seguro_mediacao=?, possui_leitor_microchip=?, atendimento_24h=?, exibir_texto_rodape=?,
+                    updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+            """, (
+                lead["nome_empresa"], lead.get("segmento") or "pet_shop", cid_limpa, uf_limpa, bai_limpo,
+                lead.get("endereco") or "", wa_p, wa_url_p, lead.get("site_url") or "",
+                lead.get("titulo_campanha") or "", lead.get("mensagem") or "", tag_selo_fin,
+                lead.get("logo_data") or "", lead.get("banner_data") or "",
+                lat_p, lng_p, ong_id_p, ong_nome_p, plano_p, vig_m, data_venc_p, ap_fin,
+                int(lead.get("ponto_seguro_mediacao") or 0), int(lead.get("possui_leitor_microchip") or 0),
+                int(lead.get("atendimento_24h") or 0), int(lead.get("exibir_texto_rodape") or 0),
+                pat_existente,
+            ))
+            novo_pat_id = pat_existente
+        else:
+            cur.execute("""
+                INSERT INTO patrocinadores_campanhas (
+                    nome, segmento, cidade, estado, bairro, endereco, whatsapp, whatsapp_url, site_url,
+                    titulo_campanha, descricao, tag_selo, logo_data, banner_data,
+                    mostrar_minicards, mostrar_ocorrencias, intervalo_ocorrencias, intervalo_minicards,
+                    ativo, ordem, lat, lng, ong_id, ong_nome, plano_tipo, vigencia_meses, data_vencimento,
+                    apadrinhamento_modo, teto_mensal_rs, ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h,
+                    exibir_texto_rodape
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 15, 15, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                lead["nome_empresa"], lead.get("segmento") or "pet_shop", cid_limpa, uf_limpa, bai_limpo,
+                lead.get("endereco") or "", wa_p, wa_url_p, lead.get("site_url") or "",
+                lead.get("titulo_campanha") or "", lead.get("mensagem") or "", tag_selo_fin,
+                lead.get("logo_data") or "", lead.get("banner_data") or "",
+                lead_id, lat_p, lng_p, ong_id_p, ong_nome_p, plano_p, vig_m, data_venc_p,
+                ap_fin, teto_fin, int(lead.get("ponto_seguro_mediacao") or 0),
+                int(lead.get("possui_leitor_microchip") or 0), int(lead.get("atendimento_24h") or 0),
+                int(lead.get("exibir_texto_rodape") or 0),
+            ))
+            novo_pat_id = cur.lastrowid
+        lead["patrocinador_id_gerado"] = int(novo_pat_id)
+
+        # Espelha ponto fisico local no Mapa (sem criar perfil de usuario)
+        cat_parc = (lead.get("segmento") or "pet_shop").lower()
+        cat_slug = "pet_vet" if ("vet" in cat_parc or "hosp" in cat_parc or "clínica" in cat_parc) else "pet_shop"
+        parc_ex = cur.execute(
+            "SELECT id FROM parceiros WHERE LOWER(TRIM(COALESCE(nome, ''))) = LOWER(TRIM(?)) AND LOWER(TRIM(COALESCE(cidade, ''))) = LOWER(TRIM(?)) LIMIT 1",
+            (lead["nome_empresa"], cid_limpa),
+        ).fetchone()
+        if parc_ex:
+            cur.execute("""
+                UPDATE parceiros
+                SET categoria=?, subtitulo=?, descricao=?, bairro=?, endereco=?, email=?, site_url=?,
+                    lat=?, lng=?, telefone_whatsapp=?, whatsapp_url=?, logo_url=?, foto_capa=?,
+                    ponto_seguro_mediacao=?, possui_leitor_microchip=?, atendimento_24h=?, ativo=1
+                WHERE id=?
+            """, (
+                cat_slug, lead.get("titulo_campanha") or "", lead.get("mensagem") or "", bai_limpo,
+                lead.get("endereco") or "", lead.get("email") or "", lead.get("site_url") or "",
+                lat_p, lng_p, wa_p, wa_url_p, lead.get("logo_data") or "", lead.get("banner_data") or "",
+                int(lead.get("ponto_seguro_mediacao") or 0), int(lead.get("possui_leitor_microchip") or 0),
+                int(lead.get("atendimento_24h") or 0), parc_ex["id"],
+            ))
+        else:
+            cur.execute("""
+                INSERT INTO parceiros (
+                    nome, categoria, subtitulo, descricao, bairro, endereco, cidade, email, site_url,
+                    lat, lng, telefone_whatsapp, whatsapp_url, logo_url, foto_capa, selo_tipo,
+                    destaque_esteira, ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h, ativo, ordem
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ouro', 1, ?, ?, ?, 1, ?)
+            """, (
+                lead["nome_empresa"], cat_slug, lead.get("titulo_campanha") or "", lead.get("mensagem") or "",
+                bai_limpo, lead.get("endereco") or "", cid_limpa, lead.get("email") or "", lead.get("site_url") or "",
+                lat_p, lng_p, wa_p, wa_url_p, lead.get("logo_data") or "", lead.get("banner_data") or "",
+                int(lead.get("ponto_seguro_mediacao") or 0), int(lead.get("possui_leitor_microchip") or 0),
+                int(lead.get("atendimento_24h") or 0), lead_id,
+            ))
+
+        lead["email_log_json"] = _registrar_email_lead(
+            lead, "campanha_no_ar",
+            f"[Voz dos Pets Brasil] Campanha Publicada no Ar! — {lead['nome_empresa']}",
+            (
+                f"Olá {lead.get('responsavel') or lead['nome_empresa']},\n\n"
+                f"Pagamento e contrato confirmados! A campanha da {lead['nome_empresa']} já foi publicada automaticamente no aplicativo Voz dos Pets Brasil "
+                f"(Rastros de Hoje, Passeio e Mapa Regional de {cid_limpa}/{uf_limpa}) com vigência até {data_venc_p}.\n\n"
+                f"Obrigado por apoiar a Causa Animal!"
+            ),
+            enviar_smtp=True,
+        )
+        msg_retorno = f"Contrato assinado e pagamento confirmados! '{lead['nome_empresa']}' já está no ar no aplicativo."
+    elif acao == "arquivar":
+        lead["status"] = "arquivado"
+        msg_retorno = "Solicitação arquivada."
+    else:
+        conn.close()
+        return jsonify({"ok": False, "error": "Ação desconhecida."}), 400
+
+    cur.execute("""
+        UPDATE leads_parceiros
+        SET nome_empresa=?, cnpj=?, email=?, responsavel=?, whatsapp=?, segmento=?, cidade=?, bairro=?, endereco=?,
+            site_url=?, mensagem=?, status=?, plano_tipo=?, forma_pagamento=?, valor_pacote_rs=?,
+            titulo_campanha=?, exibir_texto_rodape=?, feedback_mesa=?, contrato_texto=?,
+            contrato_enviado=?, contrato_assinado=?, pagamento_confirmado=?, email_log_json=?,
+            patrocinador_id_gerado=?, updated_at=?
+        WHERE id=?
+    """, (
+        lead["nome_empresa"], lead.get("cnpj") or "", lead.get("email") or "", lead.get("responsavel") or "",
+        lead.get("whatsapp") or "", lead.get("segmento") or "", lead.get("cidade") or "Cascavel - PR",
+        lead.get("bairro") or "", lead.get("endereco") or "", lead.get("site_url") or "",
+        lead.get("mensagem") or "", lead.get("status") or "novo", lead.get("plano_tipo") or "semestral",
+        lead.get("forma_pagamento") or "pix_antecipado", float(lead.get("valor_pacote_rs") or 3000.0),
+        lead.get("titulo_campanha") or "", int(lead.get("exibir_texto_rodape") or 0),
+        lead.get("feedback_mesa") or "", lead.get("contrato_texto") or "",
+        int(lead.get("contrato_enviado") or 0), int(lead.get("contrato_assinado") or 0),
+        int(lead.get("pagamento_confirmado") or 0), lead.get("email_log_json") or "[]",
+        int(lead.get("patrocinador_id_gerado") or 0), agora_s, lead_id,
+    ))
+    conn.commit()
+    atualizado = dict(cur.execute("SELECT * FROM leads_parceiros WHERE id = ?", (lead_id,)).fetchone())
+    conn.close()
+    return jsonify({"ok": True, "mensagem": msg_retorno, "lead": atualizado})
 
 
 @app.route("/api/mesa/comercial/leads/<int:lead_id>/status", methods=["POST"])
@@ -6398,11 +6938,11 @@ def api_mesa_comercial_lead_status(lead_id):
     """Atualiza status de uma solicitação de parceria enviada pelo celular."""
     data = request.get_json(silent=True) or {}
     novo_status = (data.get("status") or "em_contato").strip().lower()[:30]
-    if novo_status not in ("novo", "em_contato", "aprovado", "arquivado"):
+    if novo_status not in ("novo", "em_contato", "ajuste_solicitado", "contrato_enviado", "assinado_aguardando_pgto", "aprovado", "arquivado"):
         return jsonify({"ok": False, "error": "Status inválido."}), 400
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("UPDATE leads_parceiros SET status = ? WHERE id = ?", (novo_status, lead_id))
+    cur.execute("UPDATE leads_parceiros SET status = ?, updated_at = ? WHERE id = ?", (novo_status, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), lead_id))
     conn.commit()
     conn.close()
     return jsonify({"ok": True, "id": lead_id, "status": novo_status})

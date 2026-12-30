@@ -1677,34 +1677,34 @@
         </div>
       </div>
 
-      <!-- Solicitações "Seja Parceiro" enviadas pelo aplicativo (Rede -> Credenciar) -->
+      <!-- Solicitações "Seja Parceiro Local" enviadas pelo aplicativo (Fluxo completo na Mesa) -->
       <div style="background:#FFFFFF; border:1px solid var(--border-grid); border-left:4px solid #0F766E; border-radius:4px; padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
-            <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Solicitações "Seja Parceiro" Recebidas do App (<span id="com-leads-count">0</span>)</h3>
-            <span style="font-size:11px; color:#64748B;">Empresas que preencheram Rede → Credenciar → Seja Parceiro no celular.</span>
+            <h3 style="font-size:12.5px; font-weight:900; color:#000000; margin:0; text-transform:uppercase;">Esteira Comercial — Solicitações "Seja Parceiro Local" (<span id="com-leads-count">0</span> pendentes)</h3>
+            <span style="font-size:11px; color:#64748B;">Conferência de CNPJ/Artes, Feedback por E-mail, Contrato (mín. 6 meses), Pagamento e Publicação Automática no App.</span>
           </div>
-          <button type="button" class="btn-excel-tool" onclick="carregarLeadsComercialMesa()">Atualizar Solicitações</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-excel-tool" style="background:#FFFBEB; color:#92400E; border-color:#FCD34D; font-weight:800;" onclick="resetarSimulacaoLeadsMesa()">Recarregar 10 Solicitações (Simulação)</button>
+            <button type="button" class="btn-excel-tool" onclick="carregarLeadsComercialMesa()">Atualizar Solicitações</button>
+          </div>
         </div>
         <div style="overflow-x:auto;">
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th style="width:48px;">ID</th>
-                <th style="width:110px;">Data/Hora</th>
-                <th>Empresa</th>
-                <th>Segmento</th>
-                <th>Responsável</th>
-                <th>Cidade</th>
-                <th>WhatsApp</th>
-                <th>ONG / Plano (70/30)</th>
-                <th>Mensagem / Proposta</th>
-                <th style="width:95px;">Status</th>
-                <th style="width:210px;">Ações</th>
+                <th style="width:42px;">ID</th>
+                <th style="width:48px;">Logo</th>
+                <th>Empresa / CNPJ</th>
+                <th>Contato (E-mail / WhatsApp)</th>
+                <th>Cidade / Endereço</th>
+                <th>Cota / Plano &amp; Pgto</th>
+                <th style="width:135px;">Etapa na Esteira</th>
+                <th style="width:190px;">Ações</th>
               </tr>
             </thead>
             <tbody id="tbody-comercial-leads">
-              <tr><td colspan="11" style="text-align:center; padding:16px; color:#64748B;">Carregando solicitações de empresas...</td></tr>
+              <tr><td colspan="8" style="text-align:center; padding:16px; color:#64748B;">Carregando solicitações de empresas...</td></tr>
             </tbody>
           </table>
         </div>
@@ -9139,23 +9139,26 @@
         const d = await r.json();
         const leads = Array.isArray(d.leads) ? d.leads : [];
         window.__comercialLeadsCache = leads;
-        if (cntEl) cntEl.textContent = leads.filter(l => (l.status || 'novo') === 'novo').length;
+        const pendentesCount = leads.filter(l => !['aprovado', 'arquivado'].includes(l.status || 'novo')).length;
+        if (cntEl) cntEl.textContent = pendentesCount;
         if (!leads.length) {
-          tb.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:16px; color:#64748B;">Nenhuma solicitação de "Seja Parceiro" recebida até o momento.</td></tr>';
+          tb.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:16px; color:#64748B;">Nenhuma solicitação recebida no momento.</td></tr>';
           return;
         }
         const badgeSt = {
-          novo: { label: 'Novo', cor: '#DC2626', bg: '#FEF2F2' },
+          novo: { label: '1. Recebido', cor: '#B91C1C', bg: '#FEF2F2' },
+          ajuste_solicitado: { label: '2. Feedback Enviado', cor: '#B45309', bg: '#FFFBEB' },
+          contrato_enviado: { label: '3. Contrato Enviado', cor: '#1D4ED8', bg: '#EFF6FF' },
+          assinado_aguardando_pgto: { label: '4. Assinado (Pgto)', cor: '#7C3AED', bg: '#F5F3FF' },
           em_contato: { label: 'Em contato', cor: '#D97706', bg: '#FFFBEB' },
-          aprovado: { label: 'Aprovado', cor: '#15803D', bg: '#F0FDF4' },
+          aprovado: { label: '5. Pago & No Ar', cor: '#15803D', bg: '#F0FDF4' },
           arquivado: { label: 'Arquivado', cor: '#64748B', bg: '#F1F5F9' },
         };
-        const mapOrig = { ong_painel: 'Pré-indicação ONG', link_ong: 'Link da ONG', app_direto_ong: 'App (ONG escolhida)', app_direto: 'App Direto', app_master: 'App Master', direto: 'App Direto' };
         const mapModoLead = {
           ong_especifica: 'Cota 70/30 ONG',
           causa_cidade: 'Cota 70/30 Cidade',
-          mantenedor_ong: 'Vitrine Mantenedor (Teto R$ 150)',
-          patrocinador_master: 'Patrocinador Master (100% Plat.)'
+          mantenedor_ong: 'Vitrine Mantenedor (R$ 150)',
+          patrocinador_master: 'Master'
         };
         tb.innerHTML = leads.map(l => {
           const st = badgeSt[l.status || 'novo'] || badgeSt.novo;
@@ -9164,35 +9167,250 @@
           if (wa.length === 10 || wa.length === 11) wa = '55' + wa;
           const waLink = wa.length >= 12 ? `https://wa.me/${wa}` : '';
           const planoLbl = (l.plano_tipo === 'anual') ? 'Anual (12m)' : 'Semestral (6m)';
-          const modoLbl = mapModoLead[l.apadrinhamento_modo || (Number(l.ong_id || 0) > 0 ? 'ong_especifica' : 'causa_cidade')] || 'Causa Maior';
-          const vincLbl = l.ong_nome ? `ONG: ${l.ong_nome}` : (l.apadrinhamento_modo === 'patrocinador_master' ? 'Estadual / Nacional' : 'Causa Animal da Cidade');
-          const origLbl = mapOrig[l.origem_indicacao || 'direto'] || (l.origem_indicacao || 'App');
+          const pgtoLbl = (l.forma_pagamento === 'cartao_6x') ? 'Cartão 6x' : 'Pix Antecipado';
+          const valFmt = `R$ ${Number(l.valor_pacote_rs || 3000).toLocaleString('pt-BR', { minimumFractionDigits: 0 })}`;
+          const modoLbl = mapModoLead[l.apadrinhamento_modo || (Number(l.ong_id || 0) > 0 ? 'ong_especifica' : 'causa_cidade')] || 'Cota 70/30';
+          const selosVet = [
+            Number(l.ponto_seguro_mediacao) === 1 ? 'Ponto Seguro' : '',
+            Number(l.possui_leitor_microchip) === 1 ? 'Microchip' : '',
+            Number(l.atendimento_24h) === 1 ? '24h' : ''
+          ].filter(Boolean).join(' • ');
           return `
             <tr>
               <td style="font-family:monospace; font-weight:800;">#${l.id}</td>
-              <td style="font-size:10.5px; white-space:nowrap;">${_escMesa((l.created_at || '').slice(0, 16))}</td>
-              <td><strong>${_escMesa(l.nome_empresa || '-')}</strong></td>
-              <td style="font-size:11px;">${_escMesa(l.segmento || '-')}</td>
-              <td>${_escMesa(l.responsavel || '-')}</td>
-              <td><strong>${_escMesa(l.cidade || 'Cascavel')}</strong></td>
-              <td style="white-space:nowrap; font-size:11px;">${waLink ? `<a href="${waLink}" target="_blank" style="color:#15803D; font-weight:800;">${_escMesa(l.whatsapp)}</a>` : _escMesa(l.whatsapp || '-')}</td>
-              <td style="font-size:10.5px; line-height:1.35;">
-                <div><strong>${_escMesa(vincLbl)}</strong></div>
-                <div style="color:${l.apadrinhamento_modo === 'patrocinador_master' ? '#0F172A' : '#15803D'}; font-weight:800;">${_escMesa(modoLbl)} • ${planoLbl}</div>
-                <div style="color:#64748B; font-size:10px;">${_escMesa(origLbl)}${l.comprovante_mantenedor ? ` • Ref: ${_escMesa(l.comprovante_mantenedor)}` : ''}</div>
+              <td>
+                <div style="width:36px; height:36px; border-radius:8px; border:1px solid #CBD5E1; background:#FFFFFF; display:flex; align-items:center; justify-content:center; overflow:hidden; padding:2px;">
+                  ${l.logo_data ? `<img src="${_escMesa(l.logo_data)}" style="max-width:100%; max-height:100%; object-fit:contain;">` : `<strong style="font-size:11px; color:#64748B;">--</strong>`}
+                </div>
               </td>
-              <td style="font-size:11px;">${_escMesa(l.mensagem || '-')}</td>
-              <td><span style="display:inline-block; padding:2px 7px; border-radius:4px; font-size:10.5px; font-weight:800; color:${st.cor}; background:${st.bg};">${st.label}</span></td>
+              <td style="line-height:1.35;">
+                <div><strong>${_escMesa(l.nome_empresa || '-')}</strong></div>
+                <div style="font-size:10.5px; color:#475569;">${_escMesa(l.cnpj || 'CNPJ pendente')} • ${_escMesa(l.segmento || '-')}</div>
+                ${selosVet ? `<div style="font-size:10px; font-weight:800; color:#1D4ED8;">${_escMesa(selosVet)}</div>` : ''}
+              </td>
+              <td style="font-size:10.5px; line-height:1.35;">
+                <div><strong>${_escMesa(l.responsavel || '-')}</strong></div>
+                <div style="color:#0F172A;">${_escMesa(l.email || 'Sem e-mail')}</div>
+                <div>${waLink ? `<a href="${waLink}" target="_blank" style="color:#15803D; font-weight:800;">${_escMesa(l.whatsapp)}</a>` : (_escMesa(l.whatsapp || 'Via E-mail/Mesa'))}</div>
+              </td>
+              <td style="font-size:10.5px; line-height:1.35;">
+                <div><strong>${_escMesa(l.cidade || 'Cascavel - PR')}</strong></div>
+                <div style="color:#475569;">${_escMesa([l.bairro, l.endereco].filter(Boolean).join(' • ') || '-')}</div>
+              </td>
+              <td style="font-size:10.5px; line-height:1.35;">
+                <div style="color:#15803D; font-weight:800;">${_escMesa(modoLbl)}</div>
+                <div>${planoLbl} • <strong>${valFmt}</strong></div>
+                <div style="color:#475569;">${pgtoLbl}</div>
+              </td>
+              <td><span style="display:inline-block; padding:3px 8px; border-radius:999px; font-size:10.5px; font-weight:900; color:${st.cor}; background:${st.bg};">${st.label}</span></td>
               <td style="white-space:nowrap;">
-                <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px; background:#F0FDF4; color:#15803D; font-weight:800;" onclick="converterLeadParaPatrocinadorMesa(${l.id})">Patrocinar</button>
-                <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px; color:#15803D;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'aprovado')">Aprovar</button>
-                <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'em_contato')">Contato</button>
-                <button type="button" class="btn-excel-tool" style="padding:2px 6px; font-size:10.5px; color:#64748B;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'arquivado')">Arquivar</button>
+                <button type="button" class="btn-excel-tool primary" style="padding:5px 10px; font-size:11px; font-weight:900;" onclick="abrirModalAnaliseLeadMesa(${l.id})">Analisar / Simular</button>
+                <button type="button" class="btn-excel-tool" style="padding:5px 7px; font-size:10.5px; color:#64748B;" onclick="atualizarStatusLeadComercialMesa(${l.id}, 'arquivado')" title="Arquivar">Arq.</button>
               </td>
             </tr>
           `;
         }).join('');
+        if (window.__leadMesaModalAtualId) {
+          const atualizadoModal = leads.find(x => Number(x.id) === Number(window.__leadMesaModalAtualId));
+          const mEl = document.getElementById('modal-lead-esteira-mesa');
+          if (atualizadoModal && mEl && mEl.style.display === 'flex') {
+            _preencherModalAnaliseLeadMesa(atualizadoModal);
+          }
+        }
       } catch (_) {}
+    };
+
+    window.resetarSimulacaoLeadsMesa = async function() {
+      if (!confirm('Isto vai limpar quaisquer propagandas antigas de teste no aplicativo e recarregar as 10 solicitações locais na Mesa para simular do zero. Continuar?')) return;
+      try {
+        const r = await fetch('/api/mesa/comercial/leads/resetar-simulacao', { method: 'POST' });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) {
+          alert(j.error || 'Erro ao recarregar simulação.');
+          return;
+        }
+        await carregarLeadsComercialMesa();
+        if (typeof carregarPatrocinadoresMesa === 'function') carregarPatrocinadoresMesa();
+        if (typeof carregarComercialLimpoMesa === 'function') carregarComercialLimpoMesa();
+        alert(j.mensagem || '10 solicitações carregadas com sucesso!');
+      } catch (_) {
+        alert('Falha de conexão ao recarregar simulação.');
+      }
+    };
+
+    window.abrirModalAnaliseLeadMesa = function(leadId) {
+      const l = (window.__comercialLeadsCache || []).find(x => Number(x.id) === Number(leadId));
+      if (!l) return;
+      window.__leadMesaModalAtualId = Number(l.id);
+      _preencherModalAnaliseLeadMesa(l);
+      const m = document.getElementById('modal-lead-esteira-mesa');
+      if (m) m.style.display = 'flex';
+    };
+
+    window.fecharModalAnaliseLeadMesa = function() {
+      window.__leadMesaModalAtualId = null;
+      const m = document.getElementById('modal-lead-esteira-mesa');
+      if (m) m.style.display = 'none';
+    };
+
+    window._preencherFeedbackRapidoLead = function(txt) {
+      const el = document.getElementById('lead-m-feedback-txt');
+      if (el) { el.value = txt; el.focus(); }
+    };
+
+    window._copiarContratoLeadMesa = function() {
+      const ta = document.getElementById('lead-m-contrato-txt');
+      if (!ta || !ta.value.trim()) return;
+      navigator.clipboard?.writeText(ta.value).then(() => alert('Minuta do contrato copiada!')).catch(() => { ta.select(); document.execCommand('copy'); });
+    };
+
+    function _preencherModalAnaliseLeadMesa(l) {
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val ?? ''; };
+      setTxt('lead-m-titulo-top', `Solicitação #${l.id} — ${l.nome_empresa || ''}`);
+      setVal('lead-m-id', l.id);
+      setVal('lead-m-nome', l.nome_empresa || '');
+      setVal('lead-m-cnpj', l.cnpj || '');
+      setVal('lead-m-resp', l.responsavel || '');
+      setVal('lead-m-email', l.email || '');
+      setVal('lead-m-whatsapp', l.whatsapp || '');
+      setVal('lead-m-seg', l.segmento || '');
+      setVal('lead-m-bairro', l.bairro || '');
+      setVal('lead-m-cidade', l.cidade || 'Cascavel - PR');
+      setVal('lead-m-endereco', l.endereco || '');
+      setVal('lead-m-site', l.site_url || '');
+      setVal('lead-m-plano', (l.plano_tipo === 'anual') ? 'anual' : 'semestral');
+      setVal('lead-m-pgto', (l.forma_pagamento === 'cartao_6x') ? 'cartao_6x' : 'pix_antecipado');
+      setVal('lead-m-valor', l.valor_pacote_rs || (l.plano_tipo === 'anual' ? 6000 : 3000));
+      setVal('lead-m-tit-camp', l.titulo_campanha || '');
+      setVal('lead-m-obs', l.mensagem || '');
+      setVal('lead-m-feedback-txt', l.feedback_mesa || '');
+      const cbRod = document.getElementById('lead-m-exibir-rodape');
+      if (cbRod) cbRod.checked = Boolean(Number(l.exibir_texto_rodape || 0));
+
+      const stAtual = l.status || 'novo';
+      const stLabels = {
+        novo: 'ETAPA 1: RECEBIDO — CONFERIR CNPJ E ARTES',
+        ajuste_solicitado: 'ETAPA 2: FEEDBACK ENVIADO AO CLIENTE',
+        contrato_enviado: 'ETAPA 3: CONTRATO & COBRANÇA ENVIADOS POR E-MAIL',
+        assinado_aguardando_pgto: 'ETAPA 4: CONTRATO ASSINADO — AGUARDANDO PAGAMENTO',
+        aprovado: 'ETAPA 5: PAGO & PUBLICADO AUTOMATICAMENTE NO APP ✅',
+        arquivado: 'SOLICITAÇÃO ARQUIVADA'
+      };
+      setTxt('lead-m-status-banner', stLabels[stAtual] || stAtual.toUpperCase());
+
+      // Prévias Reais (Mini Card só logo + Banner sem bolinha de perfil)
+      const prevMini = document.getElementById('lead-m-prev-mini');
+      if (prevMini) {
+        prevMini.innerHTML = l.logo_data
+          ? `<img src="${_escMesa(l.logo_data)}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:8px;">`
+          : `<span style="font-size:10px; color:#64748B;">Sem Logo</span>`;
+      }
+      const prevBan = document.getElementById('lead-m-prev-banner');
+      if (prevBan) {
+        const endLine = [l.endereco, l.bairro, l.cidade].filter(Boolean).join(' • ');
+        prevBan.innerHTML = `
+          <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:12px; overflow:hidden;">
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#F8FAFC; border-bottom:1px solid #E2E8F0;">
+              <div>
+                <div style="font-size:12.5px; font-weight:900; color:#0F172A;">${_escMesa(l.nome_empresa || '')}</div>
+                <div style="font-size:10px; font-weight:700; color:#15803D;">Patrocinador Local • Apoia a Causa Animal</div>
+              </div>
+              <span style="font-size:9px; font-weight:900; background:#DCFCE7; color:#15803D; padding:2px 7px; border-radius:999px;">PARCEIRO DA CAUSA</span>
+            </div>
+            ${l.banner_data
+              ? `<img src="${_escMesa(l.banner_data)}" style="width:100%; aspect-ratio:1200/630; object-fit:cover; display:block;">`
+              : `<div style="padding:18px; text-align:center; background:#F8FAFC; color:#64748B; font-size:11px;">Empresa não anexou Banner 1200×630</div>`
+            }
+            <div style="padding:7px 10px; font-size:10.5px; color:#475569; font-weight:600;">${_escMesa(endLine)}</div>
+          </div>
+        `;
+      }
+
+      const taCt = document.getElementById('lead-m-contrato-txt');
+      if (taCt) {
+        if (l.contrato_texto) {
+          taCt.value = l.contrato_texto;
+        } else {
+          const valTot = Number(l.valor_pacote_rs || (l.plano_tipo === 'anual' ? 6000 : 3000)).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+          const vigTxt = (l.plano_tipo === 'anual') ? '12 (doze) meses — Anual' : '6 (seis) meses — Semestral (mínimo)';
+          const pgTxt = (l.forma_pagamento === 'cartao_6x') ? 'Cartão de Crédito em até 6x' : 'Pix Programado / Antecipado';
+          taCt.value = `CONTRATO COTA CAUSA MAIOR (70/30) — VOZ DOS PETS BRASIL\nContratante: ${l.nome_empresa || ''} • CNPJ: ${l.cnpj || '-'}\nE-mail: ${l.email || '-'} • Endereço: ${l.endereco || ''}, ${l.bairro || ''}, ${l.cidade || ''}\nObjeto: Veiculação publicitária (Logo Mini Card + Banner Passeio + Pino Mapa), sem criação de perfil social próprio.\nVigência: ${vigTxt} | Valor Fechado: R$ ${valTot} via ${pgTxt} (70% Causa Animal / 30% Plataforma).\n(Texto completo oficial é gerado/gravado no envio para o e-mail da empresa.)`;
+        }
+      }
+
+      const fbRes = document.getElementById('lead-m-feedback-box-status');
+      if (fbRes) fbRes.style.display = 'none';
+
+      // Renderiza Caixa de Saída de E-mails
+      const logsEl = document.getElementById('lead-m-email-logs');
+      if (logsEl) {
+        let logs = [];
+        try { logs = JSON.parse(l.email_log_json || '[]'); } catch (_) {}
+        if (!Array.isArray(logs) || !logs.length) {
+          logsEl.innerHTML = '<div style="font-size:11px; color:#64748B; padding:8px;">Nenhum e-mail registrado ainda.</div>';
+        } else {
+          logsEl.innerHTML = logs.slice().reverse().map(em => `
+            <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:8px; padding:8px 10px; margin-bottom:6px;">
+              <div style="display:flex; justify-content:space-between; gap:6px; font-size:10.5px; color:#475569; margin-bottom:3px;">
+                <strong>${_escMesa(em.assunto || 'E-mail')}</strong>
+                <span style="white-space:nowrap;">${_escMesa(em.data || '')} • ${em.enviado_smtp ? '✅ SMTP Real' : '📨 Simulado/Caixa'}</span>
+              </div>
+              <div style="font-size:10px; color:#15803D; margin-bottom:4px;">Para: ${_escMesa(em.para || '-')}</div>
+              <pre style="margin:0; font-family:inherit; white-space:pre-wrap; font-size:10.5px; color:#0F172A; line-height:1.35; background:#F8FAFC; padding:6px; border-radius:6px; max-height:125px; overflow-y:auto;">${_escMesa(em.corpo || '')}</pre>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    window.executarAcaoLeadComercialMesa = async function(acao) {
+      const leadId = Number(document.getElementById('lead-m-id')?.value || 0);
+      if (!leadId) return;
+      const fbBox = document.getElementById('lead-m-feedback-box-status');
+      const payload = {
+        acao,
+        nome_empresa: document.getElementById('lead-m-nome')?.value || '',
+        cnpj: document.getElementById('lead-m-cnpj')?.value || '',
+        responsavel: document.getElementById('lead-m-resp')?.value || '',
+        email: document.getElementById('lead-m-email')?.value || '',
+        whatsapp: document.getElementById('lead-m-whatsapp')?.value || '',
+        segmento: document.getElementById('lead-m-seg')?.value || '',
+        bairro: document.getElementById('lead-m-bairro')?.value || '',
+        cidade: document.getElementById('lead-m-cidade')?.value || '',
+        endereco: document.getElementById('lead-m-endereco')?.value || '',
+        site_url: document.getElementById('lead-m-site')?.value || '',
+        plano_tipo: document.getElementById('lead-m-plano')?.value || 'semestral',
+        forma_pagamento: document.getElementById('lead-m-pgto')?.value || 'pix_antecipado',
+        valor_pacote_rs: Number(document.getElementById('lead-m-valor')?.value || 3000),
+        titulo_campanha: document.getElementById('lead-m-tit-camp')?.value || '',
+        exibir_texto_rodape: Boolean(document.getElementById('lead-m-exibir-rodape')?.checked),
+        mensagem: document.getElementById('lead-m-obs')?.value || '',
+        feedback_mesa: document.getElementById('lead-m-feedback-txt')?.value || '',
+        contrato_texto: acao === 'enviar_contrato' ? '' : (document.getElementById('lead-m-contrato-txt')?.value || '')
+      };
+      try {
+        const r = await fetch(`/api/mesa/comercial/leads/${leadId}/acao`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) {
+          if (fbBox) { fbBox.style.display = 'block'; fbBox.style.background = '#FEF2F2'; fbBox.style.color = '#B91C1C'; fbBox.textContent = j.error || 'Erro ao executar ação.'; }
+          return;
+        }
+        await carregarLeadsComercialMesa();
+        if (j.lead) _preencherModalAnaliseLeadMesa(j.lead);
+        if (fbBox) { fbBox.style.display = 'block'; fbBox.style.background = '#F0FDF4'; fbBox.style.color = '#15803D'; fbBox.textContent = j.mensagem || 'Concluído!'; }
+        if (acao === 'confirmar_pagamento_e_publicar') {
+          if (typeof carregarPatrocinadoresMesa === 'function') carregarPatrocinadoresMesa();
+          if (typeof carregarComercialLimpoMesa === 'function') carregarComercialLimpoMesa();
+          if (typeof carregarResumoDiretoriaMesa === 'function') carregarResumoDiretoriaMesa();
+        }
+      } catch (_) {
+        if (fbBox) { fbBox.style.display = 'block'; fbBox.style.background = '#FEF2F2'; fbBox.style.color = '#B91C1C'; fbBox.textContent = 'Falha de conexão com a Mesa.'; }
+      }
     };
 
     window.converterLeadParaPatrocinadorMesa = async function(leadId) {
@@ -11531,12 +11749,10 @@
         const temRodape = Boolean(fraseTitulo || fraseDesc || endLinha || whatsappRaw);
         ocEl.innerHTML = `
           <div style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; overflow:hidden; box-shadow:0 4px 14px rgba(15,23,42,0.08); max-width:340px;">
-            <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; gap:8px;">
-              <div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;">
-                <div style="width:36px; height:36px; border-radius:50%; background:#F8FAFC; border:1px solid #E2E8F0; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                  ${logo ? `<img src="${logo}" style="width:100%; height:100%; object-fit:contain;">` : `<strong style="color:#0F172A;">${_escMesa(nome.charAt(0).toUpperCase())}</strong>`}
-                </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; gap:8px; background:#F8FAFC; border-bottom:1px solid #F1F5F9;">
+              <div style="min-width:0; flex:1;">
                 <div style="font-size:13.5px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${_escMesa(nome)}</div>
+                <div style="font-size:10px; font-weight:700; color:${ehMasterPrev ? '#64748B' : '#15803D'};">${ehMasterPrev ? 'Espaço Patrocinado • Marca Nacional' : 'Patrocinador Local • Apoia a Causa Animal'}</div>
               </div>
               ${!ehMasterPrev ? `<span style="font-size:9px; font-weight:900; background:${seloCfg.bg}; color:${seloCfg.cor}; padding:3px 7px; border-radius:999px; white-space:nowrap;">${_escMesa(seloCfg.label)}</span>` : ''}
             </div>
@@ -12059,6 +12275,125 @@
         </div>
 
         <div id="agenda-lista-host" style="display:block;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ANALISAR & SIMULAR SOLICITAÇÃO SEJA PARCEIRO LOCAL ==================== -->
+  <div id="modal-lead-esteira-mesa" onclick="if(event.target===this) fecharModalAnaliseLeadMesa();" style="display:none; position:fixed; inset:0; z-index:9996; background:rgba(15,23,42,0.78); align-items:center; justify-content:center; padding:14px; box-sizing:border-box;">
+    <div style="background:#FFFFFF; border-radius:12px; max-width:1120px; width:100%; max-height:94vh; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 64px rgba(0,0,0,0.45); border:2px solid #0F766E;">
+      <div style="background:#0F172A; color:#FFFFFF; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <div style="font-size:10.5px; font-weight:800; color:#FBBF24; text-transform:uppercase;">Mesa Comercial • Validação, Feedback, Contrato (6m+) &amp; Publicação</div>
+          <h3 id="lead-m-titulo-top" style="margin:2px 0 0 0; font-size:16px; font-weight:900;">Solicitação #</h3>
+        </div>
+        <button type="button" onclick="fecharModalAnaliseLeadMesa()" style="background:#1E293B; color:#FFFFFF; border:1px solid #475569; border-radius:8px; padding:6px 12px; font-size:12px; font-weight:800; cursor:pointer;">Fechar</button>
+      </div>
+      <div id="lead-m-status-banner" style="background:#F0FDF4; color:#15803D; font-size:11.5px; font-weight:900; padding:8px 18px; border-bottom:1px solid #BBF7D0;">ETAPA 1</div>
+      <input type="hidden" id="lead-m-id" value="">
+
+      <div style="flex:1; overflow-y:auto; padding:16px; display:grid; grid-template-columns:minmax(310px, 1.05fr) minmax(320px, 1.15fr); gap:16px;">
+        <!-- Coluna Esquerda: Cadastro da Empresa -->
+        <div style="display:flex; flex-direction:column; gap:8px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:12px;">
+          <strong style="font-size:12.5px; color:#0F172A;">1. Conferência de Dados &amp; CNPJ (Editável na Mesa)</strong>
+          <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
+            <div class="form-group" style="margin:0;"><label>Empresa</label><input type="text" id="lead-m-nome" class="form-input"></div>
+            <div class="form-group" style="margin:0;"><label>CNPJ</label><input type="text" id="lead-m-cnpj" class="form-input"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="form-group" style="margin:0;"><label>Responsável Legal</label><input type="text" id="lead-m-resp" class="form-input"></div>
+            <div class="form-group" style="margin:0;"><label>Segmento</label><input type="text" id="lead-m-seg" class="form-input"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:8px;">
+            <div class="form-group" style="margin:0;"><label>E-mail Oficial (Contrato/Pgto)</label><input type="text" id="lead-m-email" class="form-input"></div>
+            <div class="form-group" style="margin:0;"><label>WhatsApp</label><input type="text" id="lead-m-whatsapp" class="form-input"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="form-group" style="margin:0;"><label>Cidade / UF</label><input type="text" id="lead-m-cidade" class="form-input"></div>
+            <div class="form-group" style="margin:0;"><label>Bairro</label><input type="text" id="lead-m-bairro" class="form-input"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
+            <div class="form-group" style="margin:0;"><label>Endereço Físico</label><input type="text" id="lead-m-endereco" class="form-input"></div>
+            <div class="form-group" style="margin:0;"><label>Site / Instagram</label><input type="text" id="lead-m-site" class="form-input"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 110px; gap:8px;">
+            <div class="form-group" style="margin:0;">
+              <label>Plano (Mínimo 6m)</label>
+              <select id="lead-m-plano" class="form-select"><option value="semestral">Semestral (6m)</option><option value="anual">Anual (12m)</option></select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Forma Pgto</label>
+              <select id="lead-m-pgto" class="form-select"><option value="pix_antecipado">Pix Antecipado</option><option value="cartao_6x">Cartão em até 6x</option></select>
+            </div>
+            <div class="form-group" style="margin:0;"><label>Pacote (R$)</label><input type="number" id="lead-m-valor" class="form-input" step="50"></div>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="lead-m-exibir-rodape"> Incluir texto abaixo do banner (opcional)
+            </label>
+            <input type="text" id="lead-m-tit-camp" class="form-input" placeholder="Frase curta opcional abaixo do banner">
+          </div>
+          <div class="form-group" style="margin:0;"><label>Observações da Empresa</label><textarea id="lead-m-obs" class="form-input" rows="2"></textarea></div>
+          <button type="button" class="btn-excel-tool" style="justify-content:center;" onclick="executarAcaoLeadComercialMesa('salvar_edicao')">Salvar Ajustes Cadastrais</button>
+
+          <!-- Bloco Feedback -->
+          <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:10px; margin-top:4px; display:flex; flex-direction:column; gap:6px;">
+            <strong style="font-size:11.5px; color:#92400E;">2. Feedback / Pedido de Ajuste para a Empresa (via E-mail)</strong>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" class="btn-excel-tool" style="font-size:10px; padding:3px 7px;" onclick="_preencherFeedbackRapidoLead('A logo enviada ficou cortada ou com fundo irregular. Por favor, responda com uma imagem limpa em fundo sólido ou transparente.')">Ajustar Logo</button>
+              <button type="button" class="btn-excel-tool" style="font-size:10px; padding:3px 7px;" onclick="_preencherFeedbackRapidoLead('Precisamos confirmar o Cartão CNPJ e o endereço completo da unidade antes de liberar o contrato.')">Confirmar CNPJ</button>
+              <button type="button" class="btn-excel-tool" style="font-size:10px; padding:3px 7px;" onclick="_preencherFeedbackRapidoLead('O banner precisa estar legível sem poluição visual ou texto cortado nas bordas (1200x630). Envie a arte corrigida.')">Ajustar Banner</button>
+            </div>
+            <textarea id="lead-m-feedback-txt" class="form-input" rows="2" placeholder="Escreva o feedback ou escolha um modelo rápido acima..."></textarea>
+            <button type="button" class="btn-excel-tool" style="background:#D97706; color:#FFFFFF; border:none; justify-content:center; font-weight:800;" onclick="executarAcaoLeadComercialMesa('enviar_feedback')">Enviar Feedback por E-mail à Empresa</button>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Prévias + Contrato + Simulador + Caixa de Saída -->
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div style="background:#FFFFFF; border:1px solid #CBD5E1; border-radius:10px; padding:12px;">
+            <strong style="font-size:12px; color:#0F172A; display:block; margin-bottom:8px;">Prévia Real no Celular (Artes Enviadas — Sem Perfil Social)</strong>
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+              <div>
+                <div style="font-size:10px; color:#64748B; font-weight:800; margin-bottom:4px;">Mini Card:</div>
+                <div id="lead-m-prev-mini" style="width:76px; height:112px; border-radius:10px; border:1.5px solid #CBD5E1; display:flex; align-items:center; justify-content:center; padding:6px; background:#FFFFFF;"></div>
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:10px; color:#64748B; font-weight:800; margin-bottom:4px;">Card no Passeio:</div>
+                <div id="lead-m-prev-banner"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:7px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:12px; color:#1E40AF;">3. Contrato (Cota Causa Maior • Mínimo 6 meses) &amp; Ativação</strong>
+              <button type="button" class="btn-excel-tool" style="font-size:10px; padding:3px 8px;" onclick="_copiarContratoLeadMesa()">Copiar Contrato</button>
+            </div>
+            <textarea id="lead-m-contrato-txt" class="form-input" rows="5" style="font-size:10.5px; line-height:1.35;"></textarea>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" class="btn-excel-tool" style="background:#1D4ED8; color:#FFFFFF; border:none; justify-content:center; font-weight:900; padding:9px;" onclick="executarAcaoLeadComercialMesa('enviar_contrato')">Aprovar &amp; Enviar Contrato por E-mail</button>
+              <button type="button" class="btn-excel-tool" style="background:#15803D; color:#FFFFFF; border:none; justify-content:center; font-weight:900; padding:9px;" onclick="executarAcaoLeadComercialMesa('confirmar_pagamento_e_publicar')">Confirmar Pgto &amp; Publicar no App</button>
+            </div>
+          </div>
+
+          <!-- Simulador de Retorno da Ponta do Cliente -->
+          <div style="background:#FEFCE8; border:1.5px solid #FACC15; border-radius:10px; padding:10px 12px;">
+            <div style="font-size:11px; font-weight:900; color:#854D0E; margin-bottom:6px;">MODO SIMULAÇÃO — TESTAR A PONTA DO CLIENTE (SEU RETORNO POR E-MAIL):</div>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+              <button type="button" class="btn-excel-tool" style="font-size:10.5px; justify-content:center; font-weight:800;" onclick="executarAcaoLeadComercialMesa('simular_ajuste_cliente')">1. Cliente Respondeu Ajuste</button>
+              <button type="button" class="btn-excel-tool" style="font-size:10.5px; justify-content:center; font-weight:800;" onclick="executarAcaoLeadComercialMesa('confirmar_assinatura')">2. Cliente Assinou Contrato</button>
+              <button type="button" class="btn-excel-tool" style="font-size:10.5px; justify-content:center; font-weight:900; background:#16A34A; color:#FFFFFF; border:none;" onclick="executarAcaoLeadComercialMesa('confirmar_pagamento_e_publicar')">3. Pagou (Pix/6x) → Publicar</button>
+            </div>
+          </div>
+
+          <div id="lead-m-feedback-box-status" style="display:none; padding:8px 12px; border-radius:8px; font-size:12px; font-weight:800;"></div>
+
+          <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:10px 12px;">
+            <strong style="font-size:11.5px; color:#0F172A; display:block; margin-bottom:6px;">Histórico de E-mails desta Empresa (O que foi enviado / recebido)</strong>
+            <div id="lead-m-email-logs" style="max-height:190px; overflow-y:auto;"></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
