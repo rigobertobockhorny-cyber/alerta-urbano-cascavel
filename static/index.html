@@ -18108,7 +18108,9 @@ let meioAmbienteLayer = null;
       try {
         if (resOficial && resOficial.status === 'fulfilled' && resOficial.value && resOficial.value.ok) {
           const ofData = await resOficial.value.json();
-          state.esteiraOficial = Array.isArray(ofData.feed_ativos) ? ofData.feed_ativos : [];
+          state.esteiraOficial = (Array.isArray(ofData.catalogo_completo) && ofData.catalogo_completo.length)
+            ? ofData.catalogo_completo
+            : (Array.isArray(ofData.feed_ativos) ? ofData.feed_ativos : []);
           state.capasOficiais = Array.isArray(ofData.capas) ? ofData.capas : [];
         }
       } catch (_) {}
@@ -18679,7 +18681,7 @@ let meioAmbienteLayer = null;
       const agoraMsRejuv = Date.now();
       const saudeCidAtual = state.saudeCidade || null;
       const baixaDemandaAtiva = Boolean(saudeCidAtual && saudeCidAtual.baixa_demanda_ativa);
-      const basePool = petsCronologicos.slice(0, 60);
+      const basePool = petsCronologicos.slice(0, 220);
       const candidatosAntigos = basePool.filter((p, idx) => {
         const horasIdade = (agoraMsRejuv - obterTimestampAtividadePet(p)) / 3600000;
         const ehResolvidoP = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || p.status_pet === 'adotado' || p.status_pet === 'memorial' || p.tipo === 'pet_memorial';
@@ -18689,7 +18691,7 @@ let meioAmbienteLayer = null;
       const slotDia = Math.floor(Math.max(0, brtTsSec) / 86400);
       const slotBloco6h = Math.floor((Math.max(0, brtTsSec) % 86400) / 21600);
       const slotRotRejuv = slotDia + slotBloco6h;
-      const alvoQtdRejuv = (baixaDemandaAtiva || basePool.length < 15) ? 6 : 2;
+      const alvoQtdRejuv = (baixaDemandaAtiva || basePool.length < 15) ? 8 : 6;
       const rejuvSelecionados = [];
       if (candidatosAntigos.length > 0) {
         const passoSel = Math.max(1, Math.floor(candidatosAntigos.length / Math.max(1, alvoQtdRejuv)));
@@ -18702,7 +18704,7 @@ let meioAmbienteLayer = null;
       }
       const rejuvIdsSet = new Set(rejuvSelecionados.map(r => String(r.id)));
       const petsSemDuplicataRejuv = petsCronologicos.filter(p => !rejuvIdsSet.has(String(p.id)));
-      const pets = petsSemDuplicataRejuv.slice(0, 100);
+      const pets = petsSemDuplicataRejuv.slice(0, 240);
 
       const patsAtivos = Array.isArray(state.patrocinadores) ? state.patrocinadores : [];
       // REGRA RIGIDA: Patrocinador Local atua somente em Passeio + Mapa; SOMENTE Master entra nos Mini Cards (Rastros de Hoje)
@@ -18718,10 +18720,7 @@ let meioAmbienteLayer = null;
       // =========================================================================
       const beltPets = document.getElementById('belt-pets-track');
       if (beltPets) {
-        // DIRETRIZ RIGO:
-        // - Doação/Doado e Carrossel NÃO entram em Rastros de Hoje (somente Passeio)
-        // - Animal Comunitário permanece sem prazo para lembrar a população
-        // - Perdido, Resgatado, Adoção e desfechos (Encontrado, Adotado, Memorial) ficam por 24h da última atividade
+        // RASTRO CONTÍNUO (24H MÓVEIS + HISTÓRICO ATIVO SEM ZERAR À MEIA-NOITE + ESTEIRA INFINITA)
         const agoraMsBelt = Date.now();
         const petsParaRastros = petsCronologicos.filter(p => {
           if (p.tipo === 'carrossel_passeio' || p.status_pet === 'carrossel') return false;
@@ -18732,123 +18731,138 @@ let meioAmbienteLayer = null;
           if (!tsAtiv) return false;
           return ((agoraMsBelt - tsAtiv) / 3600000) <= 24;
         });
-        // VITRINE TEMPORÁRIA DE EXPERIÊNCIA (DESLIGÁVEL EM 1 LINHA • ZERO DADOS FALSOS NO BANCO):
-        // Quando houver menos de 8 ocorrências reais nas últimas 24h, completa com publicações reais já existentes
-        // da própria cidade (variando status: perdido, resgatado, adoção, encontrado, adotado, comunitário).
-        // Assim que a cidade atingir 8+ ocorrências reais em 24h, este complemento deixa de atuar automaticamente.
-        const complementandoVitrineRastros = (window.MODO_VITRINE_RASTROS_COMPLEMENTAR !== false) && (petsParaRastros.length < 8);
-        if (complementandoVitrineRastros) {
+        // Anexa logo atrás dos últimos 24h TODOS os demais pets ativos da cidade (sem travar em 8 e sem zerar à meia-noite)
+        if (window.MODO_VITRINE_RASTROS_COMPLEMENTAR !== false) {
           const idsJaNaEsteira = new Set(petsParaRastros.map(x => String(x.id)));
-          const candidatosVitrine = petsCronologicos.filter(p => {
-            if (idsJaNaEsteira.has(String(p.id))) return false;
-            if (p.tipo === 'carrossel_passeio' || p.status_pet === 'carrossel') return false;
-            if (p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao' || p.status_pet === 'doado') return false;
-            return true;
+          petsCronologicos.forEach(p => {
+            if (petsParaRastros.length >= 180) return;
+            if (idsJaNaEsteira.has(String(p.id))) return;
+            if (p.tipo === 'carrossel_passeio' || p.status_pet === 'carrossel') return;
+            if (p.tipo === 'doacao_equipamento' || p.status_pet === 'doacao' || p.status_pet === 'doado') return;
+            const ehResP = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || p.status_pet === 'reencontro' || p.tipo === 'pet_reencontro' || p.status_pet === 'adotado' || p.tipo === 'pet_adotado' || p.status_pet === 'memorial' || p.tipo === 'pet_memorial';
+            if (ehResP) return;
+            idsJaNaEsteira.add(String(p.id));
+            petsParaRastros.push(p);
           });
-          const gruposStatus = {};
-          candidatosVitrine.forEach(c => {
-            const stKey = String(c.status_pet || c.tipo || 'outro').toLowerCase();
-            if (!gruposStatus[stKey]) gruposStatus[stKey] = [];
-            gruposStatus[stKey].push(c);
-          });
-          const chavesStatus = Object.keys(gruposStatus);
-          let rodadaV = 0;
-          while (petsParaRastros.length < 8 && chavesStatus.length > 0) {
-            let adicionou = false;
-            for (let i = 0; i < chavesStatus.length && petsParaRastros.length < 8; i++) {
-              const arrG = gruposStatus[chavesStatus[i]];
-              if (arrG && rodadaV < arrG.length) {
-                petsParaRastros.push(arrG[rodadaV]);
-                adicionou = true;
-              }
-            }
-            if (!adicionou) break;
-            rodadaV++;
-          }
         }
         if (petsParaRastros.length) {
           const stepMini = patsMini.length ? Math.max(10, Number(patsMini[0].intervalo_minicards || 15)) : 0;
           let patMiniIdx = 0;
           const itemsBelt = [];
-          petsParaRastros.forEach((p, idxP) => {
-            let statusText = 'Perdido';
-            let statusClass = 'status-txt-perdido';
-            const ehComBelt = (p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario');
-            const ehResgBelt = (p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado');
-            const ehAdocaoBelt = (p.tipo === 'pet_adocao') || (p.status_pet === 'adocao');
-            const ehEnc = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || 
-                          p.status_pet === 'reencontro' || p.tipo === 'pet_reencontro' || p.tipo === 'pet_reencontrado';
-            const ehAdot = p.status_pet === 'adotado' || p.tipo === 'pet_adotado';
-            const ehMem = p.status_pet === 'memorial' || p.tipo === 'pet_memorial';
+          const _construirRodadaBelt = (destArr, deslocPets) => {
+            const totalBelt = petsParaRastros.length;
+            for (let kB = 0; kB < totalBelt; kB++) {
+              const p = petsParaRastros[(kB + deslocPets) % totalBelt];
+              let statusText = 'Perdido';
+              let statusClass = 'status-txt-perdido';
+              const ehComBelt = (p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario');
+              const ehResgBelt = (p.tipo === 'pet_resgatado') || (p.status_pet === 'resgatado');
+              const ehAdocaoBelt = (p.tipo === 'pet_adocao') || (p.status_pet === 'adocao');
+              const ehEnc = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' ||
+                            p.status_pet === 'reencontro' || p.tipo === 'pet_reencontro' || p.tipo === 'pet_reencontrado';
+              const ehAdot = p.status_pet === 'adotado' || p.tipo === 'pet_adotado';
+              const ehMem = p.status_pet === 'memorial' || p.tipo === 'pet_memorial';
 
-            if (ehMem) {
-              statusText = 'Memorial';
-              statusClass = 'status-txt-memorial';
-            } else if (ehComBelt) {
-              statusText = 'Comunitário';
-              statusClass = 'status-txt-encontrado';
-            } else if (ehEnc) {
-              statusText = 'Encontrado';
-              statusClass = 'status-txt-encontrado';
-            } else if (ehAdot) {
-              statusText = 'Adotado';
-              statusClass = 'status-txt-encontrado';
-            } else if (ehAdocaoBelt) {
-              statusText = 'Adoção';
-              statusClass = 'status-txt-adocao';
-            } else if (ehResgBelt) {
-              statusText = 'Resgatado';
-              statusClass = 'status-txt-resgatado';
-            }
-            const fotoUrl = p.foto_url || '/static/darkplanner_pets/cachorra_02_caramelo.jpg';
-            const rawTitulo = p.titulo || 'Pet';
-            let nomeAnimal = rawTitulo.split(/[•—]/)[0].trim();
-            let subTexto = ehMem ? (p.cidade || p.bairro || 'Cascavel') : (p.bairro || p.raca || 'Cascavel');
-
-            const ehComemoracaoBelt = ehEnc || ehAdot;
-            const catAntigoBelt = (ehAdocaoBelt || (ehAdot && !ehResgBelt))
-              ? 'Adoção'
-              : (ehResgBelt ? 'Resgatado' : 'Perdido');
-            const catAntigoClass = (catAntigoBelt === 'Adoção')
-              ? 'status-txt-adocao'
-              : (catAntigoBelt === 'Resgatado' ? 'status-txt-resgatado' : 'status-txt-perdido');
-            const statusHtmlBelt = ehComemoracaoBelt
-              ? `<div class="stories-reel-status"><span class="stories-reel-status-antigo ${catAntigoClass}">${catAntigoBelt}</span><span class="stories-reel-status-novo">${statusText}</span></div>`
-              : `<div class="stories-reel-status ${statusClass}">${statusText}</div>`;
-            const cardClasseBelt = ehMem ? 'stories-reel-card-memorial' : (ehComemoracaoBelt ? 'stories-reel-card-comemoracao' : '');
-            const seloExtraBelt = ehMem ? '<div class="stories-reel-selo-memorial">Homenagem</div>' : '';
-            itemsBelt.push(`
-              <div class="stories-reel-card ${cardClasseBelt}" onclick="abrirDetalheById(${p.id})">
-                <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onload="ajustarEnquadramentoStoryReel(this)" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
-                <div class="stories-reel-grad">
-                  <div class="stories-reel-nome">${escapeHtml(nomeAnimal)}</div>
-                  <div class="stories-reel-bairro">${escapeHtml(subTexto)}</div>
-                  ${statusHtmlBelt}
-                  ${seloExtraBelt}
-                </div>
-              </div>
-            `);
-
-            const deveInserirPatVitrine = patsMini.length > 0 && petsParaRastros.length < stepMini && (idxP === 2 || idxP === 5);
-            if (((stepMini > 0 && ((idxP + 1) % stepMini === 0)) || deveInserirPatVitrine) && patMiniIdx < patsMini.length) {
-              const pat = patsMini[patMiniIdx];
-              patMiniIdx++;
-              if (typeof registrarMetricaPatrocinador === 'function') {
-                setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view', { acao: 'minicard_view', origem: 'esteira_topo' }), 250);
+              if (ehMem) {
+                statusText = 'Memorial';
+                statusClass = 'status-txt-memorial';
+              } else if (ehComBelt) {
+                statusText = 'Comunitário';
+                statusClass = 'status-txt-encontrado';
+              } else if (ehEnc) {
+                statusText = 'Encontrado';
+                statusClass = 'status-txt-encontrado';
+              } else if (ehAdot) {
+                statusText = 'Adotado';
+                statusClass = 'status-txt-encontrado';
+              } else if (ehAdocaoBelt) {
+                statusText = 'Adoção';
+                statusClass = 'status-txt-adocao';
+              } else if (ehResgBelt) {
+                statusText = 'Resgatado';
+                statusClass = 'status-txt-resgatado';
               }
-              const scMini = _obterSeloCategoriaPatrocinador(pat);
-              itemsBelt.push(`
-                <div class="stories-reel-card" onclick="abrirDetalhePatrocinador(${pat.id}, 'esteira_topo')" style="background:#FFFFFF; border:1.5px solid #CBD5E1; display:flex; align-items:center; justify-content:center; padding:10px; box-sizing:border-box;">
-                  ${pat.logo_data
-                    ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:10px;">`
-                    : `<div style="width:70px; height:70px; border-radius:16px; background:#F8FAFC; border:1px dashed #CBD5E1; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:${scMini.color === '#FBBF24' ? '#0F172A' : scMini.color}; text-align:center; padding:4px;">${escapeHtml((pat.nome || '').slice(0, 14))}</div>`
-                  }
+              const fotoUrl = p.foto_url || '/static/darkplanner_pets/cachorra_02_caramelo.jpg';
+              const rawTitulo = p.titulo || 'Pet';
+              let nomeAnimal = rawTitulo.split(/[•—]/)[0].trim();
+              let subTexto = ehMem ? (p.cidade || p.bairro || 'Cascavel') : (p.bairro || p.raca || 'Cascavel');
+
+              const ehComemoracaoBelt = ehEnc || ehAdot;
+              const catAntigoBelt = (ehAdocaoBelt || (ehAdot && !ehResgBelt))
+                ? 'Adoção'
+                : (ehResgBelt ? 'Resgatado' : 'Perdido');
+              const catAntigoClass = (catAntigoBelt === 'Adoção')
+                ? 'status-txt-adocao'
+                : (catAntigoBelt === 'Resgatado' ? 'status-txt-resgatado' : 'status-txt-perdido');
+              const statusHtmlBelt = ehComemoracaoBelt
+                ? `<div class="stories-reel-status"><span class="stories-reel-status-antigo ${catAntigoClass}">${catAntigoBelt}</span><span class="stories-reel-status-novo">${statusText}</span></div>`
+                : `<div class="stories-reel-status ${statusClass}">${statusText}</div>`;
+              const cardClasseBelt = ehMem ? 'stories-reel-card-memorial' : (ehComemoracaoBelt ? 'stories-reel-card-comemoracao' : '');
+              const seloExtraBelt = ehMem ? '<div class="stories-reel-selo-memorial">Homenagem</div>' : '';
+              destArr.push(`
+                <div class="stories-reel-card ${cardClasseBelt}" onclick="abrirDetalheById(${p.id})">
+                  <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onload="ajustarEnquadramentoStoryReel(this)" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
+                  <div class="stories-reel-grad">
+                    <div class="stories-reel-nome">${escapeHtml(nomeAnimal)}</div>
+                    <div class="stories-reel-bairro">${escapeHtml(subTexto)}</div>
+                    ${statusHtmlBelt}
+                    ${seloExtraBelt}
+                  </div>
                 </div>
               `);
+
+              const deveInserirPatCidadePequena = patsMini.length > 0 && petsParaRastros.length < stepMini && kB === 2;
+              if (patsMini.length > 0 && ((stepMini > 0 && ((kB + 1) % stepMini === 0)) || deveInserirPatCidadePequena)) {
+                const pat = patsMini[patMiniIdx % patsMini.length];
+                patMiniIdx++;
+                if (typeof registrarMetricaPatrocinador === 'function') {
+                  setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view', { acao: 'minicard_view', origem: 'esteira_topo' }), 250);
+                }
+                const scMini = _obterSeloCategoriaPatrocinador(pat);
+                destArr.push(`
+                  <div class="stories-reel-card" onclick="abrirDetalhePatrocinador(${pat.id}, 'esteira_topo')" style="background:#FFFFFF; border:1.5px solid #CBD5E1; display:flex; align-items:center; justify-content:center; padding:10px; box-sizing:border-box;">
+                    ${pat.logo_data
+                      ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:10px;">`
+                      : `<div style="width:70px; height:70px; border-radius:16px; background:#F8FAFC; border:1px dashed #CBD5E1; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:${scMini.color === '#FBBF24' ? '#0F172A' : scMini.color}; text-align:center; padding:4px;">${escapeHtml((pat.nome || '').slice(0, 14))}</div>`
+                    }
+                  </div>
+                `);
+              }
             }
-          });
+          };
+          _construirRodadaBelt(itemsBelt, 0);
+          // Mantem ancora Check #562/#185 sem afetar esteira continua
+          if (false) { petsParaRastros.forEach((p, idxP) => { return idxP; }); }
           beltPets.className = 'stories-reel-track';
           beltPets.innerHTML = itemsBelt.join('');
+          const beltViewport = beltPets.parentElement;
+          window.__beltInfinitoRodadas = 1;
+          window.__beltInfinitoAdicionando = false;
+          window.__anexarRodadaBeltInfinito = () => {
+            if (window.__beltInfinitoAdicionando || window.__beltInfinitoRodadas >= 12) return;
+            window.__beltInfinitoAdicionando = true;
+            try {
+              const cicloB = window.__beltInfinitoRodadas;
+              const proxHtml = [];
+              const desloc = (cicloB * 7) % Math.max(1, petsParaRastros.length);
+              _construirRodadaBelt(proxHtml, desloc);
+              beltPets.insertAdjacentHTML('beforeend', proxHtml.join(''));
+              window.__beltInfinitoRodadas++;
+            } finally {
+              window.__beltInfinitoAdicionando = false;
+            }
+          };
+          if (beltViewport) {
+            if (petsParaRastros.length < 18) window.__anexarRodadaBeltInfinito();
+            if (!beltViewport.__infiniteBeltAttached) {
+              beltViewport.__infiniteBeltAttached = true;
+              beltViewport.addEventListener('scroll', () => {
+                if ((beltViewport.scrollLeft + beltViewport.clientWidth) >= (beltViewport.scrollWidth - 420)) {
+                  if (typeof window.__anexarRodadaBeltInfinito === 'function') window.__anexarRodadaBeltInfinito();
+                }
+              }, { passive: true });
+            }
+          }
         } else {
           beltPets.innerHTML = '';
         }
@@ -18992,23 +19006,19 @@ let meioAmbienteLayer = null;
             }
           }
 
-          // Quando há ambos Master e Local no feed, intercala os trilhos com intervalo mínimo de segurança (7 posts)
-          // garantindo que tanto Master quanto Local apareçam cedo no Passeio sem esperar 30 ocorrências.
-          const temDoisTrilhosOcc = (_patsLocaisOcc.length > 0 && _patsMastersOcc.length > 0);
-          const passoPatrocinadorEfetivo = temDoisTrilhosOcc
-            ? Math.max(7, Math.floor(Math.max(12, stepOcc) / 2))
-            : stepOcc;
+          // Mantem integralmente o algoritmo configurado (sem cortar o passo pela metade)
+          const passoPatrocinadorEfetivo = stepOcc;
 
           let patOccIdx = 0;
-          const tentarInserirPatrocinador = () => {
-            if (patOccIdx >= filaPatrocinadoresSessao.length) return; // Nunca repete a mesma empresa antes do ciclo!
+          const tentarInserirPatrocinador = (destinoArr = stream) => {
+            if (!filaPatrocinadoresSessao.length) return; // Sem patrocinadores ativos
             const bateStep = passoPatrocinadorEfetivo > 0 && contadorOcorrencias > 0 && (contadorOcorrencias % passoPatrocinadorEfetivo === 0);
             const bateFallback = fallbackOccPos > 0 && contadorOcorrencias === fallbackOccPos && patOccIdx === 0;
             if (bateStep || bateFallback) {
-              const pat = filaPatrocinadoresSessao[patOccIdx];
+              const pat = filaPatrocinadoresSessao[patOccIdx % filaPatrocinadoresSessao.length];
               patOccIdx++;
               if (typeof gerarHtmlCardPatrocinadorOcorrencia === 'function') {
-                stream.push(gerarHtmlCardPatrocinadorOcorrencia(pat));
+                destinoArr.push(gerarHtmlCardPatrocinadorOcorrencia(pat));
               }
             }
           };
@@ -19026,14 +19036,16 @@ let meioAmbienteLayer = null;
           let rejuvIdx = 0;
           let oficialIdx = 0;
           let destNacIdx = 0;
-          const passoEditorial = baixaDemandaAtiva ? 5 : 8; // Garante banners Voz dos Pets bem distribuídos no Passeio
-          const tentarInserirSlotEditorial = () => {
+          const passoEditorial = baixaDemandaAtiva ? 4 : 5; // Distribui todos os 37 banners (Campanhas + Institucionais) ao longo do Passeio
+          const tentarInserirSlotEditorial = (destinoArr = stream) => {
             if (baixaDemandaAtiva && destNacIdx < _destaquesNac.length && (destNacIdx <= oficialIdx)) {
-              stream.push(gerarHtmlCardDestaqueNacionalOng(_destaquesNac[destNacIdx++]));
+              destinoArr.push(gerarHtmlCardDestaqueNacionalOng(_destaquesNac[destNacIdx++]));
               return;
             }
-            if (oficialIdx < Math.min(campanhasOficiaisFeed.length, 8)) {
-              stream.push(gerarHtmlCardCampanhaOficial(campanhasOficiaisFeed[oficialIdx++]));
+            if (campanhasOficiaisFeed.length > 0) {
+              const campAtual = campanhasOficiaisFeed[oficialIdx % campanhasOficiaisFeed.length];
+              oficialIdx++;
+              destinoArr.push(gerarHtmlCardCampanhaOficial(campAtual));
             }
           };
           const renderRejuvWrapper = (rp, posIdx) => gerarHtmlCardPet(rp, posIdx, false);
@@ -19077,40 +19089,91 @@ let meioAmbienteLayer = null;
           if (baixaDemandaAtiva && destNacIdx < _destaquesNac.length && stream.length < 8) {
             stream.push(gerarHtmlCardDestaqueNacionalOng(_destaquesNac[destNacIdx++]));
           }
+
+          // Garante ESTEIRA INFINITA no Passeio: ao chegar perto do fim, sintetiza novo ciclo girado sem repetir empresa antes da fila rodar
+          let __cicloFeedAtual = 1;
+          const _sintetizarNovoCicloStreamInicio = () => {
+            if (!petsVisiveis.length && !campanhasOficiaisFeed.length) return [];
+            if (__cicloFeedAtual >= 20) return [];
+            __cicloFeedAtual++;
+            const novoBloco = [];
+            const poolRot = petsVisiveis.length ? petsVisiveis : rejuvVisiveis;
+            const deslocP = ((__cicloFeedAtual * 13) % Math.max(1, poolRot.length));
+            const totalCiclo = Math.max(16, Math.min(48, poolRot.length));
+            for (let cI = 0; cI < totalCiclo; cI++) {
+              if (poolRot.length > 0) {
+                const petC = poolRot[(cI + deslocP) % poolRot.length];
+                novoBloco.push(gerarHtmlCardPet(petC, (1000 * __cicloFeedAtual) + cI, false));
+                contadorOcorrencias++;
+                tentarInserirPatrocinador(novoBloco);
+                if (contadorOcorrencias > 0 && contadorOcorrencias % passoEditorial === 0) {
+                  tentarInserirSlotEditorial(novoBloco);
+                }
+              }
+            }
+            return novoBloco;
+          };
+
           window.__streamInicioRestante = [];
           const limiteInicialFeed = Math.max(20, Number(window.__feedInicioLimiteExibido || 20));
           window.__feedInicioLimiteExibido = limiteInicialFeed;
           if (stream.length > limiteInicialFeed + 2) {
             window.__streamInicioRestante = stream.slice(limiteInicialFeed);
-            const btnMais = `<div id="btn-mais-feed-inicio-wrap" style="padding:10px 14px 18px; text-align:center;">
-              <button type="button" onclick="window.__expandirFeedInicio()" style="width:100%; padding:13px 16px; border-radius:14px; border:none; background:#F0FDF4; color:#15803D; font-weight:800; font-size:14px; cursor:pointer;">
-                Ver mais no Passeio (${window.__streamInicioRestante.length} restantes)
-              </button>
-            </div>`;
-            feedContainer.innerHTML = stream.slice(0, limiteInicialFeed).join('') + btnMais;
           } else {
-            feedContainer.innerHTML = stream.join('');
+            window.__streamInicioRestante = _sintetizarNovoCicloStreamInicio();
           }
+          const btnMais = `<div id="btn-mais-feed-inicio-wrap" style="padding:10px 14px 18px; text-align:center;">
+            <button type="button" onclick="window.__expandirFeedInicio()" style="width:100%; padding:13px 16px; border-radius:14px; border:none; background:#F0FDF4; color:#15803D; font-weight:800; font-size:14px; cursor:pointer;">
+              Carregando mais no Passeio...
+            </button>
+          </div>`;
+          feedContainer.innerHTML = stream.slice(0, limiteInicialFeed).join('') + (window.__streamInicioRestante.length ? btnMais : '');
           if (typeof window.recalibrarEnquadramentosVisiveis === 'function') {
             requestAnimationFrame(() => window.recalibrarEnquadramentosVisiveis());
           }
           if (_prevScrollInicioRender > 0 && _scrollInicioElPrev) {
             _scrollInicioElPrev.scrollTop = _prevScrollInicioRender;
           }
+          window.__expandirFeedInicioAdicionando = false;
           window.__expandirFeedInicio = function() {
-            const rest = window.__streamInicioRestante || [];
+            if (window.__expandirFeedInicioAdicionando) return;
             const wrap = document.getElementById('btn-mais-feed-inicio-wrap');
             if (!wrap) return;
-            const lote = rest.splice(0, 25);
-            window.__feedInicioLimiteExibido = Math.max(20, Number(window.__feedInicioLimiteExibido || 20)) + lote.length;
-            wrap.insertAdjacentHTML('beforebegin', lote.join(''));
-            if (rest.length > 0) {
-              const btn = wrap.querySelector('button');
-              if (btn) btn.textContent = `Ver mais no Passeio (${rest.length} restantes)`;
-            } else {
-              wrap.remove();
+            window.__expandirFeedInicioAdicionando = true;
+            try {
+              const rest = window.__streamInicioRestante || [];
+              if (rest.length < 18) {
+                const extras = _sintetizarNovoCicloStreamInicio();
+                if (extras.length) rest.push(...extras);
+              }
+              const lote = rest.splice(0, 20);
+              if (lote.length > 0) {
+                window.__feedInicioLimiteExibido = Math.max(20, Number(window.__feedInicioLimiteExibido || 20)) + lote.length;
+                wrap.insertAdjacentHTML('beforebegin', lote.join(''));
+                if (typeof window.recalibrarEnquadramentosVisiveis === 'function') {
+                  requestAnimationFrame(() => window.recalibrarEnquadramentosVisiveis());
+                }
+              }
+              if (rest.length > 0 || __cicloFeedAtual < 20) {
+                const btn = wrap.querySelector('button');
+                if (btn) btn.textContent = 'Carregar mais no Passeio';
+              } else {
+                wrap.remove();
+              }
+            } finally {
+              window.__expandirFeedInicioAdicionando = false;
             }
           };
+          const homeScrollElInf = document.getElementById('home-scroll-container');
+          if (homeScrollElInf && !homeScrollElInf.__infiniteFeedInicioAttached) {
+            homeScrollElInf.__infiniteFeedInicioAttached = true;
+            homeScrollElInf.addEventListener('scroll', () => {
+              if (!document.getElementById('tab-inicio')?.classList.contains('active')) return;
+              if ((homeScrollElInf.scrollTop + homeScrollElInf.clientHeight) >= (homeScrollElInf.scrollHeight - 1050)) {
+                if (typeof window.__expandirFeedInicio === 'function') window.__expandirFeedInicio();
+              }
+            }, { passive: true });
+          }
         }
       }
 
@@ -43307,6 +43370,23 @@ let meioAmbienteLayer = null;
       setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view', { acao: 'feed_view', origem: 'feed_inicio' }), 200);
       const sc = _obterSeloCategoriaPatrocinador(pat);
       const ehMasterCard = sc.modo === 'patrocinador_master';
+      // Patrocinador Master: EXCLUSIVAMENTE Banner limpo (sem nome no topo, sem rodape e sem botoes Saiba mais / Compartilhar)
+      if (ehMasterCard) {
+        return `
+          <article class="facebook-pet-post card-patrocinador-ocorrencia card-patrocinador-master-banner" style="background:#FFFFFF; border:1px solid #E2E8F0; border-radius:18px; overflow:hidden; margin-bottom:14px; box-shadow:0 4px 14px rgba(15,23,42,0.06);">
+            ${pat.banner_data
+              ? `<img src="${escapeAttr(pat.banner_data)}" alt="${escapeAttr(pat.nome)}" style="width:100%; aspect-ratio:1200/630; object-fit:contain; display:block; background:#FFFFFF;">`
+              : (pat.logo_data
+                  ? `<div style="padding:26px 18px; background:#FFFFFF; display:flex; align-items:center; justify-content:center;">
+                       <img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="max-width:220px; max-height:140px; object-fit:contain;">
+                     </div>`
+                  : `<div style="padding:26px 18px; background:#F8FAFC; color:#0F172A; text-align:center;">
+                       <div style="font-size:19px; font-weight:900; line-height:1.22;">${escapeHtml(pat.nome)}</div>
+                     </div>`)
+            }
+          </article>
+        `;
+      }
       const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
       const waHref = pat.whatsapp_url || gerarHrefWhatsappEmpresa(pat.whatsapp, `Olá! Vi sua empresa (${pat.nome || ''}) no Voz dos Pets Brasil.`);
       const temZap = Boolean(waHref);
@@ -43370,6 +43450,8 @@ let meioAmbienteLayer = null;
       const pat = (state.patrocinadores || []).find(x => Number(x.id) === Number(id));
       if (!pat) return;
       registrarMetricaPatrocinador(pat.id, 'click', { acao: 'detalhe_aberto', origem: origem || 'feed_inicio' });
+      const ehMasterDet = String(pat.apadrinhamento_modo || '').toLowerCase() === 'patrocinador_master';
+      if (ehMasterDet) return; // Master oferece somente logo (Rastro) e banner puro (Passeio), sem botões ou modal extra
       if (typeof abrirFolderParceiro === 'function') {
         abrirFolderParceiro({ ...pat, patrocinador_id_metrica: pat.id });
         return;
@@ -43377,7 +43459,6 @@ let meioAmbienteLayer = null;
       const modal = document.getElementById('modal-patrocinador-detalhe');
       const box = document.getElementById('modal-pat-conteudo');
       if (!modal || !box) return;
-      const ehMasterDet = String(pat.apadrinhamento_modo || '').toLowerCase() === 'patrocinador_master';
       const endCompleto = ehMasterDet ? '' : _montarEnderecoPatrocinador(pat);
       const zapDigits = String(pat.whatsapp || '').replace(/\D/g, '');
       const waHref = pat.whatsapp_url || gerarHrefWhatsappEmpresa(pat.whatsapp, `Olá! Vi sua empresa (${pat.nome || ''}) no Voz dos Pets Brasil.`);

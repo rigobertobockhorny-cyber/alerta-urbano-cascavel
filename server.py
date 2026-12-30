@@ -6293,65 +6293,176 @@ def _coords_bairro_cascavel(bairro_raw, idx_offset=0, endereco_raw=""):
 
 
 def _seed_volume_pets_cascavel_simulacao(cur, forcar_reset=False):
-    """Amplia o volume de ocorrencias limpas em Cascavel para testar esteira longa, rodizio 24h e Ver mais."""
-    flag_key = "seed_volume_pets_cascavel_20261230_v1"
+    """Amplia o volume de ocorrencias limpas em Cascavel (180 pets) para sustentar algoritmo cheio (30/15 posts), Rastro continuo e esteira infinita."""
+    flag_key = "seed_volume_pets_cascavel_20261230_v2"
     if cur.execute("SELECT 1 FROM sistema_flags WHERE chave = ?", (flag_key,)).fetchone() and not forcar_reset:
         return 0
-    if forcar_reset:
-        cur.execute("DELETE FROM alertas WHERE fonte_tipo = 'simulacao_esteira'")
+    cur.execute("DELETE FROM alertas WHERE fonte_tipo = 'simulacao_esteira' OR COALESCE(autor_token, '') LIKE 'seed_vol_cascavel_%'")
 
-    registros_sim = [
-        ("pet_perdido", "desaparecido", "Thor", "Golden Retriever", "Cachorro", "Grande", "Macho", "Adulto", "Centro", "Av. Brasil, 5120", -24.9558, -53.4582, "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg", 2),
-        ("pet_resgatado", "resgatado", "Pipoca", "Shih-tzu", "Cachorro", "Pequeno", "Fêmea", "Adulto", "Neva", "Rua Pio XII, 2410", -24.9635, -53.4618, "/static/darkplanner_pets/cachorra_01_shih_tzu.jpg", 4),
-        ("pet_perdido", "desaparecido", "Luna", "Siamês", "Gato", "Pequeno", "Fêmea", "Adulto", "Cancelli", "Rua Manaus, 1180", -24.9498, -53.4718, "/static/darkplanner_pets/gata_01_siamesa.jpg", 7),
-        ("pet_adocao", "adocao", "Amora", "SRD Caramelo", "Cachorro", "Médio", "Fêmea", "Jovem", "Alto Alegre", "Av. Assunção, 2410", -24.9562, -53.4852, "/static/darkplanner_pets/cachorra_02_caramelo.jpg", 11),
-        ("pet_resgatado", "resgatado", "Toby", "Beagle", "Cachorro", "Médio", "Macho", "Adulto", "Coqueiral", "Av. Tancredo Neves, 1650", -24.9589, -53.4795, "/static/darkplanner_pets/cachorra_07_beagle.jpg", 16),
-        ("animal_comunitario", "comunitario", "Pretinho do Lago", "SRD", "Cachorro", "Médio", "Macho", "Adulto", "Alto Alegre", "Av. Rocha Pombo, 1100", -24.9570, -53.4830, "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg", 20),
-        ("pet_perdido", "desaparecido", "Fred", "Pug", "Cachorro", "Pequeno", "Macho", "Adulto", "Maria Luiza", "Rua Presidente Bernardes, 1890", -24.9658, -53.4575, "/static/darkplanner_pets/cachorro_06_pug.jpg", 28),
-        ("pet_adocao", "adocao", "Nina", "Tricolor", "Gato", "Pequeno", "Fêmea", "Filhote", "Country", "Rua Erechim, 950", -24.9625, -53.4492, "/static/darkplanner_pets/gata_03_calico_tricolor.jpg", 34),
-        ("pet_resgatado", "resgatado", "Max", "Border Collie", "Cachorro", "Médio", "Macho", "Adulto", "Claudete", "Rua Recife, 1220", -24.9488, -53.4654, "/static/darkplanner_pets/cachorro_04_border_collie.jpg", 42),
-        ("pet_perdido", "desaparecido", "Mel", "Calopsita", "Ave", "Pequeno", "Fêmea", "Jovem", "Centro", "Rua Paraná, 2910", -24.9544, -53.4551, "/static/darkplanner_pets/ave_01_calopsita_amarela.jpg", 50),
-        ("pet_resgatado", "resgatado", "Frajola", "SRD", "Gato", "Pequeno", "Macho", "Jovem", "Parque São Paulo", "Rua Souza Naves, 2110", -24.9672, -53.4468, "/static/darkplanner_pets/gata_05_frajola.jpg", 58),
-        ("pet_adocao", "adocao", "Cacau", "Labrador", "Cachorro", "Grande", "Fêmea", "Adulto", "São Cristóvão", "Av. Barão do Rio Branco, 1250", -24.9510, -53.4388, "/static/darkplanner_pets/cachorra_10_labradora_chocolate.jpg", 66),
-        ("pet_perdido", "desaparecido", "Bidu", "Poodle", "Cachorro", "Pequeno", "Macho", "Idoso", "Cancelli", "Rua Cuiabá, 3210", -24.9518, -53.4695, "/static/darkplanner_pets/cachorra_04_poodle.jpg", 76),
-        ("pet_perdido", "desaparecido", "Apollo", "Husky Siberiano", "Cachorro", "Grande", "Macho", "Jovem", "Neva", "Rua Vitória, 1450", -24.9642, -53.4631, "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg", 88),
-        ("pet_resgatado", "resgatado", "Zeca", "Spitz Alemão", "Cachorro", "Pequeno", "Macho", "Adulto", "Centro", "Rua Rio Grande do Sul, 1120", -24.9532, -53.4525, "/static/darkplanner_pets/cachorra_08_spitz_alemao.jpg", 98),
-        ("pet_adocao", "adocao", "Ninhada Dourada", "Golden / SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "Maria Luiza", "Rua General Osório, 2890", -24.9665, -53.4562, "/static/darkplanner_pets/ninhada_caes_03_golden_filhotes.jpg", 112),
-        ("pet_perdido", "desaparecido", "Rex", "Pastor Alemão", "Cachorro", "Grande", "Macho", "Adulto", "Cascavel Velho", "Rua Itália, 920", -24.9845, -53.4445, "/static/darkplanner_pets/cachorro_02_pastor_alemao.jpg", 125),
-        ("pet_resgatado", "resgatado", "Lola", "Yorkshire", "Cachorro", "Pequeno", "Fêmea", "Adulto", "Country", "Rua Voluntários da Pátria, 780", -24.9620, -53.4501, "/static/darkplanner_pets/cachorra_06_yorkshire.jpg", 138),
-        ("pet_adocao", "adocao", "Mimi", "Persa", "Gato", "Pequeno", "Fêmea", "Adulto", "Claudete", "Rua Fortaleza, 1740", -24.9481, -53.4642, "/static/darkplanner_pets/gata_06_persa_creme.jpg", 150),
-        ("pet_perdido", "desaparecido", "Belinha", "Pinscher", "Cachorro", "Pequeno", "Fêmea", "Adulto", "São Cristóvão", "Av. Brasil, 2340", -24.9524, -53.4392, "/static/darkplanner_pets/cachorra_05_pinscher.jpg", 168),
-        ("animal_comunitario", "comunitario", "Tom Laranjinha", "SRD Laranja", "Gato", "Pequeno", "Macho", "Adulto", "Centro", "Rua Santa Catarina, 1480", -24.9551, -53.4589, "/static/darkplanner_pets/gato_02_laranjinha.jpg", 184),
-        ("pet_resgatado", "resgatado", "Bruce", "Buldogue Francês", "Cachorro", "Pequeno", "Macho", "Adulto", "Coqueiral", "Rua Manaus, 2940", -24.9579, -53.4775, "/static/darkplanner_pets/cachorro_03_buldogue_frances.jpg", 204),
-        ("pet_perdido", "desaparecido", "Nala", "Siamês", "Gato", "Pequeno", "Fêmea", "Jovem", "Parque São Paulo", "Rua Antonina, 1880", -24.9681, -53.4480, "/static/darkplanner_pets/gato_06_siamês.jpg", 220),
-        ("pet_adocao", "adocao", "Bob", "Boxer", "Cachorro", "Grande", "Macho", "Jovem", "Neva", "Rua Marechal Rondon, 1610", -24.9630, -53.4610, "/static/darkplanner_pets/cachorro_10_boxer.jpg", 240),
-        ("pet_perdido", "desaparecido", "Bento", "Dachshund", "Cachorro", "Pequeno", "Macho", "Adulto", "Alto Alegre", "Rua Tito Muffato, 940", -24.9574, -53.4865, "/static/darkplanner_pets/cachorra_09_dachshund.jpg", 264),
-        ("pet_resgatado", "resgatado", "Pantera", "SRD Preto", "Gato", "Pequeno", "Fêmea", "Adulto", "Centro", "Av. Carlos Gomes, 2250", -24.9578, -53.4545, "/static/darkplanner_pets/gata_04_preta.jpg", 288),
-        ("pet_adocao", "adocao", "Gatinhos da Cesta", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "Cancelli", "Rua Curitiba, 2310", -24.9510, -53.4702, "/static/darkplanner_pets/ninhada_gatos_01_cesto.jpg", 312),
-        ("pet_perdido", "desaparecido", "Boris", "Schnauzer", "Cachorro", "Médio", "Macho", "Adulto", "Maria Luiza", "Rua Olavo Bilac, 1410", -24.9648, -53.4555, "/static/darkplanner_pets/cachorro_08_schnauzer.jpg", 336),
-        ("pet_resgatado", "resgatado", "Kiara", "Maine Coon", "Gato", "Médio", "Fêmea", "Adulto", "Country", "Rua Maranhão, 1020", -24.9632, -53.4508, "/static/darkplanner_pets/gato_09_maine_coon.jpg", 360),
-        ("pet_perdido", "desaparecido", "Louro", "Papagaio", "Ave", "Pequeno", "Macho", "Adulto", "São Cristóvão", "Rua Pernambuco, 640", -24.9502, -53.4402, "/static/darkplanner_pets/ave_10_papagaio_domestico.jpg", 384),
-        ("pet_adocao", "adocao", "Caramelo Filhotes", "SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "Cascavel Velho", "Rua França, 520", -24.9838, -53.4462, "/static/darkplanner_pets/ninhada_caes_06_vira_latinhas.jpg", 408),
-        ("pet_perdido", "desaparecido", "Caju", "Bengal", "Gato", "Pequeno", "Macho", "Jovem", "Claudete", "Rua Cuiabá, 4410", -24.9489, -53.4660, "/static/darkplanner_pets/gato_08_bengal_onca.jpg", 432),
+    bairros_cvel = [
+        ("Centro", "Av. Brasil, 5120", -24.9558, -53.4582),
+        ("Neva", "Rua Pio XII, 2410", -24.9635, -53.4618),
+        ("Cancelli", "Rua Manaus, 1180", -24.9498, -53.4718),
+        ("Alto Alegre", "Av. Assunção, 2410", -24.9562, -53.4852),
+        ("Coqueiral", "Av. Tancredo Neves, 1650", -24.9589, -53.4795),
+        ("Maria Luiza", "Rua Presidente Bernardes, 1890", -24.9658, -53.4575),
+        ("Country", "Rua Erechim, 950", -24.9625, -53.4492),
+        ("Claudete", "Rua Recife, 1220", -24.9488, -53.4654),
+        ("Parque São Paulo", "Rua Souza Naves, 2110", -24.9672, -53.4468),
+        ("São Cristóvão", "Av. Barão do Rio Branco, 1250", -24.9510, -53.4388),
+        ("Cascavel Velho", "Rua Itália, 920", -24.9845, -53.4445),
+        ("Floresta", "Av. das Pombas, 1340", -24.9225, -53.4682),
+        ("Pacaembu", "Rua Olindo Periolo, 2140", -24.9592, -53.4342),
+        ("Brasmadeira", "Rua Flamboyant, 890", -24.9182, -53.4550),
+        ("Cataratas", "Av. Brasil, 1180", -24.9604, -53.4180),
+        ("Periolo", "Rua São Roque, 1520", -24.9265, -53.4420),
+        ("Interlagos", "Rua Agostinho dos Santos, 740", -24.9195, -53.4765),
+        ("Guarujá", "Rua das Palmeiras, 610", -24.9860, -53.4790),
+        ("14 de Novembro", "Rua Souza Naves Sul, 1980", -24.9910, -53.4620),
+        ("Santa Cruz", "Rua Tito Muffato, 2650", -24.9675, -53.4945),
+        ("Universitário", "Rua Universitária, 1619", -24.9895, -53.4510),
+        ("Parque Verde", "Rua Paraná, 5400", -24.9605, -53.4960),
+    ]
+
+    catalogo_fotos_especies = [
+        ("Thor", "Golden Retriever", "Cachorro", "Grande", "Macho", "Adulto", "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg"),
+        ("Pipoca", "Shih-tzu", "Cachorro", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/cachorra_01_shih_tzu.jpg"),
+        ("Luna", "Siamês", "Gato", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/gata_01_siamesa.jpg"),
+        ("Amora", "SRD Caramelo", "Cachorro", "Médio", "Fêmea", "Jovem", "/static/darkplanner_pets/cachorra_02_caramelo.jpg"),
+        ("Toby", "Beagle", "Cachorro", "Médio", "Macho", "Adulto", "/static/darkplanner_pets/cachorra_07_beagle.jpg"),
+        ("Pretinho do Lago", "SRD", "Cachorro", "Médio", "Macho", "Adulto", "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg"),
+        ("Fred", "Pug", "Cachorro", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/cachorro_06_pug.jpg"),
+        ("Nina", "Tricolor", "Gato", "Pequeno", "Fêmea", "Filhote", "/static/darkplanner_pets/gata_03_calico_tricolor.jpg"),
+        ("Max", "Border Collie", "Cachorro", "Médio", "Macho", "Adulto", "/static/darkplanner_pets/cachorro_04_border_collie.jpg"),
+        ("Mel", "Calopsita", "Ave", "Pequeno", "Fêmea", "Jovem", "/static/darkplanner_pets/ave_01_calopsita_amarela.jpg"),
+        ("Frajola", "SRD", "Gato", "Pequeno", "Macho", "Jovem", "/static/darkplanner_pets/gata_05_frajola.jpg"),
+        ("Cacau", "Labrador", "Cachorro", "Grande", "Fêmea", "Adulto", "/static/darkplanner_pets/cachorra_10_labradora_chocolate.jpg"),
+        ("Bidu", "Poodle", "Cachorro", "Pequeno", "Macho", "Idoso", "/static/darkplanner_pets/cachorra_04_poodle.jpg"),
+        ("Apollo", "Husky Siberiano", "Cachorro", "Grande", "Macho", "Jovem", "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg"),
+        ("Zeca", "Spitz Alemão", "Cachorro", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/cachorra_08_spitz_alemao.jpg"),
+        ("Ninhada Dourada", "Golden / SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_03_golden_filhotes.jpg"),
+        ("Rex", "Pastor Alemão", "Cachorro", "Grande", "Macho", "Adulto", "/static/darkplanner_pets/cachorro_02_pastor_alemao.jpg"),
+        ("Lola", "Yorkshire", "Cachorro", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/cachorra_06_yorkshire.jpg"),
+        ("Mimi", "Persa", "Gato", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/gata_06_persa_creme.jpg"),
+        ("Belinha", "Pinscher", "Cachorro", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/cachorra_05_pinscher.jpg"),
+        ("Tom Laranjinha", "SRD Laranja", "Gato", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/gato_02_laranjinha.jpg"),
+        ("Bruce", "Buldogue Francês", "Cachorro", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/cachorro_03_buldogue_frances.jpg"),
+        ("Nala", "Siamês", "Gato", "Pequeno", "Fêmea", "Jovem", "/static/darkplanner_pets/gato_06_siamês.jpg"),
+        ("Bob", "Boxer", "Cachorro", "Grande", "Macho", "Jovem", "/static/darkplanner_pets/cachorro_10_boxer.jpg"),
+        ("Bento", "Dachshund", "Cachorro", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/cachorra_09_dachshund.jpg"),
+        ("Pantera", "SRD Preto", "Gato", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/gata_04_preta.jpg"),
+        ("Gatinhos da Cesta", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_01_cesto.jpg"),
+        ("Boris", "Schnauzer", "Cachorro", "Médio", "Macho", "Adulto", "/static/darkplanner_pets/cachorro_08_schnauzer.jpg"),
+        ("Kiara", "Maine Coon", "Gato", "Médio", "Fêmea", "Adulto", "/static/darkplanner_pets/gato_09_maine_coon.jpg"),
+        ("Louro", "Papagaio", "Ave", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/ave_10_papagaio_domestico.jpg"),
+        ("Caramelo Filhotes", "SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_06_vira_latinhas.jpg"),
+        ("Caju", "Bengal", "Gato", "Pequeno", "Macho", "Jovem", "/static/darkplanner_pets/gato_08_bengal_onca.jpg"),
+        ("Kiko", "Calopsita Cinza", "Ave", "Pequeno", "Macho", "Jovem", "/static/darkplanner_pets/ave_02_calopsita_cinza.jpg"),
+        ("Verde", "Periquito", "Ave", "Pequeno", "Macho", "Jovem", "/static/darkplanner_pets/ave_03_periquito_verde.jpg"),
+        ("Azulão", "Periquito Azul", "Ave", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/ave_04_periquito_azul.jpg"),
+        ("Piuí", "Canário Belga", "Ave", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/ave_05_canario_belga_amarelo.jpg"),
+        ("Canarinho", "Canário", "Ave", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/ave_06_canario_da_terra.jpg"),
+        ("Tico", "Agapornis", "Ave", "Pequeno", "Macho", "Jovem", "/static/darkplanner_pets/ave_07_agapornis_fisher.jpg"),
+        ("Safira", "Agapornis Azul", "Ave", "Pequeno", "Fêmea", "Jovem", "/static/darkplanner_pets/ave_08_agapornis_azul.jpg"),
+        ("Gould", "Diamante", "Ave", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/ave_09_diamante_de_gould.jpg"),
+        ("Brutus", "Rottweiler", "Cachorro", "Grande", "Macho", "Jovem", "/static/darkplanner_pets/cachorro_05_rottweiler_jovem.jpg"),
+        ("Zeus", "Pitbull Dócil", "Cachorro", "Grande", "Macho", "Adulto", "/static/darkplanner_pets/cachorro_09_pitbull_docil.jpg"),
+        ("Neve", "SRD Branca", "Gato", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/gata_02_branca.jpg"),
+        ("Ruiva", "Tabby Laranja", "Gato", "Pequeno", "Fêmea", "Jovem", "/static/darkplanner_pets/gata_07_ruiva_laranja.jpg"),
+        ("Cinza", "Tigrada", "Gato", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/gata_08_cinza_tigrada.jpg"),
+        ("Pérola", "Angorá", "Gato", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/gata_09_angora_branca.jpg"),
+        ("Escaminha", "Tortoiseshell", "Gato", "Pequeno", "Fêmea", "Adulto", "/static/darkplanner_pets/gata_10_tortoiseshell.jpg"),
+        ("Chico", "Frajola", "Gato", "Pequeno", "Macho", "Adulto", "/static/darkplanner_pets/gato_01_frajola.jpg"),
+        ("Blue", "Russian Blue", "Gato", "Médio", "Macho", "Adulto", "/static/darkplanner_pets/gato_03_russian_blue.jpg"),
+        ("Baguera", "Preto Sólido", "Gato", "Médio", "Macho", "Adulto", "/static/darkplanner_pets/gato_04_preto_solido.jpg"),
+        ("Tigrão", "Tigrado", "Gato", "Médio", "Macho", "Adulto", "/static/darkplanner_pets/gato_05_tigrado_marrom.jpg"),
+        ("Floco", "Branco Olhos Azuis", "Gato", "Pequeno", "Macho", "Jovem", "/static/darkplanner_pets/gato_07_branco_olhos_azuis.jpg"),
+        ("Sol", "Amarelo Claro", "Gato", "Pequeno", "Macho", "Jovem", "/static/darkplanner_pets/gato_10_amarelo_claro.jpg"),
+        ("Ninhada Parque", "SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_01_gramado.jpg"),
+        ("Ninhada Cesto", "SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_02_cesto.jpg"),
+        ("Ninhada Poodle", "Poodle", "Cachorro", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_04_poodle_fofos.jpg"),
+        ("Ninhada Beagle", "Beagle", "Cachorro", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_05_beagles_filhotes.jpg"),
+        ("Ninhada Pastor", "Pastor", "Cachorro", "Médio", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_07_pastor_filhotes.jpg"),
+        ("Ninhada Lab", "Labrador", "Cachorro", "Médio", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_08_labradores.jpg"),
+        ("Filhotes Soneca", "SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_09_dormindo.jpg"),
+        ("Turminha Alegre", "SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_caes_10_brincalhoes.jpg"),
+        ("Gatinhos Manta", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_02_manta_azul.jpg"),
+        ("Gatinhos Jardim", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_03_gramado.jpg"),
+        ("Gatinhos Caixa", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_04_caixa.jpg"),
+        ("Gatinhos Tapete", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_05_tapete.jpg"),
+        ("Ninhada Laranja", "Tabby", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_06_laranjinhas.jpg"),
+        ("Ninhada Siamês", "Siamês", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_07_siameses.jpg"),
+        ("Ninhada Colorida", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_08_coloridos.jpg"),
+        ("Ninhada Peludos", "Persa/SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_09_peludos.jpg"),
+        ("Gatinhos Sofá", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "/static/darkplanner_pets/ninhada_gatos_10_sofa.jpg"),
+    ]
+    nomes_extras = [
+        "Paçoca", "Cookie", "Bolt", "Pingo", "Biscoito", "Scooby", "Maya", "Kira", "Luke", "Cacique",
+        "Marley", "Teo", "Nescau", "Bolinha", "Chanel", "Bela", "Baruk", "Theo", "Gaia", "Athena",
+        "Pudim", "Bambam", "Zoe", "Maggie", "Fiona", "Billy", "Ozzy", "Simba", "Nemo", "Toby Jr.",
+        "Dora", "Jade", "Nico", "Mingau", "Cora", "Lilica", "Buddy", "Spike", "Lupy", "Chico Jr.",
+        "Sasha", "Tequila", "Pietro", "Atena", "Romeo", "Julieta", "Duque", "Princesa", "Fumaça", "Café",
+        "Tuca", "Tuco", "Lucky", "Rex Jr.", "Zara", "Babi", "Soneca", "Koda", "Yuki", "Tigre",
+        "Canela", "Amendoim", "Lili", "Fifi", "Bob Jr.", "Laila", "Mila", "Otto", "Hulk", "Pingo Jr.",
+        "Guga", "Malu", "Frederico", "Choco", "Pipoco", "Nino", "Ringo", "Tobby", "Boni", "Vicky",
+        "Jujuba", "Cacilda", "Neguinha", "Fofura", "Estrela", "Solange", "Docinho", "Floquinho", "Laranjo", "Tico-Tico",
+        "Barão", "Condessa", "Sombra", "Raio", "Valente", "Flor", "Dengoso", "Caramelo", "Pingo Azul", "Belinha Sul",
+        "Brisa", "Trovão", "Pampa", "Morena", "Pequeno", "Duda", "Benji", "Tomás", "Nega", "Pelé",
+    ]
+    padrao_tipos = [
+        ("pet_perdido", "desaparecido"),
+        ("pet_resgatado", "resgatado"),
+        ("pet_perdido", "desaparecido"),
+        ("pet_adocao", "adocao"),
+        ("pet_resgatado", "resgatado"),
+        ("animal_comunitario", "comunitario"),
+        ("pet_perdido", "desaparecido"),
+        ("pet_adocao", "adocao"),
+        ("pet_resgatado", "resgatado"),
+        ("pet_perdido", "desaparecido"),
     ]
     agora_dt_s = datetime.now()
     inseridos = 0
-    for idx_s, (tp, st, nome, raca, esp, porte, sexo, faixa, bai, rua, lat_s, lng_s, foto_s, horas_atras) in enumerate(registros_sim):
+    total_pets = 180
+    for idx_s in range(total_pets):
+        base_nom, raca, esp, porte, sexo, faixa, foto_s = catalogo_fotos_especies[idx_s % len(catalogo_fotos_especies)]
+        nome = base_nom if idx_s < len(catalogo_fotos_especies) else nomes_extras[(idx_s - len(catalogo_fotos_especies)) % len(nomes_extras)]
+        tp, st = padrao_tipos[idx_s % len(padrao_tipos)]
+        # Mantem os 7 primeiros nomes classicos nos primeiros lugares + celebracoes pontuais nas primeiras 24h
+        if idx_s == 0:
+            tp, st = "pet_perdido", "desaparecido"
+        elif idx_s == 1:
+            tp, st = "pet_resgatado", "resgatado"
+        elif idx_s == 2:
+            tp, st = "pet_perdido", "desaparecido"
+        elif idx_s == 5:
+            tp, st = "animal_comunitario", "comunitario"
+        elif idx_s in (14, 29, 44):
+            tp, st = "pet_reencontro", "encontrado"
+        elif idx_s in (21, 38):
+            tp, st = "pet_adotado", "adotado"
+
+        if "ninhada" in foto_s:
+            tp, st = "pet_adocao", "adocao"
+        bai, rua, lat_base, lng_base = bairros_cvel[idx_s % len(bairros_cvel)]
+        lat_s = round(lat_base + ((idx_s % 7) - 3) * 0.0007, 5)
+        lng_s = round(lng_base + ((idx_s % 5) - 2) * 0.0008, 5)
+        # Primeiros 52 posts distribuidos dentro de 24h (de 30min ate 23.5h); restante ate 18 dias
+        horas_atras = (0.5 + idx_s * 0.44) if idx_s < 52 else (24.5 + (idx_s - 52) * 3.15)
         dt_reg = (agora_dt_s - timedelta(hours=horas_atras)).strftime("%Y-%m-%d %H:%M:%S")
         tit_sim = f"{nome} • {raca}"
-        desc_sim = (
-            f"{nome}, {raca}, porte {porte.lower()}, registrado no bairro {bai} em Cascavel."
-            if tp == "pet_perdido"
-            else (
-                f"{nome} acolhido no bairro {bai}, em segurança aguardando identificação do tutor."
-                if tp == "pet_resgatado"
-                else (
-                    f"{nome} disponível para adoção responsável no bairro {bai}, em Cascavel."
-                    if tp == "pet_adocao"
-                    else f"{nome}, animal comunitário cuidado por moradores no bairro {bai}."
-                )
-            )
-        )
+        if tp == "pet_perdido":
+            desc_sim = f"{nome}, {raca}, porte {porte.lower()}, desaparecido no bairro {bai} em Cascavel."
+        elif tp == "pet_resgatado":
+            desc_sim = f"{nome} acolhido no bairro {bai}, em segurança aguardando identificação do tutor."
+        elif tp == "pet_adocao":
+            desc_sim = f"{nome} disponível para adoção responsável no bairro {bai}, em Cascavel."
+        elif tp == "animal_comunitario":
+            desc_sim = f"{nome}, animal comunitário cuidado por moradores no bairro {bai}."
+        elif tp == "pet_reencontro":
+            desc_sim = f"{nome} foi localizado e reencontrou a família no bairro {bai}, graças à rede colaborativa."
+        else:
+            desc_sim = f"{nome} ganhou um novo lar responsável no bairro {bai}, em Cascavel."
         cur.execute("""
             INSERT INTO alertas (
                 tipo, pilar, cidade, cidade_norm, uf, estado, titulo, descricao, rua, bairro, lat, lng,
@@ -6359,7 +6470,7 @@ def _seed_volume_pets_cascavel_simulacao(cur, forcar_reset=False):
                 fonte_tipo, fonte_nome, especie, porte, status_pet, raca, sexo, faixa_etaria,
                 castrado, vacinado, total_apoios, created_at
             ) VALUES (?, 'pet', 'Cascavel', 'cascavel', 'PR', 'PR', ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, '', ?, 'Rede Cascavel', 'simulacao_esteira', 'Simulação Volume', ?, ?, ?, ?, ?, ?, 'Sim', 'Sim', 2, ?)
-        """, (tp, tit_sim, desc_sim, rua, bai, lat_s, lng_s, foto_s, f"seed_vol_cascavel_{idx_s + 1:02d}", esp, porte, st, raca, sexo, faixa, dt_reg))
+        """, (tp, tit_sim, desc_sim, rua, bai, lat_s, lng_s, foto_s, f"seed_vol_cascavel_{idx_s + 1:03d}", esp, porte, st, raca, sexo, faixa, dt_reg))
         nid = cur.lastrowid
         cur.execute("INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, 'alerta_pet_brasil_oficial', 'normal')", (nid,))
         inseridos += 1
@@ -8176,6 +8287,12 @@ _ESTEIRA_CAMPANHAS_OFICIAIS = [
     ("23_aqui_nao_aqui_sim_seguranca_lgpd", "Segurança", "Aqui não, aqui sim: troca de informações só pelo app", "Nunca exponha telefone ou endereço residencial em redes abertas; use o Chat de Transparência."),
     ("24_privacidade_lgpd_200m_sem_telefone", "Privacidade LGPD", "Seu telefone e ponto exato ficam protegidos", "O aplicativo preserva dados sensíveis e usa o Mapa do Rastro com segurança anti-emboscada."),
     ("25_cadastro_privado_15_dias", "Segurança", "Proteção privada em resgates: quarentena legal de 15 dias", "Resgates seguem protocolo transparente de identificação do tutor antes da liberação para adoção."),
+    ("inst_01_farejar_pet", "Guia Oficial", "Encontre o pet com o Farejar Pet", "Filtre por espécie, porte, cor e bairro na aba Pets para localizar exatamente o animal perdido."),
+    ("inst_02_incluir_ocorrencia", "Guia Oficial", "Como publicar um animal perdido ou resgatado", "Toque em Pets → Publicar, tire ou envie foto nítida, informe o bairro e ative o radar da rede."),
+    ("inst_03_marcar_onde_vi", "Guia Oficial", "Marque Onde Vi com foto ao vivo e GPS", "Registre avistamentos com câmera ao vivo, GPS real e conversa segura no Chat de Transparência."),
+    ("inst_04_mapa_gps", "Guia Oficial", "Acompanhe tudo em tempo real no Mapa com GPS", "Alterne entre pinos de Pets perdidos ou resgatados, ONGs cadastradas e Empresas Parceiras."),
+    ("inst_05_patinha_atenta", "Guia Oficial", "Ative a Patinha Atenta em segundos no seu celular", "Receba alertas falados por voz sem distrair no trânsito enquanto circula pela cidade."),
+    ("inst_06_alerta_climatico", "Guia Oficial", "Alerta Climático e proteção em cada mudança do tempo", "Acompanhe alertas oficiais da sua cidade para proteger animais em casa e ajudar bichinhos na rua."),
 ]
 
 _ESTEIRA_EPOCH_INICIO = 1796950000  # 2026-12-10 ~21:46 UTC (referência fixa da fila)
@@ -8215,8 +8332,8 @@ def _obter_esteira_oficial():
             "eh_oficial": True,
         }
 
-    feed_ativos = [_item_formatado(k) for k in range(min(12, total))]
-    catalogo_completo = [_item_formatado(k) for k in range(total)]
+    feed_ativos = [_item_formatado(k) for k in range(total)]
+    catalogo_completo = list(feed_ativos)
     proximo_em_min = max(1, (_ESTEIRA_INTERVALO_SEG - resto_ciclo) // 60)
     return {
         "ok": True,
