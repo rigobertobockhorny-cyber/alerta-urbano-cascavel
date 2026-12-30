@@ -1322,7 +1322,9 @@ def executar_checklist():
         ("228. Esteira Completa Patrocinador Local sem Perfil (zero bolinha de perfil nos cards, Seja Parceiro com CNPJ/Email/Pix-6x/Artes sem conta, limpeza logos + 10 solicitacoes simuladas, feedback/contrato/email/publicacao na Mesa)",
          'id="emp-cad-cnpj"' in html and 'id="emp-cad-email"' in html and 'id="emp-cad-forma-pgto"' in html and
          "lerArtePatrocinadorSolicitacao" in html and
-         "Patrocinador Local • Apoia a Causa Animal" in html and
+         "Patrocinador Local" in html and
+         "abrirDetalhePatrocinador" in html and
+         "compartilharPatrocinadorApp" in html and
          "_seed_10_leads_patrocinio_simulacao" in srv and
          "limpeza_logos_app_simulacao_20261230_v1" in srv and
          "def api_mesa_comercial_lead_acao(" in srv and
@@ -1339,6 +1341,8 @@ def executar_checklist():
          "def _regua_cotas_por_populacao(" in srv and
          "def _calcular_saude_cidade(" in srv and
          "def _obter_destaques_nacionais_baixa_demanda(" in srv and
+         "def _seed_volume_pets_cascavel_simulacao(" in srv and
+         "apadrinhamento_modo || '').trim().toLowerCase() === 'patrocinador_master'" in html and
          "/api/mesa/cidades/saude" in srv and
          "override_semaforo" in srv and
          "cota_max_locais" in srv and

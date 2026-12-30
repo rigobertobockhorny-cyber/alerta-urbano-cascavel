@@ -3049,6 +3049,34 @@ def init_db():
     except Exception as exc_seed_lp:
         print(f"[seed_10_leads_simulacao] aviso: {exc_seed_lp}")
 
+    # ── Separação rígida: Patrocinador Local NÃO aparece em Rastros de Hoje + Coordenadas exatas Cascavel ──
+    if not cur.execute("SELECT 1 FROM sistema_flags WHERE chave = 'fix_local_pat_coords_e_minicards_20261230_v1'").fetchone():
+        try:
+            _ensure_patrocinadores_table(cur)
+            cur.execute("""
+                UPDATE patrocinadores_campanhas
+                SET mostrar_minicards = 0
+                WHERE LOWER(COALESCE(apadrinhamento_modo, 'causa_cidade')) != 'patrocinador_master'
+                  AND LOWER(COALESCE(tag_selo, '')) NOT LIKE '%MASTER%'
+                  AND LOWER(COALESCE(cidade, '')) != 'todas'
+            """)
+            # Alinha coordenada realista da Av. Brasil 5420 - Centro para o lead/patrocinador simulado Mundo dos Bichos
+            for row_m in cur.execute("SELECT id, bairro, endereco FROM patrocinadores_campanhas WHERE COALESCE(endereco, '') != ''").fetchall():
+                lat_fx, lng_fx = _coords_bairro_cascavel(row_m["bairro"] or "Centro", row_m["id"], row_m["endereco"] or "")
+                cur.execute("UPDATE patrocinadores_campanhas SET lat=?, lng=? WHERE id=?", (lat_fx, lng_fx, row_m["id"]))
+            for row_pm in cur.execute("SELECT id, bairro, endereco FROM parceiros WHERE COALESCE(endereco, '') != ''").fetchall():
+                lat_fx2, lng_fx2 = _coords_bairro_cascavel(row_pm["bairro"] or "Centro", row_pm["id"], row_pm["endereco"] or "")
+                cur.execute("UPDATE parceiros SET lat=?, lng=? WHERE id=?", (lat_fx2, lng_fx2, row_pm["id"]))
+            invalidar_cache_alertas()
+        except Exception as exc_fix_mc:
+            print(f"[fix_local_minicards] aviso: {exc_fix_mc}")
+        cur.execute("INSERT INTO sistema_flags (chave, valor) VALUES ('fix_local_pat_coords_e_minicards_20261230_v1', 'ok')")
+
+    try:
+        _seed_volume_pets_cascavel_simulacao(cur)
+    except Exception as exc_vol_p:
+        print(f"[seed_volume_pets_cascavel] aviso: {exc_vol_p}")
+
     # Tabela pública/privada de Meus Pets (carteira pública no perfil + chave de ciclo de status)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS meus_pets (
@@ -6224,25 +6252,120 @@ def _padronizar_categoria_e_selo_parceiro(modo_raw, tag_raw="", ong_id=0, teto_r
 
 
 _BAIRROS_CASCAVEL_COORDS = {
-    "centro": (-24.9555, -53.4552),
-    "neva": (-24.9640, -53.4620),
-    "sao cristovao": (-24.9515, -53.4375),
-    "cancelli": (-24.9445, -53.4720),
-    "maria luiza": (-24.9685, -53.4715),
-    "country": (-24.9620, -53.4480),
-    "parque sao paulo": (-24.9680, -53.4460),
-    "coqueiral": (-24.9430, -53.4850),
-    "claudete": (-24.9480, -53.4640),
-    "alto alegre": (-24.9575, -53.4885),
+    "centro": (-24.9557, -53.4572),
+    "neva": (-24.9638, -53.4622),
+    "sao cristovao": (-24.9508, -53.4385),
+    "cancelli": (-24.9522, -53.4718),
+    "maria luiza": (-24.9655, -53.4570),
+    "country": (-24.9628, -53.4495),
+    "parque sao paulo": (-24.9675, -53.4470),
+    "coqueiral": (-24.9588, -53.4788),
+    "claudete": (-24.9485, -53.4650),
+    "alto alegre": (-24.9565, -53.4855),
     "cascavel velho": (-24.9850, -53.4450),
 }
 
+_RUAS_CASCAVEL_COORDS = {
+    "av. brasil": (-24.9557, -53.4578),
+    "brasil": (-24.9557, -53.4578),
+    "pio xii": (-24.9638, -53.4622),
+    "barao do rio branco": (-24.9508, -53.4385),
+    "rua parana": (-24.9522, -53.4718),
+    "presidente bernardes": (-24.9655, -53.4570),
+    "erechim": (-24.9628, -53.4495),
+    "souza naves": (-24.9675, -53.4470),
+    "tancredo neves": (-24.9588, -53.4788),
+    "recife": (-24.9485, -53.4650),
+    "assuncao": (-24.9565, -53.4855),
+}
 
-def _coords_bairro_cascavel(bairro_raw, idx_offset=0):
+
+def _coords_bairro_cascavel(bairro_raw, idx_offset=0, endereco_raw=""):
+    end_norm = _norm_cidade_rede(endereco_raw or "")
+    for rua_k, (r_lat, r_lng) in _RUAS_CASCAVEL_COORDS.items():
+        if rua_k in end_norm:
+            jit = ((int(idx_offset or 0) % 5) - 2) * 0.00018
+            return round(r_lat + jit * 0.35, 6), round(r_lng + jit, 6)
     b_norm = _norm_cidade_rede(bairro_raw or "centro")
-    base_lat, base_lng = _BAIRROS_CASCAVEL_COORDS.get(b_norm, (-24.9555, -53.4552))
-    delta = (int(idx_offset or 0) % 9 - 4) * 0.00045
-    return round(base_lat + delta, 6), round(base_lng - delta, 6)
+    base_lat, base_lng = _BAIRROS_CASCAVEL_COORDS.get(b_norm, (-24.9557, -53.4572))
+    delta = (int(idx_offset or 0) % 7 - 3) * 0.00028
+    return round(base_lat + delta * 0.5, 6), round(base_lng - delta, 6)
+
+
+def _seed_volume_pets_cascavel_simulacao(cur, forcar_reset=False):
+    """Amplia o volume de ocorrencias limpas em Cascavel para testar esteira longa, rodizio 24h e Ver mais."""
+    flag_key = "seed_volume_pets_cascavel_20261230_v1"
+    if cur.execute("SELECT 1 FROM sistema_flags WHERE chave = ?", (flag_key,)).fetchone() and not forcar_reset:
+        return 0
+    if forcar_reset:
+        cur.execute("DELETE FROM alertas WHERE fonte_tipo = 'simulacao_esteira'")
+
+    registros_sim = [
+        ("pet_perdido", "desaparecido", "Thor", "Golden Retriever", "Cachorro", "Grande", "Macho", "Adulto", "Centro", "Av. Brasil, 5120", -24.9558, -53.4582, "/static/darkplanner_pets/cachorra_03_golden_retriever.jpg", 2),
+        ("pet_resgatado", "resgatado", "Pipoca", "Shih-tzu", "Cachorro", "Pequeno", "Fêmea", "Adulto", "Neva", "Rua Pio XII, 2410", -24.9635, -53.4618, "/static/darkplanner_pets/cachorra_01_shih_tzu.jpg", 4),
+        ("pet_perdido", "desaparecido", "Luna", "Siamês", "Gato", "Pequeno", "Fêmea", "Adulto", "Cancelli", "Rua Manaus, 1180", -24.9498, -53.4718, "/static/darkplanner_pets/gata_01_siamesa.jpg", 7),
+        ("pet_adocao", "adocao", "Amora", "SRD Caramelo", "Cachorro", "Médio", "Fêmea", "Jovem", "Alto Alegre", "Av. Assunção, 2410", -24.9562, -53.4852, "/static/darkplanner_pets/cachorra_02_caramelo.jpg", 11),
+        ("pet_resgatado", "resgatado", "Toby", "Beagle", "Cachorro", "Médio", "Macho", "Adulto", "Coqueiral", "Av. Tancredo Neves, 1650", -24.9589, -53.4795, "/static/darkplanner_pets/cachorra_07_beagle.jpg", 16),
+        ("animal_comunitario", "comunitario", "Pretinho do Lago", "SRD", "Cachorro", "Médio", "Macho", "Adulto", "Alto Alegre", "Av. Rocha Pombo, 1100", -24.9570, -53.4830, "/static/darkplanner_pets/cachorro_01_caramelo_macho.jpg", 20),
+        ("pet_perdido", "desaparecido", "Fred", "Pug", "Cachorro", "Pequeno", "Macho", "Adulto", "Maria Luiza", "Rua Presidente Bernardes, 1890", -24.9658, -53.4575, "/static/darkplanner_pets/cachorro_06_pug.jpg", 28),
+        ("pet_adocao", "adocao", "Nina", "Tricolor", "Gato", "Pequeno", "Fêmea", "Filhote", "Country", "Rua Erechim, 950", -24.9625, -53.4492, "/static/darkplanner_pets/gata_03_calico_tricolor.jpg", 34),
+        ("pet_resgatado", "resgatado", "Max", "Border Collie", "Cachorro", "Médio", "Macho", "Adulto", "Claudete", "Rua Recife, 1220", -24.9488, -53.4654, "/static/darkplanner_pets/cachorro_04_border_collie.jpg", 42),
+        ("pet_perdido", "desaparecido", "Mel", "Calopsita", "Ave", "Pequeno", "Fêmea", "Jovem", "Centro", "Rua Paraná, 2910", -24.9544, -53.4551, "/static/darkplanner_pets/ave_01_calopsita_amarela.jpg", 50),
+        ("pet_resgatado", "resgatado", "Frajola", "SRD", "Gato", "Pequeno", "Macho", "Jovem", "Parque São Paulo", "Rua Souza Naves, 2110", -24.9672, -53.4468, "/static/darkplanner_pets/gata_05_frajola.jpg", 58),
+        ("pet_adocao", "adocao", "Cacau", "Labrador", "Cachorro", "Grande", "Fêmea", "Adulto", "São Cristóvão", "Av. Barão do Rio Branco, 1250", -24.9510, -53.4388, "/static/darkplanner_pets/cachorra_10_labradora_chocolate.jpg", 66),
+        ("pet_perdido", "desaparecido", "Bidu", "Poodle", "Cachorro", "Pequeno", "Macho", "Idoso", "Cancelli", "Rua Cuiabá, 3210", -24.9518, -53.4695, "/static/darkplanner_pets/cachorra_04_poodle.jpg", 76),
+        ("pet_perdido", "desaparecido", "Apollo", "Husky Siberiano", "Cachorro", "Grande", "Macho", "Jovem", "Neva", "Rua Vitória, 1450", -24.9642, -53.4631, "/static/darkplanner_pets/cachorro_07_husky_siberiano.jpg", 88),
+        ("pet_resgatado", "resgatado", "Zeca", "Spitz Alemão", "Cachorro", "Pequeno", "Macho", "Adulto", "Centro", "Rua Rio Grande do Sul, 1120", -24.9532, -53.4525, "/static/darkplanner_pets/cachorra_08_spitz_alemao.jpg", 98),
+        ("pet_adocao", "adocao", "Ninhada Dourada", "Golden / SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "Maria Luiza", "Rua General Osório, 2890", -24.9665, -53.4562, "/static/darkplanner_pets/ninhada_caes_03_golden_filhotes.jpg", 112),
+        ("pet_perdido", "desaparecido", "Rex", "Pastor Alemão", "Cachorro", "Grande", "Macho", "Adulto", "Cascavel Velho", "Rua Itália, 920", -24.9845, -53.4445, "/static/darkplanner_pets/cachorro_02_pastor_alemao.jpg", 125),
+        ("pet_resgatado", "resgatado", "Lola", "Yorkshire", "Cachorro", "Pequeno", "Fêmea", "Adulto", "Country", "Rua Voluntários da Pátria, 780", -24.9620, -53.4501, "/static/darkplanner_pets/cachorra_06_yorkshire.jpg", 138),
+        ("pet_adocao", "adocao", "Mimi", "Persa", "Gato", "Pequeno", "Fêmea", "Adulto", "Claudete", "Rua Fortaleza, 1740", -24.9481, -53.4642, "/static/darkplanner_pets/gata_06_persa_creme.jpg", 150),
+        ("pet_perdido", "desaparecido", "Belinha", "Pinscher", "Cachorro", "Pequeno", "Fêmea", "Adulto", "São Cristóvão", "Av. Brasil, 2340", -24.9524, -53.4392, "/static/darkplanner_pets/cachorra_05_pinscher.jpg", 168),
+        ("animal_comunitario", "comunitario", "Tom Laranjinha", "SRD Laranja", "Gato", "Pequeno", "Macho", "Adulto", "Centro", "Rua Santa Catarina, 1480", -24.9551, -53.4589, "/static/darkplanner_pets/gato_02_laranjinha.jpg", 184),
+        ("pet_resgatado", "resgatado", "Bruce", "Buldogue Francês", "Cachorro", "Pequeno", "Macho", "Adulto", "Coqueiral", "Rua Manaus, 2940", -24.9579, -53.4775, "/static/darkplanner_pets/cachorro_03_buldogue_frances.jpg", 204),
+        ("pet_perdido", "desaparecido", "Nala", "Siamês", "Gato", "Pequeno", "Fêmea", "Jovem", "Parque São Paulo", "Rua Antonina, 1880", -24.9681, -53.4480, "/static/darkplanner_pets/gato_06_siamês.jpg", 220),
+        ("pet_adocao", "adocao", "Bob", "Boxer", "Cachorro", "Grande", "Macho", "Jovem", "Neva", "Rua Marechal Rondon, 1610", -24.9630, -53.4610, "/static/darkplanner_pets/cachorro_10_boxer.jpg", 240),
+        ("pet_perdido", "desaparecido", "Bento", "Dachshund", "Cachorro", "Pequeno", "Macho", "Adulto", "Alto Alegre", "Rua Tito Muffato, 940", -24.9574, -53.4865, "/static/darkplanner_pets/cachorra_09_dachshund.jpg", 264),
+        ("pet_resgatado", "resgatado", "Pantera", "SRD Preto", "Gato", "Pequeno", "Fêmea", "Adulto", "Centro", "Av. Carlos Gomes, 2250", -24.9578, -53.4545, "/static/darkplanner_pets/gata_04_preta.jpg", 288),
+        ("pet_adocao", "adocao", "Gatinhos da Cesta", "SRD", "Gato", "Pequeno", "Indefinido", "Filhote", "Cancelli", "Rua Curitiba, 2310", -24.9510, -53.4702, "/static/darkplanner_pets/ninhada_gatos_01_cesto.jpg", 312),
+        ("pet_perdido", "desaparecido", "Boris", "Schnauzer", "Cachorro", "Médio", "Macho", "Adulto", "Maria Luiza", "Rua Olavo Bilac, 1410", -24.9648, -53.4555, "/static/darkplanner_pets/cachorro_08_schnauzer.jpg", 336),
+        ("pet_resgatado", "resgatado", "Kiara", "Maine Coon", "Gato", "Médio", "Fêmea", "Adulto", "Country", "Rua Maranhão, 1020", -24.9632, -53.4508, "/static/darkplanner_pets/gato_09_maine_coon.jpg", 360),
+        ("pet_perdido", "desaparecido", "Louro", "Papagaio", "Ave", "Pequeno", "Macho", "Adulto", "São Cristóvão", "Rua Pernambuco, 640", -24.9502, -53.4402, "/static/darkplanner_pets/ave_10_papagaio_domestico.jpg", 384),
+        ("pet_adocao", "adocao", "Caramelo Filhotes", "SRD", "Cachorro", "Pequeno", "Indefinido", "Filhote", "Cascavel Velho", "Rua França, 520", -24.9838, -53.4462, "/static/darkplanner_pets/ninhada_caes_06_vira_latinhas.jpg", 408),
+        ("pet_perdido", "desaparecido", "Caju", "Bengal", "Gato", "Pequeno", "Macho", "Jovem", "Claudete", "Rua Cuiabá, 4410", -24.9489, -53.4660, "/static/darkplanner_pets/gato_08_bengal_onca.jpg", 432),
+    ]
+    agora_dt_s = datetime.now()
+    inseridos = 0
+    for idx_s, (tp, st, nome, raca, esp, porte, sexo, faixa, bai, rua, lat_s, lng_s, foto_s, horas_atras) in enumerate(registros_sim):
+        dt_reg = (agora_dt_s - timedelta(hours=horas_atras)).strftime("%Y-%m-%d %H:%M:%S")
+        tit_sim = f"{nome} • {raca}"
+        desc_sim = (
+            f"{nome}, {raca}, porte {porte.lower()}, registrado no bairro {bai} em Cascavel."
+            if tp == "pet_perdido"
+            else (
+                f"{nome} acolhido no bairro {bai}, em segurança aguardando identificação do tutor."
+                if tp == "pet_resgatado"
+                else (
+                    f"{nome} disponível para adoção responsável no bairro {bai}, em Cascavel."
+                    if tp == "pet_adocao"
+                    else f"{nome}, animal comunitário cuidado por moradores no bairro {bai}."
+                )
+            )
+        )
+        cur.execute("""
+            INSERT INTO alertas (
+                tipo, pilar, cidade, cidade_norm, uf, estado, titulo, descricao, rua, bairro, lat, lng,
+                peso, confirmacoes, ativo, foto_url, contato, autor_token, autor_nome,
+                fonte_tipo, fonte_nome, especie, porte, status_pet, raca, sexo, faixa_etaria,
+                castrado, vacinado, total_apoios, created_at
+            ) VALUES (?, 'pet', 'Cascavel', 'cascavel', 'PR', 'PR', ?, ?, ?, ?, ?, ?, 1, 1, 1, ?, '', ?, 'Rede Cascavel', 'simulacao_esteira', 'Simulação Volume', ?, ?, ?, ?, ?, ?, 'Sim', 'Sim', 2, ?)
+        """, (tp, tit_sim, desc_sim, rua, bai, lat_s, lng_s, foto_s, f"seed_vol_cascavel_{idx_s + 1:02d}", esp, porte, st, raca, sexo, faixa, dt_reg))
+        nid = cur.lastrowid
+        cur.execute("INSERT OR IGNORE INTO apoios_pets (pet_id, autor_token, tipo_busca) VALUES (?, 'alerta_pet_brasil_oficial', 'normal')", (nid,))
+        inseridos += 1
+    cur.execute("INSERT OR REPLACE INTO sistema_flags (chave, valor) VALUES (?, 'ok')", (flag_key,))
+    invalidar_cache_alertas()
+    return inseridos
 
 
 def _registrar_email_lead(lead_dict, tipo_evento, assunto, corpo, enviar_smtp=True):
@@ -6294,7 +6417,7 @@ def _gerar_minuta_contrato_causa_maior(lead_d):
         f"CONTRATANTE: {nome}, inscrita no CNPJ {cnpj}, representada por {resp} ({email}), com sede em {end_comp}.\n"
         f"CONTRATADA: Plataforma Voz dos Pets Brasil (Espaço Publicitário Local).\n\n"
         f"CLÁUSULA 1ª — OBJETO (EXCLUSIVO ESPAÇO DE MÍDIA, SEM PERFIL SOCIAL):\n"
-        f"Veiculação da Logo (Mini Card 400×400 px na esteira Rastros de Hoje), Banner (1200×630 px no fluxo Passeio) e pino geolocalizado no Mapa Regional da cidade de {lead_d.get('cidade') or 'Cascavel - PR'}. "
+        f"Veiculação da arte/banner (1200×630 px no fluxo Passeio) e pino geolocalizado no Mapa Regional da cidade de {lead_d.get('cidade') or 'Cascavel - PR'}. "
         f"Fica expressamente ajustado que a veiculação não constitui criação de perfil social próprio no aplicativo, cessando integralmente ao término do prazo contratado.\n\n"
         f"CLÁUSULA 2ª — VIGÊNCIA MÍNIMA E PREVISIBILIDADE ÀS ONGS:\n"
         f"Prazo contratado: {vig_m} ({'doze' if vig_m >= 12 else 'seis'}) meses corridos ({'Anual' if plano_tipo == 'anual' else 'Semestral'}), garantindo previsibilidade orçamentária às entidades protetoras de animais.\n\n"
@@ -6812,11 +6935,12 @@ def api_mesa_comercial_lead_acao(lead_id):
         cid_limpa = (cid_parts[0] or "Cascavel").strip()[:80]
         uf_limpa = (cid_parts[1] if len(cid_parts) > 1 else "PR").strip().upper()[:2] or "PR"
         bai_limpo = (lead.get("bairro") or "Centro").strip()[:80]
-        lat_p, lng_p = _coords_bairro_cascavel(bai_limpo, lead_id)
+        lat_p, lng_p = _coords_bairro_cascavel(bai_limpo, lead_id, lead.get("endereco") or "")
         modo_ap = (lead.get("apadrinhamento_modo") or "causa_cidade").strip().lower()
         ong_id_p = int(lead.get("ong_id") or 0)
         ong_nome_p = (lead.get("ong_nome") or "").strip()
         ap_fin, tag_selo_fin, teto_fin = _padronizar_categoria_e_selo_parceiro(modo_ap, "PARCEIRO DA CAUSA", ong_id_p, 0)
+        mostrar_mini_fin = 1 if ap_fin == "patrocinador_master" else 0
         wa_p = normalizar_telefone(lead.get("whatsapp") or "") or ""
         wa_url_p = gerar_link_whatsapp(wa_p, f"Olá! Vi sua empresa ({lead['nome_empresa']}) no Voz dos Pets Brasil.") if wa_p else ""
 
@@ -6831,7 +6955,7 @@ def api_mesa_comercial_lead_acao(lead_id):
                 UPDATE patrocinadores_campanhas
                 SET nome=?, segmento=?, cidade=?, estado=?, bairro=?, endereco=?, whatsapp=?, whatsapp_url=?, site_url=?,
                     titulo_campanha=?, descricao=?, tag_selo=?, logo_data=?, banner_data=?,
-                    mostrar_minicards=1, mostrar_ocorrencias=1, ativo=1, lat=?, lng=?,
+                    mostrar_minicards=?, mostrar_ocorrencias=1, ativo=1, lat=?, lng=?,
                     ong_id=?, ong_nome=?, plano_tipo=?, vigencia_meses=?, data_vencimento=?, apadrinhamento_modo=?,
                     ponto_seguro_mediacao=?, possui_leitor_microchip=?, atendimento_24h=?, exibir_texto_rodape=?,
                     updated_at=CURRENT_TIMESTAMP
@@ -6841,7 +6965,7 @@ def api_mesa_comercial_lead_acao(lead_id):
                 lead.get("endereco") or "", wa_p, wa_url_p, lead.get("site_url") or "",
                 lead.get("titulo_campanha") or "", lead.get("mensagem") or "", tag_selo_fin,
                 lead.get("logo_data") or "", lead.get("banner_data") or "",
-                lat_p, lng_p, ong_id_p, ong_nome_p, plano_p, vig_m, data_venc_p, ap_fin,
+                mostrar_mini_fin, lat_p, lng_p, ong_id_p, ong_nome_p, plano_p, vig_m, data_venc_p, ap_fin,
                 int(lead.get("ponto_seguro_mediacao") or 0), int(lead.get("possui_leitor_microchip") or 0),
                 int(lead.get("atendimento_24h") or 0), int(lead.get("exibir_texto_rodape") or 0),
                 pat_existente,
@@ -6856,13 +6980,13 @@ def api_mesa_comercial_lead_acao(lead_id):
                     ativo, ordem, lat, lng, ong_id, ong_nome, plano_tipo, vigencia_meses, data_vencimento,
                     apadrinhamento_modo, teto_mensal_rs, ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h,
                     exibir_texto_rodape
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 15, 15, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 15, 15, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 lead["nome_empresa"], lead.get("segmento") or "pet_shop", cid_limpa, uf_limpa, bai_limpo,
                 lead.get("endereco") or "", wa_p, wa_url_p, lead.get("site_url") or "",
                 lead.get("titulo_campanha") or "", lead.get("mensagem") or "", tag_selo_fin,
                 lead.get("logo_data") or "", lead.get("banner_data") or "",
-                lead_id, lat_p, lng_p, ong_id_p, ong_nome_p, plano_p, vig_m, data_venc_p,
+                mostrar_mini_fin, lead_id, lat_p, lng_p, ong_id_p, ong_nome_p, plano_p, vig_m, data_venc_p,
                 ap_fin, teto_fin, int(lead.get("ponto_seguro_mediacao") or 0),
                 int(lead.get("possui_leitor_microchip") or 0), int(lead.get("atendimento_24h") or 0),
                 int(lead.get("exibir_texto_rodape") or 0),
@@ -6912,7 +7036,7 @@ def api_mesa_comercial_lead_acao(lead_id):
             (
                 f"Olá {lead.get('responsavel') or lead['nome_empresa']},\n\n"
                 f"Pagamento e contrato confirmados! A campanha da {lead['nome_empresa']} já foi publicada automaticamente no aplicativo Voz dos Pets Brasil "
-                f"(Rastros de Hoje, Passeio e Mapa Regional de {cid_limpa}/{uf_limpa}) com vigência até {data_venc_p}.\n\n"
+                f"(Passeio e Mapa Regional de {cid_limpa}/{uf_limpa}) com vigência até {data_venc_p}.\n\n"
                 f"Obrigado por apoiar a Causa Animal!"
             ),
             enviar_smtp=True,
@@ -7449,6 +7573,8 @@ def api_patrocinadores_ativos():
             d["ong_nome"] = ""
             masters_raw.append(d)
         else:
+            # Patrocinador Local atua somente em Passeio + Mapa (nunca entra nos Mini Cards de Rastros de Hoje)
+            d["mostrar_minicards"] = 0
             locais_raw.append(d)
 
     locais_rot = _rotacionar_fila_24h_e_horario(locais_raw, agora_ts=agora_ts)
@@ -7734,6 +7860,9 @@ def api_mesa_patrocinadores():
             leitor_chip_pat = 0
             atend_24h_pat = 0
         else:
+            mostrar_minicards = 0
+            if lat == 0 or lng == 0:
+                lat, lng = _coords_bairro_cascavel(bairro or "Centro", int(pat_id or 0), endereco or "")
             ponto_seguro_pat = 1 if data.get("ponto_seguro_mediacao") else 0
             leitor_chip_pat = 1 if data.get("possui_leitor_microchip") else 0
             atend_24h_pat = 1 if data.get("atendimento_24h") else 0
@@ -8016,37 +8145,37 @@ _ESTEIRA_CAPAS_OFICIAIS = [
 ]
 
 _ESTEIRA_CAMPANHAS_OFICIAIS = [
-    ("inst_02_incluir_ocorrencia", "Como Funciona", "Cadastre facilmente no botão Incluir", "Na aba Início escolha Perdidos, Resgate, Adoção (inclusive ninhada) ou Denúncia sigilosa."),
-    ("01_esperanca_reencontro", "Campanha Oficial", "Esperança e Reencontro", "Cada avistamento marcado no Mapa do Rastro acende um novo caminho de volta para casa."),
-    ("inst_01_farejar_pet", "Como Funciona", "Encontre o pet com o Farejar Pet", "Filtre por espécie, porte, cor e bairro na aba Pets para localizar exatamente o animal perdido."),
+    ("20_alerta_pet_amigo_do_seu_pet", "Voz dos Pets Brasil", "Proteção e reencontro em cada bairro e em cada cidade", "Busca colaborativa de perdidos, resgates, adoção responsável e proteção animal unidos em um só lugar."),
+    ("01_esperanca_reencontro", "Campanha Oficial", "Quem ama nunca desiste: cada aviso aproxima o reencontro", "Cada avistamento marcado no Mapa do Rastro acende um novo caminho de volta para casa."),
     ("02_animal_comunitario_lei", "Proteção Animal", "Animal Comunitário tem lei que o protege", "Amparado pela Lei PR 17.422/12. Maus-tratos ou abandono são crimes com pena de 2 a 5 anos (Lei nº 14.064/20)."),
-    ("05_escudo_antigolpe_pix", "Segurança", "Escudo Antigolpe: nunca pague antes de ver o animal", "O Alerta Pet não aconselha nem intermedia pagamentos. Nunca faça Pix ou transferência antecipada antes de ver e ter o pet em mãos."),
-    ("inst_03_marcar_onde_vi", "Como Funciona", "Viu na rua? Toque em Marcar Onde Vi", "Registre o avistamento com foto e GPS: cada ponto constrói o Mapa do Rastro até o tutor."),
-    ("07_entrega_segura_local_publico", "Segurança", "Escolha sempre um local público", "Combine pontos movimentados durante o dia ou peça apoio de um protetor ou ONG local."),
-    ("15_coleira_identificacao", "Prevenção", "Plaquinha de identificação encurta a saudade", "Mantenha coleira com telefone atualizado, portões revisados e ficha pronta no Alerta Pet Brasil."),
-    ("inst_04_mapa_gps", "Como Funciona", "Acompanhe tudo no Mapa com GPS", "Alterne entre pinos de Pets perdidos ou resgatados, ONGs cadastradas e Empresas Parceiras."),
+    ("05_escudo_antigolpe_pix", "Segurança", "Escudo Antigolpe: nunca pague antes de ver o animal", "O Voz dos Pets Brasil não aconselha nem intermedia pagamentos. Nunca faça Pix antecipado antes de ver o pet em mãos."),
+    ("26_patinha_anti_fadiga_transito", "Patinha Atenta", "Ative a Patinha Atenta com avisos inteligentes no trânsito", "A patinha flutuante avisa sem atrapalhar quem dirige, conectando motoristas e vizinhos ao reencontro."),
+    ("07_entrega_segura_local_publico", "Segurança", "Escolha sempre um local público", "Combine pontos movimentados durante o dia ou peça apoio de uma clínica Ponto Seguro ou ONG local."),
+    ("15_coleira_identificacao", "Prevenção", "Plaquinha de identificação encurta a saudade", "Mantenha coleira com telefone atualizado, portões revisados e ficha pronta no Voz dos Pets Brasil."),
     ("08_maus_tratos_cadeia_lei", "Lei Federal", "Maltratar ou abandonar animais é crime", "A Lei Federal nº 14.064/20 prevê reclusão de 2 a 5 anos, multa e perda da guarda."),
     ("10_nao_abandone_nunca", "Conscientização", "Quem olha com lealdade nunca merece ficar para trás", "Mudanças ou imprevistos não justificam abandono. Busque apoio ou adoção responsável no app."),
-    ("inst_05_patinha_atenta", "Como Funciona", "Ative a Patinha Atenta com avisos por voz", "A patinha amarela flutua sobre a tela e avisa por voz se houver pet perdido próximo à sua rota."),
     ("11_adote_sem_raca_definida", "Adoção", "Multiplique esse amor adotando um pet de rua", "Milhares de cães e gatos esperam apenas uma chance real de retribuir carinho em dobro."),
     ("12_adote_transforme_uma_vida", "Adoção", "Adotar muda o mundo inteiro dele", "Descubra cães, gatos e ninhadas esperando um lar definitivo, seguro e responsável perto de você."),
-    ("inst_06_alerta_climatico", "Como Funciona", "Proteja seu companheiro com o Alerta Climático", "Receba alertas vermelhos e laranjas de chuva forte, calor extremo ou frio intenso no seu estado."),
-    ("16_alerta_climatico_protecao_pets", "Clima & Cuidados", "Sol forte, chuva ou frio intenso castigam", "Acompanhe os alertas climáticos estaduais no aplicativo e garanta água fresca, sombra e abrigo seco."),
+    ("16_alerta_climatico_protecao_pets", "Clima & Cuidados", "Sol forte, chuva ou frio intenso castigam", "Acompanhe os alertas climáticos oficiais no aplicativo e garanta água fresca, sombra e abrigo seco."),
     ("17_apoie_ongs_protetores", "Rede de Apoio", "Por trás de cada resgate há protetores", "Conheça protetores e ONGs locais, apoie com ração ou lar temporário e fortaleça a rede da sua cidade."),
     ("465_01_reencontro", "Campanha Oficial", "Quem ama nunca desiste do reencontro", "Cada aviso na rua aproxima o retorno de quem faz parte da família."),
-    ("03_rede_colaborativa_nacional", "Rede Solidária", "Um olhar atento pode devolver um sorriso", "Tutores, voluntários e protetores unidos no Alerta Pet Brasil para buscar, resgatar e reunir vidas."),
+    ("03_rede_colaborativa_nacional", "Rede Solidária", "Um olhar atento pode devolver um sorriso", "Tutores, voluntários e protetores unidos no Voz dos Pets Brasil para buscar, resgatar e reunir vidas."),
     ("04_patinha_atenta_transito", "Mobilidade", "Quem circula pela cidade vê mais longe", "Com a Patinha Atenta, quem roda pelas ruas ajuda a localizar animais desaparecidos rapidamente."),
     ("465_07_entrega_segura", "Segurança", "Entrega segura em ponto público movimentado", "Prefira locais movimentados durante o dia para reconhecer e entregar o animal com tranquilidade."),
     ("06_chantagem_e_crime_190", "Lei Penal", "Exigir dinheiro para devolver pet é crime", "Extorsão e retenção indevida dão cadeia. Guarde mensagens, denuncie no app e acione o 190."),
     ("09_denuncia_falsa_e_crime", "Responsabilidade", "Denúncia falsa também é crime previsto em lei", "Cada alerta mobiliza voluntários reais na rua. Falsa comunicação atrapalha resgates urgentes."),
     ("465_08_maus_tratos_lei", "Lei Federal", "Maus-tratos ou abandono dá cadeia", "Lei Federal nº 14.064/20 prevê reclusão de 2 a 5 anos, multa e proibição da guarda."),
     ("13_castracao_e_vacinacao", "Saúde Pet", "Castração e vacinação em dia é amor", "Prevenir doenças, evitar crias indesejadas e reduzir fugas começa com cuidado dentro de casa."),
-    ("14_proibicao_venda_animais", "Adoção Responsável", "Vida não se compra: adote com amor", "Um companheiro não é mercadoria. No Alerta Pet Brasil incentivamos a adoção responsável e gratuita."),
+    ("14_proibicao_venda_animais", "Adoção Responsável", "Vida não se compra: adote com amor", "Um companheiro não é mercadoria. No Voz dos Pets Brasil incentivamos a adoção responsável e gratuita."),
     ("465_09_identificacao_coleira", "Prevenção", "Identificação salva em minutos", "Mantenha a coleira com telefone atualizado e ficha pronta no aplicativo."),
     ("18_gatos_tela_e_cuidado", "Proteção Felina", "Tela na janela salva gatos de fugas e quedas", "Gatos curiosos exploram janelas e sacadas sem medo. Telar garante segurança e vida longa."),
     ("19_marque_onde_vi_rastro", "Colaboração", "Não passe direto: marque onde viu", "Mesmo sem conseguir resgatar na hora, registrar o ponto com foto cria o rastro exato para o tutor."),
     ("465_11_adote_pet_de_rua", "Adoção", "Adote um pet de rua e transforme uma vida", "Multiplicar amor começa dando uma chance real a quem espera por um lar."),
-    ("20_alerta_pet_amigo_do_seu_pet", "Alerta Pet Brasil", "O amigo do seu pet em cada cidade", "Busca colaborativa de perdidos, resgates, adoção responsável e proteção animal em um só lugar."),
+    ("21_fim_de_ano_sem_fogos", "Conscientização", "Fogos com estampido aterrorizam cães e gatos", "Proteja os ouvidos sensíveis dos animais: escolha fogos silenciosos e mantenha abrigos fechados."),
+    ("22_dezembro_verde_nao_abandono", "Dezembro Verde", "Abandonar um animal é crime e fere uma vida", "Quem sente amor e lealdade merece respeito em todas as estações do ano."),
+    ("23_aqui_nao_aqui_sim_seguranca_lgpd", "Segurança", "Aqui não, aqui sim: troca de informações só pelo app", "Nunca exponha telefone ou endereço residencial em redes abertas; use o Chat de Transparência."),
+    ("24_privacidade_lgpd_200m_sem_telefone", "Privacidade LGPD", "Seu telefone e ponto exato ficam protegidos", "O aplicativo preserva dados sensíveis e usa o Mapa do Rastro com segurança anti-emboscada."),
+    ("25_cadastro_privado_15_dias", "Segurança", "Proteção privada em resgates: quarentena legal de 15 dias", "Resgates seguem protocolo transparente de identificação do tutor antes da liberação para adoção."),
 ]
 
 _ESTEIRA_EPOCH_INICIO = 1796950000  # 2026-12-10 ~21:46 UTC (referência fixa da fila)
@@ -8081,7 +8210,7 @@ def _obter_esteira_oficial():
             "descricao": desc,
             "foto_url": f"/static/campanhas_oficiais/{slug}.webp",
             "autor_token": "alerta_pet_brasil_oficial",
-            "autor_nome": "Alerta Pet Brasil",
+            "autor_nome": "Voz dos Pets Brasil",
             "tempo_label": tempo_lbl,
             "eh_oficial": True,
         }
@@ -8099,7 +8228,7 @@ def _obter_esteira_oficial():
         "catalogo_completo": catalogo_completo,
         "perfil": {
             "autor_token": "alerta_pet_brasil_oficial",
-            "nome": "Alerta Pet Brasil",
+            "nome": "Voz dos Pets Brasil",
             "tipo_perfil": "institucional",
             "cidade": "",
             "bairro": "",

@@ -3401,26 +3401,26 @@
           </div>
 
           <!-- Regra de Intervalo Configurável (A cada X ocorrências / mini cards) -->
-          <div style="display:grid; grid-template-columns:1fr 1fr 90px; gap:10px; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:8px; padding:10px; align-items:end;">
-            <div>
-              <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#166534; margin-bottom:4px; cursor:pointer;">
+          <div style="display:grid; grid-template-columns:1fr 1fr 110px; gap:10px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px; align-items:end;">
+            <div id="pat-minicard-ctrl-wrap">
+              <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#0F172A; margin-bottom:4px; cursor:pointer;">
                 <input type="checkbox" id="pat-show-minicards" checked onchange="atualizarPreviewPatrocinadorMesa()"> Mostrar nos Mini Cards
               </label>
-              <label style="display:block; font-size:10.5px; color:#15803D;">Aparecer a cada quantos mini cards:</label>
+              <label id="pat-minicard-ctrl-hint" style="display:block; font-size:10.5px; color:#475569;">Apenas Master entra em Rastros de Hoje:</label>
               <input type="number" id="pat-int-minicards" class="form-input" value="15" min="10" max="50">
             </div>
             <div>
-              <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#166534; margin-bottom:4px; cursor:pointer;">
+              <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#0F172A; margin-bottom:4px; cursor:pointer;">
                 <input type="checkbox" id="pat-show-ocorrencias" checked onchange="atualizarPreviewPatrocinadorMesa()"> Mostrar nas Ocorrências
               </label>
-              <label style="display:block; font-size:10.5px; color:#15803D;">Aparecer a cada quantas ocorrências:</label>
+              <label style="display:block; font-size:10.5px; color:#475569;">Aparecer a cada quantas ocorrências:</label>
               <input type="number" id="pat-int-ocorrencias" class="form-input" value="15" min="10" max="50">
             </div>
             <div>
-              <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#166534; margin-bottom:4px; cursor:pointer;">
-                <input type="checkbox" id="pat-ativo" checked> Ativo
+              <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; color:#0F172A; margin-bottom:4px; cursor:pointer;">
+                <input type="checkbox" id="pat-ativo" checked> Ativo (No Ar)
               </label>
-              <label style="display:block; font-size:10.5px; color:#15803D;">Ordem:</label>
+              <label style="display:block; font-size:10.5px; color:#475569;">Posição na fila:</label>
               <input type="number" id="pat-ordem" class="form-input" value="1" min="0" max="999">
             </div>
           </div>
@@ -11773,12 +11773,21 @@
 
       const cidEl = document.getElementById('pat-cidade');
       const ufEl = document.getElementById('pat-uf');
+      const showMiniEl = document.getElementById('pat-show-minicards');
+      const intMiniEl = document.getElementById('pat-int-minicards');
+      const miniHintEl = document.getElementById('pat-minicard-ctrl-hint');
       if (ehMaster) {
         if (cidEl) cidEl.value = 'Todas';
         if (ufEl) ufEl.value = 'BR';
+        if (showMiniEl) { showMiniEl.disabled = false; showMiniEl.checked = true; }
+        if (intMiniEl) intMiniEl.disabled = false;
+        if (miniHintEl) miniHintEl.textContent = 'Master entra nos Mini Cards (a cada X):';
       } else {
         if (cidEl && cidEl.value.trim().toLowerCase() === 'todas') cidEl.value = 'Cascavel';
         if (ufEl && ufEl.value.trim().toUpperCase() === 'BR') ufEl.value = 'PR';
+        if (showMiniEl) { showMiniEl.checked = false; showMiniEl.disabled = true; }
+        if (intMiniEl) intMiniEl.disabled = true;
+        if (miniHintEl) miniHintEl.textContent = 'Local vai só para Passeio + Mapa (fora de Rastros):';
       }
 
       const padroes = {
@@ -11858,12 +11867,11 @@
             <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; gap:8px; background:#F8FAFC; border-bottom:1px solid #F1F5F9;">
               <div style="min-width:0; flex:1;">
                 <div style="font-size:13.5px; font-weight:900; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${_escMesa(nome)}</div>
-                <div style="font-size:10px; font-weight:700; color:${ehMasterPrev ? '#64748B' : '#15803D'};">${ehMasterPrev ? 'Espaço Patrocinado • Marca Nacional' : 'Patrocinador Local • Apoia a Causa Animal'}</div>
+                <div style="font-size:10px; font-weight:700; color:#64748B;">${ehMasterPrev ? 'Patrocinador Nacional' : 'Patrocinador Local'}</div>
               </div>
-              ${!ehMasterPrev ? `<span style="font-size:9px; font-weight:900; background:${seloCfg.bg}; color:${seloCfg.cor}; padding:3px 7px; border-radius:999px; white-space:nowrap;">${_escMesa(seloCfg.label)}</span>` : ''}
             </div>
             ${banner
-              ? `<img src="${banner}" style="width:100%; aspect-ratio:1200/630; object-fit:cover; display:block; background:#F8FAFC;">`
+              ? `<img src="${banner}" style="width:100%; aspect-ratio:1200/630; object-fit:contain; display:block; background:#FFFFFF;">`
               : `<div style="height:142px; background:#F8FAFC; border-top:1px solid #F1F5F9; border-bottom:1px solid #F1F5F9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:14px; text-align:center;">
                   ${logo ? `<img src="${logo}" style="max-width:120px; max-height:84px; object-fit:contain;">` : ''}
                   <span style="font-size:11px; font-weight:700; color:#64748B;">Envie o Banner pronto (1200×630) no campo 2. Banner</span>
@@ -11874,7 +11882,6 @@
                 ${fraseTitulo ? `<div style="font-size:13px; font-weight:800; color:#0F172A; line-height:1.3;">${_escMesa(fraseTitulo)}</div>` : ''}
                 ${fraseDesc ? `<div style="font-size:12px; color:#334155; margin-top:2px; line-height:1.35;">${_escMesa(fraseDesc)}</div>` : ''}
                 ${endLinha ? `<div style="font-size:11.5px; color:#475569; margin-top:${(fraseTitulo || fraseDesc) ? '5' : '0'}px; font-weight:600;">${_escMesa(endLinha)}</div>` : ''}
-                ${whatsappRaw ? `<div style="font-size:11.5px; color:#15803D; margin-top:2px; font-weight:800;">WhatsApp: ${_escMesa(whatsappRaw)}</div>` : ''}
               </div>
             ` : ''}
           </div>
@@ -12130,7 +12137,8 @@
       if (document.getElementById('pat-plano-tipo')) document.getElementById('pat-plano-tipo').value = (p.plano_tipo === 'anual') ? 'anual' : 'semestral';
       if (document.getElementById('pat-vencimento')) document.getElementById('pat-vencimento').value = p.data_vencimento || '';
       if (typeof atualizarRegrasCategoriaPatrocinadorMesa === 'function') atualizarRegrasCategoriaPatrocinadorMesa();
-      document.getElementById('pat-show-minicards').checked = Boolean(Number(p.mostrar_minicards));
+      const ehMasterEd = (p.apadrinhamento_modo === 'patrocinador_master') || String(p.cidade || '').toLowerCase() === 'todas';
+      document.getElementById('pat-show-minicards').checked = ehMasterEd ? Boolean(Number(p.mostrar_minicards)) : false;
       document.getElementById('pat-show-ocorrencias').checked = Boolean(Number(p.mostrar_ocorrencias));
       document.getElementById('pat-int-minicards').value = String(p.intervalo_minicards || 15);
       document.getElementById('pat-int-ocorrencias').value = String(p.intervalo_ocorrencias || 15);
