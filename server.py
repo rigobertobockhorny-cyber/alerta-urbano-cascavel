@@ -4846,6 +4846,36 @@ def normalizar_especie_pet(especie_raw, titulo="", descricao=""):
     return "cao"
 
 
+def normalizar_chave_especie_busca(especie_raw, titulo="", descricao=""):
+    """Converte especie/titulo/raca para uma das 9 chaves oficiais do filtro Farejar."""
+    import unicodedata
+    def _n(v):
+        s = unicodedata.normalize("NFD", str(v or "").strip().lower())
+        return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+
+    esp_n = _n(especie_raw)
+    tit_n = _n(f"{titulo or ''} {descricao or ''}")
+    rx_map = (
+        ("cao", r"\b(cachorr\w*|cao|caes|caozinh\w*|cadel\w*|canin\w*|dog\w*)\b"),
+        ("gato", r"\b(gat\w*|felin\w*)\b"),
+        ("ave", r"\b(ave|aves|passar\w*|calopsit\w*|periquit\w*|papagai\w*|canari\w*|agapornis|cacatua|pomb[oa]\w*|rolinh\w*|galinh\w*|galo|arara)\b"),
+        ("peixe", r"\b(peixe\w*|betta|kinguio|carpa|guppy|lebiste|acara|oscar|ciclideo|cascudo|molinesia|plati|aquari\w*)\b"),
+        ("coelho", r"\b(coelh\w*|mini\s*lop|fuzzy\s*lop|lionhead|angora|nova\s*zelandia)\b"),
+        ("roedor", r"\b(roedor\w*|hamster\w*|porquinho(?:\s+da\s+india)?|chinchil\w*|twister|ratazana|gerbil|esquilo|camundongo)\b"),
+        ("cavalo", r"\b(caval\w*|equin\w*|egua\w*|ponei\w*|potr[oa]\w*|mul[ao]|jument\w*|asno|mangalarga|crioulo|quarto\s+de\s+milha|appaloosa)\b"),
+        ("reptil", r"\b(reptil|repteis|cobr\w*|jiboia|jabuti\w*|tartarug\w*|cagad\w*|lagart\w*|iguan\w*|pogona|dragao|gecko|teiu|tigre\s+d\s*agua)\b"),
+    )
+    if esp_n and esp_n not in ("outro", "outros"):
+        for chave, rx in rx_map:
+            if re.search(rx, esp_n):
+                return chave
+        return "outro"
+    for chave, rx in rx_map:
+        if re.search(rx, tit_n):
+            return chave
+    return "outro"
+
+
 _INMET_AVISOS_CACHE = {"ts": 0.0, "itens": []}
 _CLIMA_ESTADO_CACHE = {}
 
@@ -10070,9 +10100,7 @@ def api_farejar_meus_pets_compativeis():
         s = unicodedata.normalize("NFD", str(v or "").strip().lower())
         return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
 
-    esp_n = _norm_s(especie)
-    if esp_n in ("cao", "cão"):
-        esp_n = "cachorro"
+    esp_n = normalizar_chave_especie_busca(especie) if especie else ""
     porte_n = _norm_s(porte)
     sexo_n = _norm_s(sexo)
     cor_n = _norm_s(cor)
@@ -10098,13 +10126,8 @@ def api_farejar_meus_pets_compativeis():
         d = dict(r)
         if cid_n and normalizar_cidade_busca(d.get("cidade") or "Cascavel") != cid_n:
             continue
-        r_esp = _norm_s(d.get("especie") or "")
-        if r_esp in ("cao", "cão"):
-            r_esp = "cachorro"
-        if esp_n == "outro":
-            if r_esp in ("cachorro", "gato", "ave", "peixe", "coelho"):
-                continue
-        elif esp_n and r_esp != esp_n and esp_n not in r_esp:
+        r_esp = normalizar_chave_especie_busca(d.get("especie") or "", d.get("nome") or "", d.get("raca") or "")
+        if esp_n and r_esp != esp_n:
             continue
 
         if porte_n:
@@ -10590,14 +10613,11 @@ def api_farejar_por_foto():
     novos_cache = []
     avaliados = []
     esp_filtro_n = _norm_txt_clima(especie_filtro)
-    esp_alvo_norm = "" if (not esp_filtro_n or esp_filtro_n in ("outro", "outros")) else normalizar_especie_pet(especie_filtro).lower()
+    esp_alvo_norm = normalizar_chave_especie_busca(especie_filtro) if esp_filtro_n else ""
     for r in rows:
-        if esp_filtro_n:
-            r_esp_norm = normalizar_especie_pet(r.get("especie") or "", r.get("titulo") or "", r.get("descricao") or "").lower()
-            if esp_filtro_n in ("outro", "outros"):
-                if r_esp_norm in ("cao", "gato", "ave"):
-                    continue
-            elif esp_alvo_norm and r_esp_norm != esp_alvo_norm:
+        if esp_alvo_norm:
+            r_esp_norm = normalizar_chave_especie_busca(r.get("especie") or "", r.get("titulo") or "", r.get("descricao") or "")
+            if r_esp_norm != esp_alvo_norm:
                 continue
 
         foto_al = _resolver_foto_principal_alerta(r.get("foto_url"), r.get("carrossel_fotos_json"))

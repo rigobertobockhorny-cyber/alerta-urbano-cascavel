@@ -20477,13 +20477,15 @@ let meioAmbienteLayer = null;
       let pets = [];
       const basePetsValidos = (state.alertas || []).filter(a => a.pilar === 'pet' && !a.pet_pai_id && a.tipo !== 'pet_avistado' && !a.sigiloso && a.tipo !== 'pet_denuncia_maustratos');
 
+      const temSecundario = Boolean(f.bairro || f.especie || f.porte || f.sexo || f.cor || f.raca || f.pelagem || f.idade || (Array.isArray(f.extras) && f.extras.length));
       if (pilarAtivo === 'final_feliz' || pilarAtivo === 'reencontro') {
         pets = obterPetsFinalFeliz();
       } else if (pilarAtivo === 'todos') {
-        pets = basePetsValidos.filter(p => !ehPetFinalFeliz(p) && p.status_pet !== 'doado');
+        pets = basePetsValidos.filter(p => !ehPetFinalFeliz(p) && p.status_pet !== 'doado' && (!temSecundario || (p.tipo !== 'carrossel_passeio' && p.status_pet !== 'carrossel')));
       } else if (pilarAtivo === 'desaparecidos') {
         pets = basePetsValidos.filter(p => {
           if (ehPetFinalFeliz(p)) return false;
+          if (p.tipo === 'carrossel_passeio' || p.status_pet === 'carrossel') return false;
           if (p.tipo === 'pet_adocao' || p.status_pet === 'adocao') return false;
           if (p.tipo === 'pet_resgatado' || p.status_pet === 'resgatado') return false;
           if (p.tipo === 'animal_comunitario' || p.status_pet === 'comunitario') return false;
@@ -20517,21 +20519,51 @@ let meioAmbienteLayer = null;
         });
       }
 
+      const _RX_ESPECIE_MAP = {
+        cao: /\b(cachorr\w*|cao|caes|caozinh\w*|cadel\w*|canin\w*|dog\w*)\b/,
+        gato: /\b(gat\w*|felin\w*)\b/,
+        ave: /\b(ave|aves|passar\w*|calopsit\w*|periquit\w*|papagai\w*|canari\w*|agapornis|cacatua|pomb[oa]\w*|rolinh\w*|galinh\w*|galo|arara)\b/,
+        peixe: /\b(peixe\w*|betta|kinguio|carpa|guppy|lebiste|acara|oscar|ciclideo|cascudo|molinesia|plati|aquari\w*)\b/,
+        coelho: /\b(coelh\w*|mini\s*lop|fuzzy\s*lop|lionhead|angora|nova\s*zelandia)\b/,
+        roedor: /\b(roedor\w*|hamster\w*|porquinho(?:\s+da\s+india)?|chinchil\w*|twister|ratazana|gerbil|esquilo|camundongo)\b/,
+        cavalo: /\b(caval\w*|equin\w*|egua\w*|ponei\w*|potr[oa]\w*|mul[ao]|jument\w*|asno|mangalarga|crioulo|quarto\s+de\s+milha|appaloosa)\b/,
+        reptil: /\b(reptil|repteis|cobr\w*|jiboia|jabuti\w*|tartarug\w*|cagad\w*|lagart\w*|iguan\w*|pogona|dragao|gecko|teiu|tigre\s+d\s*agua)\b/
+      };
+      const _ESPECIES_CHAVES = ['cao', 'gato', 'ave', 'peixe', 'coelho', 'roedor', 'cavalo', 'reptil'];
+      const _classificarEspeciePet = (pObj) => {
+        const esp = normalizarTextoFiltroPet(pObj.especie || '');
+        const fPet = _extrairFichaObjFiltro(pObj);
+        const espFull = `${esp} ${normalizarTextoFiltroPet(fPet.especie || '')}`.trim();
+        if (espFull && !/\boutro\b/.test(espFull)) {
+          for (const ch of _ESPECIES_CHAVES) {
+            if (_RX_ESPECIE_MAP[ch].test(espFull)) return ch;
+          }
+          // Usuario digitou nome especifico em Outro ou especie livre (ex: Papagaio vs Cabra)
+          const racaTitFallback = normalizarTextoFiltroPet(`${pObj.raca || ''} ${fPet.raca_sel || ''} ${fPet.raca_outro || ''}`);
+          for (const ch of _ESPECIES_CHAVES) {
+            if (_RX_ESPECIE_MAP[ch].test(espFull + ' ' + racaTitFallback)) return ch;
+          }
+          return 'outro';
+        }
+        const titRaca = normalizarTextoFiltroPet(`${pObj.raca || ''} ${fPet.raca_sel || ''} ${fPet.raca_outro || ''} ${pObj.titulo || ''}`);
+        for (const ch of _ESPECIES_CHAVES) {
+          if (_RX_ESPECIE_MAP[ch].test(titRaca)) return ch;
+        }
+        return 'outro';
+      };
+
       if (fEsp) {
         pets = pets.filter(p => {
-          const esp = normalizarTextoFiltroPet(p.especie || '');
-          const tit = normalizarTextoFiltroPet(p.titulo || '');
-          const fPet = _extrairFichaObjFiltro(p);
-          const espFull = `${esp} ${normalizarTextoFiltroPet(fPet.especie || '')}`.trim();
-          if (fEsp === 'cao') return /\b(cachorr\w*|cao|caes|caozinh\w*|cadel\w*|canin\w*|dog\w*)\b/.test(espFull) || /\b(cachorr\w*|cao|caozinh\w*)\b/.test(tit);
-          if (fEsp === 'gato') return espFull.includes('gat') || espFull.includes('felin') || tit.includes('gat');
-          if (fEsp === 'ave') return espFull.includes('ave') || espFull.includes('passar') || tit.includes('calopsita') || tit.includes('passar');
-          if (fEsp === 'peixe') return espFull.includes('peixe') || tit.includes('peixe');
-          if (fEsp === 'coelho') return espFull.includes('coelho') || tit.includes('coelho');
-          if (fEsp === 'roedor') return espFull.includes('roedor') || espFull.includes('hamster') || espFull.includes('porquinho') || espFull.includes('chinchila');
-          if (fEsp === 'cavalo') return espFull.includes('cavalo') || espFull.includes('equino') || espFull.includes('egua') || espFull.includes('ponei');
-          if (fEsp === 'reptil') return espFull.includes('reptil') || espFull.includes('cobra') || espFull.includes('jabuti') || espFull.includes('tartaruga') || espFull.includes('lagarto') || espFull.includes('iguana');
-          if (fEsp === 'outro') return espFull.includes('outro') || !/(cachorr|cao|cadel|canin|gato|felin|ave|passar|peixe|coelho|roedor|cavalo|equino|reptil)/.test(espFull);
+          const chReal = _classificarEspeciePet(p);
+          if (fEsp === 'cao') return chReal === 'cao';
+          if (fEsp === 'gato') return chReal === 'gato';
+          if (fEsp === 'ave') return chReal === 'ave';
+          if (fEsp === 'peixe') return chReal === 'peixe';
+          if (fEsp === 'coelho') return chReal === 'coelho';
+          if (fEsp === 'roedor') return chReal === 'roedor';
+          if (fEsp === 'cavalo') return chReal === 'cavalo';
+          if (fEsp === 'reptil') return chReal === 'reptil';
+          if (fEsp === 'outro') return chReal === 'outro';
           return true;
         });
       }
@@ -20544,16 +20576,18 @@ let meioAmbienteLayer = null;
       const criterios = [];
       if (fPorte) {
         criterios.push(p => {
-          const porte = (p.porte || '').toLowerCase();
-          if (fPorte === 'pequeno') return porte.includes('pequen') || porte === 'p';
-          if (fPorte === 'medio') return porte.includes('méd') || porte.includes('med') || porte === 'm';
-          if (fPorte === 'grande') return porte.includes('grand') || porte === 'g';
+          const fc = _extrairFichaObjFiltro(p);
+          const porte = normalizarTextoFiltroPet(`${p.porte || ''} ${fc.porte || ''}`);
+          if (fPorte === 'pequeno') return porte.includes('pequen') || porte.includes('mini') || porte.includes('ponei') || /\bp\b/.test(porte);
+          if (fPorte === 'medio') return porte.includes('med') || porte.includes('sela') || /\bm\b/.test(porte);
+          if (fPorte === 'grande') return porte.includes('grand') || porte.includes('tracao') || /\bg\b/.test(porte);
           return true;
         });
       }
       if (fSexo) {
         criterios.push(p => {
-          const sx = (p.sexo || p.genero || '').toLowerCase();
+          const fc = _extrairFichaObjFiltro(p);
+          const sx = normalizarTextoFiltroPet(`${p.sexo || ''} ${p.genero || ''} ${fc.sexo || ''}`);
           if (fSexo === 'macho') return sx.startsWith('m');
           if (fSexo === 'femea') return sx.startsWith('f');
           return true;
@@ -20562,14 +20596,14 @@ let meioAmbienteLayer = null;
       if (fCor) {
         criterios.push(p => {
           const fc = _extrairFichaObjFiltro(p);
-          const texto = normalizarTextoFiltroPet(`${p.cor || ''} ${fc.cor || ''} ${fc.cor_secundaria || ''} ${fc.padrao_cor || ''} ${p.titulo || ''} ${p.descricao || ''}`);
-          if (fCor === 'caramelo') return texto.includes('caramel');
-          if (fCor === 'preto') return texto.includes('pret');
-          if (fCor === 'branco') return texto.includes('branc');
-          if (fCor === 'marrom') return texto.includes('marrom') || texto.includes('chocolate');
-          if (fCor === 'cinza') return texto.includes('cinz');
-          if (fCor === 'amarelo') return texto.includes('amarel') || texto.includes('dourad');
-          if (fCor === 'rajado') return texto.includes('rajad') || texto.includes('malhad') || texto.includes('tricolor') || texto.includes('manchad');
+          const texto = normalizarTextoFiltroPet(`${p.cor || ''} ${fc.cor || ''} ${fc.cor_outro || ''} ${fc.cor_secundaria || ''} ${fc.padrao_cor || ''} ${fc.padrao_cor_outro || ''} ${p.titulo || ''} ${p.descricao || ''}`);
+          if (fCor === 'caramelo') return texto.includes('caramel') || texto.includes('laranja') || texto.includes('alazao') || texto.includes('baio') || texto.includes('ruiv');
+          if (fCor === 'preto') return texto.includes('pret') || texto.includes('zaino');
+          if (fCor === 'branco') return texto.includes('branc') || texto.includes('albino');
+          if (fCor === 'marrom') return texto.includes('marrom') || texto.includes('chocolate') || texto.includes('castanh');
+          if (fCor === 'cinza') return texto.includes('cinz') || texto.includes('prata') || texto.includes('tordilh');
+          if (fCor === 'amarelo') return texto.includes('amarel') || texto.includes('dourad') || texto.includes('palomino') || texto.includes('laranja');
+          if (fCor === 'rajado') return /(rajad|malhad|tricolor|manchad|tigrad|tabby|frajol|siames|escaminh|bicolor|mesclad|pampa|rosilh|arlequim|perola|pintinh)/.test(texto);
           return true;
         });
       }
@@ -20577,7 +20611,7 @@ let meioAmbienteLayer = null;
         const fRacaNorm = normalizarTextoFiltroPet(fRaca);
         criterios.push(p => {
           const fc = _extrairFichaObjFiltro(p);
-          const texto = normalizarTextoFiltroPet(`${p.raca || ''} ${fc.raca_sel || ''} ${p.titulo || ''} ${p.descricao || ''}`);
+          const texto = normalizarTextoFiltroPet(`${p.raca || ''} ${fc.raca_sel || ''} ${fc.raca_outro || ''} ${p.titulo || ''} ${p.descricao || ''}`);
           return texto.includes(fRacaNorm);
         });
       }
@@ -20585,12 +20619,12 @@ let meioAmbienteLayer = null;
       if (fPelagem) {
         criterios.push(p => {
           const fc = _extrairFichaObjFiltro(p);
-          const pel = normalizarTextoFiltroPet(`${fc.pelagem || ''} ${p.pelagem || ''} ${p.descricao || ''}`);
-          if (fPelagem === 'curto') return pel.includes('curt') || pel.includes('rasteir') || pel.includes('lis');
-          if (fPelagem === 'medio') return pel.includes('medi') || pel.includes('dupl');
-          if (fPelagem === 'longo') return pel.includes('long') || pel.includes('farto');
+          const pel = normalizarTextoFiltroPet(`${fc.pelagem || ''} ${fc.pelagem_outro || ''} ${p.pelagem || ''} ${p.descricao || ''}`);
+          if (fPelagem === 'curto') return pel.includes('curt') || pel.includes('rasteir') || pel.includes('lis') || pel.includes('aveludad');
+          if (fPelagem === 'medio') return pel.includes('medi') || pel.includes('dupl') || pel.includes('pelo dur');
+          if (fPelagem === 'longo') return pel.includes('long') || pel.includes('fart') || pel.includes('arrepiad');
           if (fPelagem === 'crespo') return pel.includes('cresp') || pel.includes('enrolad') || pel.includes('cachead');
-          if (fPelagem === 'sem_pelo') return pel.includes('sem pelo') || pel.includes('pelad');
+          if (fPelagem === 'sem_pelo') return pel.includes('sem pelo') || pel.includes('pelad') || pel.includes('sphynx');
           return true;
         });
       }
@@ -20599,7 +20633,7 @@ let meioAmbienteLayer = null;
         criterios.push(p => {
           const fc = _extrairFichaObjFiltro(p);
           const idd = normalizarTextoFiltroPet(`${fc.idade_faixa || ''} ${fc.idade_exata || ''} ${p.faixa_etaria || ''} ${p.idade_texto || ''}`);
-          if (fIdade === 'filhote') return idd.includes('filhot') || idd.includes('mes');
+          if (fIdade === 'filhote') return idd.includes('filhot') || /\b\d*\s*mes(?:es)?\b/.test(idd);
           if (fIdade === 'adulto') return idd.includes('adult') || idd.includes('jovem');
           if (fIdade === 'idoso') return idd.includes('idos') || idd.includes('senior');
           return true;
@@ -20611,12 +20645,15 @@ let meioAmbienteLayer = null;
           const fc = _extrairFichaObjFiltro(p);
           const acess = normalizarTextoFiltroPet(fc.acessorio || '');
           const med = normalizarTextoFiltroPet(fc.medalhinha || '');
-          const txtDesc = normalizarTextoFiltroPet(`${p.descricao || ''} ${fc.medalhinha_texto || ''}`);
-          if (ex === 'coleira') return (acess && !acess.includes('sem nada')) || txtDesc.includes('coleira') || txtDesc.includes('peitoral');
-          if (ex === 'sem_coleira') return acess.includes('sem nada') || (!acess && txtDesc.includes('sem coleira'));
-          if (ex === 'medalhinha') return (med && !med.includes('nao tem') && !med.includes('sem')) || txtDesc.includes('medalhinha') || txtDesc.includes('plaquinha');
-          if (ex === 'castrado') return fc.castrado_status === 'sim' || Number(p.castrado) === 1;
-          if (ex === 'vacinado') return fc.vacinado_status === 'em_dia' || fc.vacinado_status === 'parcial' || Number(p.vacinado) === 1;
+          const txtDesc = normalizarTextoFiltroPet(`${p.descricao || ''} ${fc.medalhinha_texto || ''} ${fc.acessorio_cor || ''}`);
+          const acessSemNada = !acess || acess.startsWith('sem ') || acess.includes('nao tem') || acess.includes('nao sei');
+          const castNorm = normalizarTextoFiltroPet(p.castrado);
+          const vacNorm = normalizarTextoFiltroPet(p.vacinado);
+          if (ex === 'coleira') return !acessSemNada || (!txtDesc.includes('sem coleira') && (txtDesc.includes('coleira') || txtDesc.includes('peitoral')));
+          if (ex === 'sem_coleira') return (acess && acess.startsWith('sem ')) || /\bsem\s+coleira\b/.test(txtDesc);
+          if (ex === 'medalhinha') return (med && !med.includes('nao tem') && !med.includes('nao sei') && !med.startsWith('sem')) || /\b(medalhinha|plaquinha|sinpatinhas)\b/.test(txtDesc);
+          if (ex === 'castrado') return fc.castrado_status === 'sim' || Boolean(fc.cuidado_castrado) || ['sim', '1', 'true', 'yes', 'ja castrado'].includes(castNorm) || Number(p.castrado) === 1;
+          if (ex === 'vacinado') return ['em_dia', 'parcial', 'sim'].includes(fc.vacinado_status) || Boolean(fc.cuidado_vacinado) || ['sim', '1', 'true', 'yes', 'em dia', 'parcial'].includes(vacNorm) || Number(p.vacinado) === 1;
           return true;
         });
       });
@@ -21010,7 +21047,9 @@ let meioAmbienteLayer = null;
       if (tipo === 'categoria') {
         if (window.__filtrosPet.categoria === valor) {
           window.__filtrosPet.categoria = 'todos';
-          document.querySelectorAll('#grid-filtro-fs-categoria .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('#grid-filtro-fs-categoria .btn-filtro-fs-chip').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-cat') === 'todos');
+          });
         } else {
           window.__filtrosPet.categoria = valor;
           document.querySelectorAll('#grid-filtro-fs-categoria .btn-filtro-fs-chip').forEach(b => b.classList.remove('active'));
@@ -21406,7 +21445,8 @@ let meioAmbienteLayer = null;
         : (qtdFiltrados === 1 ? 'animal' : 'animais')))));
 
       const LABELS_FILTRO = {
-        cao: 'Cão', gato: 'Gato', ave: 'Ave', peixe: 'Peixe', coelho: 'Coelho', outro: 'Outros',
+        cao: 'Cachorro', gato: 'Gato', ave: 'Ave', peixe: 'Peixe', coelho: 'Coelho',
+        roedor: 'Roedor', cavalo: 'Equino', reptil: 'Réptil', outro: 'Outro',
         pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande',
         macho: 'Macho', femea: 'Fêmea',
         caramelo: 'Caramelo', preto: 'Preto', branco: 'Branco', marrom: 'Marrom', cinza: 'Cinza', amarelo: 'Amarelo', rajado: 'Rajado',
@@ -23460,7 +23500,7 @@ let meioAmbienteLayer = null;
       if (k === 'roedor') return 'Roedor';
       if (k === 'coelho') return 'Coelho';
       if (k === 'peixe') return 'Peixe';
-      if (k === 'cavalo') return 'Cavalo';
+      if (k === 'cavalo' || k === 'equino') return 'Equino';
       return s.charAt(0).toUpperCase() + s.slice(1);
     };
 
