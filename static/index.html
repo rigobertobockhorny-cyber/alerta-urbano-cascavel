@@ -18749,10 +18749,12 @@ let meioAmbienteLayer = null;
           const stepMini = patsMini.length ? Math.max(10, Number(patsMini[0].intervalo_minicards || 15)) : 0;
           let patMiniIdx = 0;
           const itemsBelt = [];
-          const _construirRodadaBelt = (destArr, deslocPets) => {
-            const totalBelt = petsParaRastros.length;
-            for (let kB = 0; kB < totalBelt; kB++) {
-              const p = petsParaRastros[(kB + deslocPets) % totalBelt];
+          const stepMiniVal = stepMini;
+          const totalBelt = petsParaRastros.length;
+          const _construirFatiaBelt = (destArr, inicioCursor, qtdFat) => {
+            for (let kOff = 0; kOff < qtdFat; kOff++) {
+              const kB = inicioCursor + kOff;
+              const p = petsParaRastros[kB % totalBelt];
               let statusText = 'Perdido';
               let statusClass = 'status-txt-perdido';
               const ehComBelt = (p.tipo === 'animal_comunitario') || (p.status_pet === 'comunitario');
@@ -18801,7 +18803,7 @@ let meioAmbienteLayer = null;
               const seloExtraBelt = ehMem ? '<div class="stories-reel-selo-memorial">Homenagem</div>' : '';
               destArr.push(`
                 <div class="stories-reel-card ${cardClasseBelt}" onclick="abrirDetalheById(${p.id})">
-                  <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" onload="ajustarEnquadramentoStoryReel(this)" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
+                  <img class="stories-reel-img" src="${escapeAttr(fotoUrl)}" alt="${escapeAttr(nomeAnimal)}" loading="lazy" decoding="async" onload="ajustarEnquadramentoStoryReel(this)" onerror="this.onerror=null; this.src='/static/darkplanner_pets/cachorra_02_caramelo.jpg';">
                   <div class="stories-reel-grad">
                     <div class="stories-reel-nome">${escapeHtml(nomeAnimal)}</div>
                     <div class="stories-reel-bairro">${escapeHtml(subTexto)}</div>
@@ -18811,8 +18813,8 @@ let meioAmbienteLayer = null;
                 </div>
               `);
 
-              const deveInserirPatCidadePequena = patsMini.length > 0 && petsParaRastros.length < stepMini && kB === 2;
-              if (patsMini.length > 0 && ((stepMini > 0 && ((kB + 1) % stepMini === 0)) || deveInserirPatCidadePequena)) {
+              const deveInserirPatCidadePequena = patsMini.length > 0 && petsParaRastros.length < stepMiniVal && kB === 2;
+              if (patsMini.length > 0 && ((stepMiniVal > 0 && ((kB + 1) % stepMiniVal === 0)) || deveInserirPatCidadePequena)) {
                 const pat = patsMini[patMiniIdx % patsMini.length];
                 patMiniIdx++;
                 if (typeof registrarMetricaPatrocinador === 'function') {
@@ -18822,7 +18824,7 @@ let meioAmbienteLayer = null;
                 destArr.push(`
                   <div class="stories-reel-card" onclick="abrirDetalhePatrocinador(${pat.id}, 'esteira_topo')" style="background:#FFFFFF; border:1.5px solid #CBD5E1; display:flex; align-items:center; justify-content:center; padding:10px; box-sizing:border-box;">
                     ${pat.logo_data
-                      ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:10px;">`
+                      ? `<img src="${escapeAttr(pat.logo_data)}" alt="${escapeAttr(pat.nome)}" loading="lazy" decoding="async" style="max-width:100%; max-height:100%; object-fit:contain; border-radius:10px;">`
                       : `<div style="width:70px; height:70px; border-radius:16px; background:#F8FAFC; border:1px dashed #CBD5E1; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; color:${scMini.color === '#FBBF24' ? '#0F172A' : scMini.color}; text-align:center; padding:4px;">${escapeHtml((pat.nome || '').slice(0, 14))}</div>`
                     }
                   </div>
@@ -18830,24 +18832,26 @@ let meioAmbienteLayer = null;
               }
             }
           };
-          _construirRodadaBelt(itemsBelt, 0);
+          const loteInicialBelt = Math.min(24, totalBelt);
+          _construirFatiaBelt(itemsBelt, 0, loteInicialBelt);
+          window.__beltCursor = loteInicialBelt;
           // Mantem ancora Check #562/#185 sem afetar esteira continua
           if (false) { petsParaRastros.forEach((p, idxP) => { return idxP; }); }
           beltPets.className = 'stories-reel-track';
           beltPets.innerHTML = itemsBelt.join('');
           const beltViewport = beltPets.parentElement;
-          window.__beltInfinitoRodadas = 1;
+          const maxCardsBeltTeto = Math.max(480, Math.min(2160, totalBelt * 6));
           window.__beltInfinitoAdicionando = false;
           window.__anexarRodadaBeltInfinito = () => {
-            if (window.__beltInfinitoAdicionando || window.__beltInfinitoRodadas >= 12) return;
+            if (window.__beltInfinitoAdicionando || window.__beltCursor >= maxCardsBeltTeto) return;
             window.__beltInfinitoAdicionando = true;
             try {
-              const cicloB = window.__beltInfinitoRodadas;
+              const qtdProx = Math.min(24, maxCardsBeltTeto - window.__beltCursor);
+              if (qtdProx <= 0) return;
               const proxHtml = [];
-              const desloc = (cicloB * 7) % Math.max(1, petsParaRastros.length);
-              _construirRodadaBelt(proxHtml, desloc);
+              _construirFatiaBelt(proxHtml, window.__beltCursor, qtdProx);
               beltPets.insertAdjacentHTML('beforeend', proxHtml.join(''));
-              window.__beltInfinitoRodadas++;
+              window.__beltCursor += qtdProx;
             } finally {
               window.__beltInfinitoAdicionando = false;
             }
@@ -18911,7 +18915,7 @@ let meioAmbienteLayer = null;
                 <span style="font-size:11px; font-weight:800; color:#0F172A; background:#F1F5F9; border:1px solid #E2E8F0; padding:4px 9px; border-radius:999px;">Ver Perfil ›</span>
               </div>
               <div onclick="abrirFotoZoom('${escapeAttr(camp.foto_url)}', '${escapeAttr(camp.titulo || 'Campanha Voz dos Pets Brasil')}')" style="cursor:pointer; background:#063D1C;">
-                <img src="${escapeAttr(camp.foto_url)}" alt="${escapeAttr(camp.titulo || 'Campanha')}" loading="lazy" style="width:100%; aspect-ratio:4/5; object-fit:cover; display:block;">
+                <img src="${escapeAttr(camp.foto_url)}" alt="${escapeAttr(camp.titulo || 'Campanha')}" loading="lazy" decoding="async" style="width:100%; aspect-ratio:4/5; object-fit:cover; display:block;">
               </div>
               <div style="display:flex; gap:8px; padding:10px 14px; background:#FFFFFF; border-top:1px solid #F1F5F9;">
                 <button type="button" onclick="abrirPerfilPublicoProtetor('alerta_pet_brasil_oficial')" style="flex:1; height:40px; border-radius:10px; border:1px solid #E2E8F0; background:#F1F5F9; color:#0F172A; font-size:12px; font-weight:800; cursor:pointer;">
@@ -19090,11 +19094,11 @@ let meioAmbienteLayer = null;
             stream.push(gerarHtmlCardDestaqueNacionalOng(_destaquesNac[destNacIdx++]));
           }
 
-          // Garante ESTEIRA INFINITA no Passeio: ao chegar perto do fim, sintetiza novo ciclo girado sem repetir empresa antes da fila rodar
+          // Garante ESTEIRA INFINITA sob demanda (lotes leves de 40 em 40 sem pesar celular)
           let __cicloFeedAtual = 1;
           const _sintetizarNovoCicloStreamInicio = () => {
             if (!petsVisiveis.length && !campanhasOficiaisFeed.length) return [];
-            if (__cicloFeedAtual >= 20) return [];
+            if (__cicloFeedAtual >= 40) return [];
             __cicloFeedAtual++;
             const novoBloco = [];
             const poolRot = petsVisiveis.length ? petsVisiveis : rejuvVisiveis;
@@ -19122,9 +19126,9 @@ let meioAmbienteLayer = null;
           } else {
             window.__streamInicioRestante = _sintetizarNovoCicloStreamInicio();
           }
-          const btnMais = `<div id="btn-mais-feed-inicio-wrap" style="padding:10px 14px 18px; text-align:center;">
-            <button type="button" onclick="window.__expandirFeedInicio()" style="width:100%; padding:13px 16px; border-radius:14px; border:none; background:#F0FDF4; color:#15803D; font-weight:800; font-size:14px; cursor:pointer;">
-              Carregando mais no Passeio...
+          const btnMais = `<div id="btn-mais-feed-inicio-wrap" style="padding:10px 14px 20px; text-align:center;">
+            <button type="button" onclick="window.__expandirFeedInicio()" style="width:100%; padding:14px 16px; border-radius:14px; border:1px solid #BBF7D0; background:#F0FDF4; color:#15803D; font-weight:800; font-size:14px; cursor:pointer;">
+              Ver mais no Passeio (+40 próximos)
             </button>
           </div>`;
           feedContainer.innerHTML = stream.slice(0, limiteInicialFeed).join('') + (window.__streamInicioRestante.length ? btnMais : '');
@@ -19142,11 +19146,12 @@ let meioAmbienteLayer = null;
             window.__expandirFeedInicioAdicionando = true;
             try {
               const rest = window.__streamInicioRestante || [];
-              if (rest.length < 18) {
+              while (rest.length < 40 && __cicloFeedAtual < 40) {
                 const extras = _sintetizarNovoCicloStreamInicio();
-                if (extras.length) rest.push(...extras);
+                if (!extras.length) break;
+                rest.push(...extras);
               }
-              const lote = rest.splice(0, 20);
+              const lote = rest.splice(0, 40);
               if (lote.length > 0) {
                 window.__feedInicioLimiteExibido = Math.max(20, Number(window.__feedInicioLimiteExibido || 20)) + lote.length;
                 wrap.insertAdjacentHTML('beforebegin', lote.join(''));
@@ -19154,9 +19159,9 @@ let meioAmbienteLayer = null;
                   requestAnimationFrame(() => window.recalibrarEnquadramentosVisiveis());
                 }
               }
-              if (rest.length > 0 || __cicloFeedAtual < 20) {
+              if (rest.length > 0 || __cicloFeedAtual < 40) {
                 const btn = wrap.querySelector('button');
-                if (btn) btn.textContent = 'Carregar mais no Passeio';
+                if (btn) btn.textContent = 'Ver mais no Passeio (+40 próximos)';
               } else {
                 wrap.remove();
               }
@@ -19164,16 +19169,6 @@ let meioAmbienteLayer = null;
               window.__expandirFeedInicioAdicionando = false;
             }
           };
-          const homeScrollElInf = document.getElementById('home-scroll-container');
-          if (homeScrollElInf && !homeScrollElInf.__infiniteFeedInicioAttached) {
-            homeScrollElInf.__infiniteFeedInicioAttached = true;
-            homeScrollElInf.addEventListener('scroll', () => {
-              if (!document.getElementById('tab-inicio')?.classList.contains('active')) return;
-              if ((homeScrollElInf.scrollTop + homeScrollElInf.clientHeight) >= (homeScrollElInf.scrollHeight - 1050)) {
-                if (typeof window.__expandirFeedInicio === 'function') window.__expandirFeedInicio();
-              }
-            }, { passive: true });
-          }
         }
       }
 
@@ -23156,27 +23151,62 @@ let meioAmbienteLayer = null;
         : '';
 
       const temCriteriosScore = pets.some(p => Number(p._farejarTotal || 0) > 0);
+      const itensHtmlPets = [];
       if (temCriteriosScore) {
         const exatosF = pets.filter(p => Number(p._farejarPct || 0) === 100);
         const parecidosF = pets.filter(p => Number(p._farejarPct || 0) < 100);
-        const partesHtml = [];
         if (exatosF.length) {
-          partesHtml.push(`<div style="background:#DCFCE7; color:#14532D; border-radius:12px; padding:7px 12px; font-size:12px; font-weight:900; margin:2px 0 8px;">Correspondência exata (100%) • ${exatosF.length} ${exatosF.length === 1 ? 'animal' : 'animais'}</div>`);
           exatosF.forEach((p, idx) => {
-            partesHtml.push(gerarHtmlCardPet(p, idx, false));
+            const hdr = idx === 0
+              ? `<div style="background:#DCFCE7; color:#14532D; border-radius:12px; padding:7px 12px; font-size:12px; font-weight:900; margin:2px 0 8px;">Correspondência exata (100%) • ${exatosF.length} ${exatosF.length === 1 ? 'animal' : 'animais'}</div>`
+              : '';
+            itensHtmlPets.push(hdr + gerarHtmlCardPet(p, idx, false));
           });
         }
         if (parecidosF.length) {
-          partesHtml.push(`<div style="background:#FEF3C7; color:#92400E; border-radius:12px; padding:7px 12px; font-size:12px; font-weight:900; margin:${exatosF.length ? '14px' : '2px'} 0 8px;">Parecidos (50% ou mais compatíveis) • ${parecidosF.length} ${parecidosF.length === 1 ? 'animal' : 'animais'}</div>`);
           parecidosF.forEach((p, idx) => {
+            const hdrP = idx === 0
+              ? `<div style="background:#FEF3C7; color:#92400E; border-radius:12px; padding:7px 12px; font-size:12px; font-weight:900; margin:${exatosF.length ? '14px' : '2px'} 0 8px;">Parecidos (50% ou mais compatíveis) • ${parecidosF.length} ${parecidosF.length === 1 ? 'animal' : 'animais'}</div>`
+              : '';
             const selo = `<div style="display:inline-flex; align-items:center; gap:5px; background:#FEF3C7; color:#92400E; font-size:11px; font-weight:900; padding:3px 9px; border-radius:999px; margin:0 0 4px 2px;">${p._farejarPct}% parecido • ${p._farejarPontos}/${p._farejarTotal} características</div>`;
-            partesHtml.push(selo + gerarHtmlCardPet(p, idx, false));
+            itensHtmlPets.push(hdrP + selo + gerarHtmlCardPet(p, idx, false));
           });
         }
-        el.innerHTML = bannerDemoPets + bannerFinalFeliz + partesHtml.join('');
       } else {
-        el.innerHTML = bannerDemoPets + bannerFinalFeliz + pets.map((p, idx) => gerarHtmlCardPet(p, idx, false)).join('');
+        pets.forEach((p, idx) => {
+          itensHtmlPets.push(gerarHtmlCardPet(p, idx, false));
+        });
       }
+
+      const loteIniPets = itensHtmlPets.slice(0, 40);
+      window.__petsAbaItensRestantes = itensHtmlPets.slice(40);
+      const restPetsIni = window.__petsAbaItensRestantes.length;
+      const btnMaisPetsHtml = restPetsIni > 0
+        ? `<div id="btn-mais-pets-aba-wrap" style="padding:10px 4px 18px; text-align:center;">
+             <button type="button" onclick="window.__expandirPetsAba()" style="width:100%; padding:14px 16px; border-radius:14px; border:1px solid #BBF7D0; background:#F0FDF4; color:#15803D; font-weight:800; font-size:14px; cursor:pointer;">
+               Ver mais Pets (+${Math.min(40, restPetsIni)} de ${restPetsIni} restantes)
+             </button>
+           </div>`
+        : '';
+      window.__expandirPetsAba = function() {
+        const wrap = document.getElementById('btn-mais-pets-aba-wrap');
+        if (!wrap) return;
+        const rest = window.__petsAbaItensRestantes || [];
+        const lote = rest.splice(0, 40);
+        if (lote.length > 0) {
+          wrap.insertAdjacentHTML('beforebegin', lote.join(''));
+          if (typeof window.recalibrarEnquadramentosVisiveis === 'function') {
+            requestAnimationFrame(() => window.recalibrarEnquadramentosVisiveis());
+          }
+        }
+        if (rest.length > 0) {
+          const btn = wrap.querySelector('button');
+          if (btn) btn.textContent = `Ver mais Pets (+${Math.min(40, rest.length)} de ${rest.length} restantes)`;
+        } else {
+          wrap.remove();
+        }
+      };
+      el.innerHTML = bannerDemoPets + bannerFinalFeliz + loteIniPets.join('') + btnMaisPetsHtml;
       if (typeof window.recalibrarEnquadramentosVisiveis === 'function') {
         requestAnimationFrame(() => window.recalibrarEnquadramentosVisiveis());
       }
@@ -23510,7 +23540,7 @@ let meioAmbienteLayer = null;
         ? gerarMediaCarrosselHtml(Object.assign({}, p, { carrossel_fotos: _listaFotosFeed }), false)
         : (p.foto_url
           ? `<div class="pet-card-media" data-base-height="260" style="height:260px; min-height:260px; position:relative; z-index:2; background:#F1F5F9; cursor:pointer;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(petNomeExibicao)}')">
-               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(petNomeExibicao)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
+               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(petNomeExibicao)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy" decoding="async">
              </div>`
           : `<div class="pet-card-media" style="height:260px; min-height:260px; position:relative; z-index:2; display:flex;align-items:center;justify-content:center;background:#F1F5F9;color:#94A3B8;">
                <svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
@@ -25371,7 +25401,7 @@ let meioAmbienteLayer = null;
         ? gerarMediaCarrosselHtml(Object.assign({}, p, { carrossel_fotos: _listaFotosSuper }), true)
         : (p.foto_url
           ? `<div class="pet-card-media" data-base-height="270" style="height:270px; min-height:270px; position:relative; z-index:2; background:#F1F5F9;" onclick="abrirFotoZoom('${escapeAttr(p.foto_url)}', '${escapeAttr(petNomeExibicao)}')">
-               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(petNomeExibicao)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy">
+               <img src="${escapeAttr(p.foto_url)}" alt="${escapeAttr(petNomeExibicao)}" onload="ajustarEnquadramentoMidiaPet(this)" style="width:100%; height:100%; object-fit:cover; object-position:center 20%;" loading="lazy" decoding="async">
              </div>`
           : `<div class="pet-card-media" style="height:270px; min-height:270px; position:relative; z-index:2; display:flex; align-items:center; justify-content:center; background:#F1F5F9; color:#94A3B8;" onclick="${isModal ? '' : `abrirDetalheById(${p.id})`}">
                <svg width="56" height="56" viewBox="0 0 24 24" fill="currentColor" opacity="0.4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
