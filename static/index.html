@@ -17342,7 +17342,7 @@ let meioAmbienteLayer = null;
             iconSize: [40, 40],
             iconAnchor: [20, 20]
           });
-          const m = L.marker([oLat, oLng], { icon: customOngIcon });
+          const m = L.marker([oLat, oLng], { icon: customOngIcon, zIndexOffset: 950 });
           const zapUrl = ong.whatsapp_url || (ong.whatsapp && typeof gerarHrefWhatsappEmpresa === 'function' ? gerarHrefWhatsappEmpresa(ong.whatsapp, `Olá! Gostaria de apoiar a ONG ${ong.nome} no Voz dos Pets Brasil.`) : '');
           const popupLocalOng = [ong.endereco, ong.bairro || ong.cidade || 'Cascavel'].filter(Boolean).join(' • ');
           const popupHtml = `
@@ -17413,35 +17413,20 @@ let meioAmbienteLayer = null;
             pLat = coord[0] + (((parc.id || 1) % 7) - 3) * 0.0016;
             pLng = coord[1] + ((((parc.id || 1) * 3) % 7) - 3) * 0.0016;
           }
-          const ehOuro = parc.selo_tipo === 'ouro';
-          const borderColor = ehOuro ? '#FEF08A' : '#FFFFFF';
-          const starBg = ehOuro ? '#FEF08A' : '#FFFFFF';
-          const ICONES_SEGMENTOS_APP = {
-            'pet_vet': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>',
-            'pet_shop': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg>',
-            'banho_tosa': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M7 21h10M12 3v14M8 7l4-4 4 4"/></svg>',
-            'auto_center': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><rect x="3" y="11" width="18" height="8" rx="2"/><path d="M5 11l2-6h10l2 6"/></svg>',
-            'borracharia': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>',
-            'posto': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M3 22h12M4 2h10a1 1 0 011 1v19H4V2zM15 7h4a2 2 0 012 2v10a2 2 0 01-2 2"/></svg>',
-            'moto_mecanica': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="17" r="3"/><path d="M9 17h6l2-7H7l2 7z"/></svg>',
-            'carro_mecanica': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>',
-            'alimentacao': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>'
-          };
-          const badgeIcon = ICONES_SEGMENTOS_APP[parc.categoria] || '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>';
+          const badgeIcon = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
 
           const customPartnerIcon = L.divIcon({
             className: 'custom-leaflet-partner-pin',
             html: `
-              <div style="width:40px; height:40px; border-radius:50%; background:#D97706; border:3px solid ${borderColor}; box-shadow:0 0 0 1.5px #FFFFFF, 0 4px 12px rgba(217,119,6,0.45); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:16px; position:relative; cursor:pointer; box-sizing:border-box;">
-                <span>${badgeIcon}</span>
-                <span style="position:absolute; bottom:-3px; right:-3px; width:15px; height:15px; border-radius:50%; background:${starBg}; border:1.5px solid #D97706; display:flex; align-items:center; justify-content:center; font-size:8.5px; font-weight:900; color:#92400E;">★</span>
+              <div style="width:38px; height:38px; border-radius:50%; background:#D97706; border:none; box-shadow:0 4px 12px rgba(217,119,6,0.42); display:flex; align-items:center; justify-content:center; color:#FFFFFF; cursor:pointer; box-sizing:border-box;">
+                <span style="display:flex; align-items:center; justify-content:center;">${badgeIcon}</span>
               </div>
             `,
-            iconSize: [40, 40],
-            iconAnchor: [20, 20]
+            iconSize: [38, 38],
+            iconAnchor: [19, 19]
           });
 
-          const m = L.marker([pLat, pLng], { icon: customPartnerIcon });
+          const m = L.marker([pLat, pLng], { icon: customPartnerIcon, zIndexOffset: 950 });
           const logoParcPin = parc.logo_url || parc.foto_url || '';
           const popupParcHtml = `
             <div style="font-family:inherit; min-width:215px; padding:2px;">
@@ -17454,10 +17439,10 @@ let meioAmbienteLayer = null;
               </div>
               ${parc.endereco ? `<div style="font-size:11px; color:#475569; margin-bottom:8px; line-height:1.3;">${escapeHtml(parc.endereco)}</div>` : ''}
               <div style="display:flex; gap:6px;">
-                <button type="button" onclick="abrirGpsNativo(${pLat}, ${pLng}, '${escapeAttr(parc.nome)}')" style="flex:1; border:none; background:#15803D; color:#FFFFFF; padding:7px 10px; border-radius:8px; font-size:11.5px; font-weight:900; cursor:pointer;">
+                <button type="button" onclick="abrirGpsNativo(${pLat}, ${pLng}, '${escapeAttr(parc.nome)}')" style="flex:1; border:none; background:#15803D; color:#FFFFFF; padding:8px 10px; border-radius:8px; font-size:11.5px; font-weight:900; cursor:pointer;">
                   Navegar
                 </button>
-                <button type="button" onclick="abrirFolderParceiroById('${escapeAttr(parc.id)}')" style="flex:1; border:none; background:#DCFCE7; color:#15803D; padding:7px 10px; border-radius:8px; font-size:11.5px; font-weight:900; cursor:pointer;">
+                <button type="button" onclick="abrirFolderParceiroById('${escapeAttr(parc.id)}')" style="flex:1; border:none; background:#15803D; color:#FFFFFF; padding:8px 10px; border-radius:8px; font-size:11.5px; font-weight:900; cursor:pointer;">
                   Ver Detalhes
                 </button>
               </div>
@@ -43391,7 +43376,8 @@ let meioAmbienteLayer = null;
     };
 
     window.renderizarPinosComunidadeMapa = function() {
-      if (!map || !markersLayer) return;
+      const targetLayer = areasPrivacidadeLayer || markersLayer;
+      if (!map || !targetLayer) return;
       const cat = state.mapaComunidadeCat || 'todos';
       const subFilt = state.mapaComunidadeSubtipo || 'todos';
       const lista = (state.comunidadeAlertas || []).filter(a => {
@@ -43405,13 +43391,24 @@ let meioAmbienteLayer = null;
         }
         return true;
       });
-      lista.forEach(a => {
+      const pontosUsados = [];
+      lista.forEach((a, idx) => {
         let lat = Number(a.lat);
         let lng = Number(a.lng);
         if (!lat || !lng || isNaN(lat) || isNaN(lng)) {
           const coord = (typeof BAIRROS_COORDS !== 'undefined' && BAIRROS_COORDS[a.bairro]) || (typeof CASCAVEL_CENTER !== 'undefined' ? CASCAVEL_CENTER : [-24.9555, -53.4552]);
           lat = coord[0] + (((a.id || 1) % 7) - 3) * 0.0014;
           lng = coord[1] + ((((a.id || 1) * 3) % 7) - 3) * 0.0014;
+        }
+        const colisao = pontosUsados.filter(pt => Math.abs(pt.lat - lat) < 0.00038 && Math.abs(pt.lng - lng) < 0.00038).length;
+        pontosUsados.push({ lat, lng });
+        let latPin = lat;
+        let lngPin = lng;
+        if (colisao > 0) {
+          const ang = (colisao * 2.1);
+          const distDeg = 0.00054;
+          latPin = lat + Math.sin(ang) * distDeg;
+          lngPin = lng + Math.cos(ang) * distDeg;
         }
         const meta = COMUNIDADE_META_FRONT[a.categoria] || { label: 'Alerta Urbano', cor: '#15803D' };
 
@@ -43423,19 +43420,19 @@ let meioAmbienteLayer = null;
           fillColor: meta.cor,
           fillOpacity: 0.16
         });
-        markersLayer.addLayer(halo);
+        targetLayer.addLayer(halo);
 
         const ic = L.divIcon({
           className: 'custom-leaflet-comunidade-pin',
-          html: `<div style="width:36px; height:36px; border-radius:50%; background:${meta.cor}; border:3px solid #FFFFFF; box-shadow:0 3px 10px rgba(15,23,42,0.38); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:11.5px; font-weight:900; box-sizing:border-box;">${a.confirmacoes || 1}</div>`,
+          html: `<div style="width:36px; height:36px; border-radius:50%; background:${meta.cor}; border:none; box-shadow:0 3px 10px rgba(15,23,42,0.34); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:12px; font-weight:900; box-sizing:border-box;">${a.confirmacoes || 1}</div>`,
           iconSize: [36, 36],
           iconAnchor: [18, 18]
         });
-        const m = L.marker([lat, lng], { icon: ic });
+        const m = L.marker([latPin, lngPin], { icon: ic, zIndexOffset: 1000 + idx });
         const popupHtml = `
           <div style="font-family:inherit; min-width:205px; padding:2px;">
             <div style="font-size:10px; font-weight:900; color:${meta.cor}; text-transform:uppercase;">${escapeHtml(meta.label)} • ${escapeHtml(a.bairro || a.cidade || 'Alerta Urbano')}</div>
-            <div style="font-size:12.5px; font-weight:800; color:#15803D; margin:4px 0 6px 0; line-height:1.35;">${escapeHtml(a.descricao || meta.label)}</div>
+            <div style="font-size:12.5px; font-weight:800; color:#0F172A; margin:4px 0 6px 0; line-height:1.35;">${escapeHtml(a.descricao || meta.label)}</div>
             <div style="font-size:10.5px; font-weight:800; color:#15803D; margin-bottom:8px;">Confirmado por ${a.confirmacoes || 1} morador(es)</div>
             <div style="display:flex; gap:6px;">
               <button type="button" onclick="confirmarAlertaComunidade(${a.id})" style="flex:1; padding:6px 8px; border-radius:8px; border:none; background:#15803D; color:#FFFFFF; font-size:11px; font-weight:900; cursor:pointer;">Eu confirmo</button>
@@ -43444,7 +43441,7 @@ let meioAmbienteLayer = null;
           </div>
         `;
         m.bindPopup(popupHtml);
-        markersLayer.addLayer(m);
+        targetLayer.addLayer(m);
       });
     };
 
