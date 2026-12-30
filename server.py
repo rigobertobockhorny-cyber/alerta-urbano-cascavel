@@ -3274,6 +3274,7 @@ def _ensure_patrocinadores_table(cur):
             apadrinhamento_modo TEXT DEFAULT 'causa_cidade',
             comprovante_mantenedor TEXT DEFAULT '',
             teto_mensal_rs REAL DEFAULT 0,
+            exibir_texto_rodape INTEGER DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
@@ -3293,6 +3294,7 @@ def _ensure_patrocinadores_table(cur):
         ("ponto_seguro_mediacao", "INTEGER DEFAULT 0"),
         ("possui_leitor_microchip", "INTEGER DEFAULT 0"),
         ("atendimento_24h", "INTEGER DEFAULT 0"),
+        ("exibir_texto_rodape", "INTEGER DEFAULT 0"),
     ]:
         if pat_col not in cols_pat:
             cur.execute(f"ALTER TABLE patrocinadores_campanhas ADD COLUMN {pat_col} {pat_def}")
@@ -6654,7 +6656,8 @@ def api_patrocinadores_ativos():
                COALESCE(teto_mensal_rs, 0) AS teto_mensal_rs,
                COALESCE(ponto_seguro_mediacao, 0) AS ponto_seguro_mediacao,
                COALESCE(possui_leitor_microchip, 0) AS possui_leitor_microchip,
-               COALESCE(atendimento_24h, 0) AS atendimento_24h
+               COALESCE(atendimento_24h, 0) AS atendimento_24h,
+               COALESCE(exibir_texto_rodape, 0) AS exibir_texto_rodape
         FROM patrocinadores_campanhas
         WHERE ativo = 1
         ORDER BY ordem ASC, id DESC
@@ -6663,6 +6666,7 @@ def api_patrocinadores_ativos():
     itens = []
     for r in rows:
         d = dict(r)
+        d["exibir_texto_rodape"] = 1 if int(d.get("exibir_texto_rodape") or 0) == 1 else 0
         eh_master_p = _eh_patrocinador_master(d.get("apadrinhamento_modo"), d.get("tag_selo"), d.get("cidade"))
         cid_item = _norm_cidade_rede(d.get("cidade") or "Cascavel")
         if not eh_master_p and cidade_norm and cid_item not in ("todas", "brasil", "nacional", "") and cid_item != cidade_norm:
@@ -6941,6 +6945,7 @@ def api_mesa_patrocinadores():
             ponto_seguro_pat = 1 if data.get("ponto_seguro_mediacao") else 0
             leitor_chip_pat = 1 if data.get("possui_leitor_microchip") else 0
             atend_24h_pat = 1 if data.get("atendimento_24h") else 0
+        exibir_texto_rodape = 1 if data.get("exibir_texto_rodape") else 0
 
         if pat_id and str(pat_id).isdigit():
             cur.execute("""
@@ -6952,6 +6957,7 @@ def api_mesa_patrocinadores():
                     ong_id=?, ong_nome=?, plano_tipo=?, vigencia_meses=?, data_vencimento=?,
                     apadrinhamento_modo=?, comprovante_mantenedor=?, teto_mensal_rs=?,
                     ponto_seguro_mediacao=?, possui_leitor_microchip=?, atendimento_24h=?,
+                    exibir_texto_rodape=?,
                     updated_at=CURRENT_TIMESTAMP
                 WHERE id=?
             """, (
@@ -6962,6 +6968,7 @@ def api_mesa_patrocinadores():
                 ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p,
                 apadrinhamento_p, comp_mant_p, teto_mensal_p,
                 ponto_seguro_pat, leitor_chip_pat, atend_24h_pat,
+                exibir_texto_rodape,
                 int(pat_id)
             ))
             novo_id = int(pat_id)
@@ -6974,8 +6981,9 @@ def api_mesa_patrocinadores():
                     intervalo_minicards, ativo, ordem, lat, lng,
                     ong_id, ong_nome, plano_tipo, vigencia_meses, data_vencimento,
                     apadrinhamento_modo, comprovante_mantenedor, teto_mensal_rs,
-                    ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ponto_seguro_mediacao, possui_leitor_microchip, atendimento_24h,
+                    exibir_texto_rodape
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 nome, segmento, cidade, estado, bairro, endereco, whatsapp, whatsapp_url, site_url,
                 titulo_campanha, descricao, tag_selo, logo_data, banner_data,
@@ -6983,7 +6991,8 @@ def api_mesa_patrocinadores():
                 intervalo_minicards, ativo, ordem, lat, lng,
                 ong_id_p, ong_nome_p, plano_tipo_p, vigencia_meses_p, data_venc_p,
                 apadrinhamento_p, comp_mant_p, teto_mensal_p,
-                ponto_seguro_pat, leitor_chip_pat, atend_24h_pat
+                ponto_seguro_pat, leitor_chip_pat, atend_24h_pat,
+                exibir_texto_rodape
             ))
             novo_id = cur.lastrowid
 
