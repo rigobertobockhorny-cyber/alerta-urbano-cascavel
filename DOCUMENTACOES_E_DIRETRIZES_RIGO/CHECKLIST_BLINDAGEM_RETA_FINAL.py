@@ -1336,6 +1336,7 @@ def executar_checklist():
          os.path.isfile(os.path.join(BASE_DIR, "static", "simulacao_leads", "10_Do_Seu_Joao_Super_Banner_1200x630.png"))),
         ("229. Algoritmo Justo 24h+Horario Nobre, 3 Trilhos Alternados (Local/Master/Campanha), Semaforo Auto-Destravavel de Baixa Demanda + Nacionalizacao de ONGs e Cotas por Populacao na Mesa",
          "def _rotacionar_fila_24h_e_horario(" in srv and
+         "def _regua_cotas_por_populacao(" in srv and
          "def _calcular_saude_cidade(" in srv and
          "def _obter_destaques_nacionais_baixa_demanda(" in srv and
          "/api/mesa/cidades/saude" in srv and
@@ -1344,6 +1345,7 @@ def executar_checklist():
          "filaPatrocinadoresSessao" in html and
          "gerarHtmlCardDestaqueNacionalOng" in html and
          "Visibilidade exclusiva na sua cidade" in html and
+         "Amiga dos Animais" not in html and
          'id="exp-cidade-pop"' in mesa and
          "alternarSemaforoCidadeMesa" in mesa),
     ]

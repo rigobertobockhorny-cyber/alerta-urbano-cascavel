@@ -7193,29 +7193,38 @@ def _calcular_escassez_mercado(cur):
     }
 
 
-def _cota_maxima_por_populacao(populacao_raw=0, override_cota=0):
-    """Calcula teto recomendado de patrocinadores locais conforme porte populacional da cidade."""
+def _regua_cotas_por_populacao(populacao_raw=0, override_cota=0):
+    """Regua oficial Planilha A / Estudo SEBRAE por porte populacional: (min, media, teto_max, meta_ongs)."""
     try:
         ov = int(override_cota or 0)
     except (TypeError, ValueError):
         ov = 0
-    if ov > 0:
-        return ov
     try:
         pop = int(populacao_raw or 0)
     except (TypeError, ValueError):
         pop = 0
     if pop <= 0:
-        return 4
-    if pop < 50000:
-        return 4
-    if pop < 150000:
-        return 8
-    if pop < 400000:
-        return 20
-    if pop < 1000000:
-        return 25
-    return 35
+        cmin, cmed, cmax, ongs_r = 3, 5, 10, 1
+    elif pop <= 25000:
+        cmin, cmed, cmax, ongs_r = 3, 5, 10, 1
+    elif pop <= 75000:
+        cmin, cmed, cmax, ongs_r = 5, 8, 15, 1
+    elif pop <= 180000:
+        cmin, cmed, cmax, ongs_r = 10, 20, 30, 2
+    elif pop <= 420000:
+        cmin, cmed, cmax, ongs_r = 15, 36, 60, 3  # Ex.: Cascavel (~348 mil hab.)
+    elif pop <= 800000:
+        cmin, cmed, cmax, ongs_r = 40, 75, 125, 5
+    else:
+        cmin, cmed, cmax, ongs_r = 80, 160, 240, 8
+    if ov > 0:
+        cmax = ov
+    return cmin, cmed, cmax, ongs_r
+
+
+def _cota_maxima_por_populacao(populacao_raw=0, override_cota=0):
+    """Retorna o teto maximo de patrocinadores locais da cidade conforme o estudo oficial por habitantes."""
+    return _regua_cotas_por_populacao(populacao_raw, override_cota)[2]
 
 
 def _rotacionar_fila_24h_e_horario(lista, agora_ts=None):
@@ -7241,8 +7250,11 @@ def _calcular_saude_cidade(cur, cid_norm, cid_row=None):
         ).fetchone()
     cd = dict(cid_row) if cid_row else {}
     pop = int(cd.get("populacao") or (348051 if cid_n == "cascavel" else 0) or 0)
-    cota_max = _cota_maxima_por_populacao(pop, int(cd.get("cota_max_locais") or 0))
-    meta_ongs = max(1, int(cd.get("meta_ongs") or 2))
+    cota_min, cota_med, cota_max, ongs_padrao_pop = _regua_cotas_por_populacao(pop, int(cd.get("cota_max_locais") or 0))
+    meta_ongs_raw = int(cd.get("meta_ongs") or 0)
+    meta_ongs = meta_ongs_raw if meta_ongs_raw > 0 else ongs_padrao_pop
+    if meta_ongs_raw == 2 and pop >= 200000:
+        meta_ongs = ongs_padrao_pop  # Alinha Cascavel (348 mil) automaticamente a 3 ONGs do estudo SEBRAE
     meta_prot = max(1, int(cd.get("meta_protetores") or 4))
     meta_est = max(0, int(cd.get("meta_estetica") or 2))
     meta_posts_dia = max(5, int(cd.get("meta_posts_dia") or 15))
@@ -7327,6 +7339,8 @@ def _calcular_saude_cidade(cur, cid_norm, cid_row=None):
     return {
         "cidade_norm": cid_n,
         "populacao": pop,
+        "cota_min_locais": cota_min,
+        "cota_media_locais": cota_med,
         "cota_max_locais": cota_max,
         "locais_ativos": locais_ativos,
         "masters_ativos": masters_ativos,

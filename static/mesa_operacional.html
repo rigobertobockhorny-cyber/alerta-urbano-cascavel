@@ -10740,8 +10740,8 @@
             <td><strong>${_escMesa(c.cidade)} / ${_escMesa(c.uf)}</strong><div style="font-size:10px; color:#64748B;">${_escMesa(c.regiao || '')}</div></td>
             <td style="font-size:10.5px; line-height:1.35;">
               <div><strong>${popFmt}</strong></div>
-              <div>Cotas Locais: <strong style="color:${(s.locais_ativos || 0) >= (s.cota_max_locais || 4) ? '#DC2626' : '#15803D'};">${s.locais_ativos || 0}/${s.cota_max_locais || 4}</strong> • Master: ${s.masters_ativos || 0}</div>
-              <div style="color:#475569;">Carga/dia: ${s.carga_comercial_dia || 0} (${s.campanhas_dia || 0} camp.)</div>
+              <div>Cotas Locais: <strong style="color:${(s.locais_ativos || 0) >= (s.cota_max_locais || 10) ? '#DC2626' : '#15803D'};">${s.locais_ativos || 0}/${s.cota_max_locais || 10}</strong> (Mín ${s.cota_min_locais || 3} • Méd ${s.cota_media_locais || 5} • Teto ${s.cota_max_locais || 10})</div>
+              <div style="color:#475569;">Master: ${s.masters_ativos || 0} • Carga/dia: ${s.carga_comercial_dia || 0} (${s.campanhas_dia || 0} camp.)</div>
             </td>
             <td style="font-size:10.5px; line-height:1.35;">
               <div>ONGs: <strong>${s.ongs_ativas || 0}/${s.meta_ongs || 2}</strong> • Prot: <strong>${s.protetores_ativos || 0}/${s.meta_protetores || 4}</strong></div>
@@ -11968,8 +11968,8 @@
             const linhasCid = saudeCidades.map(cd => {
               const s = cd.saude || {};
               const corSem = s.semaforo === 'vermelho' ? '#DC2626' : (s.semaforo === 'amarelo' ? '#D97706' : '#15803D');
-              const icoSem = s.semaforo === 'vermelho' ? '🔴 VERMELHO (Baixa Demanda • Ajuda Nacional ON)' : (s.semaforo === 'amarelo' ? '🟡 AMARELO' : '🟢 VERDE');
-              return `${_escMesa(cd.cidade)}/${_escMesa(cd.uf)} [${icoSem}]: Cotas Locais ${s.locais_ativos || 0}/${s.cota_max_locais || 4} (Pop. ${Number(s.populacao || 0).toLocaleString('pt-BR')}) • Carga/dia: ${s.carga_comercial_dia || 0} (${s.locais_ativos || 0} loc + ${qtdMaster} master + ${s.campanhas_dia || 0} camp.) • Posts 7d: ${s.alertas_7d || 0}`;
+              const icoSem = s.semaforo === 'vermelho' ? 'VERMELHO (Baixa Demanda • Ajuda Nacional ON)' : (s.semaforo === 'amarelo' ? 'AMARELO' : 'VERDE');
+              return `${_escMesa(cd.cidade)}/${_escMesa(cd.uf)} [${icoSem}]: Cotas Locais ${s.locais_ativos || 0}/${s.cota_max_locais || 10} (Mín ${s.cota_min_locais || 3}/Méd ${s.cota_media_locais || 5} • Pop. ${Number(s.populacao || 0).toLocaleString('pt-BR')}) • Carga/dia: ${s.carga_comercial_dia || 0} (${s.locais_ativos || 0} loc + ${qtdMaster} master + ${s.campanhas_dia || 0} camp.) • Posts 7d: ${s.alertas_7d || 0}`;
             }).join(' | ');
             const temVermelho = saudeCidades.some(cd => cd.saude && cd.saude.semaforo === 'vermelho');
             bannerEsc.style.background = temVermelho ? '#FEF2F2' : '#F0FDF4';
