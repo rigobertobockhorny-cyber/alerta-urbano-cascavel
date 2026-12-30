@@ -2488,6 +2488,32 @@
             <input type="text" id="exp-cidade-rm" class="form-input" placeholder="Ex.: Grande Curitiba, RMC, Oeste PR" />
           </div>
         </div>
+        <div style="display:grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap:8px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:10px;">
+          <div class="form-group" style="margin:0;">
+            <label>Habitantes (População)</label>
+            <input type="number" id="exp-cidade-pop" class="form-input" placeholder="Ex.: 348051" min="0" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Cota Máx. Local (0=Auto)</label>
+            <input type="number" id="exp-cidade-cota" class="form-input" value="0" min="0" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Meta ONGs</label>
+            <input type="number" id="exp-meta-ongs" class="form-input" value="2" min="1" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Meta Protetores</label>
+            <input type="number" id="exp-meta-prot" class="form-input" value="4" min="1" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Meta Banho &amp; Tosa</label>
+            <input type="number" id="exp-meta-est" class="form-input" value="2" min="0" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Meta Posts/Dia</label>
+            <input type="number" id="exp-meta-posts" class="form-input" value="15" min="5" />
+          </div>
+        </div>
         <div style="display:grid; grid-template-columns: 2.2fr 1.2fr auto; gap:10px; align-items:end;">
           <div class="form-group">
             <label>Informações / Observações / Outros (usado também no filtro)</label>
@@ -2550,19 +2576,18 @@
           <table class="excel-grid" style="width:100%;">
             <thead>
               <tr>
-                <th style="width:48px;">ID</th>
-                <th>Cidade</th>
-                <th style="width:46px;">UF</th>
-                <th>Região</th>
-                <th>Região Metropolitana</th>
-                <th>Módulos</th>
-                <th style="width:92px;">Status</th>
+                <th style="width:42px;">ID</th>
+                <th>Cidade / UF</th>
+                <th>População &amp; Cotas Locais</th>
+                <th>Pré-Requisitos (ONGs / Prot. / Estética / Posts)</th>
+                <th>Semáforo Baixa Demanda</th>
+                <th>Status</th>
                 <th>Informações / Obs.</th>
-                <th style="width:170px;">Ações</th>
+                <th style="width:210px;">Ações</th>
               </tr>
             </thead>
             <tbody id="tbody-cidades-liberadas">
-              <tr><td colspan="9" style="text-align:center; padding:16px;">Carregando cidades...</td></tr>
+              <tr><td colspan="8" style="text-align:center; padding:16px;">Carregando cidades...</td></tr>
             </tbody>
           </table>
         </div>
@@ -8675,7 +8700,40 @@
         </div>
         <div class="form-group">
           <label>Informações / Observações / Outros</label>
-          <textarea id="edit-cid-obs" class="form-input" style="min-height:68px; resize:vertical;" placeholder="Observações, contato local, ONG parceira..."></textarea>
+          <textarea id="edit-cid-obs" class="form-input" style="min-height:54px; resize:vertical;" placeholder="Observações, contato local, ONG parceira..."></textarea>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; background:#F0FDF4; border:1px solid #BBF7D0; border-radius:8px; padding:10px;">
+          <div class="form-group" style="margin:0;">
+            <label>Habitantes</label>
+            <input type="number" id="edit-cid-pop" class="form-input" min="0" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Cota Máx. (0=Auto)</label>
+            <input type="number" id="edit-cid-cota" class="form-input" min="0" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Semáforo</label>
+            <select id="edit-cid-semaforo" class="form-select">
+              <option value="auto">Automático</option>
+              <option value="forcar_vermelho">Forçar Vermelho</option>
+              <option value="forcar_verde">Forçar Verde</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Meta ONGs</label>
+            <input type="number" id="edit-cid-meta-ongs" class="form-input" min="1" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Meta Protetores</label>
+            <input type="number" id="edit-cid-meta-prot" class="form-input" min="1" />
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Meta Estética / Posts</label>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+              <input type="number" id="edit-cid-meta-est" class="form-input" min="0" title="Meta Banho & Tosa" />
+              <input type="number" id="edit-cid-meta-posts" class="form-input" min="5" title="Meta Posts/Dia" />
+            </div>
+          </div>
         </div>
         <div class="form-group">
           <label>Módulos Ativos no Aplicativo</label>
@@ -8781,6 +8839,13 @@
       document.getElementById('edit-cid-regiao').value = c.regiao || '';
       document.getElementById('edit-cid-rm').value = c.regiao_metropolitana || '';
       document.getElementById('edit-cid-obs').value = c.observacoes || '';
+      if (document.getElementById('edit-cid-pop')) document.getElementById('edit-cid-pop').value = String(c.populacao || 0);
+      if (document.getElementById('edit-cid-cota')) document.getElementById('edit-cid-cota').value = String(c.cota_max_locais || 0);
+      if (document.getElementById('edit-cid-semaforo')) document.getElementById('edit-cid-semaforo').value = c.override_semaforo || 'auto';
+      if (document.getElementById('edit-cid-meta-ongs')) document.getElementById('edit-cid-meta-ongs').value = String(c.meta_ongs || 2);
+      if (document.getElementById('edit-cid-meta-prot')) document.getElementById('edit-cid-meta-prot').value = String(c.meta_protetores || 4);
+      if (document.getElementById('edit-cid-meta-est')) document.getElementById('edit-cid-meta-est').value = String(c.meta_estetica ?? 2);
+      if (document.getElementById('edit-cid-meta-posts')) document.getElementById('edit-cid-meta-posts').value = String(c.meta_posts_dia || 15);
       document.getElementById('edit-cid-mod-rede').checked = Boolean(c.modulo_rede);
       document.getElementById('edit-cid-mod-parc').checked = Boolean(c.modulo_parceiros);
       document.getElementById('edit-cid-mod-den').checked = Boolean(c.modulo_denuncias);
@@ -8803,6 +8868,13 @@
       const modulo_rede = Boolean(document.getElementById('edit-cid-mod-rede').checked);
       const modulo_parceiros = Boolean(document.getElementById('edit-cid-mod-parc').checked);
       const modulo_denuncias = Boolean(document.getElementById('edit-cid-mod-den').checked);
+      const populacao = parseInt(document.getElementById('edit-cid-pop')?.value || '0', 10) || 0;
+      const cota_max_locais = parseInt(document.getElementById('edit-cid-cota')?.value || '0', 10) || 0;
+      const override_semaforo = document.getElementById('edit-cid-semaforo')?.value || 'auto';
+      const meta_ongs = parseInt(document.getElementById('edit-cid-meta-ongs')?.value || '2', 10) || 2;
+      const meta_protetores = parseInt(document.getElementById('edit-cid-meta-prot')?.value || '4', 10) || 4;
+      const meta_estetica = parseInt(document.getElementById('edit-cid-meta-est')?.value || '2', 10) || 2;
+      const meta_posts_dia = parseInt(document.getElementById('edit-cid-meta-posts')?.value || '15', 10) || 15;
 
       if (!cidade) {
         alert('O nome da cidade não pode ficar em branco.');
@@ -8812,7 +8884,10 @@
         const resp = await fetch(`/api/mesa/cidades/${id}/editar`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cidade, uf, regiao, regiao_metropolitana, observacoes, modulo_rede, modulo_parceiros, modulo_denuncias })
+          body: JSON.stringify({
+            cidade, uf, regiao, regiao_metropolitana, observacoes, modulo_rede, modulo_parceiros, modulo_denuncias,
+            populacao, cota_max_locais, override_semaforo, meta_ongs, meta_protetores, meta_estetica, meta_posts_dia
+          })
         });
         const j = await resp.json();
         if (!resp.ok) {
@@ -8831,7 +8906,7 @@
     window.carregarExpansaoMesa = async function() {
       try {
         const [rCid, rLeads] = await Promise.all([
-          fetch('/api/cidades/liberadas?todas=1&t=' + Date.now()),
+          fetch('/api/cidades/liberadas?todas=1&saude=1&t=' + Date.now()),
           fetch('/api/mesa/cidades/leads?t=' + Date.now())
         ]);
         const dCid = rCid.ok ? await rCid.json() : { cidades: [] };
@@ -8899,6 +8974,13 @@
       const modParc = Boolean(document.getElementById('exp-mod-parc')?.checked);
       const modDen = Boolean(document.getElementById('exp-mod-den')?.checked);
 
+      const populacao = parseInt(document.getElementById('exp-cidade-pop')?.value || '0', 10) || 0;
+      const cota_max_locais = parseInt(document.getElementById('exp-cidade-cota')?.value || '0', 10) || 0;
+      const meta_ongs = parseInt(document.getElementById('exp-meta-ongs')?.value || '2', 10) || 2;
+      const meta_protetores = parseInt(document.getElementById('exp-meta-prot')?.value || '4', 10) || 4;
+      const meta_estetica = parseInt(document.getElementById('exp-meta-est')?.value || '2', 10) || 2;
+      const meta_posts_dia = parseInt(document.getElementById('exp-meta-posts')?.value || '15', 10) || 15;
+
       if (!cidade) {
         alert('Digite o nome da cidade para liberar.');
         return;
@@ -8911,7 +8993,8 @@
             cidade, uf, regiao, regiao_metropolitana, observacoes,
             modulo_rede: modRede,
             modulo_parceiros: modParc,
-            modulo_denuncias: modDen
+            modulo_denuncias: modDen,
+            populacao, cota_max_locais, meta_ongs, meta_protetores, meta_estetica, meta_posts_dia
           })
         });
         const j = await resp.json();
@@ -10643,30 +10726,53 @@
       }
 
       tbCid.innerHTML = filtradas.map(c => {
-        const mods = [
-          c.modulo_rede ? 'Rede/ONGs' : '',
-          c.modulo_parceiros ? 'Parceiros' : '',
-          c.modulo_denuncias ? 'Denúncias' : ''
-        ].filter(Boolean).join(', ');
         const ehCascavel = (c.cidade_norm || '').toLowerCase() === 'cascavel';
+        const s = c.saude || {};
+        const popFmt = s.populacao ? Number(s.populacao).toLocaleString('pt-BR') + ' hab.' : 'Não inf.';
+        const semCor = s.semaforo === 'vermelho' ? { txt: 'VERMELHO • Baixa Demanda', bg: '#FEF2F2', fg: '#B91C1C' }
+          : (s.semaforo === 'amarelo' ? { txt: 'AMARELO • Rede Mínima', bg: '#FFFBEB', fg: '#B45309' }
+            : { txt: 'VERDE • Saudável', bg: '#F0FDF4', fg: '#15803D' });
+        const proxOv = (s.override_semaforo === 'forcar_vermelho') ? 'forcar_verde' : (s.override_semaforo === 'forcar_verde' ? 'auto' : 'forcar_vermelho');
+        const ovLabel = s.override_semaforo === 'forcar_vermelho' ? 'Forçar Verde' : (s.override_semaforo === 'forcar_verde' ? 'Voltar Auto' : 'Forçar Verm.');
         return `
           <tr>
             <td style="font-family:monospace; font-weight:800;">${c.id}</td>
-            <td><strong>${_escMesa(c.cidade)}</strong></td>
-            <td style="text-align:center; font-weight:800;">${_escMesa(c.uf)}</td>
-            <td style="font-size:11px;">${_escMesa(c.regiao || '-')}</td>
-            <td style="font-size:11px;">${_escMesa(c.regiao_metropolitana || '-')}</td>
-            <td style="font-size:10.5px;">${_escMesa(mods || 'Básico')}</td>
+            <td><strong>${_escMesa(c.cidade)} / ${_escMesa(c.uf)}</strong><div style="font-size:10px; color:#64748B;">${_escMesa(c.regiao || '')}</div></td>
+            <td style="font-size:10.5px; line-height:1.35;">
+              <div><strong>${popFmt}</strong></div>
+              <div>Cotas Locais: <strong style="color:${(s.locais_ativos || 0) >= (s.cota_max_locais || 4) ? '#DC2626' : '#15803D'};">${s.locais_ativos || 0}/${s.cota_max_locais || 4}</strong> • Master: ${s.masters_ativos || 0}</div>
+              <div style="color:#475569;">Carga/dia: ${s.carga_comercial_dia || 0} (${s.campanhas_dia || 0} camp.)</div>
+            </td>
+            <td style="font-size:10.5px; line-height:1.35;">
+              <div>ONGs: <strong>${s.ongs_ativas || 0}/${s.meta_ongs || 2}</strong> • Prot: <strong>${s.protetores_ativos || 0}/${s.meta_protetores || 4}</strong></div>
+              <div>Banho&amp;Tosa: <strong>${s.estetica_ativos || 0}/${s.meta_estetica || 2}</strong> • Posts 7d: <strong>${s.alertas_7d || 0}</strong></div>
+            </td>
+            <td style="font-size:10.5px; line-height:1.35;">
+              <span style="display:inline-block; padding:2px 7px; border-radius:999px; font-weight:900; background:${semCor.bg}; color:${semCor.fg};">${semCor.txt}</span>
+              <div style="font-size:9.5px; color:#475569; margin-top:3px;">${_escMesa(s.motivo_semaforo || 'Auto')}</div>
+            </td>
             <td><span style="font-weight:900; color:${c.ativa ? '#16A34A' : '#DC2626'};">${c.ativa ? 'LIBERADA' : 'PAUSADA'}</span></td>
-            <td style="font-size:11px; max-width:220px;">${_escMesa(c.observacoes || '-')}</td>
+            <td style="font-size:10.5px; max-width:190px;">${_escMesa(c.observacoes || '-')}</td>
             <td style="white-space:nowrap;">
-              <button type="button" class="btn-excel-tool primary" style="padding:3px 8px; font-size:10.5px;" onclick="abrirModalEditarCidadeMesa(${c.id})">Editar</button>
-              <button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px;" onclick="toggleCidadeLiberadaMesa(${c.id})">${c.ativa ? 'Pausar' : 'Reativar'}</button>
-              ${ehCascavel ? '' : `<button type="button" class="btn-excel-tool" style="padding:3px 8px; font-size:10.5px; color:#DC2626;" onclick="excluirCidadeLiberadaMesa(${c.id})">Remover</button>`}
+              <button type="button" class="btn-excel-tool primary" style="padding:3px 7px; font-size:10.5px;" onclick="abrirModalEditarCidadeMesa(${c.id})">Editar</button>
+              <button type="button" class="btn-excel-tool" style="padding:3px 7px; font-size:10.5px;" onclick="alternarSemaforoCidadeMesa(${c.id}, '${proxOv}')">${ovLabel}</button>
+              <button type="button" class="btn-excel-tool" style="padding:3px 7px; font-size:10.5px;" onclick="toggleCidadeLiberadaMesa(${c.id})">${c.ativa ? 'Pausar' : 'Ativar'}</button>
+              ${ehCascavel ? '' : `<button type="button" class="btn-excel-tool" style="padding:3px 7px; font-size:10.5px; color:#DC2626;" onclick="excluirCidadeLiberadaMesa(${c.id})">Rem.</button>`}
             </td>
           </tr>
         `;
       }).join('');
+    };
+
+    window.alternarSemaforoCidadeMesa = async function(cidId, proxOv) {
+      try {
+        const r = await fetch(`/api/mesa/cidades/${cidId}/semaforo`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ override_semaforo: proxOv })
+        });
+        if (r.ok) carregarExpansaoMesa();
+      } catch (_) {}
     };
 
     window.limparFiltroCidadesLiberadas = function() {
@@ -10715,7 +10821,7 @@
     window.carregarExpansaoMesa = async function() {
       try {
         const [rCid, rLeads] = await Promise.all([
-          fetch('/api/cidades/liberadas?todas=1&t=' + Date.now()),
+          fetch('/api/cidades/liberadas?todas=1&saude=1&t=' + Date.now()),
           fetch('/api/mesa/cidades/leads?t=' + Date.now())
         ]);
         const dCid = rCid.ok ? await rCid.json() : { cidades: [] };
@@ -11849,24 +11955,33 @@
 
         const bannerEsc = document.getElementById('pat-escassez-banner');
         if (bannerEsc) {
-          const porCidade = {};
-          let qtdMaster = 0;
-          ativos.forEach(p => {
-            if (p.apadrinhamento_modo === 'patrocinador_master' || String(p.cidade || '').toLowerCase() === 'todas') {
-              qtdMaster += 1;
-            } else {
-              const cKey = `${p.cidade || 'Cascavel'} - ${p.estado || 'PR'}`;
-              porCidade[cKey] = (porCidade[cKey] || 0) + 1;
+          let saudeCidades = [];
+          try {
+            const rs = await fetch('/api/mesa/cidades/saude?_t=' + Date.now(), { cache: 'no-store' });
+            if (rs.ok) {
+              const js = await rs.json();
+              saudeCidades = Array.isArray(js.cidades) ? js.cidades : [];
             }
-          });
-          const partes = Object.entries(porCidade).map(([k, v]) => `${k}: ${v}/${esc.teto_cidade_recomendado || 2}`);
-          if (qtdMaster > 0) partes.unshift(`Master Brasil: ${qtdMaster}`);
-          const resumoCidades = partes.join(' • ') || 'Nenhum ativo ainda';
-          const acima = Object.values(porCidade).some(v => v > (esc.teto_cidade_recomendado || 2));
-          bannerEsc.style.background = acima ? '#FFFBEB' : '#F0FDF4';
-          bannerEsc.style.borderColor = acima ? '#F59E0B' : '#BBF7D0';
-          bannerEsc.style.color = acima ? '#92400E' : '#166534';
-          bannerEsc.textContent = `Regra de Escassez: ${esc.faixa_escassez || ''} | Ocupação: ${resumoCidades}`;
+          } catch (_) {}
+          let qtdMaster = ativos.filter(p => p.apadrinhamento_modo === 'patrocinador_master' || String(p.cidade || '').toLowerCase() === 'todas').length;
+          if (saudeCidades.length) {
+            const linhasCid = saudeCidades.map(cd => {
+              const s = cd.saude || {};
+              const corSem = s.semaforo === 'vermelho' ? '#DC2626' : (s.semaforo === 'amarelo' ? '#D97706' : '#15803D');
+              const icoSem = s.semaforo === 'vermelho' ? '🔴 VERMELHO (Baixa Demanda • Ajuda Nacional ON)' : (s.semaforo === 'amarelo' ? '🟡 AMARELO' : '🟢 VERDE');
+              return `${_escMesa(cd.cidade)}/${_escMesa(cd.uf)} [${icoSem}]: Cotas Locais ${s.locais_ativos || 0}/${s.cota_max_locais || 4} (Pop. ${Number(s.populacao || 0).toLocaleString('pt-BR')}) • Carga/dia: ${s.carga_comercial_dia || 0} (${s.locais_ativos || 0} loc + ${qtdMaster} master + ${s.campanhas_dia || 0} camp.) • Posts 7d: ${s.alertas_7d || 0}`;
+            }).join(' | ');
+            const temVermelho = saudeCidades.some(cd => cd.saude && cd.saude.semaforo === 'vermelho');
+            bannerEsc.style.background = temVermelho ? '#FEF2F2' : '#F0FDF4';
+            bannerEsc.style.borderColor = temVermelho ? '#FECACA' : '#BBF7D0';
+            bannerEsc.style.color = temVermelho ? '#991B1B' : '#166534';
+            bannerEsc.textContent = `Rodízio 24h + Semáforo de Cidades & Cotas: ${linhasCid}`;
+          } else {
+            bannerEsc.style.background = '#F0FDF4';
+            bannerEsc.style.borderColor = '#BBF7D0';
+            bannerEsc.style.color = '#166534';
+            bannerEsc.textContent = `Regra de Escassez: ${esc.faixa_escassez || ''} | Master Brasil: ${qtdMaster}`;
+          }
         }
 
         renderizarTabelaPatrocinadoresMesa();

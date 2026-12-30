@@ -13253,10 +13253,12 @@
       <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:14px; padding:12px 14px; margin-bottom:14px;">
         <div style="font-size:13px; font-weight:900; color:#15803D; display:flex; align-items:center; gap:6px;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
-          <span>Patrocinador Local • Cota de Causa Maior (70/30)</span>
+          <span>Patrocinador Local • Apoio à Causa Animal (Cota 70/30)</span>
         </div>
-        <div style="font-size:11.5px; color:#334155; margin-top:4px; line-height:1.45;">
-          <strong>Sem criação de perfil no app:</strong> você envia seus dados e as 2 artes (Logo e Banner) por aqui mesmo — sem precisar de conta. Validamos sua empresa na nossa Mesa Operacional e enviamos o <strong>contrato (mínimo 6 meses para previsibilidade das ONGs)</strong> e o link de pagamento para o seu <strong>e-mail</strong>.
+        <div style="font-size:11.5px; color:#334155; margin-top:5px; line-height:1.45;">
+          <strong>1) Visibilidade exclusiva na sua cidade:</strong> sua marca aparece apenas para moradores e tutores do município escolhido (nunca em outras cidades).<br>
+          <strong>2) Patrocínio Social de Causa (não é mídia comercial de TV/rádio/revista):</strong> valor acessível (70% vai para as ONGs da sua cidade e 30% mantém a tecnologia), com foco em apoiar a causa animal e ser reconhecido como <strong>Empresa Amiga dos Animais</strong>.<br>
+          <strong>3) Sem criar perfil no app:</strong> seu registro oficial na Mesa é protocolado pelo <strong>CNPJ, E-mail e Responsável</strong>. Contrato mínimo de 6 meses (Pix Antecipado ou até 6x no cartão) enviado por e-mail após conferência.
         </div>
       </div>
 
@@ -14660,7 +14662,7 @@
     const PLAY_STORE_PUBLICADA = false;
     const URL_PLAY_STORE_OFICIAL = 'https://play.google.com/store/apps/details?id=com.alertaurbano.app';
     const URL_WEB_OFICIAL = 'https://alerta-urbano-cascavel.onrender.com';
-    const EXIBIR_CAMPANHAS_OFICIAIS_FEED = false;
+    const EXIBIR_CAMPANHAS_OFICIAIS_FEED = true;
 
     // Dicionário Oficial de todas as 27 Unidades Federativas (UFs) do Brasil (Diretriz Diretor Rigo)
     const UFS_BRASIL = {
@@ -18076,6 +18078,11 @@ let meioAmbienteLayer = null;
         if (resPat.status === 'fulfilled' && resPat.value && resPat.value.ok) {
           const patData = await resPat.value.json();
           state.patrocinadores = Array.isArray(patData.patrocinadores) ? patData.patrocinadores : [];
+          state.patrocinadoresLocais = Array.isArray(patData.locais) ? patData.locais : [];
+          state.patrocinadoresMasters = Array.isArray(patData.masters) ? patData.masters : [];
+          state.saudeCidade = patData.saude_cidade || null;
+          state.destaquesNacionais = Array.isArray(patData.destaques_nacionais) ? patData.destaques_nacionais : [];
+          state.patrocinadoresMeta = patData.algoritmo || null;
         }
       } catch (_) {}
 
@@ -18668,23 +18675,29 @@ let meioAmbienteLayer = null;
         return diff !== 0 ? diff : (Number(b.id || 0) - Number(a.id || 0));
       });
 
-      // REJUVENESCIMENTO DIARIO CONTINUO (mesmo com ocorrencias novas, revive ocorrencias antigas em aberto!)
+      // REJUVENESCIMENTO DIARIO CONTINUO + TURBO EM BAIXA DEMANDA (mantem vida real no Passeio)
       const agoraMsRejuv = Date.now();
-      const basePool = petsCronologicos.slice(0, 40);
+      const saudeCidAtual = state.saudeCidade || null;
+      const baixaDemandaAtiva = Boolean(saudeCidAtual && saudeCidAtual.baixa_demanda_ativa);
+      const basePool = petsCronologicos.slice(0, 60);
       const candidatosAntigos = basePool.filter((p, idx) => {
         const horasIdade = (agoraMsRejuv - obterTimestampAtividadePet(p)) / 3600000;
         const ehResolvidoP = p.status_pet === 'encontrado' || p.status_pet === 'reencontrado' || p.status_pet === 'adotado' || p.status_pet === 'memorial' || p.tipo === 'pet_memorial';
-        return !ehResolvidoP && (horasIdade >= 48 || idx >= 5);
+        return !ehResolvidoP && (horasIdade >= 36 || idx >= 4);
       });
-      const slotHora = Math.floor(agoraMsRejuv / 3600000);
+      const brtTsSec = Math.floor(agoraMsRejuv / 1000) - 10800;
+      const slotDia = Math.floor(Math.max(0, brtTsSec) / 86400);
+      const slotBloco6h = Math.floor((Math.max(0, brtTsSec) % 86400) / 21600);
+      const slotRotRejuv = slotDia + slotBloco6h;
+      const alvoQtdRejuv = (baixaDemandaAtiva || basePool.length < 15) ? 6 : 2;
       const rejuvSelecionados = [];
       if (candidatosAntigos.length > 0) {
-        rejuvSelecionados.push(candidatosAntigos[slotHora % candidatosAntigos.length]);
-      }
-      if (candidatosAntigos.length > 2) {
-        const seg = candidatosAntigos[(slotHora + Math.floor(candidatosAntigos.length / 2)) % candidatosAntigos.length];
-        if (!rejuvSelecionados.some(r => String(r.id) === String(seg.id))) {
-          rejuvSelecionados.push(seg);
+        const passoSel = Math.max(1, Math.floor(candidatosAntigos.length / Math.max(1, alvoQtdRejuv)));
+        for (let rI = 0; rI < Math.min(alvoQtdRejuv, candidatosAntigos.length); rI++) {
+          const candR = candidatosAntigos[(slotRotRejuv + rI * passoSel) % candidatosAntigos.length];
+          if (candR && !rejuvSelecionados.some(x => String(x.id) === String(candR.id))) {
+            rejuvSelecionados.push(candR);
+          }
         }
       }
       const rejuvIdsSet = new Set(rejuvSelecionados.map(r => String(r.id)));
@@ -18812,8 +18825,8 @@ let meioAmbienteLayer = null;
             `);
 
             const deveInserirPatVitrine = patsMini.length > 0 && petsParaRastros.length < stepMini && (idxP === 2 || idxP === 5);
-            if ((stepMini > 0 && ((idxP + 1) % stepMini === 0)) || deveInserirPatVitrine) {
-              const pat = patsMini[patMiniIdx % patsMini.length];
+            if (((stepMini > 0 && ((idxP + 1) % stepMini === 0)) || deveInserirPatVitrine) && patMiniIdx < patsMini.length) {
+              const pat = patsMini[patMiniIdx];
               patMiniIdx++;
               if (typeof registrarMetricaPatrocinador === 'function') {
                 setTimeout(() => registrarMetricaPatrocinador(pat.id, 'view', { acao: 'minicard_view', origem: 'esteira_topo' }), 250);
@@ -18924,11 +18937,62 @@ let meioAmbienteLayer = null;
           const fallbackOccPos = (patsOcc.length > 0 && totalCardsFeedPrev > 0 && totalCardsFeedPrev < stepOcc)
             ? Math.min(4, totalCardsFeedPrev)
             : 0;
+
+          // Separacao em 3 Trilhos Justos (Slot A Local -> Slot B Master -> Slot C Campanha/Acao Nacional)
+          // Nunca repete a mesma empresa na mesma rolagem antes de girar todas da fila!
+          const _patsLocaisOcc = (Array.isArray(state.patrocinadoresLocais) && state.patrocinadoresLocais.length
+            ? state.patrocinadoresLocais
+            : patsOcc.filter(p => String(p.apadrinhamento_modo || '').toLowerCase() !== 'patrocinador_master')
+          ).filter(p => Number(p.mostrar_ocorrencias) !== 0);
+          const _patsMastersOcc = (Array.isArray(state.patrocinadoresMasters) && state.patrocinadoresMasters.length
+            ? state.patrocinadoresMasters
+            : patsOcc.filter(p => String(p.apadrinhamento_modo || '').toLowerCase() === 'patrocinador_master')
+          ).filter(p => Number(p.mostrar_ocorrencias) !== 0);
+
+          const _destaquesNac = (baixaDemandaAtiva && Array.isArray(state.destaquesNacionais)) ? state.destaquesNacionais : [];
+          const gerarHtmlCardDestaqueNacionalOng = (dn) => {
+            if (!dn) return '';
+            return `
+              <article class="facebook-pet-post card-destaque-nacional-ong" style="background:#FFFFFF; border:1px solid #BBF7D0; border-radius:18px; overflow:hidden; margin-bottom:14px; box-shadow:0 4px 14px rgba(15,23,42,0.06); font-family:'Plus Jakarta Sans',sans-serif;">
+                <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:#F0FDF4; border-bottom:1px solid #DCFCE7;">
+                  <div>
+                    <div style="font-size:13.5px; font-weight:900; color:#15803D;">Rede Nacional de Apoio • ${escapeHtml(dn.cidade_origem || 'Brasil')}</div>
+                    <div style="font-size:11px; font-weight:700; color:#475569;">Exemplo de atuação verificada no Voz dos Pets</div>
+                  </div>
+                  <span style="font-size:9.5px; font-weight:900; background:#15803D; color:#FFFFFF; padding:3px 8px; border-radius:999px;">ONG ATIVA</span>
+                </div>
+                <div style="padding:12px 14px; display:flex; align-items:center; gap:12px;">
+                  <img src="${escapeAttr(dn.foto_url || '/static/patinha_amarela_vazada.png')}" alt="${escapeAttr(dn.nome)}" style="width:60px; height:60px; border-radius:14px; object-fit:cover; border:1px solid #E2E8F0; flex-shrink:0;" onerror="this.onerror=null; this.src='/static/patinha_amarela_vazada.png'">
+                  <div style="min-width:0; flex:1;">
+                    <div style="font-size:15px; font-weight:900; color:#0F172A;">${escapeHtml(dn.nome || '')}</div>
+                    <div style="font-size:12px; color:#334155; line-height:1.4; margin-top:3px;">${escapeHtml(dn.bio || '')}</div>
+                  </div>
+                </div>
+              </article>
+            `;
+          };
+
+          // Monta fila rotativa única sem repetição na sessão (Local -> Master -> Local -> Master...)
+          const filaPatrocinadoresSessao = [];
+          const maxPatTrilho = Math.max(_patsLocaisOcc.length, _patsMastersOcc.length);
+          const _idsPatFila = new Set();
+          for (let qI = 0; qI < maxPatTrilho; qI++) {
+            if (qI < _patsLocaisOcc.length && !_idsPatFila.has(String(_patsLocaisOcc[qI].id))) {
+              _idsPatFila.add(String(_patsLocaisOcc[qI].id));
+              filaPatrocinadoresSessao.push(_patsLocaisOcc[qI]);
+            }
+            if (qI < _patsMastersOcc.length && !_idsPatFila.has(String(_patsMastersOcc[qI].id))) {
+              _idsPatFila.add(String(_patsMastersOcc[qI].id));
+              filaPatrocinadoresSessao.push(_patsMastersOcc[qI]);
+            }
+          }
+
           let patOccIdx = 0;
           const tentarInserirPatrocinador = () => {
+            if (patOccIdx >= filaPatrocinadoresSessao.length) return; // Nunca repete a mesma empresa antes do ciclo!
             if ((stepOcc > 0 && contadorOcorrencias > 0 && (contadorOcorrencias % stepOcc === 0)) ||
                 (fallbackOccPos > 0 && contadorOcorrencias === fallbackOccPos && patOccIdx === 0)) {
-              const pat = patsOcc[patOccIdx % patsOcc.length];
+              const pat = filaPatrocinadoresSessao[patOccIdx];
               patOccIdx++;
               if (typeof gerarHtmlCardPatrocinadorOcorrencia === 'function') {
                 stream.push(gerarHtmlCardPatrocinadorOcorrencia(pat));
@@ -18948,22 +19012,29 @@ let meioAmbienteLayer = null;
           let climaInserido = ehAlertaClimaGrave;
           let rejuvIdx = 0;
           let oficialIdx = 0;
-          const tentarInserirOficial = () => {
-            if (oficialIdx < campanhasOficiaisFeed.length) {
+          let destNacIdx = 0;
+          const passoEditorial = baixaDemandaAtiva ? 5 : 10; // Em baixa demanda entra mais cedo; nunca amontoado!
+          const tentarInserirSlotEditorial = () => {
+            if (baixaDemandaAtiva && destNacIdx < _destaquesNac.length && (destNacIdx <= oficialIdx)) {
+              stream.push(gerarHtmlCardDestaqueNacionalOng(_destaquesNac[destNacIdx++]));
+              return;
+            }
+            if (oficialIdx < Math.min(campanhasOficiaisFeed.length, 4)) {
               stream.push(gerarHtmlCardCampanhaOficial(campanhasOficiaisFeed[oficialIdx++]));
             }
           };
           const renderRejuvWrapper = (rp, posIdx) => gerarHtmlCardPet(rp, posIdx, false);
+          const posicoesRejuv = [2, 6, 11, 16, 22, 28];
 
           petsVisiveis.forEach((p, idx) => {
             stream.push(gerarHtmlCardPet(p, idx, false));
             contadorOcorrencias++;
             tentarInserirPatrocinador();
-            if (idx === 0 || (idx > 0 && idx % 4 === 0)) {
-              tentarInserirOficial();
+            if (contadorOcorrencias > 0 && contadorOcorrencias % passoEditorial === 0) {
+              tentarInserirSlotEditorial();
             }
 
-            if (rejuvIdx < rejuvVisiveis.length && (idx === 2 || idx === 6)) {
+            if (rejuvIdx < rejuvVisiveis.length && posicoesRejuv.includes(idx)) {
               stream.push(renderRejuvWrapper(rejuvVisiveis[rejuvIdx++], 900 + idx));
               contadorOcorrencias++;
               tentarInserirPatrocinador();
@@ -18990,8 +19061,8 @@ let meioAmbienteLayer = null;
           while (comIdx < comCards.length) {
             stream.push(comCards[comIdx++]);
           }
-          while (oficialIdx < Math.min(campanhasOficiaisFeed.length, 6)) {
-            tentarInserirOficial();
+          if (baixaDemandaAtiva && destNacIdx < _destaquesNac.length && stream.length < 8) {
+            stream.push(gerarHtmlCardDestaqueNacionalOng(_destaquesNac[destNacIdx++]));
           }
           window.__streamInicioRestante = [];
           const limiteInicialFeed = Math.max(20, Number(window.__feedInicioLimiteExibido || 20));

@@ -1332,7 +1332,20 @@ def executar_checklist():
          "executarAcaoLeadComercialMesa" in mesa and
          "resetarSimulacaoLeadsMesa" in mesa and
          os.path.isfile(os.path.join(BASE_DIR, "static", "simulacao_leads", "01_Mundo_dos_Bichos_Logo_400x400.png")) and
+         os.path.join(BASE_DIR, "static", "simulacao_leads", "10_Do_Seu_Joao_Super_Banner_1200x630.png") and
          os.path.isfile(os.path.join(BASE_DIR, "static", "simulacao_leads", "10_Do_Seu_Joao_Super_Banner_1200x630.png"))),
+        ("229. Algoritmo Justo 24h+Horario Nobre, 3 Trilhos Alternados (Local/Master/Campanha), Semaforo Auto-Destravavel de Baixa Demanda + Nacionalizacao de ONGs e Cotas por Populacao na Mesa",
+         "def _rotacionar_fila_24h_e_horario(" in srv and
+         "def _calcular_saude_cidade(" in srv and
+         "def _obter_destaques_nacionais_baixa_demanda(" in srv and
+         "/api/mesa/cidades/saude" in srv and
+         "override_semaforo" in srv and
+         "cota_max_locais" in srv and
+         "filaPatrocinadoresSessao" in html and
+         "gerarHtmlCardDestaqueNacionalOng" in html and
+         "Visibilidade exclusiva na sua cidade" in html and
+         'id="exp-cidade-pop"' in mesa and
+         "alternarSemaforoCidadeMesa" in mesa),
     ]
 
     print("=" * 70)

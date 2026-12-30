@@ -1662,7 +1662,19 @@ def init_db():
         cur.execute("ALTER TABLE cidades_liberadas ADD COLUMN regiao_metropolitana TEXT DEFAULT '';")
     if "observacoes" not in cid_cols:
         cur.execute("ALTER TABLE cidades_liberadas ADD COLUMN observacoes TEXT DEFAULT '';")
+    for col_cid, def_cid in [
+        ("populacao", "INTEGER DEFAULT 0"),
+        ("cota_max_locais", "INTEGER DEFAULT 0"),
+        ("meta_ongs", "INTEGER DEFAULT 2"),
+        ("meta_protetores", "INTEGER DEFAULT 4"),
+        ("meta_estetica", "INTEGER DEFAULT 2"),
+        ("meta_posts_dia", "INTEGER DEFAULT 15"),
+        ("override_semaforo", "TEXT DEFAULT 'auto'"),
+    ]:
+        if col_cid not in cid_cols:
+            cur.execute(f"ALTER TABLE cidades_liberadas ADD COLUMN {col_cid} {def_cid};")
     cur.execute("UPDATE cidades_liberadas SET regiao_metropolitana = 'Região Metropolitana de Cascavel (Oeste PR)' WHERE cidade_norm = 'cascavel' AND COALESCE(regiao_metropolitana, '') = ''")
+    cur.execute("UPDATE cidades_liberadas SET populacao = 348051 WHERE cidade_norm = 'cascavel' AND COALESCE(populacao, 0) = 0")
 
     # Tabela de Leads de Expansão Nacional (ONGs, Protetores e Parceiros interessados em novas cidades)
     cur.execute('''
@@ -6392,6 +6404,9 @@ def registrar_lead_parceiro():
 
     if not nome_empresa or not whatsapp:
         return jsonify({"error": "Nome da empresa e WhatsApp são obrigatórios."}), 400
+    cnpj_digs = re.sub(r"\D", "", cnpj)
+    if cnpj and (len(cnpj_digs) != 14 or len(set(cnpj_digs)) <= 1):
+        return jsonify({"error": "Informe um CNPJ válido com 14 dígitos."}), 400
 
     conn = get_db()
     cur = conn.cursor()
@@ -6478,14 +6493,17 @@ def registrar_lead_parceiro():
     conn.commit()
     conn.close()
 
+    cid_sigla = re.sub(r"[^A-Z]", "", normalizar_chave_cidade(cidade).upper())[:4] or "BR"
+    protocolo_p = f"PAR-{cid_sigla}-{int(lead_id):04d}"
     return jsonify({
         "status": "ok",
         "lead_id": lead_id,
+        "protocolo": protocolo_p,
         "ong_id": ong_id_fin,
         "ong_nome": ong_nome_fin,
         "plano_tipo": plano_tipo,
         "apadrinhamento_modo": apadrinhamento_fin,
-        "mensagem": "Proposta registrada com sucesso!",
+        "mensagem": f"Solicitação protocolada ({protocolo_p}) com sucesso!",
     })
 
 
@@ -7175,11 +7193,202 @@ def _calcular_escassez_mercado(cur):
     }
 
 
+def _cota_maxima_por_populacao(populacao_raw=0, override_cota=0):
+    """Calcula teto recomendado de patrocinadores locais conforme porte populacional da cidade."""
+    try:
+        ov = int(override_cota or 0)
+    except (TypeError, ValueError):
+        ov = 0
+    if ov > 0:
+        return ov
+    try:
+        pop = int(populacao_raw or 0)
+    except (TypeError, ValueError):
+        pop = 0
+    if pop <= 0:
+        return 4
+    if pop < 50000:
+        return 4
+    if pop < 150000:
+        return 8
+    if pop < 400000:
+        return 20
+    if pop < 1000000:
+        return 25
+    return 35
+
+
+def _rotacionar_fila_24h_e_horario(lista, agora_ts=None):
+    """Rotaciona patrocinadores por ciclo de 24h + janela de 6h para alternar horarios nobres e topo do feed."""
+    if not lista or len(lista) <= 1:
+        return list(lista or [])
+    ts_base = (agora_ts if agora_ts is not None else time.time()) - 10800  # Fuso BRT (UTC-3)
+    if ts_base < 0:
+        ts_base = 0
+    dia_idx = int(ts_base // 86400)
+    faixa_6h = int((ts_base % 86400) // 21600)  # 0=Madrugada, 1=Manha, 2=Tarde, 3=Noite
+    desloc = (dia_idx + faixa_6h) % len(lista)
+    return list(lista[desloc:]) + list(lista[:desloc])
+
+
+def _calcular_saude_cidade(cur, cid_norm, cid_row=None):
+    """Calcula cotas locais por populacao, pre-requisitos de abertura e semaforo automatico de baixa demanda."""
+    cid_n = _norm_cidade_rede(cid_norm or "cascavel")
+    if cid_row is None:
+        cid_row = cur.execute(
+            "SELECT * FROM cidades_liberadas WHERE cidade_norm = ? ORDER BY ativa DESC, id ASC LIMIT 1",
+            (cid_n,),
+        ).fetchone()
+    cd = dict(cid_row) if cid_row else {}
+    pop = int(cd.get("populacao") or (348051 if cid_n == "cascavel" else 0) or 0)
+    cota_max = _cota_maxima_por_populacao(pop, int(cd.get("cota_max_locais") or 0))
+    meta_ongs = max(1, int(cd.get("meta_ongs") or 2))
+    meta_prot = max(1, int(cd.get("meta_protetores") or 4))
+    meta_est = max(0, int(cd.get("meta_estetica") or 2))
+    meta_posts_dia = max(5, int(cd.get("meta_posts_dia") or 15))
+    override = (cd.get("override_semaforo") or "auto").strip().lower()
+    if override not in ("auto", "forcar_vermelho", "forcar_verde"):
+        override = "auto"
+
+    rows_al = cur.execute(
+        "SELECT cidade, created_at FROM alertas WHERE ativo = 1 AND pilar = 'pet' AND COALESCE(sigiloso, 0) = 0"
+    ).fetchall()
+    agora_dt = datetime.now()
+    alertas_ativos = 0
+    alertas_24h = 0
+    alertas_7d = 0
+    for ra in rows_al:
+        if _norm_cidade_rede(ra["cidade"] or "cascavel") != cid_n:
+            continue
+        alertas_ativos += 1
+        try:
+            dt_a = datetime.strptime(str(ra["created_at"] or "")[:19], "%Y-%m-%d %H:%M:%S")
+            diff_h = (agora_dt - dt_a).total_seconds() / 3600.0
+            if diff_h <= 24:
+                alertas_24h += 1
+            if diff_h <= 168:
+                alertas_7d += 1
+        except Exception:
+            pass
+
+    ongs_ativas = sum(
+        1 for ro in cur.execute("SELECT cidade FROM ongs WHERE status = 'aprovada'").fetchall()
+        if _norm_cidade_rede(ro["cidade"] or "") == cid_n
+    )
+    prot_ativas = sum(
+        1 for rp in cur.execute("SELECT cidade FROM usuarios WHERE LOWER(COALESCE(tipo_perfil, '')) = 'protetor'").fetchall()
+        if _norm_cidade_rede(rp["cidade"] or "") == cid_n
+    )
+    est_ativas = 0
+    try:
+        est_ativas = sum(
+            1 for re_ in cur.execute("SELECT cidade FROM esteticas_pet WHERE status = 'aprovada'").fetchall()
+            if _norm_cidade_rede(re_["cidade"] or "") == cid_n
+        )
+    except Exception:
+        est_ativas = 0
+
+    locais_ativos = 0
+    masters_ativos = 0
+    for rp_ in cur.execute("SELECT cidade, tag_selo, apadrinhamento_modo FROM patrocinadores_campanhas WHERE ativo = 1").fetchall():
+        if _eh_patrocinador_master(rp_["apadrinhamento_modo"], rp_["tag_selo"], rp_["cidade"]):
+            masters_ativos += 1
+        elif _norm_cidade_rede(rp_["cidade"] or "cascavel") == cid_n:
+            locais_ativos += 1
+
+    campanhas_dia = max(4, min(25, (cota_max // 2) + 5))
+    carga_comercial_dia = locais_ativos + masters_ativos + campanhas_dia
+    piso_ativos_saudavel = max(10, min(20, meta_posts_dia))
+    piso_7d_saudavel = max(5, meta_posts_dia // 3)
+    baixa_postagem = (alertas_ativos < piso_ativos_saudavel) and (alertas_7d < piso_7d_saudavel)
+    falta_rede = (ongs_ativas < meta_ongs) or (prot_ativas < meta_prot) or (est_ativas < meta_est)
+
+    if override == "forcar_vermelho":
+        semaforo = "vermelho"
+        baixa_demanda = True
+        motivo = "Modo Vermelho forçado na Mesa — Campanhas e ONGs nacionais ativas"
+    elif override == "forcar_verde":
+        semaforo = "verde"
+        baixa_demanda = False
+        motivo = "Modo Verde forçado na Mesa — Exibição 100% local"
+    elif baixa_postagem:
+        semaforo = "vermelho"
+        baixa_demanda = True
+        motivo = f"Baixa demanda ({alertas_ativos} ativos / {alertas_7d} em 7d): ajuda nacional + campanhas ligadas até engrenar"
+    elif falta_rede:
+        semaforo = "amarelo"
+        baixa_demanda = False
+        motivo = f"Posts OK, mas rede abaixo do ideal (ONGs {ongs_ativas}/{meta_ongs} • Prot {prot_ativas}/{meta_prot} • Estética {est_ativas}/{meta_est})"
+    else:
+        semaforo = "verde"
+        baixa_demanda = False
+        motivo = "Cidade saudável e engrenada — auto-destravada"
+
+    return {
+        "cidade_norm": cid_n,
+        "populacao": pop,
+        "cota_max_locais": cota_max,
+        "locais_ativos": locais_ativos,
+        "masters_ativos": masters_ativos,
+        "campanhas_dia": campanhas_dia,
+        "carga_comercial_dia": carga_comercial_dia,
+        "alertas_ativos": alertas_ativos,
+        "alertas_24h": alertas_24h,
+        "alertas_7d": alertas_7d,
+        "ongs_ativas": ongs_ativas,
+        "meta_ongs": meta_ongs,
+        "protetores_ativos": prot_ativas,
+        "meta_protetores": meta_prot,
+        "estetica_ativos": est_ativas,
+        "meta_estetica": meta_est,
+        "meta_posts_dia": meta_posts_dia,
+        "override_semaforo": override,
+        "semaforo": semaforo,
+        "baixa_demanda_ativa": baixa_demanda,
+        "motivo_semaforo": motivo,
+    }
+
+
+def _obter_destaques_nacionais_baixa_demanda(cur, cid_norm_atual, limit=4):
+    """Retorna perfis de ONGs reais de cidades ativas apenas enquanto a cidade consultada estiver em Baixa Demanda."""
+    cid_n = _norm_cidade_rede(cid_norm_atual or "cascavel")
+    rows_o = cur.execute("""
+        SELECT id, nome, cidade, estado, bairro, bio, foto_url, logo_url, codigo_registro
+        FROM ongs
+        WHERE status = 'aprovada'
+        ORDER BY id DESC LIMIT 20
+    """).fetchall()
+    destaques = []
+    for r in rows_o:
+        if _norm_cidade_rede(r["cidade"] or "") == cid_n:
+            continue
+        d = dict(r)
+        destaques.append({
+            "id": d["id"],
+            "tipo": "destaque_nacional_ong",
+            "nome": d["nome"],
+            "cidade_origem": f"{d.get('cidade') or 'Cascavel'}/{d.get('estado') or 'PR'}",
+            "bairro": d.get("bairro") or "",
+            "bio": (d.get("bio") or "Instituição verificada da Rede Voz dos Pets Brasil em atividade.")[:180],
+            "foto_url": d.get("foto_url") or d.get("logo_url") or "/static/patinha_amarela_vazada.png",
+            "codigo_registro": d.get("codigo_registro") or "",
+        })
+        if len(destaques) >= limit:
+            break
+    return destaques
+
+
 @app.route("/api/patrocinadores/ativos", methods=["GET"])
 def api_patrocinadores_ativos():
-    """Retorna campanhas ativas para esteira de mini cards e fluxo de ocorrencias do celular."""
-    cidade_param = (request.args.get("cidade") or "").strip()
+    """Retorna campanhas ativas separadas em Local/Master com rodizio 24h+horario + saude da cidade."""
+    cidade_param = (request.args.get("cidade") or "Cascavel").strip()
     cidade_norm = _norm_cidade_rede(cidade_param) if (cidade_param and cidade_param.lower() not in ("todas", "all", "*")) else ""
+    try:
+        hora_sim = request.args.get("ts_sim")
+        agora_ts = float(hora_sim) if hora_sim is not None else None
+    except (TypeError, ValueError):
+        agora_ts = None
+
     conn = get_db()
     cur = conn.cursor()
     _ensure_patrocinadores_table(cur)
@@ -7200,10 +7409,10 @@ def api_patrocinadores_ativos():
                COALESCE(exibir_texto_rodape, 0) AS exibir_texto_rodape
         FROM patrocinadores_campanhas
         WHERE ativo = 1
-        ORDER BY ordem ASC, id DESC
+        ORDER BY ordem ASC, id ASC
     """).fetchall()
-    conn.close()
-    itens = []
+    locais_raw = []
+    masters_raw = []
     for r in rows:
         d = dict(r)
         d["exibir_texto_rodape"] = 1 if int(d.get("exibir_texto_rodape") or 0) == 1 else 0
@@ -7211,6 +7420,12 @@ def api_patrocinadores_ativos():
         cid_item = _norm_cidade_rede(d.get("cidade") or "Cascavel")
         if not eh_master_p and cidade_norm and cid_item not in ("todas", "brasil", "nacional", "") and cid_item != cidade_norm:
             continue
+        wa_norm_p = normalizar_telefone(d.get("whatsapp") or "")
+        if wa_norm_p:
+            d["whatsapp"] = wa_norm_p
+            d["whatsapp_url"] = gerar_link_whatsapp(wa_norm_p, f"Olá! Vi sua empresa ({d.get('nome') or ''}) no Voz dos Pets Brasil.")
+        else:
+            d["whatsapp_url"] = d.get("whatsapp_url") or ""
         if eh_master_p:
             d["apadrinhamento_modo"] = "patrocinador_master"
             d["cidade"] = "Todas"
@@ -7218,14 +7433,37 @@ def api_patrocinadores_ativos():
             d["cidade_alcance"] = "Brasil"
             d["ong_id"] = 0
             d["ong_nome"] = ""
-        wa_norm_p = normalizar_telefone(d.get("whatsapp") or "")
-        if wa_norm_p:
-            d["whatsapp"] = wa_norm_p
-            d["whatsapp_url"] = gerar_link_whatsapp(wa_norm_p, f"Olá! Vi sua empresa ({d.get('nome') or ''}) no Voz dos Pets Brasil.")
+            masters_raw.append(d)
         else:
-            d["whatsapp_url"] = d.get("whatsapp_url") or ""
-        itens.append(d)
-    return jsonify({"ok": True, "patrocinadores": itens})
+            locais_raw.append(d)
+
+    locais_rot = _rotacionar_fila_24h_e_horario(locais_raw, agora_ts=agora_ts)
+    masters_rot = _rotacionar_fila_24h_e_horario(masters_raw, agora_ts=agora_ts)
+
+    # Intercala Local -> Master -> Local -> Master preservando fila justa sem repetir antes do ciclo
+    itens = []
+    max_len = max(len(locais_rot), len(masters_rot))
+    for i in range(max_len):
+        if i < len(locais_rot):
+            itens.append(locais_rot[i])
+        if i < len(masters_rot):
+            itens.append(masters_rot[i])
+
+    saude_cidade = _calcular_saude_cidade(cur, cidade_norm or "cascavel")
+    destaques_nacionais = _obter_destaques_nacionais_baixa_demanda(cur, cidade_norm or "cascavel", limit=4) if saude_cidade["baixa_demanda_ativa"] else []
+    conn.close()
+
+    ts_ref = (agora_ts if agora_ts is not None else time.time()) - 10800
+    bloco_6h = int((max(0, ts_ref) % 86400) // 21600)
+    return jsonify({
+        "ok": True,
+        "patrocinadores": itens,
+        "locais": locais_rot,
+        "masters": masters_rot,
+        "saude_cidade": saude_cidade,
+        "destaques_nacionais": destaques_nacionais,
+        "algoritmo": {"rotacao_24h": True, "bloco_horario_6h": bloco_6h, "dia_ciclo": int(max(0, ts_ref) // 86400)},
+    })
 
 
 @app.route("/api/patrocinadores/<int:pat_id>/metrica", methods=["POST"])
@@ -17046,13 +17284,33 @@ def api_listar_cidades_liberadas():
     conn = get_db()
     cur = conn.cursor()
     apenas_ativas = request.args.get("todas", "") != "1"
+    com_saude = request.args.get("saude", "") == "1"
     if apenas_ativas:
         cur.execute("SELECT * FROM cidades_liberadas WHERE ativa = 1 ORDER BY id ASC")
     else:
         cur.execute("SELECT * FROM cidades_liberadas ORDER BY ativa DESC, id ASC")
-    rows = [dict(r) for r in cur.fetchall()]
+    rows = []
+    for r in cur.fetchall():
+        d = dict(r)
+        if com_saude:
+            d["saude"] = _calcular_saude_cidade(cur, d.get("cidade_norm") or "", cid_row=d)
+        rows.append(d)
     conn.close()
     return jsonify({"status": "ok", "cidades": rows})
+
+
+@app.route("/api/mesa/cidades/saude", methods=["GET"])
+def api_mesa_cidades_saude():
+    """Retorna semaforo de baixa demanda, populacao, cotas locais e pre-requisitos das cidades liberadas."""
+    conn = get_db()
+    cur = conn.cursor()
+    rows = []
+    for r in cur.execute("SELECT * FROM cidades_liberadas ORDER BY ativa DESC, id ASC").fetchall():
+        d = dict(r)
+        d["saude"] = _calcular_saude_cidade(cur, d.get("cidade_norm") or "", cid_row=d)
+        rows.append(d)
+    conn.close()
+    return jsonify({"ok": True, "cidades": rows})
 
 
 @app.route("/api/cidades/status", methods=["GET"])
@@ -17129,13 +17387,24 @@ def api_mesa_liberar_cidade():
     mod_rede = 1 if data.get("modulo_rede", True) else 0
     mod_parc = 1 if data.get("modulo_parceiros", True) else 0
     mod_den = 1 if data.get("modulo_denuncias", True) else 0
+    populacao = max(0, int(data.get("populacao") or 0))
+    cota_max_loc = max(0, int(data.get("cota_max_locais") or 0))
+    meta_ongs = max(1, int(data.get("meta_ongs") or 2))
+    meta_prot = max(1, int(data.get("meta_protetores") or 4))
+    meta_est = max(0, int(data.get("meta_estetica") or 2))
+    meta_posts_dia = max(5, int(data.get("meta_posts_dia") or 15))
+    ov_sem = (data.get("override_semaforo") or "auto").strip().lower()
+    if ov_sem not in ("auto", "forcar_vermelho", "forcar_verde"):
+        ov_sem = "auto"
 
     conn = get_db()
     cur = conn.cursor()
     cur.execute("""
         INSERT INTO cidades_liberadas
-            (cidade, cidade_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng, modulo_rede, modulo_parceiros, modulo_denuncias, ativa)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            (cidade, cidade_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng,
+             modulo_rede, modulo_parceiros, modulo_denuncias,
+             populacao, cota_max_locais, meta_ongs, meta_protetores, meta_estetica, meta_posts_dia, override_semaforo, ativa)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         ON CONFLICT(cidade_norm, uf) DO UPDATE SET
             cidade=excluded.cidade,
             regiao=excluded.regiao,
@@ -17146,15 +17415,21 @@ def api_mesa_liberar_cidade():
             modulo_rede=excluded.modulo_rede,
             modulo_parceiros=excluded.modulo_parceiros,
             modulo_denuncias=excluded.modulo_denuncias,
+            populacao=excluded.populacao,
+            cota_max_locais=excluded.cota_max_locais,
+            meta_ongs=excluded.meta_ongs,
+            meta_protetores=excluded.meta_protetores,
+            meta_estetica=excluded.meta_estetica,
+            meta_posts_dia=excluded.meta_posts_dia,
+            override_semaforo=excluded.override_semaforo,
             ativa=1
-    """, (cidade, cid_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng, mod_rede, mod_parc, mod_den))
+    """, (cidade, cid_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng,
+          mod_rede, mod_parc, mod_den, populacao, cota_max_loc, meta_ongs, meta_prot, meta_est, meta_posts_dia, ov_sem))
     conn.commit()
     cur.execute("SELECT * FROM cidades_liberadas WHERE cidade_norm = ? AND uf = ?", (cid_norm, uf))
     saved = dict(cur.fetchone())
     conn.close()
     return jsonify({"status": "ok", "cidade": saved})
-
-
 
 
 @app.route("/api/mesa/cidades/<int:cid_id>/editar", methods=["POST"])
@@ -17172,6 +17447,15 @@ def api_mesa_editar_cidade(cid_id):
     mod_rede = 1 if data.get("modulo_rede", True) else 0
     mod_parc = 1 if data.get("modulo_parceiros", True) else 0
     mod_den = 1 if data.get("modulo_denuncias", True) else 0
+    populacao = max(0, int(data.get("populacao") or 0))
+    cota_max_loc = max(0, int(data.get("cota_max_locais") or 0))
+    meta_ongs = max(1, int(data.get("meta_ongs") or 2))
+    meta_prot = max(1, int(data.get("meta_protetores") or 4))
+    meta_est = max(0, int(data.get("meta_estetica") or 2))
+    meta_posts_dia = max(5, int(data.get("meta_posts_dia") or 15))
+    ov_sem = (data.get("override_semaforo") or "auto").strip().lower()
+    if ov_sem not in ("auto", "forcar_vermelho", "forcar_verde"):
+        ov_sem = "auto"
 
     conn = get_db()
     cur = conn.cursor()
@@ -17192,9 +17476,12 @@ def api_mesa_editar_cidade(cid_id):
             SET cidade = ?, cidade_norm = ?, uf = ?, regiao = ?,
                 regiao_metropolitana = ?, observacoes = ?,
                 lat = ?, lng = ?,
-                modulo_rede = ?, modulo_parceiros = ?, modulo_denuncias = ?
+                modulo_rede = ?, modulo_parceiros = ?, modulo_denuncias = ?,
+                populacao = ?, cota_max_locais = ?, meta_ongs = ?,
+                meta_protetores = ?, meta_estetica = ?, meta_posts_dia = ?, override_semaforo = ?
             WHERE id = ?
-        """, (cidade, cid_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng, mod_rede, mod_parc, mod_den, cid_id))
+        """, (cidade, cid_norm, uf, regiao, regiao_metropolitana, observacoes, lat, lng,
+              mod_rede, mod_parc, mod_den, populacao, cota_max_loc, meta_ongs, meta_prot, meta_est, meta_posts_dia, ov_sem, cid_id))
         conn.commit()
     except Exception as e:
         conn.close()
@@ -17204,6 +17491,23 @@ def api_mesa_editar_cidade(cid_id):
     saved = dict(cur.fetchone())
     conn.close()
     return jsonify({"status": "ok", "cidade": saved})
+
+
+@app.route("/api/mesa/cidades/<int:cid_id>/semaforo", methods=["POST"])
+def api_mesa_cidade_semaforo(cid_id):
+    """Alterna o semaforo de baixa demanda da cidade (auto | forcar_vermelho | forcar_verde)."""
+    data = request.get_json(silent=True) or {}
+    ov = (data.get("override_semaforo") or "auto").strip().lower()
+    if ov not in ("auto", "forcar_vermelho", "forcar_verde"):
+        return jsonify({"ok": False, "error": "Modo inválido."}), 400
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE cidades_liberadas SET override_semaforo = ? WHERE id = ?", (ov, cid_id))
+    conn.commit()
+    row = cur.execute("SELECT * FROM cidades_liberadas WHERE id = ?", (cid_id,)).fetchone()
+    saude = _calcular_saude_cidade(cur, row["cidade_norm"], cid_row=dict(row)) if row else {}
+    conn.close()
+    return jsonify({"ok": True, "override_semaforo": ov, "saude": saude})
 
 
 @app.route("/api/mesa/cidades/<int:cid_id>/toggle", methods=["POST"])
